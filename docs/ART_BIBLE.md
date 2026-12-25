@@ -43,7 +43,7 @@ Between these, no view may be dull: any direction the player turns has a focal p
 1 unit is roughly Pip's height ÷ 1.5. Pip is 1.5 tall including the head, antennae extra. Clover 1.5–5, grass 4–14, a button wheel is 0.68 across. Models face -Z, origin at the feet, y up.
 
 ## Cast
-Told apart by anatomy, silhouette, costume, movement and voice, never by name tags.
+Told apart by anatomy, silhouette, costume, movement and voice, never by name tags. **Full design sheets, which take precedence over this table: `docs/CHARACTERS.md`.**
 
 | Role id | Colony | Design |
 |---|---|---|
