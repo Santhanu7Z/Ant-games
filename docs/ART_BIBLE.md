@@ -46,7 +46,7 @@ Between these, no view may be dull: any direction the player turns has a focal p
 - Palette: moss `#6f8f35`, clover light `#b5cf5a`, dirt `#a3794c`, bark `#7a5236`, Pip charcoal `#2c2522`, scarf yellow `#e8ae2c`, ice-cream pink `#ec9db3`, sky haze `#f3dfb4`.
 
 ## Scale
-1 unit is roughly Pip's height ÷ 1.5. Pip is 1.5 tall including the head, antennae extra. Clover 1.5–5, grass 4–14, a button wheel is 0.68 across. Models face -Z, origin at the feet, y up.
+**1 unit = 1 real centimetre, everywhere.** Pip is 1.5 tall without antennae. Everything is modelled at its true size and never rescaled to fit: `docs/SCALE.md`, checked by `tools/check_scale.py`. Models face -Z, origin at the feet, y up.
 
 ## Cast
 Told apart by anatomy, silhouette, costume, movement and voice, never by name tags. **Full design sheets, which take precedence over this table: `docs/CHARACTERS.md`.**
