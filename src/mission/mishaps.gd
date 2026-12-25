@@ -13,7 +13,7 @@ func setup(new_world: Node3D) -> void:
 
 func on_slain(species: StringName) -> void:
 	world.campaign.xp += 15
-	world.campaign.note("Fought off the %s. Moss will say he saw it coming." % species)
+	world.campaign.note("Fought off the %s." % species)
 	world._share_experience()
 	world._save()
 
@@ -27,13 +27,13 @@ func on_defeated() -> void:
 	down = false
 	if world.state == "explore" and not world.story.talking():
 		world.pip.can_move = true
-		_send_home("I'm all right. I'm all right. ...Give me a minute.")
+		_send_home("I'm all right. I need to sit down.")
 
 func on_caught(species: StringName) -> void:
 	# When creatures wound Pip instead, `defeated` is what sends him home.
 	if world.state != "explore" or down or world.story.talking() or world.pip.health < world.pip.max_health:
 		return
-	_send_home({&"scorpion": "Too close. Far, far too close.", &"spider": "I've got web on me. I've got web everywhere."}.get(species, "So many legs. Why does anyone need so many legs?"))
+	_send_home({&"scorpion": "That was too close.", &"spider": "I can't get this web off."}.get(species, "It's faster than it looks."))
 
 func _send_home(line: String) -> void:
 	if world.state != "explore":
@@ -42,7 +42,7 @@ func _send_home(line: String) -> void:
 		var kind := str(world.quest.cargo[-1])
 		world.quest.remove(kind)
 		world.quest.restock()
-		line += " And I dropped the %s." % Look.PART_NAMES[kind].to_lower()
+		line += " I dropped the %s." % Look.PART_NAMES[kind].to_lower()
 	world.hud.blink()
 	world._put_pip(HOME)
 	world.pip.reset_vitals()

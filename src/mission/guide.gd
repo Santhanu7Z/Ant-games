@@ -65,7 +65,7 @@ func _objective() -> Array:
 		var part: Node3D = world.quest.next_part(world.pip.position)
 		return ["Find " + text, part.position if part != null else BENCH]
 	if not world.story.flag("first_race"):
-		return ["Meet the others at the grid", GRID]
+		return ["Go to the grid", GRID]
 	if not world.story.flag("talked_after"):
 		return ["Talk to Juniper", Places.PEOPLE[0].at]
 	if not world.quest.has("Seed") and world.campaign.region_open(4) and world.quest.pickup("Seed") != null:

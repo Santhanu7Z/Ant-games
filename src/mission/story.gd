@@ -93,12 +93,12 @@ func query(name: String) -> Variant:
 		"rumour":
 			for i in range(campaign.journal.size() - 1, -1, -1):
 				if campaign.journal[i].kind == "world":
-					return "Heard this on the fence line. " + str(campaign.journal[i].text)
-			return "Quiet out there. I don't care for it."
+					return str(campaign.journal[i].text)
+			return "It's been quiet along the fence. I haven't seen anyone for a while."
 		"tansy_line":
 			if not campaign.flags.has("first_race"):
-				return "You put him in the frame? Good. He was always holding something up."
-			return "It went round twice and nobody threw anything at it. He'd have laughed." if campaign.flags.get("last_place", 0) == 1 else "He never won anything either. He always went back out, though."
+				return "Is it on the cart yet? I want to come and see."
+			return "I could see it from here, both laps. Thank you." if campaign.flags.get("last_place", 0) == 1 else "I saw it go past. Tell Juniper it didn't bend."
 	return campaign.flags.get(name, "")
 
 func effect(kind: String, value: Variant) -> void:

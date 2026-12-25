@@ -136,7 +136,7 @@ func _connect_parts() -> void:
 	pip.stamina_changed.connect(hud.set_stamina)
 	pip.defeated.connect(mishaps.on_defeated)
 	if pip.has_signal("levelled_up"):
-		pip.levelled_up.connect(func(level, _abilities): hud.say("Pip", "Steadier on my feet. That's level %d, Juniper would say." % level))
+		pip.levelled_up.connect(func(_level, _abilities): hud.say("Pip", "I think I'm getting better at this."))
 	_share_experience()
 	hud.key_pressed.connect(menus.on_key)
 	hud.dialogue.advanced.connect(story.dialogue.advance)
@@ -216,7 +216,7 @@ func start_mission() -> void:
 	if quest.started:
 		return
 	quest.started = true
-	campaign.note("Juniper gave Pip the trolley. A frame, wheels and a drive, and the race is today.")
+	campaign.note("The race is today. Juniper needs a frame, some wheels and something to turn the axle.")
 	_hitch()
 	_refresh_hud()
 
@@ -224,7 +224,7 @@ func collect(item: Node3D) -> bool:
 	if not quest.started or not is_instance_valid(item) or item not in quest.pickups:
 		return false
 	if not campaign.region_open(int(item.get_meta("land_required"))):
-		hud.say("Pip", "That's past our line. The law says I'd need another plot first.")
+		hud.say("Pip", "I can't take that. It isn't our land.")
 		return false
 	var kind := str(item.get_meta("part"))
 	quest.pickups.erase(item)
@@ -234,7 +234,7 @@ func collect(item: Node3D) -> bool:
 	Audio.sfx(&"pickup", item.global_position)
 	if kind == "Leaf" and not story.flag("patrol"):
 		campaign.flags.patrol = "sneaked"
-		campaign.note("Took a leaf from behind the west patrol while they were looking the other way.")
+		campaign.note("Took a leaf from the west trail while the carpenters weren't looking.")
 	hud.say("Pip", Places.part(kind).get("find", ""))
 	encounters.refresh()
 	_save()
@@ -245,7 +245,7 @@ func _interact() -> void:
 	match str(entry.get("type", "")):
 		"pickup":
 			if not quest.started:
-				hud.say("Pip", "I'd need something to carry that in. Juniper will know.")
+				hud.say("Pip", "I can't carry that by myself. I'll ask Juniper.")
 			elif quest.cargo.size() >= Quest.CAPACITY:
 				_pending = entry.node
 				story.begin("full_trolley", "", {"found": Look.PART_NAMES[entry.node.get_meta("part")].to_lower()})
@@ -363,7 +363,7 @@ func _tell_news(aloud: bool = true) -> void:
 		return
 	campaign.note(event.text, "world")
 	if aloud:
-		hud.say("Word along the trail", event.text)
+		hud.say("Moss", event.text)
 
 # --- Input, menus and the running of the day ------------------------------------------
 
@@ -382,7 +382,7 @@ func _physics_process(delta: float) -> void:
 		pip.position = Vector3(last_legal_position.x, pip.position.y, last_legal_position.z)
 		if _border <= 0.0:
 			_border = 8.0
-			hud.say("Pip", "That's as far as our line goes. The pale gravel's neutral, and the rest has to be won.")
+			hud.say("Pip", "That's not our land. I'd better keep to the path.")
 
 func _process(delta: float) -> void:
 	if state == "explore" and not story.talking() and not hud.result.visible:

@@ -27,7 +27,7 @@ func open() -> bool:
 		var unloaded: bool = not world.quest.cargo.is_empty()
 		world.quest.unload()
 		world.show_cargo()
-		world.hud.say("Juniper", ("Leave those with me. " if unloaded else "") + "We still need %s." % missing)
+		world.hud.say("Juniper", ("Good, I can use those. " if unloaded else "") + "I still need %s." % missing)
 		return false
 	world.quest.fit_design()
 	world.quest.unload()
@@ -74,7 +74,7 @@ func commit() -> bool:
 	Audio.sfx(&"craft", BENCH)
 	leave()
 	if first:
-		world.hud.say("Juniper", "It rolls. It actually rolls. Go on, they're gathering at the grid.")
+		world.hud.say("Juniper", "It rolls! It's a bit stiff on the left. Go on over to the grid, I'll bring the hammer.")
 	world._save()
 	return true
 

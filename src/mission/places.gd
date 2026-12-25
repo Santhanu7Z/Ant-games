@@ -11,15 +11,15 @@ const GRID_SIDE := Vector3(14.9, 0, -7.0)
 ## land: plots needed first.
 ## find: what Pip says on picking it up.
 const PARTS := [
-	{"kind": "Twig", "at": Vector3(-9, 0, -14), "scene": "tansy", "settled": "tansy", "find": "Light as a bone, and straight."},
-	{"kind": "Button", "at": Vector3(11, 0, -14), "scene": "mint", "settled": "mint_met", "find": "Four buttons. All different. They'll roll."},
-	{"kind": "Thread", "at": Vector3(-3, 0, -26), "scene": "lisle", "settled": "thread_price", "find": "Weaver silk. It hums if you pull it."},
-	{"kind": "Leaf", "at": Vector3(-15, 0, -26), "find": "Broad, dry and light. Juniper will want to hug it."},
-	{"kind": "Cap", "at": Vector3(4.2, 0, -28), "scene": "rue", "settled": "rue=home", "find": "Bottle caps. Good teeth on them."},
-	{"kind": "Matchstick", "at": Vector3(-1.2, 0, -32.6), "scene": "match", "settled": "match", "find": "Heavy. I'll keep the red end away from Cinder."},
-	{"kind": "Washer", "at": Vector3(18.5, 0, -30.6), "find": "Got them. Quietly, now. Quietly."},
-	{"kind": "Spring", "at": Vector3(35.4, 0, -15.4), "find": "It's bouncing. Why is it bouncing? Go, go."},
-	{"kind": "Seed", "at": Vector3(42, 0, -15), "land": 4, "find": "Winged seeds! They want to leave without me."},
+	{"kind": "Twig", "at": Vector3(-9, 0, -14), "scene": "tansy", "settled": "tansy", "find": "That's straight enough for a frame."},
+	{"kind": "Button", "at": Vector3(11, 0, -14), "scene": "mint", "settled": "mint_met", "find": "Four buttons. They'll roll."},
+	{"kind": "Thread", "at": Vector3(-3, 0, -26), "scene": "lisle", "settled": "thread_price", "find": "That's strong. It'll turn an axle."},
+	{"kind": "Leaf", "at": Vector3(-15, 0, -26), "find": "It's bigger than I thought."},
+	{"kind": "Cap", "at": Vector3(4.2, 0, -28), "scene": "rue", "settled": "rue=home", "find": "Juniper can use these."},
+	{"kind": "Matchstick", "at": Vector3(-1.2, 0, -32.6), "scene": "match", "settled": "match", "find": "That's heavy."},
+	{"kind": "Washer", "at": Vector3(18.5, 0, -30.6), "find": "Got them. I should go before she comes back."},
+	{"kind": "Spring", "at": Vector3(35.4, 0, -15.4), "find": "Got it. Where's the scorpion?"},
+	{"kind": "Seed", "at": Vector3(42, 0, -15), "land": 4, "find": "Winged seeds. I'll have to hold them down."},
 ]
 
 ## when: conditions for being here at all.
