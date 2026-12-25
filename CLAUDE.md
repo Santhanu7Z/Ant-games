@@ -14,6 +14,7 @@ Passing means `ANT GAMES TESTS: 0 failure(s)` and no `SCRIPT ERROR` in the log.
 
 ## Rules
 - Visual work is not done until you have rendered it, looked at it and compared it with the concept image.
+- No visual change merges without a PASS from the `visual-judge` agent.
 - Tabs in GDScript. One purpose per file; split files that pass about 400 lines.
 - Commit `.import` and generated `.glb`/`.ogg` files; never `.godot/` or `build/`.
 - Delegate by area to the agents in `.claude/agents/`, one git worktree each.

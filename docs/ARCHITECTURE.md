@@ -11,6 +11,7 @@ One Godot 4.3 project (Forward+, GDScript). Each area has one owner. Change anot
 | Mission, story, HUD, saves | `mission-designer` | `src/world.gd`, `src/mission/`, `src/ui/`, `src/progress.gd`, `docs/LORE.md`, `tests/run_tests.gd` |
 | Cinematic | `cinematic-director` | `src/cinematic.gd`, `src/cinematic/`, `cinematic.yml` |
 | Audio | `audio-composer` | `src/audio/`, `assets/audio/`, `tools/audio/` |
+| Visual gate | `visual-judge` | reads and renders everything, edits nothing |
 | Review and integration | `qa-reviewer` | reads everything |
 
 Anyone may add a suite for their own area in `tests/suites/`.
@@ -42,4 +43,4 @@ Sfx: `footstep`, `jump`, `land`, `staff_swing`, `hit`, `hurt`, `pickup`, `craft`
 | 134–150 | Preparing for the race; hand over to the player | Theme swells, resolves into `explore` |
 
 ## Assets
-Models are built by Blender scripts in `tools/assets/` and the resulting `.glb` files are committed; regenerate rather than hand-edit. Audio comes from `tools/audio/`. Third-party material needs a licence that allows redistribution, recorded in `docs/CREDITS.md`. Keep the repository's added assets under about 60 MB in total.
+Models are built by Blender scripts in `tools/assets/` and the resulting `.glb` files are committed; regenerate rather than hand-edit. Audio comes from `tools/audio/`. Third-party material needs a licence that allows redistribution, recorded in `docs/CREDITS.md`. Keep the repository's added assets under about 150 MB in total.
