@@ -2,6 +2,8 @@
 
 Two rules from the project owner: **Pip must look seriously cool**, and **every named character has a unique design**. A recoloured or rescaled copy of another character fails.
 
+Base materials for each lead are in `docs/STYLE_GUIDE.md`: the cast look like superb stop-motion puppets with ant anatomy.
+
 ## Tests
 - **Silhouette:** filled in solid black at 100 px tall, all eight leads can be told apart at a glance.
 - **Head only:** each head is its own sculpt (shape, eyes, mandibles, antennae), recognisable without costume or colour.
