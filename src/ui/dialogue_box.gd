@@ -29,6 +29,7 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	panel = Look.picture(self, "panel_dialogue")
 	words = Look.label(panel, Look.sans(), TEXT, Look.CREAM)
+	Look.put(words, 58, 30, 640, 110)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	words.add_theme_constant_override("line_spacing", -1)
@@ -63,8 +64,9 @@ func show_line(step: Dictionary, text: String, options: Array) -> void:
 	_speaker(str(step.get("who", "pip")))
 	_clear()
 	panel.visible = text != ""
-	words.text = text
+	# Size first: a wrapped label that starts without a width grows off the panel.
 	_fit(text)
+	words.text = text
 	words.visible_characters = 0
 	_shown = 0.0
 	more.visible = options.is_empty()

@@ -39,7 +39,7 @@ func build() -> void:
 			y += 14.0
 		elif row[1] != "quality" or show_quality:
 			_item(row[0], row[1], y)
-			y += 39.0 if show_quality else 42.0
+			y += 39.0 if show_quality else 45.0
 	var side := Look.label(paper, Look.serif(), 24, Look.INK)
 	side.text = "Controls"
 	side.position = Vector2(536, 50)
@@ -59,7 +59,7 @@ func _item(text: String, setting: String, y: float) -> void:
 	paper.add_child(row)
 	Look.put(row, 50, y, 440, 40)
 	var glow := Look.picture(row, "strip_hot")
-	Look.put(glow, -14, -3, 466, 46)
+	Look.put(glow, -14, -6, 466, 46)
 	var name_label := Look.label(row, Look.sans(true), 23, Look.INK)
 	name_label.text = text
 	name_label.position = Vector2(8, 3)

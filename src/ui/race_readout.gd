@@ -26,9 +26,9 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	Look.picture(self, "tag_s").position = Vector2(-46, 12)
 	place = Look.label(self, Look.serif(800), 92, Look.CREAM, true)
-	place.position = Vector2(34, 2)
+	place.position = Vector2(34, 4)
 	suffix = Look.label(self, Look.serif(), 32, Look.GOLD, true)
-	suffix.position = Vector2(88, 22)
+	suffix.position = Vector2(88, 33)
 	detail = Look.label(self, Look.serif(), 25, Look.CREAM, true)
 	detail.position = Vector2(160, 38)
 	clock = Look.label(self, Look.sans(), 23, Look.CREAM, true)
