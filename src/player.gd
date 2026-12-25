@@ -25,7 +25,7 @@ const HEAL_RATE_HOME := 14.0
 @export var speed: float = 3.6
 @export var sprint_speed: float = 5.6
 @export var sneak_speed: float = 1.7
-@export var jump_speed: float = 5.0
+@export var jump_speed: float = 5.6
 @export var acceleration: float = 26.0
 @export var friction: float = 32.0
 @export var air_control: float = 9.0
@@ -63,6 +63,8 @@ var _push := Vector3.ZERO
 var _crouch := 0.0
 var _lean := Vector2.ZERO
 var _winded := false
+var _squash := 0.0
+var _model_size := Vector3.ZERO
 
 func _ready() -> void:
 	Controls.register()
@@ -195,6 +197,7 @@ func _move(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor() and not _grounded and _fall_speed > 2.5:
 		Audio.sfx(&"land", global_position)
+		_squash = clampf(_fall_speed / 8.0, 0.0, 1.0)
 		if _fall_speed > 5.0:
 			Effects.dust(self, global_position, 0.6)
 	_grounded = is_on_floor()
@@ -215,10 +218,11 @@ func _animate(delta: float) -> void:
 	if staff.act == Staff.Act.DODGE:
 		tuck = sin(PI * clampf(staff.clock / Staff.DODGE_TIME, 0.0, 1.0))
 	var ahead: Vector3 = Basis(Vector3.UP, -visual.rotation.y) * staff.direction
+	_squash = move_toward(_squash, 0.0, delta * 6.0)
 	_lean.y = lerpf(_lean.y, -_crouch * 0.16 - (0.07 if sprinting else 0.0), 1.0 - exp(-delta * 10.0))
 	visual.rotation.x = _lean.y + ahead.z * tuck * 0.5
 	visual.rotation.z = _lean.x - ahead.x * tuck * 0.5
-	visual.scale = Vector3.ONE * _base_scale() * Vector3(1.0, 1.0 - tuck * 0.14, 1.0)
+	visual.scale = _base_scale() * Vector3(1.0, 1.0 - _squash * 0.10, 1.0)  # scale-ok: landing squash
 	visual.set_locomotion(pace, is_on_floor() or _coyote > 0.05)
 	if is_on_floor() and pace > 0.4 and not staff.busy():
 		_stride += pace * delta
@@ -226,11 +230,10 @@ func _animate(delta: float) -> void:
 			_stride = 0.0
 			Audio.sfx(&"footstep", global_position, -14.0 if sneaking else (0.0 if sprinting else -5.0))
 
-var _scale := -1.0
-func _base_scale() -> float:
-	if _scale < 0.0:
-		_scale = visual.scale.x
-	return _scale
+func _base_scale() -> Vector3:
+	if _model_size == Vector3.ZERO:
+		_model_size = visual.scale  # whatever the character artist set
+	return _model_size
 
 func _recover(delta: float) -> void:
 	_since_hurt += delta

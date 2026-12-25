@@ -15,7 +15,9 @@ const COMBO := [
 ]
 const HEAVY := {"time": 0.62, "land": 0.17, "next": 0.50, "power": 2.6, "step": 4.2, "cost": 24.0, "tilt": 1.35, "side": 1.0}
 const CHARGE_TIME := 0.55
-const REACH := 1.75
+## The staff is 2.1 long and gripped a third of the way up: an arm (0.4) plus the
+## 1.4 beyond the hand. Measured from Pip's centre to the creature's body.
+const REACH := 1.8
 const ARC := 80.0
 const DODGE_TIME := 0.42
 const DODGE_SAFE := Vector2(0.03, 0.30)

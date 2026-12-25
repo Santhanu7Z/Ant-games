@@ -35,7 +35,7 @@ func setup(body: CollisionObject3D) -> void:
 	camera.name = "FollowCamera"
 	camera.fov = 62.0
 	camera.near = 0.045
-	camera.far = 400.0
+	camera.far = 2500.0  # the real house stands about 1500 away; 4.3's reversed depth copes
 	arm.add_child(camera)
 
 func turn(by: Vector2) -> void:
