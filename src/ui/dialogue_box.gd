@@ -7,7 +7,7 @@ const Audio = preload("res://src/audio/audio.gd")
 const LETTERS_PER_SECOND: float = 62.0
 const TEXT: int = 26
 ## Artwork, width, height and the lines of text it holds, smallest first.
-const SIZES := [["panel_dialogue_s", 560.0, 128.0, 1], ["panel_dialogue_m", 760.0, 160.0, 2], ["panel_dialogue", 920.0, 196.0, 3]]
+const PANELS := [["panel_dialogue_s", 560.0, 128.0, 1], ["panel_dialogue_m", 760.0, 160.0, 2], ["panel_dialogue", 920.0, 196.0, 3]]
 const ROW: float = 50.0
 signal advanced
 signal chosen(index: int)
@@ -82,8 +82,8 @@ func show_line(step: Dictionary, text: String, options: Array) -> void:
 ## Cut the hide to the line: a short remark gets a small panel.
 func _fit(text: String) -> void:
 	var font := Look.sans()
-	var size_id: Array = SIZES[-1]
-	for candidate in SIZES:
+	var size_id: Array = PANELS[-1]
+	for candidate in PANELS:
 		var needed := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, candidate[1] - 116.0, TEXT)
 		if needed.y <= candidate[3] * font.get_height(TEXT) + 1.0:
 			size_id = candidate

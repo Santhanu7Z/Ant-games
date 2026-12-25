@@ -2,7 +2,7 @@ extends Node
 ## Small pictures of finds, photographed from the real models in a little
 ## studio of their own. Ask for one and it fills in a few frames later.
 const Cart = preload("res://src/cart.gd")
-const SIZE := 192
+const PIXELS := 192
 
 var _made: Dictionary = {}
 var _queue: Array[String] = []
@@ -13,14 +13,14 @@ var _wait: int = 0
 
 func icon(id: String) -> Texture2D:
 	if not _made.has(id):
-		var blank := Image.create(SIZE, SIZE, true, Image.FORMAT_RGBA8)
+		var blank := Image.create(PIXELS, PIXELS, true, Image.FORMAT_RGBA8)
 		_made[id] = ImageTexture.create_from_image(blank)
 		_queue.append(id)
 	return _made[id]
 
 func _build() -> void:
 	_studio = SubViewport.new()
-	_studio.size = Vector2i(SIZE, SIZE) * 2
+	_studio.size = Vector2i(PIXELS, PIXELS) * 2
 	_studio.own_world_3d = true
 	_studio.transparent_bg = true
 	_studio.msaa_3d = Viewport.MSAA_4X
@@ -82,7 +82,7 @@ func _develop() -> void:
 			var square := Image.create(side, side, false, Image.FORMAT_RGBA8)
 			square.blit_rect(image, used, (Vector2i(side, side) - used.size) / 2)
 			image = square
-		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
+		image.resize(PIXELS, PIXELS, Image.INTERPOLATE_LANCZOS)
 		image.generate_mipmaps()
 		_made[id].set_image(image)
 	_subject.queue_free()
