@@ -329,7 +329,7 @@ class Body:
             sgn = 1 if upper else -1
             base = edge - sgn * (0.30 if upper else 0.24) * A ** 2 + e["slant"] * A
             ang = base + sgn * E * span
-            rad = rr + 0.0035 * np.exp(-(E * span / 0.045) ** 2)
+            rad = rr + 0.0035 * np.exp(-(E * span / 0.045) ** 2) - (0.024 if upper else 0.010) * E ** 2
             p = np.stack([np.sin(A) * np.cos(ang), np.sin(ang), -np.cos(A) * np.cos(ang)], -1) * rad[..., None]
             # Fold the lash edge back towards the eyeball so the lid has thickness.
             tuck = p[:, :1] * ((R - 0.004) / rad[:, :1, None])
