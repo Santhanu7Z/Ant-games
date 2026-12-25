@@ -1,0 +1,20 @@
+# What the owner wants
+
+Decisions so far, newest last. Later ones win.
+
+1. A polished vertical slice of the full brief: Pip, five colonies, open backyard, first mission, cart building, racing, combat, and an automatic 2-3 minute opening with no button presses, floating names or intrusive interface.
+2. Work is split between reusable agents running in parallel. Nothing runs on the owner's computer. All progress goes to GitHub.
+3. A command room shows each agent as a worker at a desk with its latest output: `tools/command_room/index.html`, published as a Claude artifact that only Claude can update. Astra records progress in the area notes and Claude copies it over.
+4. The old look was rejected outright. Visuals must be stunning, without compromise, and pass a strict judge who does nothing else.
+5. Target: **It Takes Two, at least as good.** References are a floor. Improve on them and never copy characters or places.
+6. Pip must look seriously cool, and every named character needs a unique design.
+7. **The music is approved. Do not change it.**
+8. Narration script and voice rejected three times: first as bad, then as "too AI, too rhyming and poetic", then as needing more polish. The owner gave the opening of Avatar: The Last Airbender as inspiration (identified from a fan page; the video could not be opened). The current script is version 4 in `docs/NARRATION.md`. **The owner has not approved it.** Its writing rules cover all dialogue.
+9. Claude and ChatGPT Astra take turns and must not collide. See `AGENTS.md`.
+
+## Open questions
+- Which narrator voice, once three auditions exist.
+- Whether co-op split screen is wanted. Assumed no.
+
+## Reference pictures
+Not in the repository, because they are other people's work. Ask the owner to attach them: five It Takes Two frames (characters close up, frog taxi, spider riders, toy castle, garden path) and two others (bug-scale daylight, backyard sunset). Pip's concept is `docs/approved-pip.webp`.
