@@ -1,0 +1,156 @@
+extends Control
+## Pause: carry on, read the journal, change the settings, or leave.
+const Look = preload("res://src/ui/look.gd")
+const Audio = preload("res://src/audio/audio.gd")
+const Settings = preload("res://src/ui/settings.gd")
+const CONTROLS := [
+	["Mouse", "Look around"], ["WASD", "Move, steer"], ["Shift", "Run"], ["Space", "Jump"], ["E", "Talk, pick up"],
+	["C", "Follow the scent"], ["J", "Journal"], ["F", "Strike"], ["Q", "Dodge"],
+]
+signal resumed
+signal journal_wanted
+signal quit_wanted
+
+var settings
+var show_quality: bool = false
+var paper: TextureRect
+var items: Array = []
+var selected: int = 0
+var _dragging: int = -1
+
+func _ready() -> void:
+	set_anchors_preset(PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color(0.05, 0.03, 0.01, 0.5)
+	add_child(shade)
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	paper = Look.picture(self, "panel_menu")
+	paper.position = Vector2(230, 92)
+	var heading := Look.label(paper, Look.serif(), 38, Look.INK)
+	heading.text = "Paused"
+	heading.position = Vector2(56, 40)
+	hide()
+
+func build() -> void:
+	_item("Continue", "", 100)
+	_item("Journal", "", 142)
+	_item("Volume", "volume", 202)
+	_item("Mouse speed", "sensitivity", 244)
+	if show_quality:
+		_item("Picture quality", "quality", 286)
+	_item("Story subtitles", "subtitles", 328 if show_quality else 286)
+	_item("Save and quit", "", 392)
+	var side := Look.label(paper, Look.serif(), 24, Look.INK)
+	side.text = "Controls"
+	side.position = Vector2(536, 50)
+	for i in range(CONTROLS.size()):
+		var y := 92.0 + i * 40.0
+		var cap := Look.key(paper, CONTROLS[i][0], 32)
+		cap.position = Vector2(566 - cap.size.x * 0.5, y)
+		var line := Look.label(paper, Look.sans(), 20, Look.INK)
+		line.text = CONTROLS[i][1]
+		line.position = Vector2(606, y + 3)
+	_refresh()
+
+func _item(text: String, setting: String, y: float) -> void:
+	var index := items.size()
+	var row := Control.new()
+	row.mouse_filter = MOUSE_FILTER_STOP
+	paper.add_child(row)
+	Look.put(row, 50, y, 440, 40)
+	var glow := Look.picture(row, "strip_hot")
+	Look.put(glow, -14, -4, 466, 48)
+	var name_label := Look.label(row, Look.sans(true), 24, Look.INK)
+	name_label.text = text
+	name_label.position = Vector2(8, 3)
+	var item := {"row": row, "glow": glow, "setting": setting, "text": text}
+	if setting in ["volume", "sensitivity"]:
+		var rail := Look.picture(row, "track", 210)
+		rail.position = Vector2(190, 14)
+		item.knob = Look.picture(row, "knob", 34)
+	elif setting != "":
+		item.value = Look.label(row, Look.sans(), 23, Look.INK)
+		item.value.position = Vector2(196, 4)
+	items.append(item)
+	row.mouse_entered.connect(func():
+		selected = index
+		_refresh())
+	row.gui_input.connect(_mouse.bind(index))
+
+func _mouse(event: InputEvent, index: int) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_dragging = index if event.pressed and items[index].has("knob") else -1
+		if event.pressed:
+			if _dragging >= 0:
+				_slide(index, event.position.x)
+			else:
+				_activate(index)
+	elif event is InputEventMouseMotion and _dragging == index:
+		_slide(index, event.position.x)
+
+func _slide(index: int, x: float) -> void:
+	var share := clampf((x - 200.0) / 190.0, 0.0, 1.0)
+	_set_share(items[index].setting, share)
+
+func _set_share(setting: String, share: float) -> void:
+	settings.put(setting, share if setting == "volume" else lerpf(0.25, 2.5, share))
+	_refresh()
+
+func _share(setting: String) -> float:
+	return settings.values.volume if setting == "volume" else inverse_lerp(0.25, 2.5, settings.values.sensitivity)
+
+func _activate(index: int) -> void:
+	Audio.sfx(&"ui_accept")
+	match items[index].setting:
+		"subtitles":
+			settings.put("subtitles", not settings.values.subtitles)
+		"quality":
+			settings.put("quality", posmod(int(settings.values.quality) + 1, 3))
+		"":
+			match items[index].text:
+				"Continue": resumed.emit()
+				"Journal": journal_wanted.emit()
+				_: quit_wanted.emit()
+	_refresh()
+
+func open() -> void:
+	selected = 0
+	_refresh()
+	Look.enter(self)
+
+func _refresh() -> void:
+	for i in range(items.size()):
+		var item: Dictionary = items[i]
+		item.glow.visible = i == selected
+		if item.has("knob"):
+			item.knob.position = Vector2(183 + 190.0 * _share(item.setting), 3)
+		elif item.setting == "subtitles":
+			item.value.text = "Shown" if settings.values.subtitles else "Hidden"
+		elif item.setting == "quality":
+			item.value.text = Settings.QUALITY_NAMES[int(settings.values.quality)]
+
+func handle_key(key: int) -> bool:
+	if key in [KEY_UP, KEY_W]:
+		selected = posmod(selected - 1, items.size())
+	elif key in [KEY_DOWN, KEY_S]:
+		selected = posmod(selected + 1, items.size())
+	elif key in [KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D]:
+		var way := 1 if key in [KEY_RIGHT, KEY_D] else -1
+		var item: Dictionary = items[selected]
+		if item.has("knob"):
+			_set_share(item.setting, clampf(_share(item.setting) + 0.1 * way, 0.0, 1.0))
+		elif item.setting == "quality":
+			settings.put("quality", clampi(int(settings.values.quality) + way, 0, 2))
+		elif item.setting == "subtitles":
+			settings.put("subtitles", way > 0)
+	elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_E, KEY_SPACE]:
+		_activate(selected)
+		return true
+	elif key == KEY_ESCAPE:
+		resumed.emit()
+		return true
+	else:
+		return true
+	Audio.sfx(&"ui_move")
+	_refresh()
+	return true
