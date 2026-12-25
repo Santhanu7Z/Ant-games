@@ -20,6 +20,7 @@ Score each from 0 to 10, where 10 matches the references, 8 would sit beside the
 8. Character appeal (when one is visible): expression, pose, anatomy, contact with the ground
 9. Wow (signature views and cinematic frames): would a stranger stop scrolling at this frame, with nobody explaining it? 8 means clearly yes. Correct but forgettable is a 6.
 10. Identity: it looks like Ant Games and nothing else. Recreating a reference's scene or design fails, however well made.
+11. Character design (named characters): meets their sheet and all five tests in `docs/CHARACTERS.md`. Judge silhouettes from a black line-up of all leads. Two leads that share a head or body sculpt both fail. Pip needs a 9.
 
 The references mark the floor. Signature views should beat them on at least two criteria.
 
