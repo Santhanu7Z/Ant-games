@@ -82,6 +82,17 @@ def catmull(points, t):
     return 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3)
 
 
+def eye_paint(u, a, pupil, dark, bright):
+    """Iris on a ball whose pole (u = 1) looks outward: pupil, fibres, dark limbal ring."""
+    r = math.sin(math.pi * min(max(1 - u, 0), 1))  # 0 at the pole
+    if u < .5:
+        return dark * .4
+    fibre = .72 + .28 * math.sin(a * 23 + 3 * math.sin(a * 7)) * math.sin(a * 11)
+    c = lerp(bright * fibre, dark, smooth((r - .56) / .2))
+    c = lerp(pupil, c, smooth((r - .43) / .05))
+    return lerp(c, dark * .3, smooth((r - .72) / .1))
+
+
 SHELL, EYE, HAIR = 0, 1, 2
 # Surface mask: (membrane/translucency, granulation, polish)
 PLATE, LIMB, SKIN, HORN = (0.0, 1.0, 0.45), (0.30, 0.35, 0.55), (1.0, 0.0, 0.25), (0.05, 0.05, 1.0)
@@ -114,8 +125,10 @@ class Sculpt:
             lengths.append(dist)
             u = i / (len(rings) - 1)
             t = unit(centres[min(i + 1, len(rings) - 1)] - centres[max(i - 1, 0)])
-            s = np.cross(up, t)
+            # Carry the frame along the path so that bends never twist it.
+            s = np.cross(up, t) if i == 0 else side_was - t * np.dot(side_was, t)
             s = unit(s) if np.linalg.norm(s) > 1e-3 else V(1, 0, 0)
+            side_was = s
             n = np.cross(t, s)
             row = []
             count = 1 if max(rx, ry) < 1e-5 else sides
@@ -184,7 +197,7 @@ class Sculpt:
         rows = [(catmull([base, mid, tip], i / n), r * (1 - i / n), r * (1 - i / n)) for i in range(n)] + [(tip, 0, 0)]
         self.rings(rows, bone, colour, sides=sides, mat=mat, wobble=0, shade=0.2)
 
-    def hairs(self, pick, count, length, bone, colour, rng, r=0.0045, lean=(0, 0, 0.5), droop=0.35, sides=3):
+    def hairs(self, pick, count, length, bone, colour, rng, r=0.0030, lean=(0, 0, 0.5), droop=0.35, sides=3):
         """Fine curved bristles; pick(rng) -> (surface point, normal)."""
         for _ in range(count):
             p, n = pick(rng)
@@ -193,23 +206,23 @@ class Sculpt:
             tip = p + d * size + V(0, -droop * size * 0.4, 0) + V(*lean) * size * 0.35
             tint = colour * rng.uniform(0.6, 1.5)
             mid = p + d * size * 0.55
-            rows = [(catmull([p - n * 0.01, mid, tip], k), r * (1 - k * 0.8), r * (1 - k * 0.8)) for k in (0, .4, .75)] + [(tip, 0, 0)]
+            rows = [(catmull([p - n * 0.01, mid, tip], k), r * (1 - k * 0.8), r * (1 - k * 0.8)) for k in (0, .55)] + [(tip, 0, 0)]
             self.rings(rows, bone, tint, sides=sides, mat=HAIR, wobble=0, shade=0)
 
     def bead(self, p, n, r, bone, colour, mask=PLATE, sides=8):
         """Low rounded tubercle sitting on a surface."""
         n = unit(n)
-        rows = [(p - n * r * .5, r * 1.15, r * 1.15), (p, r * 1.0, r * 1.0), (p + n * r * .5, r * .72, r * .72), (p + n * r * .78, 0, 0)]
+        rows = [(p - n * r * .5, r * 1.5, r * 1.5), (p - n * r * .1, r * 1.1, r * 1.1), (p + n * r * .3, r * .62, r * .62), (p + n * r * .45, 0, 0)]
         self.rings(rows, bone, colour, sides=sides, mask=mask, wobble=0, shade=.1, up=V(.3, .9, .2))
 
-    def segment(self, path, radii, bone, colour, n=26, skin=None, ridges=(), ridge=0.07, start=0.60, lip=0.12, mask=LIMB, **kw):
+    def segment(self, path, radii, bone, colour, n=10, skin=None, ridges=(), ridge=0.07, start=0.60, lip=0.12, mask=LIMB, **kw):
         """Armoured limb segment: soft neck, flared rolled lips, a slight waist and keels.
         ridges: angles (radians) of raised keels."""
         path = [np.asarray(p, float) for p in path]
         rad = [np.array(r if isinstance(r, tuple) else (r, r), float) for r in radii]
         shape = [(0, start * .9), (.045, start), (.06, 1.0), (.085, 1.0 + lip), (.12, 1.0 + lip * .8), (.17, 1.0), (.5, .93),
                  (.80, 1.0), (.90, 1.0 + lip * .9), (.95, 1.0 + lip), (.975, 1.0 + lip * .6), (.99, .86), (1.0, .5)]
-        ts = sorted(set([k for k, _ in shape] + [i / n for i in range(n + 1)]))
+        ts = sorted(set([k for k, _ in shape] + [i / n for i in range(1, n) if .17 < i / n < .8]))
         ks, vs = zip(*shape)
         rows = []
         for t in ts:

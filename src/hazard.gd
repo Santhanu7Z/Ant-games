@@ -234,6 +234,8 @@ func _strike() -> float:
 	if not _struck and clock >= data.impact:
 		_struck = true
 		_connect()
+		if state != State.STRIKE:
+			return 0.0
 	if clock >= data.strike:
 		_enter(State.RECOVER)
 		return 0.0
@@ -269,6 +271,7 @@ func _on_felled() -> void:
 	_felled = true
 
 func _return() -> float:
+	_goal = origin
 	if awareness >= 1.0 and _flat(global_position - origin).length() < data.leash * 0.6:
 		_enter(State.STALK)
 		return 0.0

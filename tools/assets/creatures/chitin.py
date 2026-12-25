@@ -103,7 +103,7 @@ def graph(tree, look):
     h = g.math('ADD', h, g.math('MULTIPLY', fine, .10))
     h = g.math('SUBTRACT', h, g.math('MULTIPLY', pits, .35))
     h = g.math('SUBTRACT', h, g.math('MULTIPLY', scratch, .20))
-    h = g.math('ADD', h, g.math('MULTIPLY', g.math('MULTIPLY', folds, skin), .7))
+    h = g.math('ADD', h, g.math('MULTIPLY', g.math('MULTIPLY', folds, g.ramp(skin, .7, 1.0)), .7))
     h = g.math('MULTIPLY', h, g.ramp(polish, .6, 1.0, 1.0, .30))
     bump = g.add("ShaderNodeBump", {"Strength": 1.0, "Distance": look.get("relief", .013), "Height": h})
 
@@ -114,15 +114,15 @@ def graph(tree, look):
     up = g.add("ShaderNodeSeparateXYZ", {0: g.add("ShaderNodeNewGeometry").outputs["Normal"]}).outputs[2]
 
     dark, warm = look.get("dark", (.010, .0035, .003, 1)), look.get("warm", (.62, .19, .035, 1))
-    c = g.mix(g.math('MULTIPLY', g.ramp(broad, .36, .66), .55), col, dark)
+    c = g.mix(g.math('MULTIPLY', g.ramp(broad, .40, .72), .22), col, dark)
     c = g.mix(g.math('MULTIPLY', g.ramp(mid, .52, .78), .30), c, warm, 'OVERLAY')
-    c = g.mix(g.math('MULTIPLY', g.ramp(lines, .45, .70), .30), c, dark)
-    c = g.mix(g.math('MULTIPLY', grains, .32), c, warm)                      # worn granule tips
+    c = g.mix(g.math('MULTIPLY', g.ramp(lines, .50, .72), .20), c, dark)
+    c = g.mix(g.math('MULTIPLY', grains, .20), c, warm)                      # worn granule tips
     c = g.mix(g.math('MULTIPLY', pits, .55), c, dark)
-    c = g.mix(g.math('MULTIPLY', edge, look.get("edge", .55)), c, warm)     # thin translucent plate edges
+    c = g.mix(g.math('MULTIPLY', edge, look.get("edge", .35)), c, warm)     # thin translucent plate edges
     c = g.mix(g.math('MULTIPLY', scratch, .22), c, (.55, .36, .22, 1))
     c = g.mix(g.math('MULTIPLY', g.ramp(ao_near, .95, .35), .82), c, dark)   # grime in the seams
-    dust = g.math('MULTIPLY', g.math('MULTIPLY', g.ramp(noise(5.5, 8, .7), .50, .72), g.ramp(up, .2, .95)), look.get("dust", .16))
+    dust = g.math('MULTIPLY', g.math('MULTIPLY', g.ramp(noise(5.5, 8, .7), .50, .72), g.ramp(up, .2, .95)), look.get("dust", .07))
     c = g.mix(dust, c, (.42, .30, .18, 1))
     c = g.mix(g.math('MULTIPLY', skin, .75), c, g.mix(g.ramp(folds, .2, .8), col, g.mix(.6, col, dark)))
 

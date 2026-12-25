@@ -23,7 +23,7 @@ void fragment() {
 	vec3 orm = texture(orm_map, UV).rgb;
 	// Fine pores hold up when the camera is right on the shell; fade with distance.
 	float near = smoothstep(7.0, 1.5, -VERTEX.z);
-	float grain = noise(UV * 900.0) * 0.6 + noise(UV * 2100.0) * 0.4 - 0.5;
+	float grain = noise(UV * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * 1300.0) * 0.6 + noise(UV * 2900.0) * 0.4 - 0.5;
 	ALBEDO = mix(paint * (1.0 + grain * 0.22 * near), vec3(1.0, 0.86, 0.7), flash * 0.7);
 	NORMAL_MAP = texture(normal_map, UV).rgb;
 	NORMAL_MAP_DEPTH = normal_depth;

@@ -13,16 +13,16 @@ void fragment() {
 		ALBEDO = paint;
 		ROUGHNESS = 0.55;
 		SPECULAR = 0.3;
-		BACKLIGHT = paint * 1.6;
+		BACKLIGHT = paint * 0.7;
 	} else {
 		// A dark lens with depth: a warm ring glints inside, under a wet surface.
 		float ring = smoothstep(0.35, 0.72, facing) * smoothstep(0.98, 0.78, facing);
-		ALBEDO = paint + vec3(0.16, 0.045, 0.008) * ring;
+		ALBEDO = paint;
 		ROUGHNESS = 0.06;
 		SPECULAR = 0.7;
 		CLEARCOAT = 1.0;
 		CLEARCOAT_ROUGHNESS = 0.03;
-		EMISSION = vec3(0.09, 0.022, 0.003) * ring;
+		EMISSION = paint * 0.18 * ring;
 	}
 	ALBEDO = mix(ALBEDO, vec3(1.0, 0.86, 0.7), flash * 0.7);
 }

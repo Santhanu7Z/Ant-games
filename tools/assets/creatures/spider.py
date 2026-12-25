@@ -1,11 +1,16 @@
-"""Wolf spider: bristled, striped, low-slung, with the two great front eyes."""
+"""Wolf spider: deep chestnut velvet painted with cream bars and a cream racing
+stripe, moss-green sheen in two great front eyes, and thick bristled legs."""
 import math
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_lib import *
 
-GREY, PALE, DARK = rgb("#5d4a38"), rgb("#b49a70"), rgb("#2a1f18")
+FUR, CREAM, DARK = rgb("#7a3416"), rgb("#f0cd8a"), rgb("#1f0e0c")
+RUST, JAW, SKIN_C = rgb("#c0561a"), rgb("#8f2412"), rgb("#6a3a22")
+BLACK = rgb("#070404")
+IRIS = lambda u, a, p: eye_paint(u, a, BLACK * .5, rgb("#0b1f14"), rgb("#5fae3c"))
+FURRY, VELVET = (.10, .10, .05), (.12, .25, .0)
 rng = np.random.default_rng(7)
 s, rig = Sculpt(), Rig()
 rig.bone("root", None, (0, .80, 0), (0, .80, -.5))
@@ -13,33 +18,59 @@ rig.bone("front", "root", (0, .80, 0), (0, .80, -1.0))
 rig.bone("abdomen", "root", (0, .82, .12), (0, .95, 1.5))
 
 
+def bump(x, at, width):
+    return math.exp(-((x - at) / width) ** 2)
+
+
+def marble(p, scale, lo, hi):
+    n = .65 * noise(p * scale + 3.0) + .35 * noise(p * scale * 2.3 + 8.0)
+    return smooth((n - lo) / (hi - lo))
+
+
 def head_col(u, a, p):
-    """Pale stripe down the middle and along each flank."""
-    x = abs(p[0])
-    stripe = math.exp(-(x / (.05 + .05 * u)) ** 2) + .7 * math.exp(-((x - .36) / .05) ** 2)
-    return lerp(DARK * 1.3 if math.sin(a) > -.2 else GREY, PALE, min(1, stripe) * (math.sin(a) > -.3))
+    """Cream stripe down the middle, dark either side, rust skirts edged in cream."""
+    x, up = abs(p[0]), math.sin(a)
+    width = .055 + .075 * smooth((u - .45) / .4) + .02 * noise(p * 14)
+    c = lerp(DARK, FUR, .5 * marble(p, 7, .45, .65))
+    c = lerp(c, RUST, smooth((.35 - up) / .25) * .8)
+    c = lerp(c, CREAM, smooth((width - x) / .025) * (up > 0))
+    return lerp(c, CREAM * .9, .85 * bump(up, .22 + .06 * noise(p * 9), .09))
 
 
 def abdo_col(u, a, p):
-    """Dark heart mark, then chevrons."""
-    x, top = abs(p[0]), math.sin(a)
-    if top < -.15:
-        return PALE * .55
-    base = lerp(GREY, PALE, .35 * noise(p * 9))
-    heart = smooth((.13 - x) / .04) * smooth((.42 - u) / .06)
-    chev = smooth((math.sin((u * 5.2 - x * 1.5) * math.tau) - .35) / .3) * smooth((u - .4) / .08) * smooth((.45 - x) / .1)
-    flank = smooth((x - .40) / .1) * .6
-    return lerp(base, DARK, min(1, heart + chev * .9 + flank))
+    """Cream heart mark, then paired bars narrowing to the tail."""
+    x, up = abs(p[0]), math.sin(a)
+    n = .05 * (noise(p * 8) - .5)
+    c = lerp(FUR, DARK, .55 * marble(p, 5, .4, .65))
+    heart = smooth((.105 + n - x) / .025) * smooth((.46 - u) / .04) * smooth((u - .08) / .05)
+    core = smooth((.045 + n * .5 - x) / .02) * smooth((.42 - u) / .04) * smooth((u - .13) / .05)
+    bars = 0.0
+    for k in range(5):
+        at = .50 + k * .092 + x * .16
+        bars = max(bars, bump(u, at, .020) * smooth((.40 - k * .055 - x) / .05) * smooth((x - .03) / .03))
+    c = lerp(c, CREAM, min(1, (heart + bars) * (up > 0)))
+    c = lerp(c, RUST, core * .9)
+    c = lerp(c, RUST * .9, smooth((.30 - up) / .3) * (1 - .6 * marble(p, 11, .45, .6)))
+    return lerp(c, CREAM * .65, smooth((-.25 - up) / .3))
 
 
-HC, HR = V(0, .80, -.48), (.42, .33, .60)
-s.tube([(0, .80, .06), (0, .84, -.15), (0, .87, -.50), (0, .88, -.82), (0, .84, -1.04)][::-1],
-       [(.25, .22), (.31, .28), (.43, .32), (.45, .28), (.22, .17)], "front", head_col, n=16, sides=26, power=2.3)
-AC, AR = V(0, .92, .86), (.60, .52, .84)
-s.blob(AC, AR, "abdomen", abdo_col, n=22, sides=30, warp=lambda u, a: 1.0 + .14 * (u - .45), axis=unit(V(0, .10, 1)))
-s.tube([(0, .80, -.05), (0, .82, .20)], [.12, .13], "abdomen", DARK, n=5, sides=12)
-for x in (-.07, .07):  # spinnerets
-    s.spike(V(x, .92, 1.64), V(x * 1.3, .93, 1.84), .06, "abdomen", DARK, sides=8)
+def carapace(u, a):
+    up, ca = max(0, math.sin(a)), abs(math.cos(a))
+    k = 1 - .10 * bump(ca, 0, .10) * bump(u, .30, .10) * up       # the central pit
+    for i in range(4):                                             # grooves running to each hip
+        k -= .045 * bump(u, .16 + i * .17 - .05 * ca, .025) * smooth((ca - .25) / .2) * up
+    return k + .04 * bump(u, .02, .04)
+
+
+s.tube([(0, .80, .06), (0, .84, -.15), (0, .88, -.50), (0, .92, -.82), (0, .88, -1.06)],
+       [(.25, .22), (.40, .29), (.47, .33), (.44, .32), (.30, .23)], "front", head_col, n=34, sides=48, power=2.3, warp=carapace, mask=FURRY)
+s.tube([(0, .60, -.02), (0, .58, -.4), (0, .60, -.85)], [(.20, .10), (.27, .12), (.17, .10)], "front", SKIN_C, n=16, sides=24)
+AC, AR = V(0, .95, .90), (.66, .58, .88)
+s.blob(AC, AR, "abdomen", abdo_col, n=46, sides=56, axis=unit(V(0, .10, 1)), mask=VELVET,
+       warp=lambda u, a: 1.0 + .16 * (u - .45) + .012 * math.sin(u * 40) * smooth((.2 - math.sin(a)) / .6) + .02 * noise(V(u * 9, math.cos(a) * 3, math.sin(a) * 3)))
+s.tube([(0, .80, -.05), (0, .82, .22)], [.13, .15], "abdomen", SKIN_C, n=8, sides=18, mask=SKIN)
+for x in (-.08, .08):  # spinnerets
+    s.tube([V(x, .93, 1.68), V(x * 1.2, .95, 1.82), V(x * 1.5, .97, 1.93)], [.07, .055, .025], "abdomen", FUR, n=10, sides=12)
 
 
 def on(centre, radii, low=-.2):
@@ -53,62 +84,105 @@ def on(centre, radii, low=-.2):
     return pick
 
 
-s.fuzz(on(AC + V(0, .02, .02), (AR[0], AR[1], AR[2])), 520, .13, "abdomen", GREY * 1.2, rng)
-s.fuzz(on(V(0, .82, -.45), (.44, .33, .56), .1), 170, .09, "front", PALE * .8, rng, r=.006)
+def fur(pick, count, length, bone, paint, lean=(0, 0, .8), r=.0036):
+    """Short hair that carries the painted pattern under it."""
+    for _ in range(count):
+        p, n = pick(rng)
+        s.hairs(lambda _r: (p, n), 1, length, bone, paint(p, n), rng, r=r, lean=lean, droop=.5)
 
-BLACK, AMBER = rgb("#070504"), rgb("#b8641a")
+
+def abdo_hair(p, n):
+    q = p - AC
+    return abdo_col(np.clip(.5 + math.asin(np.clip(q[2] / AR[2], -1, 1)) / math.pi, 0, 1), math.atan2(n[1], n[0]), p) * 1.25
+
+
+fur(on(AC + V(0, .02, .02), (AR[0] * .99, AR[1] * .99, AR[2] * .99), -.7), 1500, .13, "abdomen", abdo_hair)
+fur(on(V(0, .86, -.46), (.455, .325, .56), 0), 520, .10, "front", lambda p, n: head_col(.6, math.atan2(n[1], n[0]), p) * 1.2)
+
+
+def around(a, b, r0, spread=1.0):
+    d = unit(b - a)
+    x = unit(np.cross(d, V(0, 1, .01)))
+    y = np.cross(d, x)
+
+    def pick(r):
+        k, an = r.uniform(.04, .98), r.uniform(0, math.tau)
+        n = x * math.cos(an) + y * math.sin(an)
+        return lerp(a, b, k) + n * r0 * .95, n
+    return pick
+
+
 for side, tag in ((-1, "L"), (1, "R")):
-    # Two huge front eyes, two above, four small in a row below.
-    e = V(side * .135, .93, -1.045)
-    s.blob(e, (.128, .128, .11), "front", DARK * .7, sides=18, n=10)
-    s.blob(e + V(side * .006, .0, -.045), (.112, .112, .085), "front", BLACK, sides=20, n=12, mat=EYE)
-    s.blob(e + V(side * .006, .0, -.074), (.080, .080, .062), "front", AMBER, sides=20, n=10, mat=EYE)
-    s.blob(e + V(side * .004, .002, -.094), (.050, .050, .048), "front", BLACK, sides=16, n=10, mat=EYE)
-    s.blob(V(side * .225, 1.07, -.86), (.078, .078, .078), "front", BLACK, sides=14, n=10, mat=EYE)
-    s.blob(V(side * .055, .79, -1.10), (.036, .036, .036), "front", BLACK, sides=10, n=8, mat=EYE)
-    s.blob(V(side * .16, .79, -1.075), (.036, .036, .036), "front", BLACK, sides=10, n=8, mat=EYE)
-    s.tube([e + V(-side * .10, .075, -.075), e + V(side * .02, .135, -.05), e + V(side * .15, .13, .03)], [.03, .05, .025], "front", DARK * 1.4, n=8, sides=10)
-    # Heavy jaws with folding fangs.
-    j0, j1 = V(side * .115, .73, -1.02), V(side * .13, .40, -1.17)
+    # Two great front eyes, two above looking up, four small in a row below.
+    look_at = unit(V(side * .30, .02, -1))
+    e = V(side * .165, .955, -1.085)
+    s.blob(e - look_at * .045, (.178, .172, .12), "front", DARK, axis=look_at, sides=28, n=14, mask=FURRY)
+    s.blob(e + look_at * .012, (.150, .150, .135), "front", IRIS, axis=look_at, sides=36, n=30, mat=EYE)
+    up_at = unit(V(side * .8, .75, -.35))
+    q = V(side * .285, 1.165, -.80)
+    s.blob(q - up_at * .03, (.125, .125, .09), "front", DARK, axis=up_at, sides=22, n=12, mask=FURRY)
+    s.blob(q + up_at * .012, (.102, .102, .095), "front", IRIS, axis=up_at, sides=28, n=24, mat=EYE)
+    for x, y, z in ((.062, .775, -1.185), (.185, .782, -1.165)):
+        s.blob(V(side * x, y, z), (.046, .046, .046), "front", BLACK, sides=16, n=12, mat=EYE)
+    # Heavy brow of stiff cream hair gives it an expression.
+    s.tube([e + V(-side * .15, .06, -.05), e + V(-side * .02, .165, -.075), e + V(side * .16, .16, .02)], [.03, .055, .03], "front", lerp(DARK, FUR, .5), n=16, sides=14, mask=FURRY)
+    s.hairs(lambda r: (e + V(side * r.uniform(-.13, .15), .17, -.06), V(0, .8, -.5)), 46, .13, "front", CREAM * .9, rng, r=.004, lean=(side * .2, .3, .1), droop=0)
+    # Swollen brick-red jaws and long wet fangs.
+    j0, j1 = V(side * .13, .74, -1.04), V(side * .145, .36, -1.22)
     rig.bone("jaw" + tag, "front", j0, j1)
-    s.tube([j0, V(side * .135, .57, -1.15), j1], [.115, .135, .095], "jaw" + tag, lambda u, a, p: lerp(GREY * .9, DARK, u), n=10, sides=14)
-    s.fuzz(on(V(side * .13, .57, -1.12), (.12, .16, .12), -.9), 40, .08, "jaw" + tag, PALE * .7, rng, r=.006)
+    s.tube([j0, V(side * .155, .60, -1.20), V(side * .155, .46, -1.24), j1], [.13, .165, .145, .10], "jaw" + tag,
+           lambda u, a, p: lerp(lerp(JAW, RUST, bump(u, .25, .2)), DARK, smooth((u - .55) / .4)), n=24, sides=28, mask=(.2, .5, .6))
+    s.hairs(on(V(side * .15, .56, -1.17), (.15, .20, .15), -.9), 110, .12, "jaw" + tag, RUST * .9, rng, lean=(0, -.4, -.2))
     rig.bone("fang" + tag, "jaw" + tag, j1, j1 + V(-side * .06, -.22, .06))
-    s.tube([j1 + V(0, .02, 0), j1 + V(side * .02, -.12, -.03), j1 + V(-side * .05, -.25, .05)], [.055, .042, .008], "fang" + tag, BLACK * 2, n=9, sides=10, cap=.3)
-    # Feelers.
-    a, b, c = V(side * .22, .70, -.98), V(side * .36, .86, -1.36), V(side * .30, .42, -1.62)
+    s.tube([j1 + V(0, .03, -.01), j1 + V(side * .03, -.12, -.05), j1 + V(side * -.01, -.25, -.01), j1 + V(-side * .06, -.33, .08)], [.068, .055, .034, .010], "fang" + tag,
+           lambda u, an, p: lerp(JAW * .6, BLACK, smooth(u / .4)), n=20, sides=16, cap=1.2, mask=HORN)
+    # Feelers with cream clubs.
+    a, b, c = V(side * .24, .70, -.98), V(side * .40, .88, -1.38), V(side * .33, .42, -1.68)
     rig.bone("palp" + tag, "front", a, b)
     rig.bone("palpb" + tag, "palp" + tag, b, c)
-    s.tube([a, lerp(a, b, .5), b], [.07, .075, .06], "palp" + tag, GREY, n=7, sides=10)
-    s.tube([b, lerp(b, c, .5), c], [.055, .06, .075], "palpb" + tag, lambda u, an, p: lerp(GREY, DARK, u), n=8, sides=10)
+    s.segment([a, lerp(a, b, .5) + V(0, .02, 0), b], [.075, .085, .072], "palp" + tag, FUR, skin=SKIN_C, sides=18, mask=FURRY)
+    s.segment([b, lerp(b, c, .5), lerp(b, c, .96)], [.064, .070, .088], "palpb" + tag, lambda u, an, p: lerp(FUR, CREAM * .8, smooth((u - .5) / .2)), skin=SKIN_C, sides=18, mask=FURRY)
+    s.hairs(around(a, b, .08), 60, .11, "palp" + tag, FUR * 1.3, rng, lean=(0, -.2, -.3))
+    s.hairs(around(b, c, .075), 70, .11, "palpb" + tag, lerp(FUR, CREAM, .3), rng, lean=(0, -.3, -.2))
 
-feet = [(1.22, -2.02, 1.42), (1.88, -.95, 1.45), (1.92, .55, 1.40), (1.42, 2.10, 1.55)]
+feet = [(1.26, -2.06, 1.46), (1.92, -.98, 1.45), (1.96, .55, 1.40), (1.46, 2.12, 1.55)]
 hips = [-.86, -.62, -.36, -.12]
+
+
+def leg_paint(u, an, p):
+    ring = max(bump(u, .30, .07), bump(u, .62, .07)) * smooth((.55 + .3 * noise(p * 12) - abs(math.cos(an)) * .2) / .3)
+    c = lerp(FUR, DARK, .85 * max(bump(u, .46, .07), bump(u, .82, .10), bump(u, .12, .06)))
+    return lerp(c, CREAM, .85 * ring)
+
+
 for i in range(4):
     fx, fz, high = feet[i]
     for side, tag in ((-1, "L"), (1, "R")):
-        hip, foot = V(side * .34, .70, hips[i]), V(side * fx, 0, fz)
+        hip, foot = V(side * .36, .70, hips[i]), V(side * fx, 0, fz)
         knee = lerp(hip, foot, .40) * V(1, 0, 1) + V(0, high, 0)
         ankle = lerp(hip, foot, .80) * V(1, 0, 1) + V(0, .46, 0)
         name = "leg%s%d" % (tag, i)
         rig.leg(name, "front", hip, knee, ankle, foot, (0.5 if (i + (side > 0)) % 2 else 0.0) + (0, .06, .03, .09)[i])
-        bands = lambda u, an, p: lerp(GREY * 1.15, DARK, smooth((math.sin(u * 13) - .1) / .5) * .85)
-        s.tube([hip, lerp(hip, knee, .45) + V(0, .03, 0), knee], [.115, .135, .085], name + "a", bands, n=14, sides=12)
-        s.tube([knee, lerp(knee, ankle, .35), ankle], [.088, .092, .058], name + "b", bands, n=14, sides=12)
-        s.tube([ankle, lerp(ankle, foot, .5), foot + V(0, .025, 0)], [.056, .042, .024], name + "c", lambda u, an, p: lerp(GREY, DARK, u), n=9, sides=10)
-
-        def along(a, b, r0):
-            def pick(r):
-                k, an = r.uniform(.05, .95), r.uniform(0, math.tau)
-                d = unit(b - a)
-                x = unit(np.cross(d, V(0, 1, .01)))
-                n = x * math.cos(an) + np.cross(d, x) * math.sin(an)
-                return lerp(a, b, k) + n * r0, n
-            return pick
-        s.fuzz(along(hip, knee, .11), 34, .11, name + "a", GREY, rng, r=.007)
-        s.fuzz(along(knee, ankle, .078), 36, .12, name + "b", GREY, rng, r=.007)
-        s.fuzz(along(ankle, foot, .035), 14, .08, name + "c", GREY * .8, rng, r=.006)
-        s.spike(foot + V(0, .05, 0), foot + V(side * .03, 0, -.06), .02, name + "c", BLACK * 2, sides=4)
+        out = unit((foot - hip) * V(1, 0, 1))
+        s.tube([V(side * .14, .60, hips[i]), V(side * .28, .64, hips[i]), hip + out * .06 + V(0, .03, 0)], [.14, .16, .125], "front", lerp(FUR, DARK, .4), n=12, sides=20, mask=FURRY)
+        k1, k2, k3 = lerp(hip, knee, .82), lerp(knee, ankle, .52), lerp(ankle, foot, .55)
+        s.segment([hip, lerp(hip, k1, .45) + V(0, .05, 0), k1], [.118, .165, .118], name + "a", leg_paint, skin=SKIN_C, sides=22, n=12, lip=.04, start=.7, mask=FURRY)
+        s.segment([k1 - unit(k1 - hip) * .02, lerp(k1, knee, .6) + V(0, .02, 0), knee], [.112, .125, .10], name + "a", lerp(FUR, DARK, .5), skin=SKIN_C, sides=20, n=6, lip=.04, start=.7, mask=FURRY)
+        s.segment([knee, lerp(knee, k2, .5) + out * .02, k2], [.100, .118, .092], name + "b", leg_paint, skin=SKIN_C, sides=20, n=12, lip=.04, start=.7, mask=FURRY)
+        s.segment([k2, lerp(k2, ankle, .5), ankle], [.086, .082, .068], name + "b", leg_paint, skin=SKIN_C, sides=18, n=12, lip=.04, start=.7, mask=FURRY)
+        s.segment([ankle, lerp(ankle, k3, .5), k3], [.064, .056, .048], name + "c", leg_paint, skin=SKIN_C, sides=16, n=8, lip=.05, start=.7, mask=FURRY)
+        s.segment([k3, foot + V(0, .05, 0)], [.046, .036], name + "c", DARK * 1.3, skin=SKIN_C, sides=14, n=6, lip=.05, start=.7, mask=FURRY)
+        across = np.cross(out, V(0, 1, 0))
+        for c in (-1, 1):
+            q = foot + V(0, .05, 0)
+            s.tube([q, q + out * .06 + across * c * .03 + V(0, .015, 0), q + out * .12 + across * c * .045 + V(0, -.045, 0)], [.020, .016, .005], name + "c", BLACK * 2, n=10, sides=8, cap=1, mask=HORN)
+        for q0, q1, r0, bone, count, size in ((hip, k1, .135, "a", 120, .10), (k1, knee, .105, "a", 40, .10), (knee, k2, .10, "b", 80, .11), (k2, ankle, .075, "b", 80, .13), (ankle, k3, .053, "c", 46, .10), (k3, foot, .036, "c", 44, .07)):
+            fur(around(q0, q1, r0), count, size, name + bone,
+                lambda p, n, q0=q0, L=np.linalg.norm(q1 - q0): leg_paint(np.linalg.norm(p - q0) / L, math.pi / 2, p) * 1.3,
+                lean=tuple(unit(q1 - q0) * .7), r=.0034)
+        for q, bone in ((lerp(knee, k2, .5), "b"), (lerp(k2, ankle, .5), "b"), (k3, "c")):  # long stiff spines
+            for c in (-1, 1):
+                s.spike(q, q + across * c * .17 + out * .07 + V(0, -.02, 0), .011, name + bone, DARK, sides=5)
 
 
 def face(p, t, open_=0.0, palps=0.0):
@@ -231,4 +305,4 @@ def death(p, t):
 build("spider", s, rig, {
     "idle": (3.2, 1, idle), "walk": (.74, 1, walk(.85, .30, .61, .015)), "run": (.40, 1, walk(1.25, .38, .56, .03, .08)),
     "threat": (1.5, 1, threat), "windup": (.75, 0, windup), "strike": (.55, 0, pounce), "recover": (1.0, 0, recover),
-    "hurt": (.4, 0, hurt), "stagger": (1.3, 0, stagger), "death": (1.3, 0, death)})
+    "hurt": (.4, 0, hurt), "stagger": (1.3, 0, stagger), "death": (1.3, 0, death)}, look=dict(granule=34.0, relief=.008, dark=(.012, .006, .006, 1), warm=(.55, .28, .10, 1), edge=.15, dust=.04))
