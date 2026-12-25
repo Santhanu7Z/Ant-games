@@ -241,7 +241,6 @@ class Section:
 		return beat
 
 	def arp(self, part, beat, chords, low, high, step=.5, vel=66, order="up", dur=1.5):
-		k = 0
 		for tok in chords.split():
 			if tok == "|":
 				continue
@@ -256,8 +255,8 @@ class Section:
 				elif order == "down": idx = m - 1 - i % m
 				elif order == "wave": idx = [*range(m), *range(m - 2, 0, -1)][i % max(1, 2 * m - 2)]
 				else: idx = order[i % len(order)] % m
-				self.note(part, beat + i * step, step * dur, pool[idx], vel + (8 if i == 0 else 0))
-				k += 1
+				# damp shortly after the harmony moves on
+				self.note(part, beat + i * step, min(step * dur, d - i * step + .3), pool[idx], vel + (8 if i == 0 else 0))
 			beat += d
 		return beat
 

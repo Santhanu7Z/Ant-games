@@ -81,7 +81,7 @@ def before_the_drop():
 	war = "D4:1.5 D4:.5 A4:2 | Bb4:1 A4:1 F4:2 | G4:1.5 F4:.5 Eb4:2 | D4:1 C#4:1 E4:2"
 	w.mel("trombones", 4, "D3:1 Eb3:.5 D3:.5 Ab3:2! | r:4", 88)      # Ember's figure, half heard
 	w.mel(["violins", "tremolo"], 8, "D5:2 Eb5:2 | G5:.4 F#5:.4 F5:.4 E5:.4 Eb5:.4 D5:.4 C#5:.4 C5:.4 B4:.4 Bb4:.4", 82)  # the scoop falls
-	w.note("taiko", 13.5, 3, "C2", 122); w.note("kit", 13.5, 5, 57, 100); w.note("tuba", 13.5, 2.4, "D2", 104)
+	w.note("taiko", 13.5, 3, "C2", 122); w.note("kit", 13.5, 5, 57, 100); w.note("tuba", 13.5, 2.4, "Eb2", 104)
 	w.mel("horns", 16, war, 96)
 	w.mel("trombones", 16, "D3+A3:4 | Bb2+F3:4 | G2+D3:4 | A2+E3:4", 82)
 	w.mel(["violins", "violins2"], 24, "r:.5 A5:.5' A5:.5' Bb5:.5' A5:1 F5:1 | r:.5 E5:.5' E5:.5' F5:.5' G5:1 C#5:1", 88)
@@ -131,7 +131,7 @@ def after_the_drop():
 	p.bass("basses", 12, "Bb:3 C:3 D:6.2", "D2", 58)
 	p.mel(["solo_violin", "violins"], 12, "D5:1 F5:1 G5:1 | E5:2 G5:1 | A5:2 G5:1 | F#5:3.3", 66, shape=12)
 	p.mel("flute", 21, "r:.5 A5:.5 D6:2.2", 48)
-	p.arp("harp", 12, "Bb:3 C:3 D:3 D:3", "D3", "D6", .5, 54, "wave", 4)
+	p.arp("harp", 12, "Bb:3 C:3 Dsus4:3 D:3", "D3", "D6", .5, 54, "wave", 4)
 	for part in ("celli", "basses", "violins", "solo_violin"):
 		s.dyn[part] = [(98, 40), (101, 62), (107, 98), (109.5, 104), (112, 70), (112.3, 96)]
 	s.dyn["violins2"] += [(107, 88), (112, 60), (112.6, 90)]
