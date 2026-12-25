@@ -1,5 +1,7 @@
 # Ant Games
 
+> **Current development is on the branch [`claude/gifted-dirac-idorh5`](../../tree/claude/gifted-dirac-idorh5).** This branch is an old build. AI assistants: read [AGENTS.md](AGENTS.md).
+
 Semi-serious third-person adventure set in an enormous backyard. Pip, a small leafcutter ant with a forked staff, must earn land for his colony after Elder Thistle proposes the Backyard Games as an alternative to war. Five competing colonies have spent a century fighting over food trails, shelter and territory.
 
 ## Play the development build
