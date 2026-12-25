@@ -30,12 +30,15 @@ func setup(value: String) -> void:
 	model = AntModel.new()
 	model.role = value
 	add_child(model)
+
+## The model has loaded by now, so its height and staff are known.
+func _ready() -> void:
 	height = model.height
-	if model.Library.resolve(value) != value and STAND_IN.has(value):
-		model.scale = Vector3.ONE * (STAND_IN[value] / height) # scale-ok: stand-in for a missing model
-		height = STAND_IN[value]
+	if model.Library.resolve(role) != role and STAND_IN.has(role):
+		model.scale = Vector3.ONE * (STAND_IN[role] / height) # scale-ok: stand-in for a missing model
+		height = STAND_IN[role]
 		model.set_prop_visible(false)
-		model.set_flash(0.6, TINTS[value])
+		model.set_flash(0.6, TINTS[role])
 
 func reset() -> void:
 	_path.clear()
