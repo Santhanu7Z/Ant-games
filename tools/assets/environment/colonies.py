@@ -205,14 +205,16 @@ def sign(seed, w, h, post_h, planks=2):
     """Blank carved board on a crooked post. Letters are added in the game."""
     m = Mesh(seed)
     g = m.rng
-    post(m, (0, -.2, -.10), (.06, post_h + h + .25, -.12), .095, wraps=())
+    for sd in (-1, 1):
+        x = sd * w * .44
+        post(m, (x * 1.04, -.2, -.10), (x + .04, post_h + h + (.30 if sd < 0 else .12), -.12), .085, wraps=())
     for i in range(planks):
         y = post_h + (i + .5) * h / planks
-        m.plank((-w / 2 + g.uniform(-.12, .05), y + g.uniform(-.03, .03), .02), (w / 2 + g.uniform(-.05, .14), y + g.uniform(-.03, .03), .02), h / planks * .97, .13, "wood", "#b9854e", "#7c5434", v3(0, 0, 1), .02, 10, .3, .3)
-    for y in (post_h + h * .22, post_h + h * .80):
-        for q in (-1, 1):
-            m.tube([v3(q * .14, y - .10, .10), v3(0, y, .13), v3(-q * .14, y + .10, .10)], .026, "thread", YELLOW, YELLOW2, 6, 8)
-        m.wrap((.05, y, -.11), (0, 1, 0), .115, 3, .024)
+        m.plank((-w / 2 + g.uniform(-.12, .02), y + g.uniform(-.03, .03), .02), (w / 2 + g.uniform(-.02, .14), y + g.uniform(-.03, .03), .02), h / planks * .97, .13, "wood", "#b9854e", "#7c5434", v3(0, 0, 1), .02, 10, .3, .3)
+        for sd in (-1, 1):
+            x = sd * w * .44
+            for q in (-1, 1):
+                m.tube([v3(x - q * .10, y - .16, -.02), v3(x - q * .08, y - .12, .10), v3(x, y, .125), v3(x + q * .08, y + .12, .10), v3(x + q * .10, y + .16, -.02)], .024, "thread", YELLOW, YELLOW2, 6, 12)
     for i in range(4):
         a = i / 4 * TAU + .5
         m.blob((math.cos(a) * .22, .03, -.1 + math.sin(a) * .2), (.17, .13, .15), "stone", "#9a8f86", None, 14, 9, .25, facet=.3)

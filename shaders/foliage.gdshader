@@ -8,6 +8,7 @@ varying vec3 world;
 varying float shade;
 
 void vertex() {
+	if (!(dot(NORMAL, NORMAL) > 0.1)) NORMAL = vec3(0.0, 1.0, 0.0);
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float h = max(world.y - origin.y, 0.0);

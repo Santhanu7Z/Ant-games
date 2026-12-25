@@ -11,6 +11,23 @@ def stone(seed, flat):
     return m
 
 
+def crumbs(seed, n, spread):
+    """Loose pellets, grit and a few fibres in one low cluster."""
+    m = Mesh(seed)
+    g = m.rng
+    for i in range(n):
+        a, r = g.uniform(0, TAU), spread * math.sqrt(g.random())
+        s = .016 + .075 * g.random() ** 3.2
+        stone_ = g.random() < .16
+        c = mix("#a3978a", "#6f655a", g.random()) if stone_ else mix("#5a3b26", "#a37a50", g.random())
+        m.blob((r * math.cos(a), s * .45, r * math.sin(a)), (s, s * g.uniform(.6, .95), s * g.uniform(.7, 1)), "stone_plain" if stone_ else "soil_plain", c, None, 6, 4, .3)
+    for i in range(5):
+        a, r, y = g.uniform(0, TAU), spread * g.random(), g.uniform(0, TAU)
+        p, d = v3(r * math.cos(a), .015, r * math.sin(a)), v3(math.cos(y), 0, math.sin(y)) * g.uniform(.06, .16)
+        m.tube([p - d, p + UP * .02, p + d], [.007, .004], "soil_plain", "#b08a58", None, 3, 4, caps=False)
+    return m
+
+
 def dry_leaf(seed, L, col, col2):
     m = Mesh(seed)
 
@@ -60,6 +77,6 @@ def husk(seed):
 
 
 if __name__ == "__main__":
-    export("rocks", {"stone_a": stone(1, .62), "stone_b": stone(2, .45), "stone_c": stone(3, .75), "stone_d": stone(4, .55),
+    export("rocks", {"crumbs_a": crumbs(31, 34, .55), "crumbs_b": crumbs(32, 26, .45), "crumbs_c": crumbs(33, 40, .7), "stone_a": stone(1, .62), "stone_b": stone(2, .45), "stone_c": stone(3, .75), "stone_d": stone(4, .55),
                      "leaf_dry_a": dry_leaf(5, 2.4, "#8a5a2c", "#c08a44"), "leaf_dry_b": dry_leaf(6, 1.7, "#7a4426", "#b5673a"),
                      "twig_a": twig(7, 2.6, .10), "twig_b": twig(8, 1.7, .07), "acorn": acorn(9), "husk": husk(10)})
