@@ -2,13 +2,6 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
-uid="uid://bkjhd8ct8sjg6"
-path="res://.godot/imported/opening_11.ogg-0ee95ba5c7edd0e61e6ab294004ce50d.oggvorbisstr"
-
-[deps]
-
-source_file="res://assets/audio/voice/opening_11.ogg"
-dest_files=["res://.godot/imported/opening_11.ogg-0ee95ba5c7edd0e61e6ab294004ce50d.oggvorbisstr"]
 
 [params]
 
