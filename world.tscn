@@ -4,3 +4,4 @@
 
 [node name="Backyard" type="Node3D"]
 script = ExtResource("1")
+

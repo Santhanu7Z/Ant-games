@@ -1,17 +1,46 @@
 name: Godot validation
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     container:
       image: barichello/godot-ci:4.3
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Import project
-        run: godot --headless --editor --import --path . --quit
-      - name: Launch smoke test
-        shell: bash
         run: |
-          set -o pipefail
-          godot --headless --path . --quit-after 120 2>&1 | tee smoke.log
-          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' smoke.log; then exit 1; fi
+          godot --headless --editor --import --path . --quit 2>&1 | tee import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Shader compilation failed' import.log; then exit 1; fi
+      - name: Launch smoke test
+        run: |
+          godot --headless --path . --quit-after 120 -- --skip-intro 2>&1 | tee smoke.log
+          # Godot 4.3 dummy headless renderer emits a known mesh cleanup diagnostic.
+          # Match the exact pair, keeping every other error and its log.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for name in ['smoke.log']:
+              s=Path(name).read_text()
+              s=re.sub(r'ERROR: Parameter "m" is null\.\n\s+at: mesh_get_surface_count \(servers/rendering/dummy/storage/mesh_storage.h:120\)\n','',s)
+              if re.search(r'ERROR:|SCRIPT ERROR|Parse Error|Shader compilation failed',s):
+                  raise SystemExit('Unexpected engine error in '+name)
+          PY
+      - name: Gameplay tests
+        run: |
+          godot --headless --path . --script tests/run_tests.gd -- --test 2>&1 | tee test.log
+          grep -q 'ANT GAMES TESTS: 0 failure(s)' test.log
+          if grep -E 'SCRIPT ERROR|Parse Error|FAIL:' test.log; then exit 1; fi
+      - name: Keep validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-logs
+          path: '*.log'
