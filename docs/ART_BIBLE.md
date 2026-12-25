@@ -17,6 +17,20 @@ In practice:
 - Volumetric light, glow, subtle depth of field and drifting motes, used with restraint.
 - Saturated, clean colour. No overall olive or beige cast.
 
+### Beyond the references
+The references are a floor for quality, not a design to reproduce. Do not recreate their scenes, plants, layouts or characters. Ant Games needs its own identity, recognisable from one frame: **a miniature civilisation built from a garden and from what people drop in it, lit like a fairytale at the end of the day.** What makes it ours: lashed twig architecture, thread and button craftsmanship, leaf-panel canopies glowing like stained glass, fungus gardens lighting the nest from within, ant roads worn into moss, and the vast soft shapes of the human world behind.
+
+Signature views. Each must make a first-time viewer stop and say wow:
+1. **First step.** Control passes to Pip under a clover canopy; the sun breaks through and the settlement opens out below, with the house towering in gold haze.
+2. **The nest mouth.** Warm amber and soft teal fungus light spills from a carved root arch into blue shade, spores drifting.
+3. **The workshop.** A crafted shelter of twigs, thread and leaf panes, light shafts through sawdust, tools and scraps everywhere.
+4. **Dandelion hill.** Giant seed heads burning white-gold against the sun, seeds loosening in the wind.
+5. **The pond.** Still water with sky and reeds reflected, sun glitter, droplets like glass lenses on the leaves.
+6. **The fallen ice cream.** A glossy pink monument, melting, subsurface glow, absurd and beautiful at ant scale.
+7. **The race.** Bunting and banners against the low sun, dust burning gold behind the carts.
+
+Between these, no view may be dull: any direction the player turns has a focal point, layered depth and something alive (wind, motes, drifting seeds, small insects, light moving over the ground).
+
 **Gate:** every visual change needs a PASS from the `visual-judge` agent (at least 8 of 10 on every criterion) before it merges.
 
 ## Look
