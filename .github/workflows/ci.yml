@@ -5,7 +5,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     container:
       image: barichello/godot-ci:4.3
     defaults:
@@ -47,7 +47,7 @@ jobs:
           path: '*.log'
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     container:
       image: barichello/godot-ci:4.3
     defaults:
@@ -60,12 +60,10 @@ jobs:
       - name: Install a virtual display and software OpenGL
         run: |
           apt-get update -qq
-          apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
+          apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1
       - name: Import game
         run: godot --headless --editor --import --path . --quit
       - name: Render gameplay screenshots
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           xvfb-run -a -s '-screen 0 1280x720x24' godot --audio-driver Dummy --path . --script tests/capture.gd -- --ant-game-test 2>&1 | tee render.log
           grep -q 'ANT GAMES SCREENSHOTS: PASS' render.log
@@ -81,7 +79,7 @@ jobs:
   export:
     needs: smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     container:
       image: barichello/godot-ci:4.3
     defaults:

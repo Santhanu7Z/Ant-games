@@ -1,0 +1,45 @@
+# Architecture and contracts
+
+One Godot 4.3 project (Forward+, GDScript). Each area has one owner. Change another area's files only through its owner; the signatures below are what others rely on and must keep working.
+
+| Area | Owner agent | Files |
+|---|---|---|
+| Characters | `character-artist` | `src/ant_model.gd`, `src/characters/`, `assets/models/characters/`, `tools/assets/characters/` |
+| Environment | `environment-artist` | `src/yard.gd`, `src/environment/`, `shaders/`, `assets/models/environment/`, `assets/textures/`, `tools/assets/environment/`, rendering settings |
+| Vehicles and racing | `vehicle-engineer` | `src/cart.gd`, `src/build_design.gd`, `src/race.gd`, `src/rules.gd`, `src/vehicles/`, `assets/models/vehicles/`, `tools/assets/vehicles/` |
+| Creatures, combat, player | `combat-designer` | `src/player.gd`, `src/hazard.gd`, `src/combat/`, `assets/models/creatures/`, `tools/assets/creatures/` |
+| Mission, story, HUD, saves | `mission-designer` | `src/world.gd`, `src/mission/`, `src/ui/`, `src/progress.gd`, `docs/LORE.md`, `tests/run_tests.gd` |
+| Cinematic | `cinematic-director` | `src/cinematic.gd`, `src/cinematic/`, `cinematic.yml` |
+| Audio | `audio-composer` | `src/audio/`, `assets/audio/`, `tools/audio/` |
+| Review and integration | `qa-reviewer` | reads everything |
+
+Anyone may add a suite for their own area in `tests/suites/`.
+
+## Contracts
+- **AntModel** (`Node3D`): set `role` before adding to the tree. `animate`, `set_locomotion(speed, grounded)`, `play_action(action)`, `set_expression(mood)`, `look_at_point(point_or_null)`. Unknown roles fall back to `worker_leafcutter`. Lists are in the script.
+- **Player**: root is the foot position. `can_move`, `yaw`, `pitch`, `pivot`, `pitch_pivot`, `camera`, `visual`, `cart_attached`, `health`, `max_health`, `stamina`, `level`, `abilities`, `attack()`, `dodge()`, `take_damage(amount, from)`, `reset_vitals()`; signals `health_changed`, `stamina_changed`, `defeated`. The player reads its own attack and dodge keys (left mouse / F, Q).
+- **Hazard**: `species` (`scorpion`, `spider`, `centipede`), `origin`, `target`, `strike() -> bool`; signals `caught`, `slain(species)`.
+- **Cart**: `target`, `follow_enabled`, `racing`, `design`, `set_design()`, `add_cargo()`, `clear_cargo()`, static `create_pickup(kind)`.
+- **Build**: `SLOTS`, `STOCK`, `defaults()`, `options(slot)`, `count_part()`, `validate()`, `stats(design)`. Stats keys: `speed`, `acceleration`, `handling`, `weight`, `durability`, `traction`, `stability`. Parts: chassis `Twig`, `Leaf`, `Matchstick`; wheels `Button`, `Cap`, `Washer`; propulsion `Thread`, `Seed`, `Spring`. The first two in each slot exist; the vehicle owner adds the third and the mission owner places it in the world.
+- **Race**: `start(design)`, `step(dt, steering, braking, throttle)`, `reset()`, `status_text()`, `drivers`, `positions`, `lateral`, `active`; signal `finished(rank, seconds)`.
+- **Yard**: owns ground, sky, lights, foliage and static collision. World coordinates used by gameplay do not move: home (0,1.5), Juniper (2,-5), Moss (-4,-10), workshop (8,-5), race grid (18,-8), track ellipse centre (18,-18) radii 12×10, pond around (-25,-17), east trail to (42,-15), house (-29,-99), garage (31,-99). Values are (x,z).
+- **Cinematic**: `begin()`, `skip()`, `elapsed`, `running`, signal `completed`. After `completed`, control returns to Pip at home with no cut.
+- **Audio** (`src/audio/audio.gd`, static): `music`, `stop_music`, `ambience`, `sfx`.
+
+## Audio ids
+Music: `opening`, `explore`, `workshop`, `race`, `danger`, `victory`, `defeat`. Ambience: `garden`, `pond`, `battle`.
+Sfx: `footstep`, `jump`, `land`, `staff_swing`, `hit`, `hurt`, `pickup`, `craft`, `ui_move`, `ui_accept`, `cart_roll`, `boost`, `sticky`, `countdown`, `go`, `horn`, `clash`, `rain`, `splash`, `crowd`, `chitter`, `creature_hiss`, `creature_hit`.
+
+## Opening timeline (150 s, shared by cinematic and music)
+| Time | Beat | Music |
+|---|---|---|
+| 0–16 | Establishing: whole backyard at human scale | Solo woodwind, strings, dawn |
+| 16–30 | Descent to ant scale | Harp and rising strings |
+| 30–58 | A century of history | Somber low strings |
+| 58–90 | War | Percussion, brass; climax at 84, abrupt drop at 88 |
+| 90–112 | The white petal and the truce | Fragile solo, then warmth |
+| 112–134 | Pip, his friends, the rival leaders | Pip's theme, then a hint of each rival |
+| 134–150 | Preparing for the race; hand over to the player | Theme swells, resolves into `explore` |
+
+## Assets
+Models are built by Blender scripts in `tools/assets/` and the resulting `.glb` files are committed; regenerate rather than hand-edit. Audio comes from `tools/audio/`. Third-party material needs a licence that allows redistribution, recorded in `docs/CREDITS.md`. Keep the repository's added assets under about 60 MB in total.

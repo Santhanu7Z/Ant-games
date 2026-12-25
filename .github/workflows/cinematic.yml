@@ -21,11 +21,9 @@ jobs:
       - name: Prepare software rendering
         run: |
           apt-get update -qq
-          apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri ffmpeg
+          apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1 ffmpeg
           godot --headless --editor --import --path . --quit
       - name: Record the 144-second opening
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           set -eo pipefail
           mkdir -p build

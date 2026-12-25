@@ -2,6 +2,10 @@ extends CharacterBody3D
 ## Third-person traversal. The character root is its foot position.
 const AntModel = preload("res://src/ant_model.gd")
 
+signal health_changed(current: float, maximum: float)
+signal stamina_changed(current: float, maximum: float)
+signal defeated
+
 @export var speed: float = 3.6
 @export var sprint_speed: float = 5.5
 @export var jump_speed: float = 4.3
@@ -16,6 +20,12 @@ var pitch_pivot: SpringArm3D
 var camera: Camera3D
 var visual
 var cart_attached: bool = false
+var max_health: float = 100.0
+var health: float = 100.0
+var max_stamina: float = 100.0
+var stamina: float = 100.0
+var level: int = 1
+var abilities: Array[StringName] = []
 
 func _ready() -> void:
 	# A collision capsule uses the same foot origin as the visual model.
@@ -96,3 +106,21 @@ func _physics_process(delta: float) -> void:
 		var target_yaw := atan2(-direction.x, -direction.z)
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, minf(delta * 12.0, 1.0))
 	visual.set_locomotion(Vector2(velocity.x, velocity.z).length(), is_on_floor())
+
+func attack() -> void:
+	pass
+
+func dodge() -> void:
+	pass
+
+func take_damage(amount: float, _from: Vector3 = Vector3.ZERO) -> void:
+	health = maxf(0.0, health - amount)
+	health_changed.emit(health, max_health)
+	if health <= 0.0:
+		defeated.emit()
+
+func reset_vitals() -> void:
+	health = max_health
+	stamina = max_stamina
+	health_changed.emit(health, max_health)
+	stamina_changed.emit(stamina, max_stamina)

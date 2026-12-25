@@ -85,5 +85,13 @@ func run() -> void:
 	check(world.campaign.races == 2,"two results recorded")
 	check(world.campaign.land == 3 and world.campaign.wins == 1,"braked race loses one plot")
 	check(world.campaign.land >= 1 and world.campaign.land <= 9,"territory remains bounded")
+	world.queue_free()
+	await process_frame
+	# Each file in tests/suites defines `func run(t, tree) -> void`; t.check(ok, text).
+	for file in DirAccess.get_files_at("res://tests/suites"):
+		if file.ends_with(".gd"):
+			print("SUITE: " + file)
+			var suite = load("res://tests/suites/" + file).new()
+			await suite.run(self, self)
 	print("ANT GAMES TESTS: %d failure(s)" % failures)
 	quit(1 if failures else 0)

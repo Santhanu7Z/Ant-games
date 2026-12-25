@@ -335,3 +335,15 @@ func _process(delta: float) -> void:
 		_feelers[i].rotation.z = cos(_phase * 0.52 + i) * 0.035
 	_scarf_tail.rotation.x = -walk_scale * 0.4 + sin(_phase * 0.9) * 0.13
 	_scarf_tail.rotation.y = sway * 0.18
+
+## Gesture: idle, talk, wave, point, cheer, attack, hurt, fall, carry, sit, mourn, celebrate, drive.
+func play_action(_action: StringName) -> void:
+	pass
+
+## Face: neutral, happy, sad, angry, determined, surprised, afraid.
+func set_expression(_mood: StringName) -> void:
+	pass
+
+## Turn head and eyes to a world position; pass null to release.
+func look_at_point(_point: Variant) -> void:
+	pass

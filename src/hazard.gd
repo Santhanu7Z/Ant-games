@@ -1,5 +1,7 @@
 extends Node3D
 ## Low-level predator. It patrols and pursues, but never attacks inside the nest.
+## Species: scorpion, spider, centipede.
+@export var species: StringName = &"scorpion"
 var target: Node3D
 var origin: Vector3
 var health: int = 3
@@ -8,6 +10,7 @@ var time: float = 0.0
 var shell_mat: StandardMaterial3D
 var tip_mat: StandardMaterial3D
 signal caught
+signal slain(species: StringName)
 
 func _ready() -> void:
 	shell_mat = StandardMaterial3D.new()
@@ -87,4 +90,5 @@ func strike() -> bool:
 	health -= 1
 	if health <= 0:
 		visible = false
+		slain.emit(species)
 	return true
