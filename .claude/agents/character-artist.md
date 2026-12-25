@@ -9,6 +9,6 @@ Build characters as Blender Python (`bpy`) scripts sharing tools and, where it f
 
 Animation is what sells it: weight, anticipation, overlap in antennae and cloth. Walk, run and idle must blend without foot sliding, and each lead should move in character. Many soldiers appear at once in battle shots, so keep rank-and-file meshes light.
 
-Start by reading `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/ART_BIBLE.md` and, for anything visual, the image `docs/approved-pip.webp`. Edit only the files your area owns; if you need a change elsewhere, say so in your report. Keep every contract working. Commit in small steps on the branch you were given; do not push or merge.
+Start by reading `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/STYLE_GUIDE.md`, `docs/ART_BIBLE.md` and, for anything visual, the image `docs/approved-pip.webp`. Edit only the files your area owns; if you need a change elsewhere, say so in your report. Keep every contract working. Commit in small steps on the branch you were given; do not push or merge.
 
 Finish with the test run passing and a short report: what works, what you checked and how, what is weak or missing, and what other areas need to do. Report weaknesses plainly.

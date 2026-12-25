@@ -1,5 +1,7 @@
 # Art bible
 
+**Read `docs/STYLE_GUIDE.md` first. The target is the handcrafted look of It Takes Two, in our own world; where documents disagree on style, that guide wins.**
+
 Target: the approved concept, `docs/approved-pip.webp`. Stylised, hand-crafted, early-2010s Nintendo quality. Stylised shapes, but with rich, physically convincing materials and light. Every asset is judged against that image.
 
 ## The visual bar

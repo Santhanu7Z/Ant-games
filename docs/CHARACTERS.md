@@ -2,6 +2,8 @@
 
 Two rules from the project owner: **Pip must look seriously cool**, and **every named character has a unique design**. A recoloured or rescaled copy of another character fails.
 
+Base materials for each lead are in `docs/STYLE_GUIDE.md`: the cast look like superb stop-motion puppets with ant anatomy.
+
 ## Tests
 - **Silhouette:** filled in solid black at 100 px tall, all eight leads can be told apart at a glance.
 - **Head only:** each head is its own sculpt (shape, eyes, mandibles, antennae), recognisable without costume or colour.
@@ -16,7 +18,7 @@ Keep from the approved concept: small, charcoal, big amber eyes, yellow scarf, f
 - **Attitude:** a quiet, dangerous sort of confidence in a body half everyone's size. Low, ready stance, weight on the back foot, staff across the shoulders or planted. One brow up. Never cute for its own sake.
 - **Body:** athletic, tapered, long-limbed. Satin charcoal shell with fine plate seams, a faint blue-violet sheen at the edges and a few healed scratches. Amber eyes that catch light and glow in shade.
 - **Scarf:** the signature. Thick woven yellow thread, wrapped twice, two long torn tails that stream behind him when he runs and snap when he turns. It must read from any distance.
-- **Kit:** half-cape cut from a real leaf over one shoulder, veins glowing in backlight, bite-cut edge; thread-wrapped forearms; a seed-husk pauldron; a crossbody cord carrying a button clasp, thorn needle and small pouch. Worn and hand-made, each piece with a reason.
+- **Kit:** half-cape cut from a real leaf over one shoulder, veins glowing in backlight, bite-cut edge; thread-wrapped forearms; a seed-husk pauldron; a plain twisted crossbody cord with a carved bone toggle, thorn needle and small pouch. No button, brooch or ornament on or near the leaf cape: leaf plus button plus knit is too close to a Hazelight lead. What identifies Pip is ant anatomy, charcoal clay, the two scarf tails and the amber staff. Worn and hand-made, each piece with a reason.
 - **Staff:** weathered forked twig, bark relief, thread grip, a chip of amber resin held in the fork that catches the sun. A weapon, not a walking stick.
 - **Growth:** build kit as separate parts so later chapters can upgrade them. Starting Pip already looks great.
 
