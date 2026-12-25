@@ -18,7 +18,7 @@ header p{margin:10px 0 0;max-width:46ch}
 .window{height:clamp(130px,19vw,220px);border:12px solid var(--desk);border-bottom-width:20px;border-radius:10px 10px 0 0;overflow:hidden;background:#f7d99a}
 .window svg{display:block;width:100%;height:100%}
 main{padding:30px 0 60px}
-#desks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:38px 34px}
+#desks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:34px 20px}
 .desk{appearance:none;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:block;border-radius:14px}
 .desk:focus-visible,.x:focus-visible,.log button:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
 .set{position:relative;aspect-ratio:1/.98}
@@ -56,7 +56,8 @@ dt{color:var(--soft)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .log time{font-size:14px;color:var(--soft)}
 .log p{margin:0}.log p+p{color:var(--soft);font-size:15px}
 .log button{border:0;padding:0;background:none;cursor:pointer;border-radius:6px}.log button img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block}
-@media(max-width:760px){#desks{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}header .wrap{grid-template-columns:1fr;gap:0}#sum{padding-bottom:18px}.plate{padding:10px}.plate h2{font-size:17px}.log li{grid-template-columns:minmax(0,1fr) 96px}.log time{grid-column:1/-1}.log button img{width:96px}.info dl{grid-template-columns:1fr;gap:2px}.info dd{margin-bottom:8px}}
+@media(max-width:1000px){#desks{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}}
+@media(max-width:760px){header .wrap{grid-template-columns:1fr;gap:0}#sum{padding-bottom:18px}.plate{padding:10px}.plate h2{font-size:17px}.log li{grid-template-columns:minmax(0,1fr) 96px}.log time{grid-column:1/-1}.log button img{width:96px}.info dl{grid-template-columns:1fr;gap:2px}.info dd{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><div class="wrap"><div><h1>Ant Games command room</h1><p>Every desk is one agent at work in the cloud. Click a computer to see its screen, progress and past outputs.</p><p id="sum" role="status">Opening the office…</p></div>
@@ -64,7 +65,7 @@ dt{color:var(--soft)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 <main><div class="wrap" id="desks"></div></main>
 <dialog id="dlg" aria-labelledby="dn"><div class="big" id="big"></div><div class="info"><div class="hd"><div><h2 id="dn"></h2><span id="dr"></span></div><button class="x" id="close">Close</button></div><dl><dt>Working on</dt><dd id="dnow"></dd><dt>Latest result</dt><dd id="dres"></dd><dt>Progress</dt><dd id="dpct"></dd></dl><h3>Work log</h3><ul class="log" id="log"></ul></div></dialog>
 <script>{
-const T=[["lead","Production lead","Plans, merges and ships","#f5b92e"],["character-artist","Character artist","Models, rigs and animates the ants","#e8ae2c"],["environment-artist","Environment artist","Builds and lights the backyard","#7fae3e"],["vehicle-engineer","Vehicle engineer","Carts, parts and racing","#d9753b"],["combat-designer","Combat designer","Movement, fighting and creatures","#c9402f"],["mission-designer","Mission designer","Story, quests and interface","#3c9b83"],["cinematic-director","Cinematic director","The opening film","#8d6bc0"],["audio-composer","Audio composer","Music, sound and voice","#4a8fc4"],["qa-reviewer","QA reviewer","Tests and critiques the build","#e7dcc4"]];
+const T=[["lead","Production lead","Plans, merges and ships","#f5b92e"],["character-artist","Character artist","Models, rigs and animates the ants","#e8ae2c"],["environment-artist","Environment artist","Builds and lights the backyard","#7fae3e"],["vehicle-engineer","Vehicle engineer","Carts, parts and racing","#d9753b"],["combat-designer","Combat designer","Movement, fighting and creatures","#c9402f"],["mission-designer","Mission designer","Story, quests and interface","#3c9b83"],["cinematic-director","Cinematic director","The opening film","#8d6bc0"],["audio-composer","Audio composer","Music, sound and voice","#4a8fc4"],["visual-judge","Visual judge","Passes or fails every image. Strict.","#d6336c"],["qa-reviewer","QA reviewer","Tests and critiques the build","#e7dcc4"]];
 const $=i=>document.getElementById(i),D={},el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const url=u=>typeof u=="string"&&/^(https:\/\/[^\s"']+)?\/_blob\/[\w.\-\/]+$/.test(u)?u:"";
 const pic=(u,a)=>{const i=el("img");i.src=u;i.alt=a;return i};
