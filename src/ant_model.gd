@@ -69,7 +69,7 @@ func _ready() -> void:
 		_glow.light_color = Color(info.light.color)
 		_glow.light_energy = info.light.energy
 		_glow.omni_range = info.light.range
-		_glow.omni_attenuation = 1.6
+		_glow.omni_attenuation = 0.9
 		_glow.light_specular = 0.6
 		_glow.shadow_enabled = false
 		_glow.position = Vector3(info.light.at[0], info.light.at[1], info.light.at[2])

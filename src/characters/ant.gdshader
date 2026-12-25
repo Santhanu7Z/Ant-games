@@ -131,8 +131,9 @@ void fragment() {
 	} else if (kind == 7) {
 		// Resin: light gathers at the far side and the edges glow.
 		float depth = pow(facing, 1.5);
-		col = mix(COLOR.rgb * 1.25, COLOR.rgb * vec3(0.75, 0.42, 0.25), depth);
-		EMISSION += COLOR.rgb * mix(0.42, 0.14, depth);
+		float cloud = texture(skin_map, rest.xy * 5.0 + rest.z * 3.0).b;
+		col = mix(COLOR.rgb, COLOR.rgb * vec3(0.70, 0.35, 0.2), depth * (0.5 + 0.5 * cloud));
+		EMISSION += COLOR.rgb * mix(0.50, 0.20, depth) * (0.6 + 0.8 * cloud);
 		BACKLIGHT = COLOR.rgb;
 	}
 	ALBEDO = mix(col, flash.rgb, flash.a);
