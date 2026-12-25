@@ -194,6 +194,17 @@ def materials():
     save("noise", np.dstack([noise(n, 1, 5), noise(n, 5, 28, .8), noise(n, 28, 200, .4)]))
 
 
+def thread():
+    """Two twisted plies with separate fibres; tiles in both directions."""
+    n = 256
+    y, x = np.mgrid[0:n, 0:n] / n
+    ply = np.abs(np.sin(np.pi * (x + y))) ** .7
+    fibre = 0.5 + 0.25 * np.sin(2 * np.pi * (9 * x + 7 * y + .8 * noise(n, 2, 6))) + 0.25 * np.sin(2 * np.pi * (17 * x + 14 * y + noise(n, 3, 9)))
+    h = 0.68 * ply + 0.32 * fibre * (.4 + .6 * ply)
+    save("thread", 0.16 + 0.62 * h)
+    save("thread_n", normal(h, 3.0), True)
+
+
 def leaves():
     # Left half: clover leaflet, u -0.5..0.5 across, v 0..1 from stem to tip. Right half: long leaf.
     # R vein, G pale chevron, B mottling. A corner strip is neutral for stems.
@@ -228,5 +239,5 @@ def leaves():
 
 
 if __name__ == "__main__":
-    ground(); materials(); leaves()
+    ground(); materials(); thread(); leaves()
     os.system(f"du -sh {OUT}")

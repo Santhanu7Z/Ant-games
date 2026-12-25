@@ -101,6 +101,8 @@ class Mesh:
         """Round limb along points. radii may be a number or list spread along the length."""
         seed = self.rng.uniform(0, 50) if seed is None else seed
         segs = segs or max(2, len(points))
+        if mat == "thread":
+            uv = 1 / (np.max(radii) * 10)  # one twist of the plies every few thicknesses
         path = curve(points, segs)
         radii = np.interp(np.linspace(0, 1, segs), np.linspace(0, 1, np.size(radii)), np.atleast_1d(radii)) \
             if np.size(radii) > 1 else np.full(segs, float(radii if np.isscalar(radii) else radii[0]))
@@ -248,7 +250,12 @@ class Mesh:
         n = turns * 9
         pts = [np.asarray(p) + (s * math.cos(i / 9 * TAU) + t * math.sin(i / 9 * TAU)) * (r + thick * .6) + axis * (i / n - .5) * turns * thick * 2.0
                + self.rng.normal(size=3) * thick * .16 for i in range(n + 1)]
-        self.tube(pts, thick, "thread", col, mix(col, "#8a5a14", .6), sides=5, segs=n + 1, ends=col)
+        self.tube(pts, thick, "thread", col, mix(col, "#8a5a14", .6), sides=6, segs=n + 1, ends=col)
+        for i in range(turns * 3):  # stray fibres roughen the outline
+            q = pts[self.rng.integers(len(pts))]
+            o = unit(q - np.asarray(p) - axis * axis.dot(q - np.asarray(p)))
+            e = unit(np.cross(axis, o) + self.rng.normal(size=3) * .5)
+            self.tube([q + o * thick * .8, q + o * thick * 2.0 + e * thick * 1.6, q + o * thick * 1.7 + e * thick * 4.0], [thick * .13, thick * .05], "thread", mix(col, "#fff0c8", .35), None, 3, 4, caps=False)
 
     def add(self, other, offset=(0, 0, 0), yaw=0.0, scale=1.0, basis=None):
         base = len(self.v)
