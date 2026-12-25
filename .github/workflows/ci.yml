@@ -1,0 +1,16 @@
+name: Godot validation
+on: [push, pull_request]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import project
+        run: godot --headless --editor --import --path . --quit
+      - name: Launch smoke test
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 120 2>&1 | tee smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' smoke.log; then exit 1; fi
