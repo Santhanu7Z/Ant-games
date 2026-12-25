@@ -120,7 +120,12 @@ const pole=(x1,y1,x2,y2,w=17)=>`<g filter="url(#clay)"><path d="M${x1} ${y1}Q${(
 const uBark=`<defs><linearGradient id="gBarkU" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="60" spreadMethod="reflect"><stop offset="0" stop-color="#a5764a"/><stop offset="1" stop-color="#6d4629"/></linearGradient></defs>`;
 // Papers hang from a twig, tied on with thread.
 const hung=(w,h,sd)=>paper(w,h,sd,uBark+pole(10,24,w-10,20)+lash(56,24)+lash(w-56,22));
-ART.panel_dialogue=hide(920,182,21);
+ART.panel_dialogue=hide(920,196,21);
+ART.panel_dialogue_m=hide(760,160,22);
+ART.panel_dialogue_s=hide(560,128,23);
+// Tags that slide in from the left edge; the first 40 units stay off screen.
+ART.tag_s=hide(390,104,24);
+ART.tag_l=hide(560,104,25);
 ART.panel_small=hide(440,300,5);
 ART.panel_workshop=hung(500,668,31);
 ART.panel_journal=hung(1140,650,77);

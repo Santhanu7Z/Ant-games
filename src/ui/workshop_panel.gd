@@ -38,13 +38,10 @@ func _ready() -> void:
 func _slot_row(index: int, y: float) -> void:
 	var slot: String = Build.SLOTS[index]
 	Look.key(paper, str(index + 1), 32).position = Vector2(42, y + 2)
-	var kicker := Look.label(paper, Look.sans(), 17, Look.INK_DIM)
-	kicker.text = SLOT_NAMES[slot]
-	kicker.position = Vector2(84, y - 5)
 	var chosen := Look.label(paper, Look.serif(), 23, Look.INK)
-	chosen.position = Vector2(84, y + 10)
-	var trade := Look.label(paper, Look.sans(), 16, Look.INK)
-	Look.put(trade, 84, y + 38, 174, 50)
+	chosen.position = Vector2(84, y + 1)
+	var trade := Look.label(paper, Look.sans(), 17, Look.INK)
+	Look.put(trade, 84, y + 30, 172, 60)
 	trade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	trade.add_theme_constant_override("line_spacing", -2)
 	var cards: Dictionary = {}

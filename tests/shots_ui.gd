@@ -56,8 +56,8 @@ func _dialogue() -> void:
 func _choices() -> void:
 	_at(Vector3(0.6, 0, -3.4), -0.5)
 	world.story.begin("juniper_meet", "juniper")
-	world.story.dialogue.advance()
-	world.story.dialogue.advance()
+	while world.story.dialogue.options.is_empty():
+		world.story.dialogue.advance()
 	await _shot("choices")
 	world.story.dialogue.stop()
 

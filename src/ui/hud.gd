@@ -12,6 +12,7 @@ const RaceReadout = preload("res://src/ui/race_readout.gd")
 signal key_pressed(key: int)
 
 var explore: Control
+var tag: TextureRect
 var objective: Label
 var distance: Label
 var arrow: TextureRect
@@ -95,15 +96,15 @@ func _plane() -> Control:
 	return plane
 
 func _build_objective() -> void:
-	var wash := Look.picture(explore, "wash", 560)
-	wash.position = Vector2(-22, 4)
+	tag = Look.picture(explore, "tag_s")
+	tag.position = Vector2(-46, 18)
 	arrow = Look.picture(explore, "compass", 46)
-	arrow.position = Vector2(30, 46)
+	arrow.position = Vector2(24, 46)
 	arrow.pivot_offset = Vector2(23, 23)
 	objective = Look.label(explore, Look.serif(), 27, Look.CREAM, true)
-	objective.position = Vector2(92, 38)
+	objective.position = Vector2(82, 36)
 	distance = Look.label(explore, Look.sans(), 20, Look.CREAM.darkened(0.12), true)
-	distance.position = Vector2(93, 71)
+	distance.position = Vector2(83, 69)
 
 func _bar(parent: Control, icon: String, fill_name: String, y: float) -> Dictionary:
 	var glyph := Look.picture(parent, icon, 42)
@@ -162,6 +163,12 @@ func _build_bark() -> void:
 func set_objective(text: String, metres: float, angle: float) -> void:
 	if objective.text != text:
 		objective.text = text
+		var wide: bool = Look.serif().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x > 228.0
+		tag.texture = Look.art("tag_l" if wide else "tag_s")
+		tag.custom_minimum_size = Vector2(560.0 if wide else 390.0, 104)
+		tag.size = tag.custom_minimum_size
+		tag.position.x = -220.0
+		tag.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).tween_property(tag, "position:x", -46.0, 0.45)
 		objective.modulate.a = 0.0
 		objective.create_tween().tween_property(objective, "modulate:a", 1.0, 0.5)
 	distance.text = "" if metres < 0.0 else "%d paces" % roundi(metres)

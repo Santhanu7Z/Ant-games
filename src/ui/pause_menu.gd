@@ -39,7 +39,7 @@ func build() -> void:
 			y += 14.0
 		elif row[1] != "quality" or show_quality:
 			_item(row[0], row[1], y)
-			y += 39.0
+			y += 39.0 if show_quality else 42.0
 	var side := Look.label(paper, Look.serif(), 24, Look.INK)
 	side.text = "Controls"
 	side.position = Vector2(536, 50)

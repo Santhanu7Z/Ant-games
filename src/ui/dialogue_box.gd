@@ -5,6 +5,9 @@ const Places = preload("res://src/mission/places.gd")
 const Colonies = preload("res://src/mission/colonies.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const LETTERS_PER_SECOND: float = 62.0
+const TEXT: int = 26
+## Artwork, width, height and the lines of text it holds, smallest first.
+const SIZES := [["panel_dialogue_s", 560.0, 128.0, 1], ["panel_dialogue_m", 760.0, 160.0, 2], ["panel_dialogue", 920.0, 196.0, 3]]
 const ROW: float = 50.0
 signal advanced
 signal chosen(index: int)
@@ -25,14 +28,11 @@ func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	panel = Look.picture(self, "panel_dialogue")
-	panel.position = Vector2(180, 522)
-	words = Look.label(panel, Look.sans(), 25, Look.CREAM)
-	Look.put(words, 60, 40, 800, 98)
+	words = Look.label(panel, Look.sans(), TEXT, Look.CREAM)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	words.add_theme_constant_override("line_spacing", -1)
 	more = Look.key(panel, "E", 36)
-	more.position = Vector2(846, 122)
 	choices = Control.new()
 	choices.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(choices)
@@ -64,27 +64,34 @@ func show_line(step: Dictionary, text: String, options: Array) -> void:
 	_clear()
 	panel.visible = text != ""
 	words.text = text
-	_balance(text)
+	_fit(text)
 	words.visible_characters = 0
 	_shown = 0.0
 	more.visible = options.is_empty()
-	var base := 492.0 if text != "" else 690.0
+	var base := panel.position.y - 30.0 if text != "" else 690.0
 	for i in range(options.size()):
 		_add_row(i, str(options[i].say), base - ROW * (options.size() - i))
-	nameplate.position = Vector2(206, 494) if text != "" else Vector2(336, base - ROW * options.size() - 62)
+	nameplate.position = panel.position + Vector2(26, -30) if text != "" else Vector2(336, base - ROW * options.size() - 62)
 	selected = 0
 	_highlight()
 	if fresh:
 		Look.enter(self)
 
-## Narrow the text until the last line is no longer a lonely word.
-func _balance(text: String) -> void:
+## Cut the hide to the line: a short remark gets a small panel.
+func _fit(text: String) -> void:
 	var font := Look.sans()
-	var tall := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, 800, 25).y
-	var width := 800.0
-	while width > 420.0 and font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width - 20.0, 25).y <= tall and tall > 40.0:
-		width -= 20.0
-	Look.put(words, 60, 40, minf(800.0, width + 6.0), 98)
+	var size_id: Array = SIZES[-1]
+	for candidate in SIZES:
+		var needed := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, candidate[1] - 116.0, TEXT)
+		if needed.y <= candidate[3] * font.get_height(TEXT) + 1.0:
+			size_id = candidate
+			break
+	panel.texture = Look.art(size_id[0])
+	panel.custom_minimum_size = Vector2(size_id[1], size_id[2])
+	panel.size = panel.custom_minimum_size
+	panel.position = Vector2(640.0 - size_id[1] * 0.5, 702.0 - size_id[2])
+	Look.put(words, 58, 30, size_id[1] - 112.0, size_id[2] - 50.0)
+	more.position = panel.size - Vector2(70, 56)
 
 func _add_row(index: int, text: String, y: float) -> void:
 	var row := Look.picture(choices, "strip")

@@ -16,6 +16,8 @@ WASD or arrows walk and steer, the mouse looks, Shift runs, Space jumps, E talks
 
 ## Development
 
+AI assistants and new contributors: start with [AGENTS.md](AGENTS.md).
+
 `src/world.gd` coordinates the game. The mission lives in `src/mission/`: `quest.gd` (parts and cargo), `story.gd` with the `scenes_*.gd` conversations, `colonies.gd` (who hates whom), `encounters.gd`, `workshop.gd`, `race_day.gd` and `guide.gd`. The interface lives in `src/ui/`; its artwork is built by `tools/assets/ui/build.mjs`. See [the architecture](docs/ARCHITECTURE.md) for the other areas and [the lore](docs/LORE.md) for the war behind it.
 
 ## Validation
