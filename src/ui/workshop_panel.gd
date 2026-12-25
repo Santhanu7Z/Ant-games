@@ -4,7 +4,12 @@ extends Control
 const Look = preload("res://src/ui/look.gd")
 const Build = preload("res://src/build_design.gd")
 const StatBar = preload("res://src/ui/stat_bar.gd")
-const SLOT_NAMES := {"chassis": "Frame", "wheels": "Wheels", "propulsion": "Drive"}
+## What Juniper would tell you about each part. Two short lines at most.
+const NOTES := {
+	"Twig": "Does the job. Hard to break.", "Leaf": "Light and quick to turn. Tears.", "Matchstick": "Fast in a straight line. Splits.",
+	"Button": "Light, and rolls true.", "Cap": "Grips in the mud. A bit slow.", "Washer": "Fast and tough. Slides on moss.",
+	"Thread": "Pulls evenly all the way.", "Seed": "Slow to start, then very fast.", "Spring": "Quick away, then it runs down.",
+}
 const STATS := [
 	["speed", "Top speed"], ["acceleration", "Acceleration"], ["handling", "Handling"], ["traction", "Traction"],
 	["stability", "Stability"], ["durability", "Durability"], ["weight", "Weight"],
@@ -15,8 +20,6 @@ var paper: TextureRect
 var slot_rows: Array = []
 var stat_rows: Dictionary = {}
 var _ranges: Dictionary = {}
-## The vehicle rules describe their own parts.
-var _notes: Dictionary = (Build as GDScript).get_script_constant_map().get("NOTES", {})
 var _before: Dictionary = {}
 
 func _ready() -> void:
@@ -83,7 +86,7 @@ func refresh(design: Dictionary, inventory: Dictionary) -> void:
 	for row in slot_rows:
 		var kind := str(design[row.slot])
 		row.chosen.text = Look.PART_NAMES.get(kind, kind)
-		row.trade.text = _notes.get(kind, "")
+		row.trade.text = NOTES.get(kind, "")
 		for option in row.cards:
 			var owned: bool = Build.count_part(inventory, option) > 0
 			row.cards[option].card.texture = Look.art("card_hot" if option == kind else "card")
