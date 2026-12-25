@@ -43,6 +43,7 @@ Ours also scores 3-4 on identity and 2 on character design. Every current frame 
 - **Material:** crop any crafted object at 100%. I must name its material without being told. Smooth game plastic is a 4.
 - **Fibre:** yarn, rope and thread show separate strands and a broken, fuzzy outline. A knit texture on a smooth tube fails.
 - **Scale:** stitches, tool marks, chips and grain are large for the object, so it reads as hand-sized.
+- **True size (owner's rule, automatic FAIL):** 1 unit = 1 cm. Every object must be believable beside a 1.5 cm ant and the same size in every place and shot. Ask for `tools/check_scale.py` output, and compare anything new with Pip in one frame. See `docs/SCALE.md`.
 - **Reading:** shrunk to 320 px, I find Pip and his facing at once.
 - **Shape:** blurred heavily, the frame still has a clear focus and three depths. An even carpet of anything fails.
 - **Identity:** anything mistakable for Hazelight's cast, creatures or places fails: human dolls, blue yarn or red ribbon hair, the plush elephant, saddled frogs, a frog taxi stand, the thorned red root arch. *Watch Pip:* leaf, button and frayed knit together echo one of their leads' leaf-and-button brooch. Keep his button as cord hardware, away from the leaf, and let ant anatomy, clay, scarf tails and staff lead.
