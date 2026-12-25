@@ -49,23 +49,23 @@ def ice_cream():
 
     # Cone: rolled wafer with real lattice relief, pressed rim and a broken bite.
     cone = Mesh(7)
-    L, R = 10.5, 3.15
+    L, R = 13.6, 3.15
 
     def lattice(a, y):
         t = y / L
-        u, w = a * 5.0, t * 15
+        u, w = a * 5.0, t * 19
         d = min(abs(math.sin(u + w)), abs(math.sin(u - w)))
         return (.05 if t > .97 else 0) + .055 * math.exp(-(d / .30) ** 2)
 
     def toast(a, y, r, n):
         t = y / L
-        d = min(abs(math.sin(a * 5 + t * 15)), abs(math.sin(a * 5 - t * 15)))
+        d = min(abs(math.sin(a * 5 + t * 19)), abs(math.sin(a * 5 - t * 19)))
         return mix(mix("#a8682e", "#d99b52", min(1, d * 1.5)), "#f0c078", .35 + .5 * n if d < .3 else .1)
-    prof = [(.02, 0), (.10, .03)] + [(.10 + (R - .10) * t, L * t) for t in np.linspace(.03, 1, 96)] + [(R - .16, L), (R - .25, L - .4), (R * .6, L - 3)]
+    prof = [(.02, 0), (.10, .03)] + [(.10 + (R - .10) * t, L * t) for t in np.linspace(.03, 1, 120)] + [(R - .16, L), (R - .25, L - .4), (R * .6, L - 3)]
     cone.lathe(prof, "wafer", "#cf9450", 150, col_fn=toast, wave=lambda a, y: lattice(a, y) if y < L else 0)
     seam = [v3(math.cos(.1 * t) * (R * t + .13), L * t, math.sin(.1 * t) * (R * t + .13)) for t in np.linspace(.02, 1, 12)]
     cone.tube(seam, [.05, .16], "wafer", "#d99b52", "#a8682e", 9, 20, rough=.15)
-    m.add(cone, (9.8, 9.4, -3.3), basis=rot("y", 18) @ rot("z", 126))
+    m.add(cone, (12.2, 11.25, -4.1), basis=rot("y", 18) @ rot("z", 126))
     m.bake_ao(.55, 2.2, 16)
     return m
 
@@ -132,20 +132,59 @@ def pot():
 
 def picket(seed, top):
     m = Mesh(seed)
-    m.plank((0, -1, 0), (0, top, 0), 6.1, 1.0, "wood_far", "#8d7a6a", "#5f5148", v3(0, 0, 1), .018, 16, .30, .16, point=3.2)
-    for y in (5.4, 13.2):
-        for x in (-1.5, 1.6):
-            m.blob((x, y, .52), (.20, .20, .10), "metal", "#6a5a4c", None, 10, 6, .05)
-    k = Mesh(seed + 1)
-    for i in range(int(2 + seed % 2)):  # knots
-        m.blob((m.rng.uniform(-1.8, 1.8), m.rng.uniform(3, top - 5), .47), (.42, .62, .07), "wood_far", "#4a3a30", "#3a2c24", 14, 6, .2)
-    m.bake_ao(.5, 1.5, 12, ground=False)
+    m.plank((0, -4, 0), (0, top, 0), 10.5, 2.0, "wood_far", "#a08a78", "#66564c", v3(0, 0, 1), .014, 6, .25, .06, point=11)
     return m
 
 
 def rail():
     m = Mesh(2)
-    m.plank((-10, 0, 0), (10, 0, 0), 2.0, 1.4, "wood_far", "#7a685a", "#54473e", UP, .02, 10, .25, .16)
+    m.plank((-60, 0, 0), (60, 0, 0), 9, 3.0, "wood_far", "#7a685a", "#54473e", UP, .01, 5, .2, .06)
+    return m
+
+
+def grown(m, k):
+    """Modelled small, delivered at true size."""
+    m.v = [p * k for p in m.v]
+    return m
+
+
+def paver(seed, w, d, h, col, col2):
+    """Weathered concrete: chipped front edge, pitted top. Front faces +z, top at y h."""
+    m = Mesh(seed)
+    nx, prof = 40, [(0.0, 0.0), (0, .35), (0, .72), (-.004, .90), (-.020, .985), (-.06, 1.0), (-.2, 1.0), (-.45, 1.0), (-.75, 1.0), (-1, 1.0)]
+
+    def pt(u, v):
+        i = min(len(prof) - 2, int(v * (len(prof) - 1))); f = v * (len(prof) - 1) - i
+        z = (prof[i][0] * (1 - f) + prof[i + 1][0] * f) * d
+        y = (prof[i][1] * (1 - f) + prof[i + 1][1] * f) * h
+        x = (u - .5) * w
+        q = v3(x, y, z)
+        edge = math.exp(-((y - h) ** 2 + z ** 2) / 2.2)
+        chip = max(0, fbm(v3(x * .22, 0, seed), 1, 3) - .12) * 5.5 * edge
+        rough = .16 * fbm(q, .55, 3, seed)
+        corner = .5 * max(0, abs(u - .5) * 2 - .985) / .015
+        return q + v3(-corner * np.sign(u - .5), -chip * .7 + (rough if y >= h * .98 else 0) - corner * (y > h * .9), -chip + (rough if y < h * .98 else 0))
+
+    def tint(u, v):
+        p = pt(u, v)
+        c = mix(col, col2, min(1, max(0, .5 + 1.2 * fbm(p, .12, 4, seed))))
+        c = mix(c, "#6b7040", max(0, 1 - p[1] / 3.5) * .7)
+        return np.append(mix(c, "#54504a", max(0, fbm(p, .35, 2, seed + 9) - .22) * 1.6), 1.0)
+    m.sheet(pt, nx * 2 + 1, 28, "stone", tint, lambda u, v: (u * w * .3, v * (d + h) * .3))
+    for sd in (-1, 1):
+        ring = [v3(sd * w / 2, 0, 0), v3(sd * w / 2, h - .3, 0), v3(sd * w / 2, h - .3, -d), v3(sd * w / 2, 0, -d)]
+        m.fan(ring if sd > 0 else ring[::-1], np.mean(ring, axis=0), rgb(col2), "stone")
+    m.bake_ao(.5, 3.0, 10)
+    return m
+
+
+def brick(seed):
+    """Edging brick, 21.5 long, bedded so 8 stand clear of the lawn."""
+    m = Mesh(seed)
+    c = [("#b0583c", "#7c3a2c"), ("#a86044", "#6e4034"), ("#c07a56", "#8a4a38")][seed % 3]
+    m.plank((-10.6, 3.0, 0), (10.6, 3.0, 0), 10.2, 10.0, "clay", *c, UP, .012, 16, .09, .16)
+    m.shift(lambda p: p + unit(p - v3(p[0], 3, 0)) * (.22 * fbm(p, .5, 3, seed) - .5 * max(0, fbm(p, .3, 2, seed + 5) - .28)))
+    m.bake_ao(.5, 2.0, 10)
     return m
 
 
@@ -283,7 +322,10 @@ def shrub(seed, h, r, cols, n=900):
 
 
 if __name__ == "__main__":
-    export("landmarks", {"ice_cream": ice_cream(), "soda_can": soda_can(), "pot": pot()})
-    export("backdrop", {"picket_a": picket(2, 20), "picket_b": picket(5, 21), "picket_c": picket(7, 19.2), "rail": rail(), "house": house(),
-                        "tree_green": tree(11, 46, 24, ("#4e7434", "#8fb04a", "#c8c25a")), "tree_gold": tree(14, 40, 21, ("#a85a28", "#e0983c", "#f0c258")), "tree_red": tree(17, 36, 18, ("#8a3030", "#cc5a38", "#e88a48")),
-                        "shrub": shrub(21, 11, 8, ("#3f6a3a", "#7fa548", "#b8c25a")), "shrub_mauve": shrub(23, 9, 7, ("#6a4470", "#b070a0", "#e0a0b8"))})
+    export("landmarks", {"ice_cream": grown(ice_cream(), .82), "soda_can": soda_can(), "pot": pot()})
+    H, T = 9.3, 9.0  # house and trees are modelled at a tenth and scaled to centimetres here
+    export("backdrop", {"picket_a": picket(2, 93), "picket_b": picket(5, 97), "picket_c": picket(7, 90), "rail": rail(), "house": grown(house(), H),
+                        "tree_green": grown(tree(11, 46, 24, ("#4e7434", "#8fb04a", "#c8c25a")), T), "tree_gold": grown(tree(14, 40, 21, ("#a85a28", "#e0983c", "#f0c258")), T), "tree_red": grown(tree(17, 36, 18, ("#8a3030", "#cc5a38", "#e88a48")), T),
+                        "shrub": grown(shrub(21, 11, 8, ("#3f6a3a", "#7fa548", "#b8c25a")), 7), "shrub_mauve": grown(shrub(23, 9, 7, ("#6a4470", "#b070a0", "#e0a0b8")), 7.5)})
+    export("edging", {"paver_a": paver(3, 44.6, 44.6, 9.5, "#b0a698", "#857c70"), "paver_b": paver(8, 44.6, 44.6, 9.2, "#b8aa94", "#8f8270"), "step": paver(12, 60, 32, 14.5, "#a09a92", "#77716a"),
+                      "brick_a": brick(3), "brick_b": brick(4), "brick_c": brick(5)})

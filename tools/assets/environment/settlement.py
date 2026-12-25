@@ -180,26 +180,24 @@ def workshop():
         m.twig((x, .75, -2.0), (x, 1.08, -1.55), .035, BARK, 7, 6, .03, 0)
     spool(m, (-2.2, 1.15, -1.72), .34, "#c9473a")
     spool(m, (-1.78, 1.15, -1.76), .30, "#3d7f8c")
-    button(m, (-1.30, 1.30, -1.85), .19, rot("x", 72), "#d9c9a4")
-    button(m, (-.95, 1.29, -1.80), .16, rot("x", 65), "#b04a38")
-    acorn_cap_at(m, v3(-1.42, 1.13, -1.58), .16)
-    # Paint in upturned acorn caps, a leaf-wrapped bundle and a crate of parts under the bench.
+    button(m, (-1.36, 1.60, -1.93), .47, rot("x", 78), "#e2d2ac")
+        # Paint in upturned acorn caps, a leaf-wrapped bundle and a crate of parts under the bench.
     for x, z, c in ((-.98, -1.56, "#3d8a94"), (-.72, -1.66, "#d0503a")):
-        acorn_cap_at(m, v3(x, 1.13, z), .13)
+        acorn_cap_at(m, v3(x, 1.13, z), .13)  # husks of small seeds
         m.blob((x, 1.20, z), (.10, .03, .10), "paint", c, None, 14, 6, .05)
     for i in range(4):
         m.plank((-.62, .10 + .13 * (i % 2), -.45 + .75 * (i // 2)), (.55, .10 + .13 * (i % 2), -.42 + .75 * (i // 2)), .12, .04, "wood", "#a87a4c", "#6b4a30", v3(0, 0, 1))
-    for i in range(6):
-        button(m, (-.45 + .17 * i, .22 + .03 * (i % 2), -.05 + .12 * math.sin(i * 2.1)), .15, rot("x", 40 + 25 * math.sin(i)) @ rot("z", 30 * math.cos(i * 1.7)), ("#e6d6b4", "#c9473a", "#4f86a8", "#e0a42c")[i % 4])
+    for i in range(3):
+        button(m, (-.35 + .36 * i, .14 + .10 * i, -.03), .46, rot("z", -28 - 9 * i), ("#e6d6b4", "#4f86a8", "#e0a42c")[i])
     for i in range(5):  # washers strung along the front beam
         c = v3(-1.5 + .19 * i, 2.98 + .035 * i, 1.78)
         m.tube([c + v3(math.cos(k / 14 * TAU) * .085, math.sin(k / 14 * TAU) * .085 - .30 - .03 * (i % 2), .01 * i) for k in range(15)], .022, "metal", "#cfc6b4", "#9a9080", 6, 26, flat=.6, caps=False)
         m.tube([c + UP * .1, c - UP * (.22 + .03 * (i % 2))], .009, "thread", YELLOW, None, 5, 3)
     spool(m, (-2.35, 0, .25), .72, YELLOW)
-    button(m, (2.62, .47, -1.62), .50, rot("y", 24) @ rot("x", 70), "#3f7f9c")
-    button(m, (2.98, .36, -1.18), .38, rot("y", 40) @ rot("x", 64), "#e6d6b4")
-    button(m, (2.35, .04, -.62), .26, rot("x", 7), "#c9473a")
-    thimble(m, (2.0, 0, -1.75), .42)
+    button(m, (2.95, .50, -.42), .52, rot("y", 24) @ rot("x", 70), "#3f7f9c")
+    button(m, (3.55, .45, -.80), .46, rot("y", 48) @ rot("x", 66), "#e6d6b4")
+    button(m, (2.25, .03, 1.02), .46, rot("x", 4), "#c9473a")
+    thimble(m, (2.62, 0, -1.28), .84)
     for i in range(5):
         m.twig((-2.75 + .13 * (i % 3), .12 + .16 * (i // 3), -1.6), (-2.6 + .13 * (i % 3), .12 + .16 * (i // 3), .1 - .1 * i), .075, PEEL if i % 2 else BARK, 9, 9, .03, 1, col2=BARK2)
     for i in range(46):
@@ -339,25 +337,26 @@ def rack():
 
 
 def goods():
-    """Salvage pile: matchbox crate, spools, cap table, big button."""
+    """Salvage pile: a crate of snapped matches, twig reels, a bottle cap for a table, a button."""
     m = Mesh(6)
     w, d, h = 1.5, .95, .5
     z, x = v3(0, 0, 1), v3(1, 0, 0)
     for a, b, up in (((-w / 2, h / 2, -d / 2), (w / 2, h / 2, -d / 2), z), ((-w / 2, h / 2, d / 2), (w / 2, h / 2, d / 2), z), ((-w / 2, h / 2, -d / 2), (-w / 2, h / 2, d / 2), x), ((w / 2, h / 2, -d / 2), (w / 2, h / 2, d / 2), x)):
         m.plank(a, b, h, .06, "wood", "#c8a878", "#a07c50", up, .02)
     m.plank((-w / 2, .05, 0), (w / 2, .05, 0), d, .05, "wood", "#8a6a48")
-    for i in range(9):
-        a = v3(-.62 + m.rng.uniform(-.05, .1), .16 + .07 * (i // 3), -.32 + .3 * (i % 3) + m.rng.uniform(-.05, .05))
-        b = a + v3(1.45, m.rng.uniform(.0, .35), m.rng.uniform(-.1, .1))
-        m.plank(a, b, .075, .075, "wood", "#e2c48e", "#c09c62")
-        m.blob(b, (.085, .068, .068), "paint", "#c2402e", "#8f2a20", 14, 9, .12)
+    for i in range(5):
+        a = v3(-.60 + m.rng.uniform(-.05, .1), .20 + .20 * (i // 3), -.28 + .27 * (i % 3) + m.rng.uniform(-.03, .03))
+        b = a + v3(m.rng.uniform(1.5, 2.1), m.rng.uniform(.15, .5), m.rng.uniform(-.1, .1))
+        m.plank(a, b, .2, .2, "wood", "#e2c48e", "#c09c62")
+        m.blob(b, (.20, .15, .15), "paint", "#c2402e", "#8f2a20", 14, 9, .12)
     spool(m, (1.35, 0, -.2), .62, "#3d7f8c")
     spool(m, (1.55, .30, .75), .55, YELLOW, rot("z", 90) @ rot("x", 12))
     cap = Mesh(2)
-    R = .62
-    cap.lathe([(R * 1.02, 0), (R * 1.045, .02), (R * 1.04, .06), (R * 1.01, .14), (R * .98, .21), (R * .94, .255), (R * .88, .275), (R * .4, .285), (.001, .285)], "paint", "#c9473a", 105, wave=lambda a, y: .035 * math.cos(a * 21) * max(0, 1 - y / .22))
-    m.add(cap, (-1.45, 0, .5), basis=rot("z", 4))
-    acorn_cap_at(m, v3(-1.5, .30, .42), .20)
+    R = 1.48
+    cap.lathe([(R * 1.02, 0), (R * 1.045, .02), (R * 1.04, .06), (R * 1.01, .14), (R * .99, .38), (R * .97, .52), (R * .93, .58), (R * .4, .60), (.001, .60)], "paint", "#c9473a", 105, wave=lambda a, y: .05 * math.cos(a * 21) * max(0, 1 - y / .42))
+    m.add(cap, (-2.45, 0, .75), basis=rot("z", 3))
+    acorn_cap_at(m, v3(-2.2, .62, .55), .20)
+    spool(m, (-2.85, .60, .95), .22, "#c9473a")
     button(m, (-1.2, .55, -.55), .52, rot("x", 74), "#e6d6b4")
     m.bake_ao(.75, .9, 16)
     return m

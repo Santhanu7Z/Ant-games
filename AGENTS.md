@@ -35,6 +35,7 @@ python3 tools/handoff.py claim <area> --as astra   # then do what it prints
 tools/setup_toolchain.sh   # once per fresh Linux machine: Godot 4.3, Blender (bpy), software Vulkan, FluidSynth
 godot --headless --editor --import --path . --quit   # after adding assets or scripts
 godot --headless --path . --script tests/run_tests.gd -- --ant-game-test
+python3 tools/check_scale.py   # sizes: 1 unit = 1 real centimetre
 tests/handoff_test.sh      # after changing tools/handoff.py
 tools/shoot.sh out=build/a.png cam=0,2,6 look=0,1,0   # look at the result
 /opt/anttools/venv/bin/python tools/assets/<area>/<script>.py   # rebuild models
@@ -45,5 +46,6 @@ Passing means `ANT GAMES TESTS: 0 failure(s)` and no `SCRIPT ERROR` in the log. 
 - Work in a cloud machine, never on the owner's computer.
 - This repository is public: no secrets, personal details or reference pictures in it.
 - Visual work is not done until you have rendered it, looked at it and compared it with the concept image. No visual change merges without a judge PASS.
+- Everything is at true size, 1 unit = 1 cm, and nothing is rescaled to fit (`docs/SCALE.md`).
 - Tabs in GDScript. One purpose per file; split files that pass about 400 lines.
 - Commit `.import` and generated `.glb`/`.ogg` files; never `.godot/` or `build/`.

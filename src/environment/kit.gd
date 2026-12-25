@@ -45,6 +45,8 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 			for i in m.get_surface_count():
 				var source := m.surface_get_material(i)
 				var label := source.resource_name if source else "plant"
+				if file == &"backdrop":
+					label = "far_lit" if label in ["window", "glow"] else "far"
 				m.surface_set_material(i, material(label))
 			_meshes["%s/%s" % [file, node.name]] = m
 		scene.free()
@@ -77,6 +79,8 @@ func _create(name: String) -> Material:
 			return shader("moss", {"moss_tex": texture("moss")})
 		"water":
 			return shader("water", {"ripple_n": texture("ripple_n"), "noise_tex": texture("noise")})
+		"far", "far_lit":
+			return shader("backdrop", {"lit": 3.2 if name == "far_lit" else 0.0})
 		"window":
 			return shader("glow", {"noise_tex": texture("noise"), "energy": 7.0})
 		"glow":
@@ -134,7 +138,7 @@ func place(parent: Node3D, shape: Mesh, at: Transform3D, reach: float = 0.0, sha
 	return node
 
 static func at(x: float, z: float, yaw: float = 0.0, size: float = 1.0, y: float = 0.0) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(x, y, z))
+	return Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(x, y, z))  # scale-ok: natural variation from the layout tables
 
 static func solid(parent: Node3D, shape: Shape3D, where: Transform3D) -> StaticBody3D:
 	var body := StaticBody3D.new()

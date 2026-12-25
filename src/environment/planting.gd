@@ -44,7 +44,7 @@ func _pose(p: Vector2, size: float, squash: float = 0.0, tilt: float = 0.06, hug
 		up = Vector3(kit.height(p.x - e, p.y) - kit.height(p.x + e, p.y), e * 2.0, kit.height(p.x, p.y - e) - kit.height(p.x, p.y + e)).normalized()
 		up = Vector3.UP.lerp(up, hug).normalized()
 	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-tilt, tilt))
-	return Transform3D(b * Basis.from_scale(Vector3(size, size * (1.0 + rng.randf_range(-squash, squash)), size)), Vector3(p.x, kit.height(p.x, p.y), p.y))
+	return Transform3D(b * Basis.from_scale(Vector3(size, size * (1.0 + rng.randf_range(-squash, squash)), size)), Vector3(p.x, kit.height(p.x, p.y), p.y))  # scale-ok: plants and stones vary
 
 func _carpet() -> void:
 	## Ankle-high cover, dense but only drawn nearby.
@@ -180,11 +180,17 @@ func _lawn() -> void:
 			far.add(_m("clover_far"), _pose(p, size, 0.2), _tint())
 		else:
 			far.add(_m("grass_far"), _pose(p, size, 0.3), _tint(1.0))
+	# Past the brick edging the lawn thins out into the haze.
+	for i in int(4200 * density):
+		var p := _spot(Rect2(-250, -95, 500, 345))
+		if Rect2(-116, -110, 232, 226).has_point(p):
+			continue
+		far.add(_m("clover_far" if patches.get_noise_2d(p.x * 0.45, p.y * 0.45) > 0.12 else "grass_far"), _pose(p, rng.randf_range(1.0, 1.3), 0.2), _tint(1.0))
 	for i in int(420 * density):
 		var p := _spot(yard)
 		if Layout.HERO.has_point(p) or Layout.clearance(p) < 2.0:
 			continue
 		var n := patches.get_noise_2d(p.x + 300.0, p.y)
 		if n > 0.0 or rng.randf() < 0.3:
-			accents.add(_pick(["daisy_b", "dandelion", "dandelion", "dandelion_puff"]), _pose(p, rng.randf_range(0.9, 1.4)), Color.WHITE)
+			accents.add(_pick(["daisy_b", "dandelion", "dandelion", "dandelion_puff"]), _pose(p, rng.randf_range(0.8, 1.3)), Color.WHITE)
 	instances += far.flush(self) + accents.flush(self)

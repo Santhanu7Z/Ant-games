@@ -3,7 +3,8 @@
 ## State
 - In and working: golden-hour light, painted sky, haze, textured terrain with relief, planting, leafcutter settlement, pond with real reflections, ice cream, soda can, flowerpot, house, fence, trees, rival colonies, carved signs. Every part is a file in `src/environment/`, loaded by `src/yard.gd` from its `PARTS` list.
 - Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
-- Judge verdicts: none yet. Lighting and S1 are the first submission.
+- Judge verdicts: none back yet. Lighting and S1 were submitted at 6027551, before the true-size backdrop.
+- Everything follows docs/SCALE.md: 1 unit is 1 cm. The house, fence and trees stand 450 to 1500 units away with their own haze (`shaders/backdrop.gdshader`). Play ends at brick edging, the patio and the garage step 112 units out.
 - Cost at quality 2, home view, shadow passes included: about 1850 draw calls and 4.2M triangles. Too heavy; reduce it.
 
 ## Next
