@@ -1,0 +1,34 @@
+{
+  "lead": {
+    "holder": "claude",
+    "since": 1798238235
+  },
+  "character-artist": {
+    "holder": "claude",
+    "since": 1798238235
+  },
+  "environment-artist": {
+    "holder": "claude",
+    "since": 1798238235
+  },
+  "vehicle-engineer": {
+    "holder": "claude",
+    "since": 1798238235
+  },
+  "combat-designer": {
+    "holder": "claude",
+    "since": 1798238235
+  },
+  "mission-designer": {
+    "holder": "claude",
+    "since": 1798238235
+  },
+  "cinematic-director": {
+    "holder": "claude",
+    "since": 1798238235
+  },
+  "audio-composer": {
+    "holder": "claude",
+    "since": 1798238235
+  }
+}
