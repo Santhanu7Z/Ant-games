@@ -49,21 +49,21 @@ func _play_mission() -> void:
 	check(world.cinematic.running,"opening plays")
 	world.cinematic.skip()
 	check(world.state == "explore" and world.pip.camera.current,"opening returns control to Pip")
-	check(world._allowed(Vector3(-14.5,0,-68)),"house neutral trail is accessible")
+	check(world._allowed(Vector3(-14.5,0,-68)),"shared trail to the patio is open")
 	check(not world._allowed(Vector3(-45,0,-45)),"contested area remains locked")
 	check(not world.start_build(),"must collect materials first")
 	check(not world.start_race(),"cannot race without a cart")
 	world.start_mission()
 	check(world.trolley.follow_enabled and world.pip.cart_attached,"Juniper gives physical collection cart")
 	for item in world.pickups.duplicate():
-		if item.get_meta("part") == "Seed":
+		if item.get_meta("part") == "seed_propeller":
 			check(not world.collect(item),"locked territory material unavailable")
 		else:
 			check(world.collect(item),"collect "+str(item.get_meta("part")))
 	check(world.start_build() and world.state == "build","haul complete; open workshop")
-	var prior = world.design.wheels
+	var prior = world.design.duplicate(true)
 	world.cycle_slot(1)
-	check(world.design.wheels != prior,"swap wheels with collected materials")
+	check(world.design != prior,"swap wheels with collected materials")
 	check(world.commit_build(),"assembled cart")
 	check(world.start_race(),"race entered")
 	check(world.race.drivers.size() == 5,"four distinct rival racers")

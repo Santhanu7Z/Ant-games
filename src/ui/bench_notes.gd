@@ -1,0 +1,84 @@
+extends Control
+## Juniper's side of the bench: how the cart measures up, what is wrong with it
+## in plain words, and what can be done next.
+const Look = preload("res://src/ui/look.gd")
+const Build = preload("res://src/build_design.gd")
+const Assembly = Build.Assembly
+const StatBar = preload("res://src/ui/stat_bar.gd")
+## id, name, and the values that make an empty and a full bar.
+const STATS := [
+	["speed", "Top speed", 3.0, 11.0], ["acceleration", "Pull", 0.8, 8.0], ["handling", "Steering", 1.2, 2.8], ["traction", "Grip", 0.62, 1.12],
+	["stability", "Balance", 0.2, 1.5], ["durability", "Strength", 50.0, 150.0], ["weight", "Weight", 0.7, 2.2],
+]
+const ACTIONS := [["T", "Give it a push", "push"], ["B", "Build it", "build"], ["H", "Ask Juniper to start", "help"], ["Z", "Undo", "undo"]]
+signal wanted(action: String)
+
+var paper: TextureRect
+var rows: Dictionary = {}
+var remarks: Label
+var heading: Label
+var actions: Dictionary = {}
+var _before: Dictionary = {}
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	paper = Look.picture(self, "panel_notes")
+	heading = Look.label(paper, Look.serif(), 27, Look.INK)
+	heading.text = "How it looks"
+	heading.position = Vector2(38, 38)
+	for i in range(STATS.size()):
+		var y := 80.0 + i * 27.0
+		var glyph := Look.picture(paper, "stat_" + STATS[i][0], 22)
+		glyph.position = Vector2(36, y + 1)
+		glyph.self_modulate = Look.INK
+		var title := Look.label(paper, Look.sans(), 18, Look.INK)
+		title.text = STATS[i][1]
+		title.position = Vector2(64, y - 1)
+		var bar := StatBar.new()
+		paper.add_child(bar)
+		Look.put(bar, 150, y + 6, 122, 12)
+		rows[STATS[i][0]] = bar
+	Look.picture(paper, "divider", 246).position = Vector2(32, 276)
+	remarks = Look.label(paper, Look.sans(), 19, Look.INK)
+	Look.put(remarks, 38, 290, 236, 128)
+	remarks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	remarks.add_theme_constant_override("line_spacing", -1)
+	for i in range(ACTIONS.size()):
+		_action(ACTIONS[i], 424.0 + i * 44.0)
+
+func _action(spec: Array, y: float) -> void:
+	var row := Look.picture(paper, "strip_hot")
+	Look.put(row, 26, y, 256, 46)
+	row.self_modulate.a = 0.0
+	row.mouse_filter = MOUSE_FILTER_STOP
+	Look.key(row, spec[0], 32).position = Vector2(12, 6)
+	var line := Look.label(row, Look.sans(true), 20, Look.INK)
+	line.text = spec[1]
+	line.position = Vector2(54, 9)
+	row.mouse_entered.connect(func(): row.self_modulate.a = 1.0)
+	row.mouse_exited.connect(func(): row.self_modulate.a = 0.0)
+	row.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			wanted.emit(spec[2]))
+	actions[spec[2]] = row
+
+func has_point(at: Vector2) -> bool:
+	return Rect2(position, paper.size).has_point(at)
+
+func open(design: Dictionary) -> void:
+	_before = Build.stats(design)
+
+func refresh(design: Dictionary, can_undo: bool) -> void:
+	var now := Build.stats(design)
+	for spec in STATS:
+		var share := inverse_lerp(spec[2], spec[3], float(now.get(spec[0], spec[2])))
+		var old := inverse_lerp(spec[2], spec[3], float(_before.get(spec[0], now.get(spec[0], spec[2]))))
+		var gain := share - old
+		var color := Look.INK_DIM if absf(gain) < 0.01 or spec[0] == "weight" else (Look.GOOD if gain > 0 else Look.BAD)
+		rows[spec[0]].aim(share, old, color)
+	var problems := Assembly.problems(design)
+	var lines: Array[String] = problems if not problems.is_empty() else Assembly.warnings(design)
+	remarks.text = "\n".join(lines.slice(0, 3)) if not lines.is_empty() else "Nothing wrong with it that I can see."
+	remarks.add_theme_color_override("font_color", Look.BAD if not problems.is_empty() else Look.INK)
+	actions.build.modulate.a = 1.0 if problems.is_empty() or design.get("parts", []).is_empty() else 0.45
+	actions.undo.modulate.a = 1.0 if can_undo else 0.45

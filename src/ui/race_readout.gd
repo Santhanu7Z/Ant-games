@@ -25,17 +25,17 @@ func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	Look.picture(self, "tag_s").position = Vector2(-46, 12)
-	place = Look.label(self, Look.serif(800), 92, Look.CREAM, true)
-	place.position = Vector2(34, 4)
+	place = Look.label(self, Look.serif(800), 74, Look.CREAM, true)
+	place.position = Vector2(36, 27)
 	suffix = Look.label(self, Look.serif(), 32, Look.GOLD, true)
-	suffix.position = Vector2(88, 33)
+	suffix.position = Vector2(88, 42)
 	detail = Look.label(self, Look.serif(), 25, Look.CREAM, true)
-	detail.position = Vector2(160, 38)
+	detail.position = Vector2(160, 49)
 	clock = Look.label(self, Look.sans(), 23, Look.CREAM, true)
-	clock.position = Vector2(161, 69)
+	clock.position = Vector2(161, 80)
 	order = Control.new()
 	add_child(order)
-	order.position = Vector2(34, 128)
+	order.position = Vector2(34, 150)
 	speed_frame = Look.picture(self, "bar_frame", 300)
 	speed_frame.position = Vector2(490, 660)
 	speed_clip = Control.new()
@@ -49,10 +49,10 @@ func _ready() -> void:
 	message = Look.label(self, Look.serif(), 34, Look.GOLD, true)
 	Look.put(message, 240, 146, 800, 44)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	countdown = Look.label(self, Look.serif(900), 190, Look.CREAM, true)
-	Look.put(countdown, 440, 190, 400, 230)
+	countdown = Look.label(self, Look.serif(900), 130, Look.CREAM, true)
+	Look.put(countdown, 440, 40, 400, 160)
 	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	countdown.pivot_offset = Vector2(200, 125)
+	countdown.pivot_offset = Vector2(200, 80)
 	countdown.add_theme_constant_override("shadow_outline_size", 18)
 	hide()
 
@@ -65,7 +65,7 @@ func update(race: Node, delta: float) -> void:
 		_place = position
 		place.text = str(position)
 		suffix.text = ["", "st", "nd", "rd", "th", "th"][clampi(position, 0, 5)]
-		suffix.position.x = 40 + Look.serif(800).get_string_size(place.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 92).x
+		suffix.position.x = 40 + Look.serif(800).get_string_size(place.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 74).x
 		place.modulate = Look.GOLD
 		place.create_tween().tween_property(place, "modulate", Color.WHITE, 0.6)
 	detail.text = "Lap %d of %d" % [int(data.lap), int(data.laps)] if data.has("lap") and data.has("laps") else ""

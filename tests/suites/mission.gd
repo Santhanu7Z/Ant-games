@@ -5,6 +5,8 @@ const Colonies = preload("res://src/mission/colonies.gd")
 const Dialogue = preload("res://src/mission/dialogue.gd")
 const Places = preload("res://src/mission/places.gd")
 const Story = preload("res://src/mission/story.gd")
+const Quest = preload("res://src/mission/quest.gd")
+const Finds = preload("res://src/mission/finds.gd")
 const Territory = preload("res://src/mission/territory.gd")
 
 func run(t, tree) -> void:
@@ -82,6 +84,9 @@ func _saves(t) -> void:
 	file.close()
 	t.check(not Campaign.new().load_campaign(path), "a save from the future is left alone")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var from_slots: Dictionary = Quest.modernise({"started": true, "built": true, "inventory": {"Twig": 1, "Button": 1, "Thread": 1.0, "Junk": 4}, "cargo": ["Button"], "design": {"chassis": "Twig", "wheels": "Button", "propulsion": "Thread"}})
+	t.check(from_slots.inventory == {"twig_frame": 1, "button": 4, "thread_reel": 1} and from_slots.cargo == ["button"], "a save from the three-slot workshop keeps its parts")
+	t.check(Quest.Build.validate(from_slots.design, from_slots.inventory), "and its cart still races")
 
 func _world(tree) -> Node:
 	var world = load("res://world.tscn").instantiate()
@@ -111,16 +116,16 @@ func _choices(t, tree) -> void:
 	_finish(world)
 	t.check(world.quest.started and world.pip.can_move and world.pip.camera.current, "Juniper hands over the trolley and lets Pip go")
 	world.story.begin("lisle", "lisle")
-	t.check(not _say(world, "broad leaf, for the thread"), "a leaf cannot be offered before it is found")
+	t.check(not _say(world, "a feather, for the wrap"), "a feather cannot be offered before it is found")
 	world.story.dialogue.stop()
 	world.story.begin("lisle", "lisle")
 	_say(world, "owe Vale")
 	_finish(world)
-	t.check(world.quest.has("Thread") and flags.thread_price == "favour", "a favour buys the thread and is remembered")
+	t.check(world.quest.has("wrap_sail") and flags.thread_price == "favour", "a favour buys the plastic wrap and is remembered")
 	world.story.begin("tansy", "tansy")
 	_say(world, "mind if we used it")
 	_finish(world)
-	t.check(world.quest.has("Twig") and flags.tansy == "asked", "Tansy's answer is remembered")
+	t.check(world.quest.has("twig_frame") and flags.tansy == "asked", "Tansy's answer is remembered")
 	world.pip.position = Vector3(-14, 0, -20)
 	world.encounters.patrol[0].position = Vector3(-14, 0, -16)
 	world.encounters.patrol[0].rotation.y = 0.0
@@ -137,17 +142,19 @@ func _choices(t, tree) -> void:
 	t.check(_say(world, "mends it"), "the promise can be quoted once Moss has told it")
 	_finish(world)
 	t.check(flags.patrol == "promise", "Burl lets Pip pass")
-	world.collect(world.quest.pickup("Leaf"))
-	t.check(flags.patrol == "promise", "a leaf taken with leave is not stolen")
+	world.collect(world.quest.pickup("spoon"))
+	t.check(flags.patrol == "promise", "a spoon taken with leave is not stolen")
 	world.story.begin("mint", "mint")
 	_say(world, "beat you")
 	_finish(world)
-	t.check(world.quest.cargo.size() == 4, "the trolley is full at four")
-	world.pip.position = world.quest.pickup("Cap").position
+	for id in ["pencil", "band_drive"]:
+		world.collect(world.quest.pickup(id))
+	t.check(world.quest.cargo.size() == 6, "the trolley is full at six")
+	world.pip.position = world.quest.pickup("bottle_cap").position
 	flags.rue = "home"
 	world._interact()
-	_say(world, "Leave the leaf here")
-	t.check(world.quest.has("Cap") and not world.quest.has("Leaf") and world.quest.pickup("Leaf") != null, "a full trolley makes Pip choose what to haul")
+	_say(world, "Leave the plastic spoon here")
+	t.check(world.quest.has("bottle_cap") and not world.quest.has("spoon") and world.quest.pickup("spoon") != null, "a full trolley makes Pip choose what to haul")
 	t.check(world.start_build(), "the bench opens")
 	world.commit_build()
 	t.check(world.encounters.gathered, "the rivals gather once there is a cart")
@@ -157,7 +164,7 @@ func _choices(t, tree) -> void:
 	world.race.reset()
 	world.end_race(3, 50.0)
 	t.check(_say(world, "race for them again"), "a lost wager is answered")
-	t.check(world.quest.inventory.size() == 3, "Ember takes the spares and leaves the cart")
+	t.check(world.quest.inventory.keys().all(func(id): return world.quest.left(id) == 0) and world.quest.built and Quest.Build.validate(world.quest.design, world.quest.inventory), "Ember takes the spares and leaves the cart")
 	t.check(_say(world, "Open it") and _say(world, "Mint. You need"), "Vale calls in the favour")
 	_finish(world)
 	t.check(flags.letter == "told" and world.campaign.colonies.relation("weaver", "trapjaw") < -20, "telling Mint turns her against Vale")
@@ -202,7 +209,7 @@ func _playthroughs(t, tree) -> void:
 			if scene == "confront":
 				while world.quest.next_part(Vector3.ZERO) != null:
 					world.collect(world.quest.next_part(Vector3.ZERO))
-				world.quest.fit_design()
+				world.quest.design = world.quest.suggestion()
 				world.quest.built = true
 			if scene == "result":
 				world.race_day.last_place = place

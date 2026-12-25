@@ -44,13 +44,7 @@ func on_key(key: int) -> void:
 			world.hud.result.hide()
 			world._resume()
 	elif world.state == "build":
-		if key >= KEY_1 and key <= KEY_3:
-			world.cycle_slot(key - KEY_1)
-		elif key == KEY_ENTER or key == KEY_KP_ENTER:
-			world.commit_build()
-		elif key == KEY_ESCAPE:
-			Audio.sfx(&"ui_back")
-			world.workshop.leave()
+		world.workshop.on_key(key)
 	elif key == KEY_ESCAPE:
 		set_paused(true)
 	elif world.state == "explore" and key == KEY_E:

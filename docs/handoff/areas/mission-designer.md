@@ -1,26 +1,47 @@
 # mission-designer
 
 ## State
-The first mission plays start to finish: ten conversations with lasting choices, journal, workshop, race screen and hand-made interface. All tests pass. Dialogue follows the version 4 voices and writing rules, which are also in `docs/LORE.md`. `src/world.gd` is split into scripts in `src/mission/` and `src/ui/`.
+The first mission plays start to finish: ten conversations with lasting choices, journal, free assembly at the bench, race screen and hand-made interface. Dialogue follows the version 4 voices and writing rules, which are also in `docs/LORE.md`.
 
-The old three-slot workshop screen (`src/ui/workshop_panel.gd`) still works but is about to be replaced: vehicles are now assembled freely from finds (`docs/VEHICLES.md`). Do not polish it.
+- **Finds:** `src/mission/places.gd` lists every load, its place, its count and Pip's line. `src/mission/finds.gd` holds names for running speech, Juniper's note on each, and the bench groups. A find that is only in the vehicle catalogue still works, with the catalogue's words.
+- **Inventory:** `{id: count}` in `src/mission/quest.gd`. `Quest.modernise` reads saves from the three-slot workshop.
+- **Bench:** `src/mission/workshop.gd` has the rules, the hand and the camera. `bench_picker.gd` finds what is under the pointer. `src/ui/bench_panel.gd`, `bench_shelf.gd` and `bench_notes.gd` draw it. `src/ui/find_icons.gd` photographs the real models for the shelf and the trolley.
+- **Juniper's opinions:** `src/mission/juniper_builds.gd`: the cart she starts off, remarks on odd builds, words after a test push, and pairs of finds, which go into the journal.
+- `cycle_slot(0..2)` steps through bases, wheels and drives, for tests and captures only.
+
+## Judge, interface round 1: FAIL
+Scores: colour / craft / form / layout / clean / identity. Bar: 8 on each.
+
+| Frame | Scores |
+|---|---|
+| explore | 8 6 7 7 7 8 |
+| tow | 8 6 7 6 7 8 |
+| dialogue | 8 6 8 9 8 8 |
+| confront | 8 6 8 8 8 8 |
+| choices | 8 5 7 8 8 7 |
+| race | 8 6 7 6 7 8 |
+| result | 8 7 8 8 8 8 |
+| journal | 8 7 8 8 8 9 |
+| pause | 8 7 8 8 7 8 |
+
+Required: hide that reads as hide, not varnished wood; shadows that are not cut off; contents clear of the stitching; birch instead of planking; no smudge behind spoken asides; countdown above Pip; no repeated line on the result card. Keep the typefaces, the three panel sizes, the crests, the relation threads and the button sliders. All of these are reworked and wait for round 2.
 
 ## Next
-1. Interface verdict from the judge: exploration HUD, dialogue, choices, race readout, result, journal, pause. Sent once, no answer yet.
-2. Merge the assembly API from `agent/vehicle-engineer` (`src/vehicles/assembly.gd`, `src/vehicles/catalogue/`).
-3. New bench: drag finds onto mounts on the 3D cart, slide, turn, read problems in plain words, test push. Keyboard and mouse now, controller later. Must stay clear with 40 or more finds, grouped by what they can do.
-4. Inventory per find instead of per slot; old saves must still load (`Quest`, `Campaign.migrate`).
-5. About 15 set 1 finds placed around the yard, several optional, each place with its own.
-6. Dialogue, notes and guide text about parts; Juniper comments on odd builds; the journal records discovered combinations (`Assembly.reactions`).
+1. Round 2 with the judge: explore, tow, dialogue, choices, race, journal, pause, aside, countdown, plus 200% crops of one hide and one paper corner. Then the bench.
+2. True size (`docs/SCALE.md`): pickups and cargo come from `Cart`, so check them after each merge of `agent/vehicle-engineer`.
+3. The race will be three laps. Dialogue avoids saying how many.
+4. Controller support at the bench. The key functions in `workshop.gd` (`_confirm`, `_arrow`, `_adjust`, `act`) are what buttons should call.
 
 ## Tools
 - `tests/shots_ui.gd` renders the interface into `build/ui/`. Name frames after `--ant-game-test` to render only those; add `hd` for 1920x1080 (needs an Xvfb screen of that size).
-- `tools/assets/ui/build.mjs [piece ...]` draws the interface artwork from `art.html` with Chrome, then `to_webp.py` converts it. Needs `NODE_PATH=$(npm root -g)` with Playwright. Building everything takes over two minutes; name the pieces.
-- `tests/suites/mission.gd` checks every conversation label, plays 60 random missions and tests saves.
+- `tools/assets/ui/build.mjs [piece ...]` draws the interface artwork from `art.html` with Chrome, then `to_webp.py` converts it. Needs `NODE_PATH=$(npm root -g)` with Playwright. Building everything takes several minutes; name the pieces.
+- `tests/suites/mission.gd` checks every conversation label, plays 60 random missions and tests saves. `tests/suites/bench.gd` tests the bench.
 
 ## Watch out
 - Dialogue may not assume facts the opening does not tell. `docs/LORE.md` lists them.
+- The real fence and house are far away at true size. Conversations refer to the line, the big clover and the patio edge instead.
+- One bottle cap is wider than Pip is tall. There is only one, and it is Rue's roof.
 - A wrapped `Label` must get its width before its text, or it grows off the panel.
 - `Skin` is a Godot class name; the style helper is `Look`.
-- The judge should score the interface, not the placeholder scenery behind it.
+- After an import with missing `.godot/`, wait until it ends: tests against a half-finished import report thousands of missing models.
 - Being caught only sends Pip home while `Player` has full health; with the combat branch `defeated` does it.

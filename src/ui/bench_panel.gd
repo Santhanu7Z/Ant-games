@@ -1,0 +1,101 @@
+extends Control
+## Everything drawn over the bench: the shelf, the notes, the places a find can
+## go, the find in Pip's hand, and the keys that mean something just now.
+const Look = preload("res://src/ui/look.gd")
+const Shelf = preload("res://src/ui/bench_shelf.gd")
+const Notes = preload("res://src/ui/bench_notes.gd")
+
+signal pointer(event: InputEvent)
+
+var shelf := Shelf.new()
+var notes := Notes.new()
+var hand: TextureRect
+var speech: TextureRect
+var speech_text: Label
+var keys: Control
+## Set by the workshop every frame: [{at, aimed}] in screen space.
+var places: Array = []
+var tether: Array = []
+var _icons
+var _speech_time: float = 0.0
+var _keys_for: String = ""
+
+func setup(icons) -> void:
+	_icons = icons
+	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(shelf)
+	shelf.build(icons)
+	shelf.position = Vector2(4, 40)
+	add_child(notes)
+	notes.position = Vector2(966, 40)
+	keys = Control.new()
+	keys.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(keys)
+	speech = Look.picture(self, "panel_dialogue_s")
+	speech.position = Vector2(366, 14)
+	speech_text = Look.label(speech, Look.sans(), 21, Look.CREAM)
+	Look.put(speech_text, 48, 32, 464, 62)
+	speech_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	speech_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	speech_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	speech.modulate.a = 0.0
+	hand = TextureRect.new()
+	hand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hand.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(hand)
+	Look.put(hand, 0, 0, 104, 104)
+	hand.hide()
+	hide()
+
+func say(text: String) -> void:
+	speech_text.text = text
+	_speech_time = 2.4 + text.length() * 0.045
+
+func carry(id: String, at: Vector2) -> void:
+	hand.visible = id != ""
+	if id != "":
+		hand.texture = _icons.icon(id)
+		hand.position = at - hand.size * 0.5
+
+func show_keys(id: String, pairs: Array) -> void:
+	if id == _keys_for:
+		return
+	_keys_for = id
+	for child in keys.get_children():
+		child.queue_free()
+	var row := Look.key_row(keys, pairs, 0, 0, Look.CREAM)
+	for child in row.get_children():
+		if child is Label:
+			child.add_theme_color_override("font_shadow_color", Color(0.06, 0.03, 0.01, 0.75))
+			child.add_theme_constant_override("shadow_outline_size", 6)
+	row.reset_size()
+	keys.position = Vector2(646 - row.size.x * 0.5, 668)
+
+func _input(event: InputEvent) -> void:
+	if is_visible_in_tree() and event is InputEventMouse and not get_tree().paused:
+		pointer.emit(make_input_local(event))
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_speech_time -= delta
+	speech.modulate.a = move_toward(speech.modulate.a, 1.0 if _speech_time > 0.0 else 0.0, delta * 5.0)
+	queue_redraw()
+
+func _draw() -> void:
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
+	if tether.size() == 2:
+		var a: Vector2 = tether[0]
+		var b: Vector2 = tether[1]
+		var line := PackedVector2Array()
+		for i in range(25):
+			var t := i / 24.0
+			line.append(a.lerp(b, t) + Vector2(0, sin(t * PI) * minf(40.0, a.distance_to(b) * 0.16)))
+		draw_polyline(line, Color(0.12, 0.07, 0.03, 0.55), 6.0, true)
+		draw_polyline(line, Look.GOLD, 3.0, true)
+	for place in places:
+		var r: float = 17.0 if place.aimed else 10.0 + beat * 2.0
+		draw_circle(place.at, r + 3.0, Color(0.1, 0.05, 0.02, 0.4))
+		draw_circle(place.at, r, Color(Look.GOLD, 0.95) if place.aimed else Color(Look.CREAM, 0.30))
+		draw_arc(place.at, r, 0, TAU, 40, Look.CREAM, 2.5, true)

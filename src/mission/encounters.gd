@@ -32,7 +32,7 @@ func setup(player: Node3D, ground_at: Callable, conditions: Callable) -> void:
 		people[entry.id] = actor
 	_face(people.juniper, Places.HOME)
 	_face(people.moss, Vector3(0, 0, -8))
-	_face(people.tansy, Places.part("Twig").at)
+	_face(people.tansy, Places.part("twig_frame").at)
 	_face(people.rue, Vector3(3, 0, -25))
 	_face(people.mint, Vector3(7, 0, -12))
 	_face(people.lisle, Vector3(0, 0, -24))

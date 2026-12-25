@@ -7,6 +7,7 @@ extends Node
 ##   id, to          a label, and where to go next ("end" closes the scene)
 ##   set, rel, take, give, note, call, sfx      effects, on steps and options
 ## An option with `each` is repeated for every part in that list, as {part}.
+const Finds = preload("res://src/mission/finds.gd")
 signal opened(scene: String)
 signal line(step: Dictionary, text: String, options: Array)
 signal closed(scene: String)
@@ -131,8 +132,8 @@ func fill(text: String) -> String:
 			shown[name] = query.call(name)
 	return text.format(shown)
 
-static func _part_name(kind: String) -> String:
-	return str({"Twig": "twigs", "Button": "buttons", "Cap": "bottle caps", "Washer": "washers", "Leaf": "leaf", "Matchstick": "matchstick", "Thread": "thread", "Seed": "winged seeds", "Spring": "spring"}.get(kind, kind.to_lower()))
+static func _part_name(id: String) -> String:
+	return Finds.load_name(id)
 
 func _apply(source: Dictionary) -> void:
 	for name in EFFECTS:

@@ -31,7 +31,7 @@ func run() -> void:
 	world = load("res://world.tscn").instantiate()
 	root.add_child(world)
 	await process_frame
-	for name in ["explore", "dialogue", "choices", "tow", "workshop", "confront", "race", "result", "journal", "pause"]:
+	for name in ["explore", "dialogue", "choices", "tow", "aside", "workshop", "confront", "countdown", "race", "result", "journal", "pause"]:
 		if wanted.is_empty() or name in wanted:
 			await call("_" + name)
 	quit()
@@ -63,7 +63,7 @@ func _choices() -> void:
 
 func _tow() -> void:
 	world.start_mission()
-	for kind in ["Twig", "Button"]:
+	for kind in ["twig_frame", "button", "pencil"]:
 		if world.quest.pickup(kind) != null:
 			world.collect(world.quest.pickup(kind))
 	_at(Vector3(-2.2, 0, -24.4), 0.5)
@@ -76,10 +76,30 @@ func _workshop() -> void:
 	for item in world.pickups.duplicate():
 		world.collect(item)
 	world.start_build()
-	world.cycle_slot(1)
-	world.cycle_slot(0)
-	await _shot("workshop", 1.4)
+	world.workshop.act("help")
+	world.workshop.panel._speech_time = 0.0
+	await _shot("bench", 1.6)
+	world.workshop.take("coin")
+	world.workshop._mouse = Vector2(560, 420)
+	await _shot("bench_hold", 0.8)
+	world.workshop._put_back()
+	world.workshop.push()
+	await _shot("bench_push", 0.7)
+	await create_timer(3.0).timeout
 	world.commit_build()
+
+func _aside() -> void:
+	_at(Vector3(0, 0, 1.5), 0.15)
+	world.hud.say("Moss", "The carpenters have moved their line up to the drain. Nobody asked the weavers about it.")
+	await _shot("aside", 0.8)
+	world.hud.hush()
+
+func _countdown() -> void:
+	_ready_to_race()
+	world.start_race()
+	await _shot("countdown", 1.0)
+	world.race.reset()
+	world.state = "explore"
 
 func _confront() -> void:
 	_ready_to_race()

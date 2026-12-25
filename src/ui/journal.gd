@@ -96,9 +96,9 @@ func _entry(text: String, kind: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	entries.add_child(row)
-	var mark := Look.picture(row, "crest_leafcutter" if kind == "pip" else "wind", 28)
+	var mark := Look.picture(row, "crest_leafcutter" if kind != "world" else "wind", 28)
 	mark.size_flags_vertical = SIZE_SHRINK_BEGIN
-	var line := Look.label(row, Look.sans(), 20, Look.INK if kind == "pip" else Look.INK.lerp(Look.INK_DIM, 0.6))
+	var line := Look.label(row, Look.sans(), 20, Look.INK if kind != "world" else Look.INK.lerp(Look.INK_DIM, 0.6))
 	line.text = text
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.size_flags_horizontal = SIZE_EXPAND_FILL

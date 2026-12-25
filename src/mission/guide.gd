@@ -1,7 +1,7 @@
 extends Node
 ## What Pip can reach, what he should do next, and the way there.
 
-const Look = preload("res://src/ui/look.gd")
+const Finds = preload("res://src/mission/finds.gd")
 const Places = preload("res://src/mission/places.gd")
 const REACH := 2.4
 const BENCH := Places.BENCH
@@ -26,11 +26,11 @@ func nearest() -> Dictionary:
 			var kind := str(item.get_meta("part"))
 			var entry := Places.part(kind)
 			distance = d
-			best = {"type": "pickup", "node": item, "prompt": "Pick up the %s" % Look.PART_NAMES[kind].to_lower()}
+			best = {"type": "pickup", "node": item, "prompt": "Pick up the %s" % Finds.load_name(kind)}
 			if entry.has("scene") and not world.story.flag(entry.settled) and world.encounters.people[entry.scene if entry.scene != "match" else "knot"].visible:
 				best.scene = entry.scene
 				best.with = entry.scene if entry.scene != "match" else "knot"
-				best.prompt = "Ask about the %s" % Look.PART_NAMES[kind].to_lower()
+				best.prompt = "Ask about the %s" % Finds.load_name(kind)
 	var person: Dictionary = world.encounters.nearest(world.pip.position, distance)
 	if not person.is_empty():
 		distance = person.distance
@@ -59,15 +59,15 @@ func _objective() -> Array:
 	if not world.quest.built:
 		if world.quest.can_build():
 			return ["Build the cart at Juniper's bench", BENCH]
-		var names := {"chassis": "a frame", "wheels": "wheels", "propulsion": "a drive"}
-		var wanted: Array = world.quest.missing_slots().map(func(slot): return names[slot])
-		var text: String = wanted[0] if wanted.size() == 1 else ", ".join(wanted.slice(0, -1)) + " and " + wanted[-1]
+		var names := {"base": "something to build on", "rolls": "things that roll", "goes": "something to make it go"}
+		var wanted: Array = world.quest.gaps().map(func(gap): return names[gap])
+		var text: String = wanted[0] if wanted.size() == 1 else "parts for the cart"
 		var part: Node3D = world.quest.next_part(world.pip.position)
 		return ["Find " + text, part.position if part != null else BENCH]
 	if not world.story.flag("first_race"):
 		return ["Go to the grid", GRID]
 	if not world.story.flag("talked_after"):
 		return ["Talk to Juniper", Places.PEOPLE[0].at]
-	if not world.quest.has("Seed") and world.campaign.region_open(4) and world.quest.pickup("Seed") != null:
-		return ["Bring back the winged seeds", Places.part("Seed").at]
+	if not world.quest.has("seed_propeller") and world.campaign.region_open(4) and world.quest.pickup("seed_propeller") != null:
+		return ["Bring back the winged seed", Places.part("seed_propeller").at]
 	return ["Race again when you're ready", GRID]

@@ -1,7 +1,7 @@
 extends Node
 ## Fights and falls: what happens when a creature is beaten, or beats Pip.
 
-const Look = preload("res://src/ui/look.gd")
+const Finds = preload("res://src/mission/finds.gd")
 const Places = preload("res://src/mission/places.gd")
 const HOME := Places.HOME
 
@@ -42,7 +42,7 @@ func _send_home(line: String) -> void:
 		var kind := str(world.quest.cargo[-1])
 		world.quest.remove(kind)
 		world.quest.restock()
-		line += " I dropped the %s." % Look.PART_NAMES[kind].to_lower()
+		line += " I dropped the %s." % Finds.load_name(kind)
 	world.hud.blink()
 	world._put_pip(HOME)
 	world.pip.reset_vitals()

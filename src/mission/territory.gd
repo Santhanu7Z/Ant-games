@@ -1,5 +1,5 @@
 extends RefCounted
-## Which ground Pip may walk on. The house and garage paths are shared rights
+## Which ground Pip may walk on. The paths to the patio edge and the garage step are shared rights
 ## of way; everything else moves with the number of plots the colony holds.
 const NEUTRAL := [
 	[Vector2(0, -37), Vector2(-29, -99)],

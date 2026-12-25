@@ -3,7 +3,8 @@ extends CanvasLayer
 ## larger panels. It shows only what is useful now and fades the rest away.
 const Look = preload("res://src/ui/look.gd")
 const DialogueBox = preload("res://src/ui/dialogue_box.gd")
-const WorkshopPanel = preload("res://src/ui/workshop_panel.gd")
+const BenchPanel = preload("res://src/ui/bench_panel.gd")
+const FindIcons = preload("res://src/ui/find_icons.gd")
 const Journal = preload("res://src/ui/journal.gd")
 const PauseMenu = preload("res://src/ui/pause_menu.gd")
 const ResultCard = preload("res://src/ui/result_card.gd")
@@ -19,6 +20,8 @@ var arrow: TextureRect
 var prompt: HBoxContainer
 var prompt_text: Label
 var bark: Control
+var bark_scrap: NinePatchRect
+var prompt_scrap: NinePatchRect
 var bark_text: Label
 var bark_name: Label
 var health: Dictionary
@@ -28,6 +31,7 @@ var trolley: Control
 var trolley_slots: Array = []
 var hints: Control
 
+var icons
 var dialogue
 var workshop
 var journal
@@ -44,6 +48,8 @@ var _lid: ColorRect
 func _ready() -> void:
 	layer = 5
 	process_mode = PROCESS_MODE_ALWAYS
+	icons = FindIcons.new()
+	add_child(icons)
 	explore = _plane()
 	_build_objective()
 	_build_vitals()
@@ -60,8 +66,9 @@ func _ready() -> void:
 	hints.position = Vector2(350, 668)
 	race = RaceReadout.new()
 	add_child(race)
-	workshop = WorkshopPanel.new()
+	workshop = BenchPanel.new()
 	add_child(workshop)
+	workshop.setup(icons)
 	dialogue = DialogueBox.new()
 	add_child(dialogue)
 	_build_bark()
@@ -99,12 +106,12 @@ func _build_objective() -> void:
 	tag = Look.picture(explore, "tag_s")
 	tag.position = Vector2(-46, 12)
 	arrow = Look.picture(explore, "compass", 46)
-	arrow.position = Vector2(22, 47)
+	arrow.position = Vector2(20, 58)
 	arrow.pivot_offset = Vector2(23, 23)
 	objective = Look.label(explore, Look.serif(), 27, Look.CREAM, true)
-	objective.position = Vector2(82, 39)
+	objective.position = Vector2(80, 50)
 	distance = Look.label(explore, Look.sans(), 20, Look.CREAM.darkened(0.12), true)
-	distance.position = Vector2(83, 71)
+	distance.position = Vector2(81, 81)
 
 func _bar(parent: Control, icon: String, fill_name: String, y: float) -> Dictionary:
 	var glyph := Look.picture(parent, icon, 42)
@@ -130,15 +137,20 @@ func _build_vitals() -> void:
 func _build_trolley() -> void:
 	trolley = Control.new()
 	explore.add_child(trolley)
-	trolley.position = Vector2(1000, 632)
-	for i in range(4):
+	trolley.position = Vector2(1256 - 6 * 62, 632)
+	for i in range(6):
 		var slot := Look.picture(trolley, "slot", 64)
 		slot.position = Vector2(i * 62, 0)
-		var part := Look.picture(slot, "part_twig", 44)
-		part.position = Vector2(10, 9)
+		var part := TextureRect.new()
+		part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		part.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		slot.add_child(part)
+		Look.put(part, 12, 11, 40, 40)
 		trolley_slots.append(part)
 
 func _build_prompt() -> void:
+	prompt_scrap = Look.scrap(explore)
+	prompt_scrap.hide()
 	prompt = HBoxContainer.new()
 	prompt.add_theme_constant_override("separation", 10)
 	explore.add_child(prompt)
@@ -150,14 +162,11 @@ func _build_prompt() -> void:
 func _build_bark() -> void:
 	bark = _plane()
 	bark.modulate.a = 0.0
-	var wash := Look.picture(bark, "wash_mid", 1000)
-	Look.put(wash, 140, 508, 1000, 150)
+	bark_scrap = Look.scrap(bark)
 	bark_name = Look.label(bark, Look.serif(), 21, Look.GOLD, true)
-	Look.put(bark_name, 240, 546, 800, 26)
-	bark_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bark_name.size = Vector2(100, 26)
 	bark_text = Look.label(bark, Look.sans(), 24, Look.CREAM, true)
-	Look.put(bark_text, 240, 572, 800, 60)
-	bark_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Look.put(bark_text, 0, 0, 620, 30)
 	bark_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func set_objective(text: String, metres: float, angle: float) -> void:
@@ -165,7 +174,7 @@ func set_objective(text: String, metres: float, angle: float) -> void:
 		objective.text = text
 		var wide: bool = Look.serif().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x > 228.0
 		tag.texture = Look.art("tag_l" if wide else "tag_s")
-		tag.custom_minimum_size = Vector2(570.0 if wide else 400.0, 118)
+		tag.custom_minimum_size = Vector2(570.0 if wide else 400.0, 140)
 		tag.size = tag.custom_minimum_size
 		tag.position.x = -220.0
 		tag.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).tween_property(tag, "position:x", -46.0, 0.45)
@@ -178,17 +187,28 @@ func set_objective(text: String, metres: float, angle: float) -> void:
 func set_prompt(text: String) -> void:
 	if text == "":
 		prompt.hide()
+		prompt_scrap.hide()
 		return
 	if not prompt.visible or prompt_text.text != text:
 		prompt_text.text = text
 		prompt.reset_size()
-		prompt.position = Vector2(640 - prompt.size.x * 0.5, 566)
+		prompt.position = Vector2(640 - prompt.size.x * 0.5, 610)
+		prompt_scrap.show()
+		Look.put(prompt_scrap, prompt.position.x - 44, 586, prompt.size.x + 88, 92)
 		prompt.set_meta("home", prompt.position)
 		Look.enter(prompt, Vector2(0, 8), 0.2)
 
 ## A line spoken in passing, without stopping the game.
 func say(who: String, text: String, seconds: float = 0.0) -> void:
 	bark_name.text = who
+	# One line if it fits, else two; the hide is cut to match.
+	var wide := minf(620.0, Look.sans().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 4.0)
+	var tall := Look.sans().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, 24).y
+	wide = maxf(wide, Look.serif().get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x)
+	var top := 664.0 - tall - 62.0
+	Look.put(bark_scrap, 640.0 - wide * 0.5 - 50.0, top - 38.0, wide + 100.0, tall + 104.0)
+	bark_name.position = Vector2(640.0 - wide * 0.5, top)
+	Look.put(bark_text, 640.0 - wide * 0.5, top + 28.0, wide, tall)
 	bark_text.text = text
 	_bark_time = maxf(seconds, 2.6 + text.length() * 0.045)
 
@@ -208,14 +228,14 @@ func set_cargo(cargo: Array) -> void:
 	for i in range(trolley_slots.size()):
 		trolley_slots[i].visible = i < cargo.size()
 		if i < cargo.size():
-			trolley_slots[i].texture = Look.art("part_" + str(cargo[i]).to_lower())
+			trolley_slots[i].texture = icons.icon(str(cargo[i]))
 
 func _process(delta: float) -> void:
 	arrow.rotation = lerp_angle(arrow.rotation, _angle, minf(1.0, delta * 9.0))
 	_bark_time -= delta
 	var talking: bool = dialogue.visible
 	bark.modulate.a = move_toward(bark.modulate.a, 1.0 if _bark_time > 0.0 and not talking else 0.0, delta * 5.0)
-	prompt.modulate.a = 0.0 if bark.modulate.a > 0.5 and prompt.position.y > 500 and _bark_time > 0.0 else prompt.modulate.a
+	prompt.modulate.a = 0.0 if bark.modulate.a > 0.5 and _bark_time > 0.0 else prompt.modulate.a
 	if _bark_time <= 0.0 and prompt.visible:
 		prompt.modulate.a = move_toward(prompt.modulate.a, 1.0, delta * 5.0)
 	if not explore.visible:
@@ -229,4 +249,7 @@ func _process(delta: float) -> void:
 	# A heart that is nearly out beats.
 	health.glyph.scale = Vector2.ONE * (1.0 + (0.08 * absf(sin(Time.get_ticks_msec() * 0.006)) if health.share < 0.35 else 0.0))
 	_hint_time -= delta
-	hints.modulate.a = clampf(_hint_time, 0.0, 1.0)
+	prompt_scrap.modulate.a = prompt.modulate.a
+	# The keys step aside for a prompt or a remark.
+	var idle: bool = _hint_time > 0.0 and not prompt.visible and _bark_time <= 0.0
+	hints.modulate.a = move_toward(hints.modulate.a, 1.0 if idle else 0.0, delta * 5.0)

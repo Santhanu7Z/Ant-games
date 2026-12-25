@@ -25,7 +25,7 @@ const Encounters = preload("res://src/mission/encounters.gd")
 const Props = preload("res://src/mission/props.gd")
 const ScentTrail = preload("res://src/mission/scent_trail.gd")
 const Hud = preload("res://src/ui/hud.gd")
-const Look = preload("res://src/ui/look.gd")
+const Finds = preload("res://src/mission/finds.gd")
 const Settings = preload("res://src/ui/settings.gd")
 const HOME := Places.HOME
 const BENCH := Places.BENCH
@@ -141,7 +141,6 @@ func _connect_parts() -> void:
 	hud.key_pressed.connect(menus.on_key)
 	hud.dialogue.advanced.connect(story.dialogue.advance)
 	hud.dialogue.chosen.connect(story.dialogue.choose)
-	hud.workshop.picked.connect(workshop.pick)
 	hud.pause.settings = settings
 	hud.pause.show_quality = "quality" in yard
 	hud.pause.build()
@@ -216,7 +215,7 @@ func start_mission() -> void:
 	if quest.started:
 		return
 	quest.started = true
-	campaign.note("The race is today. Juniper needs a frame, some wheels and something to turn the axle.")
+	campaign.note("The race is today. Juniper needs something to build on, some wheels and something to make it go.")
 	_hitch()
 	_refresh_hud()
 
@@ -232,9 +231,9 @@ func collect(item: Node3D) -> bool:
 	quest.add(kind)
 	show_cargo()
 	Audio.sfx(&"pickup", item.global_position)
-	if kind == "Leaf" and not story.flag("patrol"):
+	if kind == "spoon" and not story.flag("patrol"):
 		campaign.flags.patrol = "sneaked"
-		campaign.note("Took a leaf from the west trail while the carpenters weren't looking.")
+		campaign.note("Took a plastic spoon from the west trail while the carpenters weren't looking.")
 	hud.say("Pip", Places.part(kind).get("find", ""))
 	encounters.refresh()
 	_save()
@@ -248,7 +247,7 @@ func _interact() -> void:
 				hud.say("Pip", "I can't carry that by myself. I'll ask Juniper.")
 			elif quest.cargo.size() >= Quest.CAPACITY:
 				_pending = entry.node
-				story.begin("full_trolley", "", {"found": Look.PART_NAMES[entry.node.get_meta("part")].to_lower()})
+				story.begin("full_trolley", "", {"found": Finds.load_name(entry.node.get_meta("part"))})
 			elif entry.has("scene"):
 				story.begin(entry.scene, entry.with)
 			else:
@@ -282,10 +281,7 @@ func story_call(action: String) -> void:
 			collect(_pending)
 			quest.place(kind, at)
 		"lose_spares":
-			for kind in quest.inventory.keys():
-				if not quest.design.values().has(kind):
-					quest.remove(kind)
-			quest.restock()
+			quest.lose_spares()
 
 func enter_conversation(other: Node3D) -> void:
 	pip.can_move = false

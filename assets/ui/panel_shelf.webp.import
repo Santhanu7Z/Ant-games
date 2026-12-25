@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmdomm1msib2x"
-path="res://.godot/imported/slot_propulsion.webp-14df9600e1a66b6e210d4a8807605413.ctex"
+uid="uid://kuyloaglavu"
+path="res://.godot/imported/panel_shelf.webp-21e94156937f67560a76b78cbd744de9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/slot_propulsion.webp"
-dest_files=["res://.godot/imported/slot_propulsion.webp-14df9600e1a66b6e210d4a8807605413.ctex"]
+source_file="res://assets/ui/panel_shelf.webp"
+dest_files=["res://.godot/imported/panel_shelf.webp-21e94156937f67560a76b78cbd744de9.ctex"]
 
 [params]
 

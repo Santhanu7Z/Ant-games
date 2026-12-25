@@ -94,7 +94,7 @@ func run() -> void:
 	# Collect actual components through the gameplay mission API.
 	# The first scrap stays in the tow basket for the exploration shot.
 	for item in world.pickups.duplicate():
-		if item.get_meta("part") == "Twig":
+		if item.get_meta("part") == "twig_frame":
 			world.collect(item)
 			break
 	_pose(world, Vector3(7.8, 0, -12.0), -0.62, -0.22, 4.5)
@@ -102,7 +102,7 @@ func run() -> void:
 	world.trolley.rotation.y = -0.62
 	await _capture("04-scavenge.png")
 	for item in world.pickups.duplicate():
-		if item.get_meta("part") != "Seed":
+		if item.get_meta("part") != "seed_propeller":
 			world.collect(item)
 
 	# Use the real workshop UI. Alternate wheels are actually crafted.

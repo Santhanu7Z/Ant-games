@@ -1,6 +1,8 @@
 extends Node
 ## Joins conversations to the game: answers their conditions, carries out
 ## their effects, and frames the speakers. Knows the world; nothing here is UI.
+const Build = preload("res://src/build_design.gd")
+const Finds = preload("res://src/mission/finds.gd")
 const Dialogue = preload("res://src/mission/dialogue.gd")
 const Places = preload("res://src/mission/places.gd")
 const ConversationCamera = preload("res://src/mission/conversation_camera.gd")
@@ -88,17 +90,18 @@ func query(name: String) -> Variant:
 		"nth": return Look.ordinal(world.race_day.last_place)
 		"time": return Look.clock(world.race_day.last_time)
 		"frame", "wheels":
-			var kind: String = quest.design["chassis" if name == "frame" else "wheels"]
-			return {"Twig": "Twig", "Leaf": "Leaf", "Matchstick": "Matchstick", "Button": "button", "Cap": "bottle-cap", "Washer": "washer"}.get(kind, kind)
+			var shown: Array = Build.Assembly.layout(quest.design).filter(func(p): return p.use.role in ["wheel", "skid"])
+			var id: String = quest.design.get("base", "spoon") if name == "frame" or shown.is_empty() else shown[0].id
+			return Finds.title(id) if name == "frame" else Finds.say(id)
 		"rumour":
 			for i in range(campaign.journal.size() - 1, -1, -1):
 				if campaign.journal[i].kind == "world":
 					return str(campaign.journal[i].text)
-			return "It's been quiet along the fence. I haven't seen anyone for a while."
+			return "It's been quiet along the trails. I haven't seen anyone for a while."
 		"tansy_line":
 			if not campaign.flags.has("first_race"):
 				return "Is it on the cart yet? I want to come and see."
-			return "I could see it from here, both laps. Thank you." if campaign.flags.get("last_place", 0) == 1 else "I saw it go past. Tell Juniper it didn't bend."
+			return "I could see it from here, all the way round. Thank you." if campaign.flags.get("last_place", 0) == 1 else "I saw it go past. Tell Juniper it didn't bend."
 	return campaign.flags.get(name, "")
 
 func effect(kind: String, value: Variant) -> void:

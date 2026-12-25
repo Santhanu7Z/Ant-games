@@ -9,11 +9,6 @@ const INK_DIM := Color("#735836")
 const GOLD := Color("#f2ba3c")
 const GOOD := Color("#4d7a1f")
 const BAD := Color("#b0391f")
-const PART_NAMES := {
-	"Twig": "Twig", "Leaf": "Leaf", "Matchstick": "Matchstick",
-	"Button": "Buttons", "Cap": "Bottle caps", "Washer": "Washers",
-	"Thread": "Wound thread", "Seed": "Winged seeds", "Spring": "Coiled spring",
-}
 
 static var _cache: Dictionary = {}
 
@@ -66,6 +61,18 @@ static func picture(parent: Node, name: String, width: float = 0.0) -> TextureRe
 	var full := result.texture.get_size() * 0.5
 	result.custom_minimum_size = full if width <= 0.0 else full * (width / full.x)
 	result.size = result.custom_minimum_size
+	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(result)
+	return result
+
+## A scrap of stitched hide that can be cut to any size.
+static func scrap(parent: Node) -> NinePatchRect:
+	var result := NinePatchRect.new()
+	result.texture = art("scrap")
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		result.set_patch_margin(side, 45)
+	result.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_TILE_FIT
+	result.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(result)
 	return result
