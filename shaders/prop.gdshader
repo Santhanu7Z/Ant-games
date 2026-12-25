@@ -1,0 +1,54 @@
+shader_type spatial;
+// Painted props: vertex colour (sRGB, with baked occlusion) times a grey grain, plus optional moss on top faces.
+uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grain_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D moss_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform bool triplanar = false;
+uniform float uv_scale = 1.0;
+uniform float contrast = 1.0;
+uniform float roughness = 0.85;
+uniform float metallic = 0.0;
+uniform float normal_strength = 0.6;
+uniform float moss_amount = 0.0;
+uniform float subsurface = 0.0;
+varying vec3 world;
+varying vec3 wn;
+varying vec3 local;
+varying vec3 ln;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	local = VERTEX;
+	ln = NORMAL;
+}
+void fragment() {
+	float g;
+	if (triplanar) {
+		vec3 w = pow(abs(normalize(ln)), vec3(4.0));
+		w /= w.x + w.y + w.z;
+		vec3 p = local * uv_scale;
+		g = texture(grain, p.zy).r * w.x + texture(grain, p.xz).r * w.y + texture(grain, p.xy).r * w.z;
+		vec2 b = (texture(grain_n, p.zy).rg - 0.5) * w.x + (texture(grain_n, p.xz).rg - 0.5) * w.y + (texture(grain_n, p.xy).rg - 0.5) * w.z;
+		vec3 bump = (b.x * vec3(0.6, 0.0, 0.8) + b.y * vec3(0.0, 1.0, 0.0)) * 2.0 * normal_strength;
+		vec3 n = normalize(normalize(ln) - bump + normalize(ln) * dot(bump, normalize(ln)));
+		NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
+	} else {
+		g = texture(grain, UV * uv_scale).r;
+		NORMAL_MAP = texture(grain_n, UV * uv_scale).rgb;
+		NORMAL_MAP_DEPTH = normal_strength;
+	}
+	vec3 base = pow(COLOR.rgb, vec3(2.2)) * clamp(1.0 + (g - 0.5) * 2.0 * contrast, 0.12, 2.2);
+	float cover = 0.0;
+	if (moss_amount > 0.0) {
+		vec3 nz = texture(noise_tex, world.xz * 0.21 + world.y * 0.13).rgb;
+		cover = smoothstep(0.62, 0.78, normalize(wn).y * 0.45 + nz.g * 0.42 + moss_amount * 0.45 - g * 0.12);
+		vec4 m = texture(moss_tex, world.xz * 0.45 + world.y * 0.2);
+		base = mix(base, m.rgb * (0.5 + 0.7 * m.a) * mix(0.5, 1.0, COLOR.g), cover);
+	}
+	ALBEDO = base;
+	ROUGHNESS = mix(clamp(roughness + (0.5 - g) * 0.2, 0.05, 1.0), 0.95, cover);
+	METALLIC = metallic * (1.0 - cover);
+	SPECULAR = 0.35;
+	BACKLIGHT = base * subsurface;
+}
