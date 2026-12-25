@@ -21,6 +21,13 @@ const MATERIALS := {
 	"earth": ["earth", 1.0, 0.0, 1.0],
 	"stone": ["stone", 1.0, 0.0, 1.0],
 	"cloth": ["painted", 0.95, 0.0, 0.3, "leaf"],
+	"plastic": ["painted", 0.55, 0.0, 0.45, "plastic:#6b5a40"],
+	"spoonplastic": ["painted", 0.42, 0.0, 0.45, "plastic:#5fae9f"],
+	"wrap": ["wrap", 1.0, 0.0, 1.0, "film"],
+	"rubber": ["painted", 1.25, 0.0, 0.5],
+	"pencil": ["painted", 0.75, 0.0, 0.5],
+	"tin": ["tin", 1.0, 1.0, 0.6],
+	"feather": ["", 0.75, 0.0, 0.0, "leaf"],
 	"dew": ["", 0.05, 0.0, 0.0, "glass:#dff2f0:0.35"],
 	"nectar": ["", 0.06, 0.0, 0.0, "glow:#ffae1a:0.75"],
 	"gum": ["", 0.24, 0.0, 0.0, "tint:#ee7fae"],
@@ -53,6 +60,22 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.backlight_enabled = true
 			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else Color(0.42, 0.30, 0.14)
+		"plastic":   # thin moulded plastic: light comes through it
+			m.backlight_enabled = true
+			m.backlight = Color(option[1])
+			m.subsurf_scatter_enabled = true
+			m.subsurf_scatter_strength = 0.25
+			m.clearcoat_enabled = true
+			m.clearcoat = 0.25
+			m.clearcoat_roughness = 0.35
+		"film":      # cling film: nearly clear, with bright creases
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.backlight_enabled = true
+			m.backlight = Color(0.75, 0.78, 0.72)
+			m.rim_enabled = true
+			m.rim = 0.5
+			m.metallic_specular = 0.9
 		"tint":
 			m.albedo_color = Color(option[1])
 			m.rim_enabled = true
@@ -71,6 +94,9 @@ static func material(kind: String) -> StandardMaterial3D:
 	_materials[kind] = m
 	return m
 
+static func has(id: String) -> bool:
+	return ResourceLoader.exists(DIR + id + ".glb")
+
 ## A fresh instance of `assets/models/vehicles/<id>.glb`.
 static func part(id: String) -> Node3D:
 	if not ResourceLoader.exists(DIR + id + ".glb"):
@@ -86,6 +112,31 @@ static func part(id: String) -> Node3D:
 		probe.free()
 		_scenes[id] = scene
 	return _scenes[id].instantiate()
+
+## A find lying on the ground: its own pickup model if there is one, else the
+## part itself, set down on y = 0 and no more than about a metre across.
+static func pickup(old_name: String, id: String) -> Node3D:
+	for file in ["pickup_" + id, "pickup_" + old_name.to_lower()]:
+		if has(file):
+			return part(file)
+	var holder := Node3D.new()
+	if not has("part_" + id):
+		return holder
+	var model := part("part_" + id)
+	holder.add_child(model)
+	var box := AABB()
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var at := Transform3D.IDENTITY
+		var node: Node = mi
+		while node != model:
+			at = node.transform * at
+			node = node.get_parent()
+		var one: AABB = at * mi.mesh.get_aabb()
+		box = one if box.size == Vector3.ZERO else box.merge(one)
+	var fit := minf(1.0, 1.05 / maxf(0.01, box.get_longest_axis_size()))
+	model.scale = Vector3.ONE * fit
+	model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * fit
+	return holder
 
 static func mesh(id: String, node_name: String = "") -> Mesh:
 	var probe := part(id)

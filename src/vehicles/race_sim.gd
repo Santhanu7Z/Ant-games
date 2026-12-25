@@ -4,22 +4,20 @@ const Course = preload("res://src/vehicles/race_course.gd")
 const Body = preload("res://src/vehicles/cart_body.gd")
 const Driver = preload("res://src/vehicles/rival_driver.gd")
 const Build = preload("res://src/build_design.gd")
+const Rivals = preload("res://src/vehicles/rival_builds.gd")
 const LAPS := 3
 const SIZE := 0.80           # carts race at 80% of workshop scale
-const CART_LENGTH := 1.85 * SIZE
-const CART_WIDTH := 1.66 * SIZE
+const SNUG := 0.86           # ragged shapes can overlap a little before they touch
+const SHOULDER := 2.4        # m/s that carts nose to tail squeeze past each other
 const REFILL := 4.0          # seconds before a nectar drop swells again
 const BAND := 0.02           # most a rival's pace shifts with the gap to Pip
-const RIVALS := [
-	{"role": "onyx", "design": {"chassis": "Matchstick", "wheels": "Cap", "propulsion": "Thread"}, "colour": "#e9dcc0"},
-	{"role": "ember", "design": {"chassis": "Twig", "wheels": "Washer", "propulsion": "Seed"}, "colour": "#d2452a"},
-	{"role": "mint", "design": {"chassis": "Leaf", "wheels": "Button", "propulsion": "Spring"}, "colour": "#58d39b"},
-	{"role": "vale", "design": {"chassis": "Leaf", "wheels": "Cap", "propulsion": "Thread"}, "colour": "#e39a2d"},
-]
+const RIVALS := ["onyx", "ember", "mint", "vale"]
 const GRID := [Vector2(0.0, 0.0), Vector2(4.6, -1.25), Vector2(4.6, 1.25), Vector2(2.4, 1.35), Vector2(2.4, -1.35)]
 
 signal clash(a: int, b: int, strength: float)
 signal took_gate(who: int, gate: int, gum: bool)
+signal shed(who: int, keys: Array, before: Dictionary)   # parts fell off; design as it was
+signal spilled(who: int)
 
 var bodies: Array[Body] = []
 var drivers: Array[Driver] = []
@@ -34,14 +32,14 @@ func _init(player_design: Dictionary, with_rivals: bool = true) -> void:
 	drivers.append(null)
 	if with_rivals:
 		for i in range(RIVALS.size()):
-			_enter(RIVALS[i].design, i + 1)
-			drivers.append(Driver.new(RIVALS[i].role))
+			_enter(Rivals.design(RIVALS[i]), i + 1)
+			drivers.append(Driver.new(RIVALS[i]))
 
 func _enter(design: Dictionary, slot: int) -> void:
 	var body := Body.new()
 	body.distance = GRID[slot].x
 	body.lane = GRID[slot].y
-	body.setup(Build.stats(design))
+	body.setup(Build.modern(design))
 	bodies.append(body)
 
 func open_gates() -> Array:
@@ -54,6 +52,8 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	var open := open_gates()
 	for i in range(bodies.size()):
 		var body := bodies[i]
+		var upright := body.spilled <= 0.0
+		body.wind = Course.wind_felt(body.distance, elapsed)
 		if body.finished_at >= 0.0:
 			_roll_out(body, dt)
 			continue
@@ -64,10 +64,15 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			var lead := body.distance - bodies[0].distance
 			drivers[i].think(bodies, i, elapsed, LAPS, open, 1.0 - clampf(lead / 12.0, -1.0, 1.0) * BAND)
 			body.step(dt, drivers[i].steering, drivers[i].brake, drivers[i].throttle)
+		if not body.lost.is_empty():
+			shed.emit(i, body.lost.duplicate(), body.lost_from)
+			body.lost.clear()
+		if upright and body.spilled > 0.0:
+			spilled.emit(i)
 		_gates(i, before)
 		if body.distance >= goal:
 			body.finished_at = elapsed - dt + dt * (goal - before) / maxf(0.001, body.distance - before)
-	_contacts()
+	_contacts(dt)
 
 func _roll_out(body: Body, dt: float) -> void:
 	body.step(dt, 0.0, 0.0, 0.0)
@@ -89,7 +94,7 @@ func _gates(who: int, before: float) -> void:
 			took_gate.emit(who, gate, false)
 
 ## Carts are blunt boxes; weight decides who moves.
-func _contacts() -> void:
+func _contacts(dt: float) -> void:
 	for i in range(bodies.size()):
 		for j in range(i + 1, bodies.size()):
 			var a := bodies[i]
@@ -97,8 +102,8 @@ func _contacts() -> void:
 			var along := b.distance - a.distance
 			along -= roundf(along / Course.LENGTH) * Course.LENGTH
 			var across := b.lane - a.lane
-			var deep := CART_LENGTH - absf(along)
-			var wide := CART_WIDTH - absf(across)
+			var deep: float = (a.stats.length + b.stats.length) * 0.5 * SIZE * SNUG - absf(along)
+			var wide: float = (a.stats.width + b.stats.width) * 0.5 * SIZE * SNUG - absf(across)
 			if deep <= 0.0 or wide <= 0.0:
 				continue
 			var share := b.mass / (a.mass + b.mass)
@@ -120,15 +125,26 @@ func _contacts() -> void:
 				b.speed = maxf(0.0, b.speed + front * closing * 1.2 * (1.0 - share))
 				# Glancing nose-to-tail contact slides off to the free side.
 				var side := 1.0 if across >= 0.0 else -1.0
-				a.slip -= side * minf(1.0, closing) * 0.6 * share
-				b.slip += side * minf(1.0, closing) * 0.6 * (1.0 - share)
+				a.lane -= side * SHOULDER * share * dt
+				b.lane += side * SHOULDER * (1.0 - share) * dt
 				force = closing
 			a.lane = clampf(a.lane, -Course.WALL, Course.WALL)
 			b.lane = clampf(b.lane, -Course.WALL, Course.WALL)
-			if force > 0.5:
-				a.hurt((force - 0.3) * 5.0 * share)
-				b.hurt((force - 0.3) * 5.0 * (1.0 - share))
+			if force > 0.8:
+				var way := Vector3(across, 0, -along * 0.6).normalized()
+				_knock(a, b, way, (force - 0.5) * 3.2 * share)
+				_knock(b, a, -way, (force - 0.5) * 3.2 * (1.0 - share))
 				clash.emit(i, j, force)
+
+## One cart takes a hit from another; way points at the other. A lance or a
+## burr on the other's nose makes it worse, but only if it is pointing here.
+func _knock(body: Body, by: Body, way: Vector3, points: float) -> void:
+	var aimed := by.distance < body.distance and absf(by.lane - body.lane) < 1.0
+	if aimed:
+		points *= 1.0 + float(by.stats.ram) * 1.2
+	if by.stats.snag > 0.0:
+		body.snagged = 0.7
+	body.hurt(points, way)
 
 func _sideways(body: Body) -> float:
 	return body.speed * sin(body.heading) + body.slip
