@@ -1,0 +1,94 @@
+extends Node3D
+## Visual half of a creature: loads its Blender model and plays its clips.
+## Knows nothing about behaviour. Set species before adding it to the tree.
+const Species = preload("res://src/combat/species.gd")
+const LOOPS := [&"idle", &"walk", &"run", &"threat"]
+
+@export var species: StringName = &"scorpion"
+var player: AnimationPlayer
+var skeleton: Skeleton3D
+var current: StringName = &""
+var _mats: Array[ShaderMaterial] = []
+var _flash := 0.0
+var _hold := 0.0
+var _speed := 1.0
+
+func _ready() -> void:
+	var data: Dictionary = Species.of(species)
+	var body: Node3D = load(data.model).instantiate()
+	add_child(body)
+	player = body.find_children("*", "AnimationPlayer", true, false)[0]
+	skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
+	for clip in LOOPS:
+		if player.has_animation(clip):
+			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	var shader: Shader = preload("res://src/combat/creature.gdshader")
+	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		# Skinned limbs move well beyond the rest bounds.
+		mesh.extra_cull_margin = 2.0
+		for i in mesh.mesh.get_surface_count():
+			var source := mesh.mesh.surface_get_material(i)
+			var label := source.resource_name if source else "shell"
+			var mat := ShaderMaterial.new()
+			mat.shader = shader
+			mat.set_shader_parameter("roughness_base", {"eye": 0.08, "soft": 0.95}.get(label, data.get("roughness", 0.48)))
+			mat.set_shader_parameter("grain", 0.0 if label == "eye" else 1.0)
+			mat.set_shader_parameter("rim_strength", 0.0 if label == "eye" else 0.35)
+			mesh.set_surface_override_material(i, mat)
+			_mats.append(mat)
+	if data.has("chain"):
+		var bend = preload("res://src/combat/trail_body.gd").new()
+		bend.chain = data.chain
+		bend.subject = self
+		skeleton.add_child(bend)
+	play(&"idle")
+
+## Play a clip. fit > 0 stretches it to that many seconds; otherwise rate scales it.
+func play(clip: StringName, fit: float = 0.0, rate: float = 1.0, blend: float = 0.14) -> void:
+	if player == null or not player.has_animation(clip):
+		return
+	_speed = player.get_animation(clip).length / fit if fit > 0.0 else rate
+	if clip in LOOPS and clip == current:
+		player.speed_scale = _speed if _hold <= 0.0 else 0.0
+		return
+	current = clip
+	player.stop(true)
+	player.play(clip, blend)
+	player.speed_scale = _speed
+
+## Pick a gait and its rate so that planted feet do not slide.
+func locomote(speed: float) -> void:
+	var data: Dictionary = Species.of(species)
+	if speed < 0.12:
+		play(&"idle", 0.0, 1.0, 0.25)
+	elif speed < lerpf(data.walk_ref, data.run_ref, 0.5):
+		play(&"walk", 0.0, speed / data.walk_ref, 0.2)
+	else:
+		play(&"run", 0.0, speed / data.run_ref, 0.2)
+
+func flash(amount: float = 1.0) -> void:
+	_flash = amount
+
+## Freeze for hit-stop without touching the global time scale.
+func hold(seconds: float) -> void:
+	_hold = maxf(_hold, seconds)
+	if player:
+		player.speed_scale = 0.0
+
+func _process(delta: float) -> void:
+	if _hold > 0.0:
+		_hold -= delta
+		if _hold <= 0.0:
+			player.speed_scale = _speed
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - delta * 6.0)
+		for mat in _mats:
+			mat.set_shader_parameter("flash", _flash)
+
+## For stills and tests: freeze a clip at a time, "clip,seconds".
+func pose(spec: String) -> void:
+	var parts := spec.split(",")
+	player.play(parts[0])
+	player.seek(float(parts[1]), true)
+	player.speed_scale = 0.0
+	_speed = 0.0
