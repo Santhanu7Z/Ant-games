@@ -38,9 +38,10 @@ def nest():
     for i, p in enumerate(m.v):
         n = fbm(p, 1.1, 3, 2)
         band = .5 + .5 * math.sin(p[1] * 4.2 + 2.5 * fbm(p, .3, 2, 8))
-        c = mix("#6b4128", "#b98452", min(1, max(0, .35 + .4 * band + .5 * n)))
-        m.c[i] = np.append(mix(c, "#8f4a30", max(0, fbm(p, .5, 2, 20)) * .8), 1.0)
+        c = mix("#5c3b2a", "#a87c55", min(1, max(0, .35 + .4 * band + .5 * n)))
+        m.c[i] = np.append(mix(c, "#7d4a3a", max(0, fbm(p, .5, 2, 20)) * .8), 1.0)
 
+    n_mound = len(m.v)
     # Root arch around the mouth, asymmetric, with side roots gripping the mound.
     root_limb(m, [v3(3.9, -.4, 3.2), v3(3.0, 1.1, 2.35), v3(2.65, 2.9, 1.5), v3(2.75, 3.75, -.1), v3(2.8, 3.1, -1.7), v3(3.1, 1.3, -2.45), v3(4.2, -.4, -3.4)],
               [.62, .50, .44, .50, .46, .52, .72], 3, 34, 90)
@@ -53,14 +54,33 @@ def nest():
         L = g.uniform(.35, 1.1)
         m.tube([v3(2.85, y0, z), v3(2.95 + g.uniform(-.1, .2), y0 - L * .6, z + g.uniform(-.12, .12)), v3(2.9, y0 - L, z + g.uniform(-.2, .2))], [.05, .03, .012], "bark", "#a06a4a", BARK2, 6, 8, rough=.2)
 
-    # Fungus garden glowing inside, spilling to the threshold.
-    for i in range(34):
-        y = g.uniform(.05, 2.1)
-        z = g.uniform(-1, 1) * 1.25 * math.sqrt(max(.05, 1 - ((y - .95) / 1.7) ** 2))
-        fungus(m, (-.55 + .55 * abs(z) + g.uniform(-.2, .25), y, z), g.uniform(.12, .34), rot("z", -14), g.random() < .62, i)
+    # Fungus garden: pale spongy comb the ants have grown, set with glowing brackets.
+    comb = Mesh(21)
+    for i in range(26):
+        y = g.uniform(-.1, 2.0)
+        z = g.uniform(-1.25, 1.25) * math.sqrt(max(.1, 1 - ((y - .8) / 1.7) ** 2))
+        comb.blob((-1.15 + .5 * abs(z) + g.uniform(-.1, .2), y, z), (g.uniform(.3, .5), g.uniform(.25, .42), g.uniform(.3, .5)), "silk", seg=12, rings=8, rough=.2)
+    comb = remeshed(comb, .085, 1, "silk")
+    comb.shift(lambda p: p + unit(p - v3(-2.5, .8, 0)) * (.10 * fbm(p, 2.2, 2, 3) - .13 * max(0, .25 - abs(fbm(p, 3.4, 1, 7))) * 3))
+    comb.c = [np.append(mix("#b98a5e", "#fbe6c0", min(1, max(0, .55 + 2.2 * (abs(fbm(p, 3.4, 1, 7)) - .16)))), 1.0) for p in comb.v]
+    front = [p for p in comb.v if p[0] > -1.1 + .5 * abs(p[2])]
+    m.add(comb)
+    for i in range(30):
+        p = front[g.integers(len(front))]
+        fungus(m, p + v3(.03, 0, 0), g.uniform(.10, .30), rot("z", -16), g.random() < .66, i)
     for x, z, h, warm in ((1.5, 1.05, .75, 0), (1.9, 1.28, .48, 0), (1.35, -1.12, .62, 1), (1.85, -1.3, .40, 1), (.9, -1.0, .9, 0)):
         glow_mushroom(m, x, z, h, warm)
 
+    # Earth pellets the diggers stacked, and stones wedged into the mound.
+    surf = [p for p in m.v[:n_mound] if p[1] > .1 and p[0] < 3.2 and not (p[0] > -2 and abs(p[2]) < 1.7 and p[1] < 3.0)]
+    for i in range(170):
+        p = surf[g.integers(len(surf))]
+        s = g.uniform(.05, .15)
+        m.blob(p, (s, s * .85, s), "soil", mix("#6b442c", "#b88a5c", g.random()), None, 8, 6, .25)
+    for i in range(16):
+        p = surf[g.integers(len(surf))]
+        s = g.uniform(.22, .5)
+        m.blob(p * v3(.97, .9, .97), (s, s * .7, s * .85), "stone", "#a09488", "#776c64", 16, 10, .3, facet=.45)
     # Bent plank walk and lashed rails.
     for i in range(8):
         x = 2.1 + i * .40

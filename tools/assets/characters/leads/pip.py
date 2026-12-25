@@ -39,6 +39,7 @@ class Pip(Body):
     skin = "clay"
     style = dict(hold="staff", left="hip", low="hips", idle_len=3.6, lean=8, energy=0.8, stride=1.0,
                  stand={"+hips": (0.012, -0.082, 0.030), "+hips_r": (0, -16, 0), "+chest": (-7, 10, 0), "+neck": (3, 3, 0), "+head": (0, 4, 0),
+                        "low_l": (-0.30, 0.10, -0.62), "low_l_f": (-0.75, 0.62, 0.1), "low_l_n": (0.05, 0.1, 1.0), "low_l_p": (1, -0.7, 0.0),
                         "foot_r": (0.105, 0, 0.115), "foot_r_a": (0, -34), "foot_l": (0.080, 0, -0.135), "foot_l_a": (0, -4)})
 
     def __init__(self):
@@ -100,8 +101,8 @@ class Pip(Body):
             e = np.where(g[:, 2] < 0, ellipsoid(g, vec(0, 0, 0), vec(0.1455, 0.150, front)), tail_)
             e = union(e, tip, 0.02)
             saw = self.bands(g)
-            shingle = np.where(saw < 0.09, 1 - saw / 0.09, (saw - 0.09) / 0.91)
-            e = e - 0.0125 * shingle * smooth(-0.04, 0.03, g[:, 2]) * smooth(0.33, 0.24, g[:, 2])
+            shingle = np.where(saw < 0.15, 1 - saw / 0.15, (saw - 0.15) / 0.85)
+            e = e - 0.0085 * shingle * smooth(-0.04, 0.03, g[:, 2]) * smooth(0.33, 0.24, g[:, 2])
             plate = np.hypot(g[:, 0] / 0.80, g[:, 1] - 0.045) - 0.085
             e = np.where(g[:, 2] < 0, groove(e, plate, 0.0045, 0.0045), e)
             # Two waist nodes, the mark of a leafcutter.
@@ -308,7 +309,7 @@ class Pip(Body):
                 m /= np.linalg.norm(m)
                 d = -union(-d, -(q @ m - h), 0.007)
             return d
-        parts.append(sculpt(chip, a - 0.13, a + 0.13, 0.0065, 1100, srgb("#ff9a1a"), RESIN, "hand_r", ao=0))
+        parts.append(sculpt(chip, a - 0.13, a + 0.13, 0.0065, 1100, srgb("#ff7d0a"), RESIN, "hand_r", ao=0))
         for h, tilt in ((-0.045, 0.35), (0.030, -0.40)):
             t = np.linspace(0, 2 * np.pi, 24)
             ring = np.stack([a[0] + np.cos(t) * 0.086, a[1] + h + np.sin(t + 1) * tilt * 0.06, np.sin(t) * 0.066], 1)

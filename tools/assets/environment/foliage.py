@@ -31,7 +31,7 @@ def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0
         r = L * math.cos(th) ** 0.42 * (1 - notch * math.exp(-(th / 0.20) ** 2)) * v
         x, z = r * math.sin(th), r * math.cos(th)
         rr = r / L
-        y = abs(x) * fold - droop * L * rr ** 2.4 + 0.035 * L * math.sin(th * 7 + twist * 9) * rr ** 2
+        y = abs(x) * fold - droop * L * rr ** 2.4 + 0.05 * L * math.sin(th * 5 + twist * 9) * rr ** 3
         y, z = y * math.cos(tilt) + z * math.sin(tilt), z * math.cos(tilt) - y * math.sin(tilt)
         return origin + v3(x * cy + z * sy, y, -x * sy + z * cy)
 
@@ -40,7 +40,7 @@ def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0
         r = math.cos(th) ** 0.42 * (1 - notch * math.exp(-(th / 0.20) ** 2)) * v
         return ((0.5 + r * math.sin(th) * 0.55) * 0.5, 0.02 + r * 0.95)
 
-    m.sheet(pt, na, nr, "plant", lambda u, v: np.append(mix(base_c, tip_c, 0.15 + 0.85 * v), 1.0), uv)
+    m.sheet(pt, na, nr, "plant", lambda u, v: np.append(mix(mix(base_c, tip_c, 0.15 + 0.85 * v), "#e6f0a0", .55 if v > .999 and nr > 8 else 0), 1.0), uv)
 
 
 def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb56")):
@@ -136,11 +136,11 @@ def moss_mound(seed, r, h, hairs):
     """Cushion of lobes with a fuzz of hairs, as beside Pip in the concept."""
     base = Mesh(seed)
     g = base.rng
-    base.blob((0, h * .15, 0), (r * .8, h * .8, r * .72), "moss", seg=20, rings=12, rough=.3)
-    for _ in range(9):
-        a, d = g.uniform(0, TAU), g.uniform(.3, .72) * r
-        s = g.uniform(.28, .5) * r
-        base.blob((d * math.cos(a), h * .12, d * math.sin(a)), (s, h * g.uniform(.35, .75), s), "moss", seg=14, rings=8, rough=.25)
+    base.blob((r * .15, h * .1, 0), (r * .62, h * .85, r * .60), "moss", seg=20, rings=12, rough=.3)
+    for _ in range(13):
+        a, d = g.uniform(0, TAU), g.uniform(.45, 1.0) * r
+        s = g.uniform(.22, .46) * r
+        base.blob((d * math.cos(a), h * .08, d * math.sin(a)), (s, h * g.uniform(.25, .70) * (1.25 - d / r * .6), s), "moss", seg=14, rings=8, rough=.25)
     m = remeshed(base, max(r, h) * .055, 3, "moss")
     keep = [i for i, f in enumerate(m.f) if max(m.v[k][1] for k in f) > -.05]
     m.f, m.uv, m.m, m.s = ([x[i] for i in keep] for x in (m.f, m.uv, m.m, m.s))
@@ -309,6 +309,38 @@ def fern(seed, n, L):
     return m
 
 
+def reed(seed, h, head):
+    """Rush: arching blades and a stalk with a velvet head."""
+    m = Mesh(seed)
+    for i in range(6):
+        blade(m, v3(m.rng.uniform(-.15, .15), 0, m.rng.uniform(-.15, .15)), m.rng.uniform(0, TAU), h * m.rng.uniform(.6, 1.0), .15, m.rng.uniform(.15, .75), "#3f6a30", "#a4b852", 9, .5)
+    if head:
+        top = v3(.1 * h, h * 1.08, .04 * h)
+        k = len(m.uv)
+        stem(m, [v3(0, 0, 0), v3(.02 * h, h * .5, 0), top], .06, .045, 7, 9, "#8a9a4a")
+        m.tube([top - UP * .1, top + v3(.02, .25, 0), top + v3(.05, 1.0, .01), top + v3(.06, 1.15, .01)], [.09, .17, .17, .06], "plant", "#8a4f2c", "#5a321c", 12, 10, alpha=.1)
+        m.tube([top + v3(.06, 1.1, .01), top + v3(.08, 1.6, .02)], [.035, .01], "plant", "#b99a52", None, 5, 3)
+        m.uv[k:] = [[NEUTRAL] * len(u) for u in m.uv[k:]]
+    return m
+
+
+def lily(seed, r, flower):
+    m = Mesh(seed)
+
+    def pt(u, v):
+        a = .16 + u * (TAU - .32)
+        rr = r * v * (1 + .03 * math.sin(a * 7))
+        return v3(math.cos(a) * rr, .03 + .10 * r * v ** 7 + .015 * math.sin(a * 5) * v, -math.sin(a) * rr)
+    m.sheet(pt, 40, 8, "plant", lambda u, v: np.append(mix(mix("#a9bf58", "#4f8a3e", min(1, v * 2.2)), "#8a5a48", max(0, v - .92) * 6) * (1 - .14 * (abs(math.sin(u * TAU * 5.5)) > .97)), .55), flat_uv)
+    if flower:
+        c = v3(.35, .22, .2)
+        for n, L, w, t in ((9, 1.0, .24, .30), (8, .85, .22, .65), (7, .66, .19, 1.0)):
+            petals(m, c, n, L, w, t, "#f7a8c8", "#fff0f4", 0, 5, 7, .5)
+        m.blob(c + v3(0, .14, 0), (.16, .13, .16), "plant", "#f5c23c", "#d98a1e", 12, 8, .2)
+        fix_neutral(m)
+    return m
+
+
 def gobo(seed):
     """Leafy branch used only as an off-screen shadow caster."""
     m = Mesh(seed)
@@ -354,7 +386,7 @@ if __name__ == "__main__":
         "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 6, 3), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 6, 3),
         "clover_far": clover_patch(8, 9, 1.4, 3.6, .95, 2.2, 4, 2),
         "clover_giant_a": clover(51, 6.2, 2.7, .42, 25, 12), "clover_giant_b": clover(52, 5.0, 2.3, .55, 25, 12, 4), "clover_giant_c": clover(53, 7.4, 2.9, .30, 25, 12),
-        "gobo": gobo(61),
+        "gobo": gobo(61), "reed_a": reed(62, 3.6, False), "reed_b": reed(63, 3.9, True), "lily": lily(64, 1.5, False), "lily_flower": lily(65, 1.5, True),
         "grass_a": grass(11, 9, 4.2, .17, .5), "grass_b": grass(12, 7, 3.0, .14, .4), "grass_c": grass(13, 12, 1.1, .05, .35, 4),
         "grass_far": far_grass(14, 16, 5.0, 1.9),
         "moss_a": moss_patch(21, .5, 170, .075), "moss_b": moss_patch(22, .8, 330, .10),

@@ -157,7 +157,7 @@ class Mesh:
         L = np.linalg.norm(b - a)
         c = thick * chamfer
         w, h = width / 2, thick / 2
-        shape = [(w, -h + c), (w, h - c), (w - c, h), (w * .33, h), (-w * .33, h), (-w + c, h), (-w, h - c), (-w, -h + c), (-w + c, -h), (w - c, -h)]
+        shape = [(w, -h + c), (w, h - c), (w - c, h), (w * .33, h), (-w * .33, h), (-w + c, h), (-w, h - c), (-w, -h + c), (-w + c, -h), (w - c, -h)][::-1]
         seed = self.rng.uniform(0, 90)
         ca = rgb(col) if isinstance(col, str) else col
         cb = (rgb(col2) if isinstance(col2, str) else col2) if col2 is not None else ca * 0.78

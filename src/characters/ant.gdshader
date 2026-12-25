@@ -132,7 +132,7 @@ void fragment() {
 		// Resin: light gathers at the far side and the edges glow.
 		float depth = pow(facing, 1.5);
 		col = mix(COLOR.rgb * 1.25, COLOR.rgb * vec3(0.75, 0.42, 0.25), depth);
-		EMISSION += COLOR.rgb * mix(1.9, 0.75, depth);
+		EMISSION += COLOR.rgb * mix(0.95, 0.30, depth);
 		BACKLIGHT = COLOR.rgb;
 	}
 	ALBEDO = mix(col, flash.rgb, flash.a);
