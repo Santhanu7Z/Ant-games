@@ -25,11 +25,11 @@ Anyone may add a suite for their own area in `tests/suites/`.
 - **Race**: `start(design)`, `step(dt, steering, braking, throttle)`, `reset()`, `status_text()`, `drivers`, `positions`, `lateral`, `active`; signal `finished(rank, seconds)`.
 - **Yard**: owns ground, sky, lights, foliage and static collision. World coordinates used by gameplay do not move: home (0,1.5), Juniper (2,-5), Moss (-4,-10), workshop (8,-5), race grid (18,-8), track ellipse centre (18,-18) radii 12×10, pond around (-25,-17), east trail to (42,-15), house (-29,-99), garage (31,-99). Values are (x,z).
 - **Cinematic**: `begin()`, `skip()`, `elapsed`, `running`, signal `completed`. After `completed`, control returns to Pip at home with no cut.
-- **Audio** (`src/audio/audio.gd`, static): `music`, `stop_music`, `ambience`, `sfx`.
+- **Audio** (`src/audio/audio.gd`, static): `music`, `stop_music`, `current_music`, `ambience`, `sfx`, `loop_on(node, id)`, `voice(id)`, `stop_voice`, `set_bus_volume(bus, 0..1)`, `get_bus_volume(bus)`. Buses: Master, Music, Ambience, SFX, Voice; music ducks under Voice. Saving volumes is the caller's job. `explore` follows `victory` and `defeat` by itself.
 
 ## Audio ids
 Music: `opening`, `explore`, `workshop`, `race`, `danger`, `victory`, `defeat`. Ambience: `garden`, `pond`, `battle`.
-Sfx: `footstep`, `jump`, `land`, `staff_swing`, `hit`, `hurt`, `pickup`, `craft`, `ui_move`, `ui_accept`, `cart_roll`, `boost`, `sticky`, `countdown`, `go`, `horn`, `clash`, `rain`, `splash`, `crowd`, `chitter`, `creature_hiss`, `creature_hit`.
+Sfx: `footstep`, `jump`, `land`, `staff_swing`, `hit`, `hurt`, `pickup`, `craft`, `ui_move`, `ui_accept`, `ui_back`, `cart_roll`, `boost`, `sticky`, `countdown`, `go`, `horn`, `clash`, `rain`, `splash`, `crowd`, `chitter`, `creature_hiss`, `creature_hit`.
 
 ## Opening timeline (150 s, shared by cinematic and music)
 | Time | Beat | Music |
