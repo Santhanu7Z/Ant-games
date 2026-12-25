@@ -1,6 +1,6 @@
 # Vehicles: build it out of what you find
 
-Owner's brief: creative vehicles made from things lying about in a backyard, such as a plastic spoon as the base, pieces of thrown-away toys, and plastic wrap that catches the wind like a boat's sail. What you collect **and how you put it together** decides the vehicle, with a lot of variation.
+Owner's brief: creative vehicles made from things lying about in a backyard, for example a plastic spoon as the base, pieces of thrown-away toys, or plastic wrap that catches the wind like a boat's sail. **Those are examples, not the list**: anything that could turn up in a backyard is fair game. What you collect **and how you put it together** decides the vehicle, with a lot of variation.
 
 This replaces the three fixed slots (27 possible carts).
 
@@ -31,8 +31,32 @@ Statistics are computed from the assembly, never looked up per part:
 
 Parts loosen and fall off when hit hard. A lost part really changes the balance, can be run over by others, and can be collected again after the race.
 
-## Catalogue
-**Set 1** is needed for the first mission. Finish it to judge-PASS quality before starting set 2.
+## What the yard holds
+The catalogue is open-ended. This is a pool to draw from and add to, not a limit. Each place has its own finds, so exploring somewhere new means building something new.
+
+| Place | Finds | Ideas for use |
+|---|---|---|
+| Picnic spot | Spoon, fork, bottle cap, can tab, straw, cup lid, foil, cork, ice lolly stick, crisp packet, paper umbrella, egg carton cup | Bases, sails, rams, foil armour, cork buoyancy, umbrella as sail or parachute brake |
+| Lost toys | Car wheels, wind-up motor, brick, marble, spinning top, yo-yo half, puzzle piece, bouncy ball scrap, kite cloth, dice | Wheels, motors, flywheel, bumpers, sail cloth |
+| Garden shed | Nut, bolt, washer, spring, hinge, hook, key, tape measure strip, sandpaper scrap, zip tie, wire, paint flakes | Axles, suspension, grippy tyres, heavy ballast, moving joints |
+| Vegetable patch and beds | Plant label, twine, netting, seed packet, pea pod, bean, bamboo splinter, broken flowerpot shard, garden glove finger | Frames, skids, nets, canopies, armour |
+| Under the trees | Acorn cap, walnut shell, pine cone scale, winged seed, feather, bark, twig, burr, conker, dry leaf | Hulls, propellers, fins, burrs as grip spikes |
+| Washing line and patio | Clothes peg, button, zip, sock thread, hair grip, coin, chalk stub, candle stub, match | Clamps, catapult launchers, tracks from a zip, lamp |
+| Pond edge | Reed, snail shell, lily pad, polystyrene bit, fishing float, pebble | Floats, light hulls, ballast |
+| Recycling corner | Battery, tin lid, ring pull, cardboard, bubble wrap, bottle neck, jar label, pen cap | Heavy electric drive, bubble wrap suspension, bottle-neck cockpit |
+| Insects' leavings | Beetle wing case, cicada shell, spider silk, wasp paper, honey, beeswax, snail slime | Fairings, strong light lashings, glue, a slippery trail |
+
+A new find is welcome when it passes these tests:
+- A person could really have dropped it there, or it grew there, and it is at its true size beside an ant.
+- It does something no other part does, or does it with a clear trade-off. A second kind of the same wheel is a skin, not a part.
+- You can guess what it does by looking at it, and it can be used in more than one way (a coin is a wheel, a shield or ballast).
+
+**Unusual uses are the point.** A part may fit several kinds of mount and act differently on each. Some pairs react: honey on a wheel grips, but slows; foil behind a candle throws light; a peg and a rubber band make a launcher. These are for the player to discover; Juniper notes them down once found.
+
+Targets: about 15 parts in the first mission, 40 or more in the vertical slice, and every place above adding its own afterwards.
+
+## Build order
+Set 1 is a starting choice, chosen to prove every kind of part. Swap in a better find from the pool whenever there is one. Finish set 1 to judge-PASS quality before starting set 2, then keep going through the pool.
 
 | Kind | Set 1 | Set 2 |
 |---|---|---|
@@ -46,7 +70,7 @@ Parts loosen and fall off when hit hard. A lost part really changes the balance,
 
 The existing leaf, matchstick, spring and seed models become set 2 parts. Nothing already sculpted is thrown away.
 
-- Everything is something a person lost or threw away, at its true size beside an ant, worn by weather: sun-faded plastic, scratches, tooth marks, a faint moulded pattern. Never a real brand, logo or recognisable commercial toy.
+- Everything was lost, thrown away, shed or grown in the yard, at its true size beside an ant, worn by weather: sun-faded plastic, scratches, tooth marks, a faint moulded pattern. Never a real brand, logo or recognisable commercial toy.
 - Plastic must look like plastic: light passes through the spoon's edge and the wrap, with creases and sharp highlights.
 - Joints must look tied, wedged or stuck by an ant.
 
