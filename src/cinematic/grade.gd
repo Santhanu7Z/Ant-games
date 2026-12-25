@@ -2,20 +2,20 @@ extends RefCounted
 ## Relights the existing sky and sun by multiplying their own values, so any
 ## environment works and restore() returns the exact gameplay look.
 const NEUTRAL := {"sun": 1.0, "tint": Color.WHITE, "ambient": 1.0, "cool": Color.WHITE,
-	"fog": 1.0, "haze": Color.WHITE, "sky": 1.0, "sat": 1.0, "con": 1.0,
+	"fog": 1.00, "haze": Color.WHITE, "sky": 1.0, "sat": 1.0, "con": 1.0,
 	"lo": Color(0, 0, 0), "mid": Color(0.5, 0.5, 0.5), "hi": Color(1, 1, 1)}
 const LOOKS := {
 	&"none": {},
-	&"dawn": {"lo": Color(0.02, 0.0, 0.05), "mid": Color(0.51, 0.48, 0.52), "hi": Color(1.0, 0.97, 0.90), "sun": 0.8, "tint": Color(1.0, 0.80, 0.64), "ambient": 0.75, "cool": Color(0.85, 0.92, 1.1), "fog": 2.2, "haze": Color(1.0, 0.86, 0.76), "sky": 0.8, "sat": 0.95},
-	&"morning": {"sun": 1.05, "tint": Color(1.0, 0.93, 0.80), "fog": 1.2},
-	&"memory": {"lo": Color(0.05, 0.025, 0.015), "mid": Color(0.54, 0.50, 0.43), "hi": Color(1.0, 0.96, 0.84), "sun": 1.05, "tint": Color(1.0, 0.88, 0.68), "ambient": 0.85, "fog": 1.8, "haze": Color(1.0, 0.92, 0.75), "sat": 0.72, "con": 1.04},
-	&"storm": {"lo": Color(0.0, 0.015, 0.05), "mid": Color(0.42, 0.50, 0.56), "hi": Color(0.90, 0.97, 1.0), "sun": 0.18, "tint": Color(0.62, 0.74, 1.0), "ambient": 0.62, "cool": Color(0.68, 0.85, 1.15), "fog": 5.0, "haze": Color(0.38, 0.47, 0.55), "sky": 0.26, "sat": 0.60, "con": 1.08},
-	&"ember": {"lo": Color(0.035, 0.0, 0.025), "mid": Color(0.55, 0.45, 0.44), "hi": Color(1.0, 0.90, 0.72), "sun": 1.0, "tint": Color(1.0, 0.45, 0.24), "ambient": 0.45, "cool": Color(0.9, 0.62, 0.66), "fog": 4.0, "haze": Color(0.72, 0.34, 0.22), "sky": 0.42, "sat": 0.88, "con": 1.12},
-	&"secret": {"lo": Color(0.0, 0.01, 0.06), "mid": Color(0.42, 0.48, 0.62), "hi": Color(0.95, 0.98, 1.0), "sun": 0.22, "tint": Color(0.6, 0.72, 1.0), "ambient": 0.55, "cool": Color(0.62, 0.72, 1.2), "fog": 3.0, "haze": Color(0.22, 0.28, 0.42), "sky": 0.16, "sat": 0.75, "con": 1.06},
-	&"war": {"lo": Color(0.03, 0.0, 0.035), "mid": Color(0.53, 0.48, 0.46), "hi": Color(1.0, 0.94, 0.80), "sun": 0.95, "tint": Color(1.0, 0.74, 0.50), "ambient": 0.62, "cool": Color(0.92, 0.86, 0.86), "fog": 4.5, "haze": Color(0.78, 0.60, 0.44), "sky": 0.6, "sat": 0.74, "con": 1.12},
-	&"rain": {"lo": Color(0.01, 0.015, 0.035), "mid": Color(0.46, 0.50, 0.54), "hi": Color(0.95, 0.98, 1.0), "sun": 0.22, "tint": Color(0.72, 0.82, 1.0), "ambient": 0.85, "cool": Color(0.80, 0.90, 1.1), "fog": 4.5, "haze": Color(0.46, 0.52, 0.56), "sky": 0.40, "sat": 0.50, "con": 1.04},
-	&"clearing": {"lo": Color(0.02, 0.005, 0.03), "mid": Color(0.52, 0.50, 0.50), "hi": Color(1.0, 0.98, 0.92), "sun": 0.85, "tint": Color(1.0, 0.86, 0.68), "ambient": 0.9, "cool": Color(0.92, 0.97, 1.05), "fog": 3.0, "haze": Color(0.88, 0.80, 0.68), "sky": 0.75, "sat": 0.80},
-	&"warm": {"sun": 1.1, "tint": Color(1.0, 0.92, 0.80), "ambient": 1.0, "fog": 1.5, "sat": 1.0},
+	&"dawn": {"lo": Color(0.02, 0.0, 0.05), "mid": Color(0.51, 0.48, 0.52), "hi": Color(1.0, 0.97, 0.90), "sun": 0.8, "tint": Color(1.0, 0.80, 0.64), "ambient": 0.75, "cool": Color(0.85, 0.92, 1.1), "fog": 1.54, "haze": Color(1.0, 0.86, 0.76), "sky": 0.8, "sat": 0.95},
+	&"morning": {"sun": 1.05, "tint": Color(1.0, 0.93, 0.80), "fog": 1.09},
+	&"memory": {"lo": Color(0.05, 0.025, 0.015), "mid": Color(0.54, 0.50, 0.43), "hi": Color(1.0, 0.96, 0.84), "sun": 1.05, "tint": Color(1.0, 0.88, 0.68), "ambient": 0.85, "fog": 1.36, "haze": Color(1.0, 0.92, 0.75), "sat": 0.72, "con": 1.04},
+	&"storm": {"lo": Color(0.0, 0.015, 0.05), "mid": Color(0.42, 0.50, 0.56), "hi": Color(0.90, 0.97, 1.0), "sun": 0.18, "tint": Color(0.62, 0.74, 1.0), "ambient": 0.62, "cool": Color(0.68, 0.85, 1.15), "fog": 2.80, "haze": Color(0.38, 0.47, 0.55), "sky": 0.26, "sat": 0.60, "con": 1.08},
+	&"ember": {"lo": Color(0.035, 0.0, 0.025), "mid": Color(0.55, 0.45, 0.44), "hi": Color(1.0, 0.90, 0.72), "sun": 1.0, "tint": Color(1.0, 0.68, 0.50), "ambient": 0.45, "cool": Color(0.9, 0.62, 0.66), "fog": 2.35, "haze": Color(0.80, 0.52, 0.42), "sky": 0.42, "sat": 0.80, "con": 1.12},
+	&"secret": {"lo": Color(0.0, 0.01, 0.06), "mid": Color(0.42, 0.48, 0.62), "hi": Color(0.95, 0.98, 1.0), "sun": 0.22, "tint": Color(0.6, 0.72, 1.0), "ambient": 0.55, "cool": Color(0.62, 0.72, 1.2), "fog": 1.90, "haze": Color(0.22, 0.28, 0.42), "sky": 0.16, "sat": 0.75, "con": 1.06},
+	&"war": {"lo": Color(0.03, 0.0, 0.035), "mid": Color(0.53, 0.48, 0.46), "hi": Color(1.0, 0.94, 0.80), "sun": 0.95, "tint": Color(1.0, 0.74, 0.50), "ambient": 0.62, "cool": Color(0.92, 0.86, 0.86), "fog": 2.58, "haze": Color(0.78, 0.60, 0.44), "sky": 0.6, "sat": 0.74, "con": 1.12},
+	&"rain": {"lo": Color(0.01, 0.015, 0.035), "mid": Color(0.46, 0.50, 0.54), "hi": Color(0.95, 0.98, 1.0), "sun": 0.40, "tint": Color(0.72, 0.82, 1.0), "ambient": 1.15, "cool": Color(0.80, 0.90, 1.1), "fog": 2.58, "haze": Color(0.46, 0.52, 0.56), "sky": 0.40, "sat": 0.50, "con": 1.04},
+	&"clearing": {"lo": Color(0.02, 0.005, 0.03), "mid": Color(0.52, 0.50, 0.50), "hi": Color(1.0, 0.98, 0.92), "sun": 0.85, "tint": Color(1.0, 0.86, 0.68), "ambient": 0.9, "cool": Color(0.92, 0.97, 1.05), "fog": 1.90, "haze": Color(0.88, 0.80, 0.68), "sky": 0.75, "sat": 0.80},
+	&"warm": {"sun": 1.1, "tint": Color(1.0, 0.92, 0.80), "ambient": 1.0, "fog": 1.23, "sat": 1.0},
 }
 var _env: Environment
 var _holder: WorldEnvironment

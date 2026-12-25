@@ -221,7 +221,7 @@ func _hang_gobo(shot: Dictionary) -> void:
 		at.y += terrain.height(shot.on[0], shot.on[1])
 	_gobo.global_position = at + toward * shot.gobo[0] + toward.cross(Vector3.UP).normalized() * shot.gobo[1] * 1.1
 	_gobo.look_at(at)
-	_gobo.scale = Vector3.ONE * shot.gobo[1]
+	_gobo.scale = Vector3.ONE * shot.gobo[1] # scale-ok: an unseen shadow card
 
 # ---- cast -------------------------------------------------------------------
 func cast(role: String) -> Node3D:

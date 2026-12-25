@@ -121,8 +121,8 @@ class Scoop extends Field:
 		falling.rotation = Vector3(0.5 * (1.0 - u), 0.6 + (1.0 - u) * 1.4, 0.3 * (1.0 - u))
 		var hit := maxf(0.0, t - HIT)
 		var squash := 0.30 * exp(-hit * 3.5) * cos(hit * 13.0) if hit > 0.0 else -0.08 * u
-		falling.scale = Vector3(1.0 + squash * 0.7, 1.0 - squash, 1.0 + squash * 0.7)
-		pool.scale = Vector3.ONE * maxf(0.01, ramp(t, HIT, HIT + 1.0))
+		falling.scale = Vector3(1.0 + squash * 0.7, 1.0 - squash, 1.0 + squash * 0.7) # scale-ok: squash on impact
+		pool.scale = Vector3.ONE * maxf(0.01, ramp(t, HIT, HIT + 1.0)) # scale-ok: the puddle spreads
 		shade.material_override.albedo_color.a = 0.75 * ramp(t, 0.5, HIT) * (1.0 if t < HIT else 0.0)
 
 ## Everyone they had: the road out of the nest, from knee height.
@@ -143,7 +143,6 @@ class Everyone extends Field:
 		juniper.walk([[0.0, 2.35, -3.0], [2.6, 2.3, -7.4]])
 		mood(0.0, juniper, &"afraid")
 		var bed = juniper.hold(Props.stretcher(), Vector3(0.36, 1.0, 0.1), Vector3(0.25, 0, 1.35))
-		bed.scale = Vector3.ONE * 0.8
 		var pip = cast("pip")
 		pip.walk([[0.0, 2.9, -1.6], [2.6, 2.75, -6.6]])
 		mood(0.0, pip, &"determined")
@@ -183,7 +182,6 @@ class Charge extends Field:
 		# Ember walks in a dead straight line; everyone else has to run to keep up.
 		var ember = cast("ember")
 		ember.walk([[0.0, -11.6, -15.2], [4.0, 1.0, -15.2]])
-		ember.scale = Vector3.ONE * 1.1
 		mood(0.0, ember, &"angry")
 		act(0.0, ember, &"point")
 		act(2.3, ember, &"attack")
@@ -256,7 +254,6 @@ class Duel extends Field:
 		var pip = cast("pip")
 		var ember = cast("ember")
 		var goon = cast("soldier_fire")
-		ember.scale = Vector3.ONE * 1.15
 		# Pip turns one blow, and finds the warlord behind it.
 		goon.walk([[0.0, -0.5, -15.2], [0.5, -0.1, -15.1], [0.9, -1.6, -15.8]]).turn(-1.0, pip)
 		act(0.05, goon, &"attack")
@@ -300,7 +297,6 @@ class Above extends Field:
 		act(0.0, pip, &"fall")
 		var ember = cast("ember")
 		ember.walk([[0.0, -0.5, -14.6], [0.5, -0.5, -14.6], [4.0, 3.4, -15.0]]).turn(0.0, pip)
-		ember.scale = Vector3.ONE * 1.15
 		act(0.6, ember, &"point")
 		spar(cast("soldier_fire"), cast("soldier_carpenter"), 0.8, -2.2, -12.8, true)
 		spar(cast("soldier_fire"), cast("worker_leafcutter"), 1.2, 2.6, -12.6)
@@ -372,5 +368,5 @@ class Aftermath extends Field:
 		for block in right:
 			block.drive(0.0)
 		if bearers.size() == 2:
-			bed.position = (bearers[0].place(t) + bearers[1].place(t)) * 0.5 + Vector3(0, 0.95 + 0.02 * sin(t * 6.0), 0)
+			bed.position = (bearers[0].place(t) + bearers[1].place(t)) * 0.5 + Vector3(0, 1.22 + 0.02 * sin(t * 6.0), 0)
 			bed.rotation.y = PI * 0.5

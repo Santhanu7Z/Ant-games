@@ -8,7 +8,7 @@ class Raid extends Stage:
 		for i in range(count):
 			var a := i * 2.399
 			var r := 0.32 * sqrt(float(i))
-			put(Props.sack(cloth.lightened(0.08 * (i % 3))), at + Vector3(cos(a) * r * 1.6, 0, sin(a) * r), a, 0.9 + 0.12 * (i % 2))
+			put(Props.sack(cloth.lightened(0.08 * (i % 3)), 0.9 + 0.12 * (i % 2)), at + Vector3(cos(a) * r * 1.6, 0, sin(a) * r), a)
 		for i in range(5):
 			put(Props.berry(0.17 + 0.03 * (i % 3), Color("#c8353f") if i % 2 else Color("#5a3f8c")), at + Vector3(-0.9 + i * 0.42, 0.0, 0.75 + 0.12 * sin(i * 2.0)))
 
@@ -19,7 +19,7 @@ class Asleep extends Raid:
 
 	func build() -> void:
 		stores(PILE, Color("#c9a23a"), 5)
-		prop = put(Props.sack(Color("#d8b04a")), PILE + Vector3(1.05, 0, 0.5), 0.4, 1.15)
+		prop = put(Props.sack(Color("#d8b04a"), 1.15), PILE + Vector3(1.05, 0, 0.5), 0.4)
 
 	func staging() -> void:
 		cue(0.0, func(): seq.ambience(&"garden", 0.5))
@@ -41,8 +41,7 @@ class Asleep extends Raid:
 			act(goes, one, &"carry")
 			gaze(0.0, one, guard)
 			mood(0.0, one, &"happy")
-			var loot = one.hold(Props.sack(Color("#d8b04a")), Vector3(0, 1.35, 0.0), Vector3(0, i, 0))
-			loot.scale = Vector3.ONE * (1.15 if i == 0 else 0.9)
+			var loot = one.hold(Props.sack(Color("#d8b04a"), 1.15 if i == 0 else 0.9), Vector3(0, 1.35, 0.0), Vector3(0, i, 0))
 			loot.visible = false
 			cue(goes, func(): loot.visible = true)
 			thieves.append(one)
@@ -77,7 +76,7 @@ class Payback extends Raid:
 			gaze(1.45, one, guard)
 			gaze(2.75, one, null)
 			for k in range(2 + i % 2):
-				one.hold(Props.sack(Color("#8f8f86").lightened(0.07 * k)), Vector3(0.05 * sin(k * 3.0 + i), 1.35 + k * 0.62, 0.0), Vector3(0, k * 1.3, 0.08 * sin(k + i))).scale = Vector3.ONE * 0.85
+				one.hold(Props.sack(Color("#8f8f86").lightened(0.07 * k), 0.85), Vector3(0.05 * sin(k * 3.0 + i), 1.35 + k * 0.62, 0.0), Vector3(0, k * 1.3, 0.08 * sin(k + i)))
 		focus(0.0, Vector3(PILE.x + 1.0, 1.2, -13.4))
 		focus(1.4, guard)
 		focus(2.6, Vector3(PILE.x + 1.6, 1.2, -13.4))

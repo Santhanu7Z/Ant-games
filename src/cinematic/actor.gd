@@ -4,8 +4,17 @@ extends Node3D
 const AntModel = preload("res://src/ant_model.gd")
 const SMOOTH := [-0.24, -0.12, 0.0, 0.12, 0.24]
 
+## Until a role has its own model another ant stands in for it, at the height
+## docs/SCALE.md gives that role. This is the only place a character is resized.
+const STAND_IN := {"juniper": 2.0, "moss": 2.1, "elder": 1.9, "mint": 1.8, "vale": 2.6, "ember": 2.7, "onyx": 3.0,
+	"worker_leafcutter": 2.0, "soldier_fire": 2.2, "soldier_carpenter": 2.3, "soldier_weaver": 2.3, "soldier_trapjaw": 2.0}
+const TINTS := {"ember": Color("#c22a12"), "soldier_fire": Color("#8e2f1b"), "onyx": Color("#1b1d24"), "soldier_carpenter": Color("#33333a"),
+	"vale": Color("#7a62b0"), "soldier_weaver": Color("#a8752e"), "mint": Color("#2fa583"), "soldier_trapjaw": Color("#3a6a5c"),
+	"juniper": Color("#c98a2c"), "moss": Color("#66803a"), "elder": Color("#a89a80"), "worker_leafcutter": Color("#7a4a30")}
 var role: String
 var model: Node3D
+## Feet to crown, in centimetres.
+var height: float = 1.5
 var gaze: Variant = null
 var terrain
 ## Height above the ground, for standing on a prop.
@@ -21,6 +30,12 @@ func setup(value: String) -> void:
 	model = AntModel.new()
 	model.role = value
 	add_child(model)
+	height = model.height
+	if model.Library.resolve(value) != value and STAND_IN.has(value):
+		model.scale = Vector3.ONE * (STAND_IN[value] / height) # scale-ok: stand-in for a missing model
+		height = STAND_IN[value]
+		model.set_prop_visible(false)
+		model.set_flash(0.6, TINTS[value])
 
 func reset() -> void:
 	_path.clear()
@@ -52,7 +67,8 @@ func mood(face: StringName) -> void:
 ## Give the actor something for this shot; `at` is relative to its feet.
 func hold(item: Node3D, at: Vector3, tilt: Vector3 = Vector3.ZERO) -> Node3D:
 	add_child(item)
-	item.position = at
+	# Marks are written for an ant of 1.5; the hands of a taller one are higher.
+	item.position = Vector3(at.x, at.y * height / 1.5, at.z)
 	item.rotation = tilt
 	_held.append(item)
 	return item
@@ -128,8 +144,8 @@ func pose(t: float, dt: float, snap: bool) -> void:
 			want = float(target)
 	_yaw = want if snap else lerp_angle(_yaw, want, minf(1.0, dt * 7.0))
 	rotation.y = _yaw
-	model.set_locomotion(ground.length() / maxf(0.2, scale.x), true)
+	model.set_locomotion(ground.length() / model.scale.x, true)
 	if gaze is Node3D and is_instance_valid(gaze):
-		model.look_at_point(gaze.global_position + Vector3.UP * 1.25 * gaze.scale.y)
+		model.look_at_point(gaze.global_position + Vector3.UP * gaze.height * 0.85)
 	else:
 		model.look_at_point(gaze if gaze is Vector3 else null)

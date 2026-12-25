@@ -3,13 +3,15 @@ extends MultiMeshInstance3D
 ## version of each colony's soldier; the shader walks, sways and fights them.
 ## Move this node to march the whole block; it faces its own -Z.
 const Sculpt = preload("res://src/cinematic/sculpt.gd")
+## `tall` is the height of an ordinary soldier, docs/SCALE.md.
 const COLONY := {
-	"fire": {"shell": Color("#8e2f1b"), "limb": Color("#4d1a12"), "cloth": Color("#3b1512"), "wide": 1.0, "tall": 1.0, "spikes": true},
-	"carpenter": {"shell": Color("#23211f"), "limb": Color("#15130f"), "cloth": Color("#d8cfb0"), "wide": 1.3, "tall": 1.32},
-	"leafcutter": {"shell": Color("#6d402a"), "limb": Color("#3b2318"), "cloth": Color("#d9a22c"), "wide": 0.95, "tall": 0.9},
-	"weaver": {"shell": Color("#b9782a"), "limb": Color("#6d431b"), "cloth": Color("#6c5a94"), "wide": 0.78, "tall": 1.16},
-	"trapjaw": {"shell": Color("#35302a"), "limb": Color("#231f1b"), "cloth": Color("#3fa585"), "wide": 0.88, "tall": 0.98, "jaws": true},
+	"fire": {"shell": Color("#8e2f1b"), "limb": Color("#4d1a12"), "cloth": Color("#3b1512"), "wide": 1.0, "tall": 2.2, "spikes": true},
+	"carpenter": {"shell": Color("#23211f"), "limb": Color("#15130f"), "cloth": Color("#d8cfb0"), "wide": 1.3, "tall": 2.3},
+	"leafcutter": {"shell": Color("#6d402a"), "limb": Color("#3b2318"), "cloth": Color("#d9a22c"), "wide": 0.95, "tall": 2.0},
+	"weaver": {"shell": Color("#b9782a"), "limb": Color("#6d431b"), "cloth": Color("#6c5a94"), "wide": 0.78, "tall": 2.3},
+	"trapjaw": {"shell": Color("#35302a"), "limb": Color("#231f1b"), "cloth": Color("#3fa585"), "wide": 0.88, "tall": 2.0, "jaws": true},
 }
+const ROOM := 1.2
 const SHADER := """
 shader_type spatial;
 uniform float clock = 0.0;
@@ -91,6 +93,11 @@ static func soldier(colony: String) -> ArrayMesh:
 
 ## A block of columns x ranks. `loose` scatters them; `lying` drops that fraction.
 func form(colony: String, columns: int, ranks: int, spacing: float = 0.85, loose: float = 0.12, chaos: float = 0.06, seed_: int = 1, lying: float = 0.0) -> MultiMeshInstance3D:
+	# Shoulder room. The block keeps its footprint; fewer ants fill it.
+	if spacing < ROOM:
+		columns = maxi(2, roundi(columns * spacing / ROOM))
+		ranks = maxi(2, roundi(ranks * spacing / ROOM))
+		spacing = ROOM
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	if _shader == null:
@@ -108,12 +115,12 @@ func form(colony: String, columns: int, ranks: int, spacing: float = 0.85, loose
 	for i in range(mm.instance_count):
 		var place := Vector3((i % columns - (columns - 1) * 0.5) * spacing, 0, (i / columns) * spacing)
 		place += Vector3(rng.randf_range(-loose, loose), 0, rng.randf_range(-loose, loose))
-		var size := tall * rng.randf_range(0.93, 1.07)
+		var size := tall / 1.5 * rng.randf_range(0.93, 1.07)
 		var turn := Basis(Vector3.UP, rng.randf_range(-chaos, chaos))
 		if rng.randf() < lying:
 			turn = Basis(Vector3.UP, rng.randf_range(0, TAU)) * Basis(Vector3.RIGHT, PI * 0.5 * (1.0 if rng.randf() < 0.5 else -1.0))
 			place.y = 0.2
-		mm.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * size), place))
+		mm.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * size), place)) # scale-ok: the mesh is modelled 1.5 tall
 		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), 0))
 	multimesh = mm
 	custom_aabb = AABB(Vector3(-columns * spacing, -1, -3), Vector3(columns * spacing * 2.0, 5, ranks * spacing + 6))

@@ -96,11 +96,30 @@ static func leaf_load(size: float = 1.0, colour: Color = Color("#7fa83a")) -> Me
 	s.tube([Vector3(0, -0.45 * size, 0.05), Vector3(0, -0.05, 0)], [0.03, 0.022], colour.darkened(0.2), 5)
 	return s.done()
 
-static func sack(colour: Color = Color("#a68a5c")) -> MeshInstance3D:
+## `size` 1 is 0.8 across.
+static func sack(colour: Color = Color("#a68a5c"), size: float = 1.0) -> MeshInstance3D:
 	var s := Sculpt.new(&"silk")
-	s.lathe([Vector2(0.02, 0), Vector2(0.30, 0.03), Vector2(0.39, 0.22), Vector2(0.33, 0.48), Vector2(0.12, 0.60), Vector2(0.17, 0.72), Vector2(0.02, 0.70)], colour, 14, 0.07)
-	add_lash(s, Vector3(0, 0.61, 0), Vector3.UP, 0.14, Color("#5b3b22"))
+	var side: Array = []
+	for p in [Vector2(0.02, 0), Vector2(0.30, 0.03), Vector2(0.39, 0.22), Vector2(0.33, 0.48), Vector2(0.12, 0.60), Vector2(0.17, 0.72), Vector2(0.02, 0.70)]:
+		side.append(p * size)
+	s.lathe(side, colour, 14, 0.07)
+	add_lash(s, Vector3(0, 0.61 * size, 0), Vector3.UP, 0.14 * size, Color("#5b3b22"))
 	return s.done()
+
+## A four-hole shirt button, 1.1 across, standing on its rim and facing Z.
+static func button(colour: Color = Color("#d9573c")) -> MeshInstance3D:
+	var s := Sculpt.new(&"paint")
+	var side: Array = [Vector2(0.01, 0.03), Vector2(0.34, 0.03), Vector2(0.40, 0.09), Vector2(0.50, 0.10), Vector2(0.55, 0.04), Vector2(0.55, -0.04), Vector2(0.46, -0.08), Vector2(0.01, -0.08)]
+	s.lathe(side, colour, 40)
+	for i in range(4):
+		var a := PI * 0.25 + PI * 0.5 * i
+		s.ball(Vector3(cos(a) * 0.14, 0.030, sin(a) * 0.14), Vector3(0.055, 0.008, 0.055), Color("#2a120e"), 12, 4)
+	var disc := s.done()
+	var root := MeshInstance3D.new()
+	disc.rotation.x = PI * 0.5
+	disc.position.y = 0.55
+	root.add_child(disc)
+	return root
 
 static func berry(radius: float, colour: Color) -> MeshInstance3D:
 	var s := Sculpt.new(&"paint")
@@ -165,13 +184,14 @@ static func petal(size: float = 1.0) -> MeshInstance3D:
 
 ## A dandelion parachute.
 static func seed() -> MeshInstance3D:
+	const K := 2.0
 	var s := Sculpt.new(&"silk")
-	s.tube([Vector3(0, -0.42, 0), Vector3(0, -0.30, 0)], [0.012, 0.022], Color("#8a6a3c"), 5)
-	s.tube([Vector3(0, -0.30, 0), Vector3(0, 0, 0)], [0.006, 0.006], Color("#efe6c8"), 4)
-	for i in range(18):
-		var a := TAU * i / 18.0
-		var out := Vector3(cos(a), 0.55 + 0.2 * (i % 2), sin(a)).normalized() * 0.24
-		s.tube([Vector3.ZERO, out * 0.6, out + Vector3(0, 0.02, 0)], [0.005, 0.004, 0.002], Color("#fffaf0"), 3)
+	s.tube([Vector3(0, -0.42, 0) * K, Vector3(0, -0.30, 0) * K], [0.012 * K, 0.022 * K], Color("#8a6a3c"), 6)
+	s.tube([Vector3(0, -0.30, 0) * K, Vector3.ZERO], [0.009, 0.009], Color("#efe6c8"), 4)
+	for i in range(26):
+		var a := TAU * i / 26.0
+		var out := Vector3(cos(a), 0.55 + 0.2 * (i % 2), sin(a)).normalized() * 0.2 * K
+		s.tube([Vector3.ZERO, out * 0.6, out + Vector3(0, 0.03, 0)], [0.006, 0.005, 0.002], Color("#fffaf0"), 3)
 	return s.done()
 
 static func rope(from: Vector3, to: Vector3, sag: float = 0.25, colour: Color = Color("#c9ab74")) -> MeshInstance3D:

@@ -1,7 +1,6 @@
 extends RefCounted
 ## 112-150 s: what is at stake, Pip, the rivals, the missing cart, the handover.
 const Stage = preload("res://src/cinematic/stage.gd")
-const Cart = preload("res://src/cart.gd")
 
 ## The land they cannot spare: a kitchen garden, and a red flag at its edge.
 class Stakes extends Stage:
@@ -73,6 +72,7 @@ class PipHero extends Stage:
 ## A nut twice his size. It wins the first round.
 class PipTries extends Stage:
 	var acorn: MeshInstance3D
+	var girth: float = 0.9
 	var pip
 	var line: Node3D
 	var puff: GPUParticles3D
@@ -85,7 +85,7 @@ class PipTries extends Stage:
 		else:
 			acorn = Props.rock(Vector3(0.8, 1.0, 0.8), Color("#a9743a"))
 		var box := acorn.mesh.get_aabb()
-		acorn.scale = Vector3.ONE * (2.0 / maxf(box.size.y, box.size.x))
+		girth = maxf(box.size.x, box.size.z) * 0.5
 		add_child(acorn)
 		line = put(Props.rope(Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), 0.03, Color("#d9b46a")), Vector3.ZERO)
 		puff = put(Fx.burst(Color(0.80, 0.64, 0.44, 0.4), 40, 2.4, 0.7, 1.1), Vector3(1.5, 0.1, -4.0))
@@ -114,14 +114,14 @@ class PipTries extends Stage:
 	func update(t: float, _dt: float) -> void:
 		if pip == null:
 			return
-		var x: float = pip.place(t).x - 2.1
-		acorn.position = Vector3(x, seq.terrain.height(x, -4.0) + 0.80, -4.0)
-		acorn.rotation = Vector3(0, 0, -x / 0.85)
+		var x: float = pip.place(t).x - 2.4
+		acorn.position = Vector3(x, seq.terrain.height(x, -4.0) + girth, -4.0)
+		acorn.transform.basis = Basis(Vector3.BACK, -x / girth) * Basis(Vector3.RIGHT, PI * 0.5)
 		var low := ramp(t, 1.4, 1.75) * (1.0 - ramp(t, 2.3, 2.7))
-		var from := acorn.position + Vector3(0.55, 0.1, 0.0)
+		var from := acorn.position + Vector3(girth * 0.8, 0.1, 0.0)
 		var to: Vector3 = pip.place(t) + Vector3(-0.05, lerpf(0.95, 0.25, low), 0.0)
 		var along := to - from
-		line.transform = Transform3D(Basis(Quaternion(Vector3.RIGHT, along.normalized())) * Basis.from_scale(Vector3(along.length(), 1, 1)), (from + to) * 0.5)
+		line.transform = Transform3D(Basis(Quaternion(Vector3.RIGHT, along.normalized())) * Basis.from_scale(Vector3(along.length(), 1, 1)), (from + to) * 0.5) # scale-ok: a rope between two moving hands
 
 ## The ground answers his feet, and he stops with the sun behind his head.
 class Onyx extends Stage:
@@ -197,7 +197,8 @@ class Ember extends Stage:
 	var chips: GPUParticles3D
 
 	func build() -> void:
-		wheel = put(Cart.create_pickup("Button"), Vector3.ZERO)
+		wheel = put(Node3D.new(), Vector3.ZERO)
+		wheel.add_child(Props.button())
 		ranks = put(Crowd.new().form("fire", 13, 5, 0.95, 0.12, 0.1, 71), Vector3(0, 0, -28.6), PI)
 		for i in range(4):
 			put(Props.banner("fire", 4.2, 1.1), Vector3(-4.6 + i * 3.0, 0, -29.6 - (i % 2)), 0.0)
@@ -207,7 +208,6 @@ class Ember extends Stage:
 	func staging() -> void:
 		var ember = cast("ember")
 		ember.at(0.0, -26.0, PI)
-		ember.scale = Vector3.ONE * 1.12
 		mood(0.0, ember, &"angry")
 		gaze(0.0, ember, Vector3(0, 0.2, -25.2))
 		act(1.25, ember, &"attack")
@@ -223,8 +223,8 @@ class Ember extends Stage:
 		var roll := ramp(t, -0.6, 1.1)
 		var flat := clampf((t - 1.55) / 0.12, 0.0, 1.0)
 		wheel.position = Vector3(lerpf(3.2, 0.05, roll), 0.0, lerpf(-23.6, -25.25, roll))
-		wheel.scale = Vector3(1.0, 1.0 - 0.72 * flat, 1.0 + 0.1 * flat)
-		wheel.rotation = Vector3(0, 0.6, 0)
+		wheel.rotation = Vector3(-1.5 * flat, 0.6, 0)
+		wheel.get_child(0).rotation.z = -wheel.position.x / 0.55
 		ranks.drive(t, 0.0, 0.0, ramp(t, 2.0, 2.4) * 0.8)
 
 ## Juniper shows Pip his racing cart, feature by feature. There is no cart.
@@ -245,7 +245,7 @@ class Workshop extends Stage:
 			Props.add_lash(s, Vector3(0, 0.7, 0.4), Vector3.BACK, 0.10)
 			put(s.done(), HUB + Vector3(x, 0, -0.5))
 		wheel = put(Node3D.new(), Vector3.ZERO)
-		wheel.add_child(Cart.create_pickup("Button"))
+		wheel.add_child(Props.button())
 		put(Fx.motes(Vector3(4, 1.5, 4), Color(1, 0.92, 0.7, 0.9), 80, 0.04, 0.05), Vector3(8, 1.6, -3))
 
 	func staging() -> void:
@@ -293,7 +293,7 @@ class Workshop extends Stage:
 		var phase := pow(maxf(0.0, t - OFF), 1.5) * 22.0
 		wheel.position = HUB + Vector3(x, 0.05, 0.9)
 		wheel.rotation = Vector3(lerpf(0.10, PI * 0.5 - 0.40 * wobble, drop * drop), phase * 0.45 if drop >= 1.0 else 0.0, 0)
-		wheel.get_child(0).rotation.z = -x / 0.34 if drop < 1.0 else 0.0
+		wheel.get_child(0).rotation.z = -x / 0.55 if drop < 1.0 else 0.0
 
 ## The real cast, on their real marks: when the camera settles behind Pip the
 ## player already has the game, and nothing on screen changes.

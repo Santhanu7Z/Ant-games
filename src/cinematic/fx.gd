@@ -55,28 +55,33 @@ static func _box(p: GPUParticles3D, extents: Vector3) -> ParticleProcessMaterial
 	return move
 
 static func rain(area: Vector3 = Vector3(11, 0.5, 11), amount: int = 1100) -> GPUParticles3D:
-	var p := _emitter(amount, 0.75, Color(0.80, 0.88, 0.95, 0.42), Vector2(0.022, 0.9), false)
+	var p := _emitter(maxi(60, amount / 4), 0.5, Color(0.80, 0.88, 0.95, 0.30), Vector2(0.22, 3.2), false)
 	var move := _box(p, area)
 	move.direction = Vector3(0.10, -1, 0.05)
 	move.spread = 1.5
-	move.initial_velocity_min = 15.0
-	move.initial_velocity_max = 19.0
+	move.initial_velocity_min = 26.0
+	move.initial_velocity_max = 30.0
+	move.scale_min = 0.8
+	move.scale_max = 1.4
 	move.gravity = Vector3.ZERO
 	move.color_ramp = null
 	var m: StandardMaterial3D = p.draw_pass_1.material
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 2.5
+	m.distance_fade_max_distance = 7.0
 	p.preprocess = 1.0
 	p.position.y = 10.0
 	return p
 
 ## Low spray where the rain lands.
 static func spatter(area: Vector3 = Vector3(9, 0.02, 9)) -> GPUParticles3D:
-	var p := _emitter(420, 0.28, Color(0.82, 0.88, 0.92, 0.5), Vector2(0.10, 0.10), false)
+	var p := _emitter(260, 0.32, Color(0.82, 0.88, 0.92, 0.42), Vector2(0.24, 0.24), false)
 	var move := _box(p, area)
 	move.direction = Vector3.UP
 	move.spread = 40.0
-	move.initial_velocity_min = 0.5
-	move.initial_velocity_max = 1.3
+	move.initial_velocity_min = 1.5
+	move.initial_velocity_max = 3.5
 	p.preprocess = 0.5
 	return p
 

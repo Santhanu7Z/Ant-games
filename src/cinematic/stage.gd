@@ -78,7 +78,7 @@ func focus_target(t: float) -> Variant:
 		if entry[0] <= t:
 			found = entry[1]
 	if found is Node3D:
-		return found.global_position + Vector3.UP * 1.1
+		return found.global_position + Vector3.UP * found.get("height") * 0.75 if found.get("height") != null else found.global_position
 	return found
 
 ## A shaped light for this set: a pool on the subject, a rim, a glow. No shadow
@@ -95,7 +95,7 @@ func lamp(from: Vector3, at: Vector3, colour: Color, energy: float, angle: float
 	light.look_at_from_position(from, at)
 	return light
 
-func put(node: Node3D, pos: Vector3, yaw: float = 0.0, size: float = 1.0) -> Node3D:
+func put(node: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	if node.get_parent() == null:
 		add_child(node)
 	node.position = pos
@@ -105,7 +105,6 @@ func put(node: Node3D, pos: Vector3, yaw: float = 0.0, size: float = 1.0) -> Nod
 	if node is Crowd:
 		node.follow(seq.terrain)
 	node.rotation.y = yaw
-	node.scale = Vector3.ONE * size
 	return node
 
 static func ramp(t: float, a: float, b: float) -> float:

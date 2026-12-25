@@ -43,7 +43,7 @@ class Carrying extends Stage:
 			return
 		var mid: Vector3 = (pair[0].place(t) + pair[1].place(t)) * 0.5
 		var dip := ramp(t, 1.3, 1.5) * (1.0 - ramp(t, 1.75, 1.95))
-		bed.position = mid + Vector3(0, 0.92 + 0.02 * sin(t * 6.0) - 0.16 * dip, 0)
+		bed.position = mid + Vector3(0, 1.22 + 0.02 * sin(t * 6.0) - 0.16 * dip, 0)
 		bed.rotation = Vector3(0, PI * 0.5, 0)
 		load_.carry_to(bed.position + Vector3(0.5, 0.04, 0))
 
@@ -152,7 +152,6 @@ class SitDown extends Lane:
 			var top: float = seq.terrain.height(spot.x, spot.z) + 0.48
 			who[part[0]] = one
 			if part[0] == "ember":
-				one.scale = Vector3.ONE * 1.1
 				one.walk([[0.0, spot.x - 0.75, spot.z], [3.1, spot.x - 0.75, spot.z], [3.6, spot.x, top, spot.z]]).turn(-1.0, MID)
 				act(3.2, one, &"sit")
 			else:

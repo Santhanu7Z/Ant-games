@@ -51,7 +51,7 @@ class Drowned extends Water:
 	func update(t: float, _dt: float) -> void:
 		water.position.y = lerpf(0.05, 1.25, ramp(t, 0.4, 4.6))
 		crest.position = Vector3(0, lerpf(1.5, 0.7, ramp(t, HIT - 0.4, 4.4)), lerpf(-46.0, -26.5, ramp(t, 0.4, 4.8)))
-		crest.scale = Vector3.ONE * (1.0 - 0.7 * ramp(t, HIT + 0.4, 4.8))
+		crest.scale = Vector3.ONE * (1.0 - 0.7 * ramp(t, HIT + 0.4, 4.8)) # scale-ok: the wave spends itself
 		for child in get_children():
 			if child is SpotLight3D:
 				child.light_energy = 5.0 * (1.0 - ramp(t, child.get_meta("out"), child.get_meta("out") + 0.15))
@@ -70,7 +70,6 @@ class Rescue extends Water:
 	func staging() -> void:
 		cue(0.0, func(): seq.ambience(&"pond", 0.4))
 		var ember = cast("ember")
-		ember.scale = Vector3.ONE * 1.12
 		ember.at(0.15, -30.7, Vector3(1.6, 0, -29.4), 1.55)
 		mood(0.0, ember, &"determined")
 		lost = cast("soldier_fire")
@@ -109,7 +108,6 @@ class HigherGround extends Stage:
 	func staging() -> void:
 		cue(0.0, func(): seq.ambience(&"garden", 1.0))
 		var ember = cast("ember")
-		ember.scale = Vector3.ONE * 1.12
 		ember.walk([[0.0, 19.6, 7.6], [5.0, 16.4, 8.6]])
 		mood(0.0, ember, &"determined")
 		gaze(1.2, ember, Vector3(6, 5.0, 11))
@@ -119,7 +117,7 @@ class HigherGround extends Stage:
 			mood(0.0, one, &"sad")
 			act(0.0, one, &"carry" if i % 2 == 0 else (&"hurt" if i == 3 else &"idle"))
 			if i % 2 == 0:
-				one.hold(Props.sack(Color("#8f4a34")), Vector3(0, 1.35, 0.05)).scale = Vector3.ONE * 0.8
+				one.hold(Props.sack(Color("#8f4a34"), 0.8), Vector3(0, 1.35, 0.05))
 		var flag := Props.banner("fire", 2.6, 1.2)
 		ember.hold(flag, Vector3(0.38, 0.1, 0.05), Vector3(0.12, 0, 0))
 		focus(0.0, ember)
@@ -145,7 +143,6 @@ class Settled extends Stage:
 		sound(0.4, &"horn", null, -7.0)
 		var ember = cast("ember")
 		ember.walk([[0.0, 0.0, 2.5, -32.4], [0.9, 0.0, 2.72, -31.4]]).turn(0.8, PI)
-		ember.scale = Vector3.ONE * 1.12
 		mood(0.0, ember, &"angry")
 		act(1.9, ember, &"point")
 		focus(0.0, Vector3(0, 2, -26))
@@ -157,7 +154,7 @@ class Settled extends Stage:
 			mood(0.0, out, &"sad")
 			act(0.0, out, &"carry")
 			if i % 2 == 0:
-				out.hold(Props.sack(), Vector3(0, 1.35, 0.05)).scale = Vector3.ONE * 0.75
+				out.hold(Props.sack(Color("#a68a5c"), 0.75), Vector3(0, 1.35, 0.05))
 			if i == 2:
 				gaze(0.8, out, ember)
 
@@ -182,7 +179,6 @@ class Take extends Stage:
 
 	func staging() -> void:
 		var ember = cast("ember")
-		ember.scale = Vector3.ONE * 1.12
 		ember.walk([[0.0, -0.1, -27.6], [1.2, 0.05, -25.7]]).turn(1.2, PI + 0.1)
 		mood(0.0, ember, &"angry")
 		gaze(0.0, ember, POLE + Vector3(0, 2.6, 0))
