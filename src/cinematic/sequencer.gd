@@ -18,9 +18,12 @@ signal completed
 var shots: Array = []
 ## Narration: [cue, window, text]
 var lines: Array = []
-## Voice files are "<voice_prefix><n>.ogg", n from 1; missing files are fine.
+## Voice ids are "<voice_prefix><n>", n from 1; missing recordings are fine.
 var voice_prefix: String = ""
 var music: StringName = &""
+
+## Player setting: show the narration as text.
+var subtitles: bool = true
 
 var elapsed: float = 0.0
 var running: bool = false
@@ -38,7 +41,6 @@ var silent: bool = false
 var _starts: Array[float] = []
 var _pool: Dictionary = {}
 var _taken: Dictionary = {}
-var _voice: AudioStreamPlayer
 var _line: int = -1
 var _handover: Camera3D
 var _settle: int = 0
@@ -51,8 +53,6 @@ func _ready() -> void:
 	camera = rig.camera
 	overlay = Overlay.new()
 	add_child(overlay)
-	_voice = AudioStreamPlayer.new()
-	add_child(_voice)
 
 func begin() -> void:
 	if running:
@@ -117,7 +117,7 @@ func skip() -> void:
 	if index >= 0:
 		stages[index].leave()
 	index = -1
-	_voice.stop()
+	Audio.stop_voice()
 	overlay.finish()
 	for stage in stages:
 		stage.queue_free()
@@ -266,11 +266,9 @@ func _narrate() -> void:
 	if now < 0:
 		overlay.say("")
 		return
-	overlay.say(lines[now][2])
-	var path := "%s%d.ogg" % [voice_prefix, now + 1]
-	if not silent and voice_prefix != "" and ResourceLoader.exists(path):
-		_voice.stream = load(path)
-		_voice.play()
+	overlay.say(lines[now][2] if subtitles else "")
+	if not silent and voice_prefix != "":
+		Audio.voice(StringName("%s%d" % [voice_prefix, now + 1]))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not running:

@@ -67,23 +67,14 @@ func run() -> void:
 		quit(1)
 		return
 
-	# Four points from the actual 144-second in-world cinematic.
+	# One frame from each act of the actual in-world opening.
 	world.state = "intro"
 	world.pip.can_move = false
 	world._set_hud_visible(false)
 	world.cinematic.begin()
-	world.cinematic.elapsed = 45.0
-	world.cinematic._update_shot()
-	await _capture("00a-flood.png")
-	world.cinematic.elapsed = 66.0
-	world.cinematic._update_shot()
-	await _capture("00b-ferry.png")
-	world.cinematic.elapsed = 90.0
-	world.cinematic._update_shot()
-	await _capture("01-crumb-war.png")
-	world.cinematic.elapsed = 114.0
-	world.cinematic._update_shot()
-	await _capture("02-white-petal.png")
+	for frame in [[6.0, "00a-yard"], [28.0, "00b-descent"], [40.5, "00c-flood"], [56.0, "00d-ember"], [80.6, "01-crumb-war"], [99.0, "02-white-petal"], [117.8, "02b-pip"]]:
+		world.cinematic.seek(frame[0])
+		await _capture(frame[1] + ".png")
 	world.cinematic.skip()
 
 	# Begin at the settlement, on Pip's side of the camera.

@@ -7,7 +7,7 @@ const Opening = preload("res://src/cinematic/opening.gd")
 func _init() -> void:
 	shots = Opening.shots()
 	lines = Opening.LINES
-	voice_prefix = "res://assets/audio/voice/opening_"
+	voice_prefix = "opening_"
 	music = &"opening"
 
 func _ready() -> void:
