@@ -55,6 +55,12 @@ class Body:
         self._torso()
         self._head()
         self._limbs()
+        if not s["rank"]:
+            # Keep cloth out of the abdomen and chest.
+            gc, gr, tilt = vec(*s["gaster_c"]), s["gaster_r"], rot((1, 0, 0), s["gaster_tilt"])
+            for z, k in ((0.0, 1.06), (0.45, 0.96), (0.85, 0.66)):
+                self.balls.append(("hips", gc + tilt @ vec(0, (z * gr[2]) ** 2, z * gr[2]) - self.pos("hips"), gr[1] * k))
+            self.balls.append(("chest", vec(0, s["thorax_y"] + 0.03, 0) - self.pos("chest"), s["thorax_r"][2] * 1.05))
 
     # -- skeleton --------------------------------------------------------
     def bone(self, name, parent, pos):

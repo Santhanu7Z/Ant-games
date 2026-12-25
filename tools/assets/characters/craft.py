@@ -69,7 +69,7 @@ def strands(paths, radii, normals, colours, weights, sides=5):
     return part
 
 
-def knit(path, across, out, half, thick, cols, yarn, colour, weigh, seed=0, skip=None, fly=60, ragged=0.0, dark=0.45):
+def knit(path, across, out, half, thick, cols, yarn, colour, weigh, seed=0, skip=None, fly=60, ragged=0.0, dark=0.45, sides=5):
     """A chunky knitted band. path, across, out: n x 3 frames along its length; half, thick: n radii.
 
     cols stitches run around the band, rows follow from the yarn size. weigh(v) -> [(bone, weight)] with v in 0..1.
@@ -125,14 +125,14 @@ def knit(path, across, out, half, thick, cols, yarn, colour, weigh, seed=0, skip
     tone = 1 + rng.normal(0, 0.07, K) + 0.10 * np.sin(J * 0.9 + I * 1.7)
     hue = rng.normal(0, 0.035, K)
     col = colour[None] * tone[:, None] * np.column_stack([1 + hue * 0.3, 1 - hue, 1 - 2 * hue])
-    stitches = strands(np.stack(pts, 1), np.array([0.60, 1.02, 1.0, 0.55]) * yarn, nor, col, weigh(vc), 5)
+    stitches = strands(np.stack(pts, 1), np.array([0.60, 1.02, 1.0, 0.55]) * yarn, nor, col, weigh(vc), sides)
     side = (stitches.v.reshape(K, -1, 3) - np.stack(pts, 1).mean(1)[:, None])
     height = np.einsum("kij,kj->ki", side, nor) / yarn
     stitches.c[:, 3] = np.clip(0.22 + 0.62 * height, 0.12, 1).ravel()
     # Dark core so gaps read as depth.
-    ring = 14
+    ring = 10
     th = np.linspace(0, 2 * np.pi, ring + 1)
-    m = 2 * rows + 1
+    m = rows + 1
     vv = np.repeat(np.linspace(0, 1, m), ring + 1)
     p, k = surf(np.tile(th, m), vv, np.full(len(vv), -yarn * 0.15))
     f = []
@@ -168,7 +168,7 @@ def flyaways(points, normals, count, colour, weigh, vc, rng, yarn, length=(2.5, 
     return part
 
 
-def rope(points, r, colour, weigh, plies=3, pitch=6.0, sides=6, step=None, seed=0):
+def rope(points, r, colour, weigh, plies=3, pitch=6.0, sides=5, step=None, seed=0):
     """Twisted cord through points. weigh(v) as in knit, or a bone name."""
     pts = np.asarray(points, float)
     seg = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])

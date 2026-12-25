@@ -1,7 +1,7 @@
 """Every animation, written once and coloured by each character's style."""
 import numpy as np
 from pose import NEUTRAL
-from sculpt import vec
+from sculpt import rot, vec
 
 TAU = 2 * np.pi
 
@@ -139,6 +139,10 @@ class Clips:
                 if y["hold"] == "staff":
                     # Staff clears the ground and rocks with the step.
                     p.update(arm_r=(0.60, 0.20 + 0.03 * ph, -0.38 - 0.15 * a * sw), arm_r_c=0.75, arm_r_f=(-0.55, 0.06 + 0.10 * a * sw, -0.80), arm_r_n=(-0.80, -0.02, 0.55))
+                    if run:
+                        # At speed the staff is levelled so its foot clears the ground.
+                        for key in ("arm_r_f", "arm_r_n"):
+                            p[key] = tuple(rot((1, 0, 0), -0.62 * run) @ np.asarray(p[key]))
                 else:
                     add(p, "arm_r", (0, 0.10 * a * sw, 0.22 * a * sw))
                 continue
@@ -269,7 +273,7 @@ class Clips:
             p["low" + s], p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (0.60, 0.05 + 0.25 * hop, -0.40), (0.3, 0.9, -0.2), (-0.6, 0, -0.7), (1, -0.8, 0)
         add(p, "chest", (5, 8 * side, 5 * side))
         add(p, "head", (9 * hop, -6 * side, -7 * side))
-        p.update(arm_l=(0.42, 0.60 + 0.28 * hop, -0.10), arm_l_f=(0.05, 1, -0.05), arm_l_n=(-0.2, 0, -1), arm_l_p=(1, -0.2, 0.2), grip_l=0.8, ant_r=(16 * hop - 8, 5), ant_l=(16 * hop - 8, -5))
+        p.update(arm_l=(0.74, 0.42 + 0.24 * hop, -0.10), arm_l_f=(0.25, 1, -0.05), arm_l_n=(-0.2, 0, -1), arm_l_p=(1, -0.2, 0.2), grip_l=0.8, ant_r=(16 * hop - 8, 5), ant_l=(16 * hop - 8, -5))
         if self.prop and self.y["hold"]:
             p.update(arm_r=(0.50, 0.42 + 0.22 * hop, -0.24), arm_r_c=1.0)
         else:
@@ -321,10 +325,10 @@ class Clips:
 
     def cheer(self):
         h = bool(self.prop and self.y["hold"])
-        up = dict(arm_l=(0.40, 0.84, -0.12), arm_l_f=(0, 1, 0), arm_l_n=(-1, 0, -0.3), arm_l_p=(1, -0.2, 0.2), grip_l=0.95)
+        up = dict(arm_l=(0.72, 0.66, -0.12), arm_l_f=(0.2, 1, 0), arm_l_n=(-1, 0, -0.3), arm_l_p=(1, -0.2, 0.2), grip_l=0.95)
         up.update(dict(arm_r=(0.52, 0.62, -0.20), arm_r_c=1.0) if h else {k.replace("_l", "_r"): v for k, v in up.items()})
         lows = {"low_r": (0.55, 0.40, -0.30), "low_l": (0.55, 0.40, -0.30), "low_r_f": (0, 1, 0), "low_l_f": (0, 1, 0), "low_r_n": (-1, 0, -0.2), "low_l_n": (-1, 0, -0.2), "low_r_p": (1, -0.6, 0), "low_l_p": (1, -0.6, 0)}
-        down = dict(up, arm_l=(0.44, 0.42, -0.28))
+        down = dict(up, arm_l=(0.74, 0.34, -0.28))
         return [(0, {}), (0.18, {"+hips": (0, -0.075, 0.01), "+chest": (-10, 0, 0), "+head": (-6, 0, 0)}),
                 (0.40, dict(up, **lows, **{"+hips": (0, 0.010, 0), "+chest": (7, 0, 0), "+head": (13, 0, 0), "foot_r_a": (-24, -12), "foot_l_a": (-24, -12)})),
                 (0.62, dict(down, **{"+hips": (0, -0.035, 0), "foot_r_a": (0, -14), "foot_l_a": (0, -14)})), (0.82, dict(up, **{"+hips": (0, 0.0, 0)})),
