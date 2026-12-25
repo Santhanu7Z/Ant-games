@@ -57,6 +57,12 @@ def lengths(path):
     return np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
 
 
+# Shapes are drawn on a grid where a cart's button wheel has radius .34, and
+# leave here in centimetres (docs/SCALE.md): one drawing unit is 1.5 cm.
+# So a real thing of S cm is drawn S / 1.5 long.
+UNIT = 1.5
+
+
 class Part:
     def __init__(self, seed=1):
         self.rng = np.random.default_rng(seed)
@@ -426,10 +432,14 @@ class Part:
         self.chunks = out
 
     # -- output -----------------------------------------------------------------
+    def grow(self, k):
+        """Redraw everything so far k times the size (number or x, y, z)."""
+        self.chunks = [(v * k, f, u, m, c) for v, f, u, m, c in self.chunks]
+
     def object(self, name, sharp=48):
         me = bpy.data.meshes.new(name)
         verts = np.concatenate([c[0] for c in self.chunks])
-        verts = np.stack([verts[:, 0], -verts[:, 2], verts[:, 1]], 1)
+        verts = np.stack([verts[:, 0], -verts[:, 2], verts[:, 1]], 1) * UNIT
         loops = np.concatenate([c[1].ravel() for c in self.chunks])
         sizes = np.concatenate([np.full(len(c[1]), c[1].shape[1]) for c in self.chunks])
         names = list(dict.fromkeys(c[3] for c in self.chunks))
@@ -468,7 +478,7 @@ def bake_ao(objects, reach=0.45, samples=48, strength=0.9, floor=None):
     scene.cycles.samples = samples
     if scene.world is None:
         scene.world = bpy.data.worlds.new("w")
-    scene.world.light_settings.distance = reach
+    scene.world.light_settings.distance = reach * UNIT
     extra = None
     if floor is not None:
         bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, floor))

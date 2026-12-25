@@ -29,7 +29,7 @@ static func mounts(design: Dictionary) -> Array[Dictionary]:
 	return _survey(design)[0]
 
 ## Where everything sits, for models and statistics: [{key, id, mount, type,
-## side, transform, use}] in vehicle space (axle height is y = 0, -Z forward).
+## side, transform, use}] in vehicle space, in centimetres (axle height is y = 0, -Z forward).
 static func layout(design: Dictionary) -> Array[Dictionary]:
 	return _survey(design)[1]
 
@@ -40,7 +40,7 @@ static func _survey(design: Dictionary) -> Array:
 	if base.get("kind", "") != "base":
 		return [found, here]
 	for id in base.mounts:
-		found.append(_mount(id, base.mounts[id][0], Transform3D(Basis.IDENTITY, base.mounts[id][1])))
+		found.append(_mount(id, base.mounts[id][0], Transform3D(Basis.IDENTITY, base.mounts[id][1]), base.mounts[id][2] if base.mounts[id].size() > 2 else 99.0))
 	var names := keys(design)
 	var waiting: Array = range(names.size())
 	# A part may be listed before what it stands on, so sweep until settled.
@@ -65,12 +65,12 @@ static func _survey(design: Dictionary) -> Array:
 				break
 	return [found, here]
 
-static func _mount(id: String, type: String, at: Transform3D) -> Dictionary:
+static func _mount(id: String, type: String, at: Transform3D, room: float = 99.0) -> Dictionary:
 	var side := signf(at.origin.x) if absf(at.origin.x) > 0.05 else 0.0
 	# Things on the left face left: turn them round so their +X points out.
 	if type in ["axle", "side"]:
 		at.basis = Basis(Vector3.UP, PI) if side < 0.0 else Basis.IDENTITY
-	return {"id": id, "type": type, "transform": at, "side": int(side), "part": ""}
+	return {"id": id, "type": type, "transform": at, "side": int(side), "part": "", "room": room}
 
 static func _placed(mount: Dictionary, entry: Dictionary, use: Dictionary) -> Transform3D:
 	var type: Dictionary = Catalogue.MOUNT_TYPES[mount.type]
@@ -95,6 +95,8 @@ static func why_not(design: Dictionary, id: String, mount_id: String) -> String:
 				return "Something is already tied there."
 			if not mount.type in spec.fits:
 				return "%s will not hold there." % spec.name
+			if float(Catalogue.use(id, mount.type).get("radius", 0.0)) > mount.room:
+				return "%s is too big to fit there." % spec.name
 			return ""
 	return "There is nothing there to tie it to."
 
@@ -106,7 +108,7 @@ static func places_for(design: Dictionary, id: String) -> Array[String]:
 	var out: Array[String] = []
 	var fits: Array = Catalogue.part(id).get("fits", [])
 	for mount in mounts(design):
-		if mount.part == "" and mount.type in fits:
+		if mount.part == "" and mount.type in fits and float(Catalogue.use(id, mount.type).get("radius", 0.0)) <= mount.room:
 			out.append(mount.id)
 	return out
 
@@ -228,9 +230,10 @@ static func warnings(design: Dictionary) -> Array[String]:
 static func is_legal(design: Dictionary) -> bool:
 	return problems(design).is_empty()
 
-static func stats(design: Dictionary) -> Dictionary:
+## rider: pip, onyx, ember, mint or vale. Onyx is three times Pip's weight.
+static func stats(design: Dictionary, rider: String = "pip") -> Dictionary:
 	var survey := _survey(design)
-	return Balance.stats(design, survey[1], survey[0])
+	return Balance.stats(design, survey[1], survey[0], rider)
 
 ## A legal design made of anything in the catalogue; the same seed always
 ## gives the same one. owned limits it to an inventory {id: count}.

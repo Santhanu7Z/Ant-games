@@ -2,7 +2,9 @@ extends RefCounted
 ## Turns a layout into numbers: how it stands, how it balances, how it goes.
 ## Everything comes from where parts are, not from which parts they are.
 const Catalogue = preload("res://src/vehicles/catalogue/catalogue.gd")
-const RIDER_MASS := 0.30
+## Lengths are centimetres (docs/SCALE.md); masses are relative.
+## Who is driving: mass, and height standing.
+const RIDERS := {"pip": [0.30, 1.5], "mint": [0.34, 1.8], "vale": [0.46, 2.6], "ember": [0.56, 2.7], "onyx": [0.90, 3.0]}
 const GRAVITY := 9.8
 const LEGS := 1.5            # Pip can always scoot it along a little
 const LEGS_CUT := 4.2
@@ -19,13 +21,13 @@ static func seat_of(mounts: Array) -> Variant:
 			best = mount.transform.origin
 	return best
 
-static func _masses(design: Dictionary, here: Array, mounts: Array) -> Array:
+static func _masses(design: Dictionary, here: Array, mounts: Array, rider: String) -> Array:
 	var base := Catalogue.part(str(design.base))
 	var out := [[float(base.mass) + float(Catalogue.LASHINGS.get(str(design.get("lashing", "")), {}).get("mass", 0.0)), Vector3(base.com)]]
 	for p in here:
 		out.append([float(p.use.mass), p.transform * Vector3(p.use.com)])
 	var seat: Variant = seat_of(mounts)
-	out.append([RIDER_MASS, (seat if seat != null else Vector3(0, 0.3, 0)) + Vector3(0, 0.48, 0)])
+	out.append([RIDERS[rider][0], (seat if seat != null else Vector3(0, 0.45, 0)) + Vector3(0, RIDERS[rider][1] * 0.45, 0)])
 	return out
 
 static func _centre(masses: Array) -> Array:
@@ -39,14 +41,14 @@ static func _centre(masses: Array) -> Array:
 ## How it settles on flat ground: {contacts, slope, height, falls}. Each
 ## contact is {position, load (share of the weight), radius, use, key, side}.
 ## slope is ground height per metre in x and z, in vehicle space.
-static func rest(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
+static func rest(design: Dictionary, here: Array, mounts: Array, rider: String = "pip") -> Dictionary:
 	var feet: Array[Dictionary] = []
 	for p in here:
 		if p.use.role in ["wheel", "skid"]:
 			var hub: Vector3 = p.transform.origin + p.transform.basis.x * (float(p.use.width) * 0.5 if p.side != 0 else 0.0)
 			feet.append({"position": hub - Vector3(0, p.use.radius, 0), "load": 0.0, "radius": float(p.use.radius), "use": p.use, "key": p.key, "side": p.side, "toe": _toe(p.transform.basis), "coat": _coat(here, p.key)})
-	var out := {"contacts": feet, "slope": Vector2.ZERO, "height": 0.34, "falls": ""}
-	var centre: Vector3 = _centre(_masses(design, here, mounts))[1]
+	var out := {"contacts": feet, "slope": Vector2.ZERO, "height": 0.51, "falls": ""}
+	var centre: Vector3 = _centre(_masses(design, here, mounts, rider))[1]
 	if feet.size() < 3:
 		return out
 	# It stands on three feet with the others clear of the ground and the
@@ -153,15 +155,15 @@ static func reactions(here: Array) -> Array[Dictionary]:
 				break
 	return out
 
-static func stats(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
+static func stats(design: Dictionary, here: Array, mounts: Array, rider: String = "pip") -> Dictionary:
 	var base := Catalogue.part(str(design.get("base", "")))
 	if base.is_empty():
 		return {}
 	var tie: Dictionary = Catalogue.LASHINGS.get(str(design.get("lashing", "")), Catalogue.LASHINGS.thread)
-	var weighed := _centre(_masses(design, here, mounts))
+	var weighed := _centre(_masses(design, here, mounts, rider))
 	var mass: float = weighed[0]
 	var centre: Vector3 = weighed[1]
-	var stance := rest(design, here, mounts)
+	var stance := rest(design, here, mounts, rider)
 	var bonus := {}
 	for rule in reactions(here):
 		for key in rule.add:
@@ -182,13 +184,13 @@ static func stats(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
 		roll += share * r
 		used += share
 		toe += share * f.toe
-		pull += r * share * f.position.x
+		pull += r * share * f.position.x / 1.5
 		# Narrow, small and heavily loaded wheels dig in.
-		sink += share * share * mass * 0.20 / (sqrt(float(f.use.radius)) * (0.25 + float(f.use.width) * 2.4))
+		sink += share * share * mass * 0.245 / (sqrt(float(f.use.radius)) * (0.25 + float(f.use.width) * 1.6))
 		if f.position.z < centre.z:
 			front += share
 			front_grip += share * g
-			digs += share * maxf(0.0, 0.32 - float(f.use.radius))
+			digs += share * maxf(0.0, 0.48 - float(f.use.radius)) / 1.5
 		if share > 0.0:
 			low = Vector3(minf(low.x, f.position.x), 0, minf(low.z, f.position.z))
 			high = Vector3(maxf(high.x, f.position.x), 0, maxf(high.z, f.position.z))
@@ -196,17 +198,17 @@ static func stats(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
 	if used > 0.0:
 		grip /= used; bite /= used; roll /= used; toe /= used
 	else:
-		grip = 0.4; roll = 3.0; low = Vector3(-0.4, 0, -0.4); high = Vector3(0.4, 0, 0.4)
+		grip = 0.4; roll = 3.0; low = Vector3(-0.6, 0, -0.6); high = Vector3(0.6, 0, 0.6)
 	bite = clampf(bite + float(bonus.get("bite", 0.0)), 0.0, 1.0)
 	# Skinny contact in total means less hold; extra wheels add some.
 	var feet_down := points.filter(func(p): return p.load > 0.02).size()
 	grip *= [0.6, 0.7, 0.8, 0.93, 1.0, 1.03, 1.05][mini(feet_down, 6)]
 	roll *= [1.0, 1.0, 1.0, 0.88, 1.0, 1.10, 1.18][mini(feet_down, 6)]
-	var wheelbase := maxf(0.4, high.z - low.z)
-	var track := maxf(0.3, high.x - low.x)
+	var wheelbase := maxf(0.6, high.z - low.z)
+	var track := maxf(0.45, high.x - low.x)
 
 	# -- balance ------------------------------------------------------------
-	var height := maxf(0.15, centre.y + stance.height)
+	var height := maxf(0.25, centre.y + stance.height)
 	var lean := centre.x / (track * 0.5)
 	var tip_in := _tip_edge(points, centre, -1.0) / height   # g to go over left
 	var tip_out := _tip_edge(points, centre, 1.0) / height   # g to go over right
@@ -225,7 +227,7 @@ static func stats(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
 	for p in here:
 		var at: Vector3 = p.transform.origin
 		drag += float(p.use.get("drag", 0.0))
-		steady += float(p.use.get("steady", 0.0)) * clampf((at.z - centre.z) * 0.9 + 0.2, -0.4, 1.3)
+		steady += float(p.use.get("steady", 0.0)) * clampf((at.z - centre.z) * 0.6 + 0.2, -0.4, 1.3)
 		armour += float(p.use.get("armour", 0.0))
 		ram += float(p.use.get("ram", 0.0))
 		snag += float(p.use.get("snag", 0.0))
@@ -234,7 +236,7 @@ static func stats(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
 			drives.append({"key": p.key, "force": float(p.use.force), "cut": float(p.use.cut), "air": bool(p.use.get("air", false))})
 			force += p.use.force
 			push_at += p.use.force * (at.z - centre.z)
-			pull -= p.use.force * 0.16 * at.x
+			pull -= p.use.force * 0.107 * at.x
 		if p.use.has("sail"):
 			var facing: Vector3 = p.transform.basis * Vector3.FORWARD
 			var middle: Vector3 = p.transform * Vector3(p.use.centre)
@@ -258,9 +260,9 @@ static func stats(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
 	pull = clampf(pull * 0.5 + lean * 0.35, -1.0, 1.0)
 
 	# -- what the driver feels ----------------------------------------------
-	var nimble := 2.42 * pow(1.32 / wheelbase, 0.42) * pow(1.0 / mass, 0.24)
+	var nimble := 2.42 * pow(1.98 / wheelbase, 0.42) * pow(1.0 / mass, 0.24)
 	nimble *= 0.72 + 0.28 * clampf(front_grip / maxf(front, 0.05), 0.4, 1.5) * clampf(front / 0.48, 0.45, 1.25)
-	nimble *= pow(1.55 / maxf(track, 0.8), 0.15) * (1.0 - 0.16 * spring) * (1.0 - 0.4 * toe)
+	nimble *= pow(2.3 / maxf(track, 1.2), 0.15) * (1.0 - 0.16 * spring) * (1.0 - 0.4 * toe)
 	var out := {
 		"handling": clampf(nimble, 0.6, 4.2),
 		"weight": mass,
@@ -269,9 +271,9 @@ static func stats(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
 		"stability": clampf(tip / 0.98 * (1.0 + 0.25 * steady), 0.25, 1.9),
 		"drag": drag, "sail_area": sail_area, "balance": Vector3(centre.x, height, centre.z), "ground_points": points, "pull": pull,
 		"roll": roll, "bite": bite, "sink": sink + digs * 1.2, "spring": spring, "steady": steady,
-		"loose": clampf(0.30 + push_at * 0.42 - steady, 0.0, 1.0), "tip": tip, "tip_in": tip_in, "tip_out": tip_out, "lean": lean, "nose_down": nose_down,
+		"loose": clampf(0.30 + push_at * 0.28 - steady, 0.0, 1.0), "tip": tip, "tip_in": tip_in, "tip_out": tip_out, "lean": lean, "nose_down": nose_down,
 		"ram": ram, "snag": snag, "armour": armour, "wheelbase": wheelbase, "track": track,
-		"length": float(base.size.z), "width": maxf(float(base.size.x), track + 0.16), "ride_height": stance.height, "slope": stance.slope,
+		"length": float(base.size.z), "width": maxf(float(base.size.x), track + 0.24), "ride_height": stance.height, "slope": stance.slope,
 		"drives": drives, "sails": sails, "bits": bits,
 	}
 	# With an engine: still air, sail down. With nothing but a sail: a fair wind.

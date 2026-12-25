@@ -12,14 +12,14 @@ const LASHINGS := Fittings.LASHINGS
 const REACTIONS := Fittings.REACTIONS
 ## Mount type -> slide per notch, and notches each way.
 const MOUNT_TYPES := {
-	"axle": {"name": "axle", "slide": Vector3(0, 0, 0.13), "notches": 2},
-	"deck": {"name": "deck", "slide": Vector3(0, 0, 0.12), "notches": 2},
-	"seat": {"name": "seat", "slide": Vector3(0, 0, 0.10), "notches": 1},
-	"mast": {"name": "mast step", "slide": Vector3(0, 0, 0.12), "notches": 2},
-	"top": {"name": "top of the mast", "slide": Vector3(0, 0.13, 0), "notches": 1},
-	"nose": {"name": "nose", "slide": Vector3(0.14, 0, 0), "notches": 2},
-	"tail": {"name": "tail", "slide": Vector3(0.14, 0, 0), "notches": 2},
-	"side": {"name": "side", "slide": Vector3(0, 0, 0.16), "notches": 2},
+	"axle": {"name": "axle", "slide": Vector3(0, 0, 0.195), "notches": 2},
+	"deck": {"name": "deck", "slide": Vector3(0, 0, 0.18), "notches": 2},
+	"seat": {"name": "seat", "slide": Vector3(0, 0, 0.15), "notches": 1},
+	"mast": {"name": "mast step", "slide": Vector3(0, 0, 0.18), "notches": 2},
+	"top": {"name": "top of the mast", "slide": Vector3(0, 0.195, 0), "notches": 1},
+	"nose": {"name": "nose", "slide": Vector3(0.21, 0, 0), "notches": 2},
+	"tail": {"name": "tail", "slide": Vector3(0.21, 0, 0), "notches": 2},
+	"side": {"name": "side", "slide": Vector3(0, 0, 0.24), "notches": 2},
 	"coat": {"name": "smeared on", "slide": Vector3.ZERO, "notches": 0},
 }
 ## Roles that can be smeared or dressed with a coating.

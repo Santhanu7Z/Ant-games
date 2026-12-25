@@ -1,38 +1,43 @@
 extends RefCounted
-## Finds whose first use is touching the ground. "as" says what a part does on
-## each type of mount; the parts of the entry outside "as" are always true.
-## grip: hold on packed earth. bite: how much of it survives on mud, dust and
-## moss (0..1). roll: resistance per unit of load.
+## Finds whose first use is touching the ground. Lengths in centimetres.
+## "as" says what a part does on each type of mount; the parts of the entry
+## outside "as" are always true. grip: hold on packed earth. bite: how much of
+## it survives on mud, dust and moss (0..1). roll: resistance per unit of load.
 const PARTS := {
-	"button": {"name": "Button", "set": 1, "place": "patio", "mass": 0.045, "strength": 30.0,
+	"button": {"name": "Shirt button", "set": 1, "place": "patio", "mass": 0.045, "strength": 30.0,
 		"note": "Runs true and rolls easily.",
 		"as": {
-			"axle": {"role": "wheel", "radius": 0.34, "width": 0.13, "grip": 1.00, "bite": 0.50, "roll": 0.42, "drag": 0.0006},
+			"axle": {"role": "wheel", "radius": 0.51, "width": 0.20, "grip": 1.00, "bite": 0.50, "roll": 0.42, "drag": 0.0006},
 			"side": {"role": "shield", "armour": 8.0, "drag": 0.0006}}},
-	"bottle_cap": {"name": "Bottle cap", "set": 1, "place": "picnic", "mass": 0.075, "strength": 42.0,
-		"note": "On an axle the crimped edge digs in anywhere. On the nose it takes the knock for you.",
+	"tube_cap": {"name": "Toothpaste cap", "set": 1, "place": "patio", "mass": 0.075, "strength": 40.0,
+		"note": "Ribbed all round and as wide as it is tall. Digs in anywhere, and drags a little everywhere.",
 		"as": {
-			"axle": {"role": "wheel", "radius": 0.36, "width": 0.18, "grip": 1.09, "bite": 0.95, "roll": 0.64, "drag": 0.0008},
-			"nose": {"role": "shield", "armour": 26.0, "drag": 0.0022}, "side": {"role": "shield", "armour": 18.0, "drag": 0.0012}, "tail": {"role": "shield", "armour": 14.0, "drag": 0.0006}}},
+			"axle": {"role": "wheel", "radius": 0.63, "width": 0.84, "grip": 1.10, "bite": 0.95, "roll": 0.64, "drag": 0.0012},
+			"nose": {"role": "bumper", "armour": 12.0, "spring": 0.04, "drag": 0.0022}}},
 	"toy_wheel": {"name": "Toy car wheel", "set": 1, "place": "toys", "mass": 0.090, "strength": 46.0,
 		"note": "Small, fat and rubbery. Sticks to hard ground and sits low. Tie one on the front as a bumper.",
 		"as": {
-			"axle": {"role": "wheel", "radius": 0.27, "width": 0.24, "grip": 1.16, "bite": 0.62, "roll": 0.55, "drag": 0.0006},
+			"axle": {"role": "wheel", "radius": 0.42, "width": 0.38, "grip": 1.16, "bite": 0.62, "roll": 0.55, "drag": 0.0006},
 			"nose": {"role": "bumper", "armour": 12.0, "spring": 0.12, "drag": 0.0018}, "side": {"role": "bumper", "armour": 9.0, "spring": 0.05, "drag": 0.0010}}},
-	"coin": {"name": "Lost penny", "set": 1, "place": "patio", "mass": 0.200, "strength": 95.0,
+	"bottle_cap": {"name": "Bottle cap", "set": 1, "place": "picnic", "mass": 0.150, "strength": 60.0,
+		"note": "Twice as tall as Pip. One pair at the back rolls over anything. On the nose it hides the whole cart.",
+		"as": {
+			"axle": {"role": "wheel", "radius": 1.50, "width": 0.60, "grip": 1.12, "bite": 0.92, "roll": 0.40, "drag": 0.0022},
+			"nose": {"role": "shield", "armour": 40.0, "drag": 0.0052}, "side": {"role": "shield", "armour": 26.0, "drag": 0.0022}, "tail": {"role": "shield", "armour": 20.0, "drag": 0.0010}}},
+	"coin": {"name": "Lost penny", "set": 1, "place": "patio", "mass": 0.240, "strength": 95.0,
 		"note": "Fast and slippery as a wheel, stubborn as a shield, and dead weight anywhere else, which is sometimes what you want.",
 		"as": {
-			"axle": {"role": "wheel", "radius": 0.42, "width": 0.07, "grip": 0.86, "bite": 0.22, "roll": 0.20, "drag": 0.0005},
-			"nose": {"role": "shield", "armour": 48.0, "drag": 0.0030}, "side": {"role": "shield", "armour": 34.0, "drag": 0.0014},
+			"axle": {"role": "wheel", "radius": 0.95, "width": 0.15, "grip": 0.86, "bite": 0.20, "roll": 0.18, "drag": 0.0008},
+			"nose": {"role": "shield", "armour": 48.0, "drag": 0.0036}, "side": {"role": "shield", "armour": 34.0, "drag": 0.0016},
 			"deck": {"role": "ballast", "drag": 0.0}, "tail": {"role": "shield", "armour": 26.0, "drag": 0.0010}}},
-	"washer": {"name": "Rusty washer", "set": 2, "place": "shed", "mass": 0.125, "strength": 60.0,
+	"washer": {"name": "Rusty washer", "set": 2, "place": "shed", "mass": 0.170, "strength": 60.0,
 		"note": "Heavy, tough and quick. Skates on anything loose.",
 		"as": {
-			"axle": {"role": "wheel", "radius": 0.35, "width": 0.10, "grip": 0.91, "bite": 0.28, "roll": 0.26, "drag": 0.0004},
+			"axle": {"role": "wheel", "radius": 0.80, "width": 0.16, "grip": 0.91, "bite": 0.28, "roll": 0.24, "drag": 0.0006},
 			"deck": {"role": "ballast", "drag": 0.0}, "side": {"role": "shield", "armour": 20.0, "drag": 0.0010}}},
 	"paperclip": {"name": "Paperclip", "set": 1, "place": "patio", "mass": 0.035, "strength": 34.0,
 		"note": "Bent double it is a runner that slides over mud and moss. Pulled straight it holds a wheel out to the side.",
 		"as": {
-			"axle": {"role": "skid", "radius": 0.24, "width": 0.06, "grip": 0.74, "bite": 0.92, "roll": 0.92, "drag": 0.0002},
-			"side": {"role": "outrigger", "drag": 0.0008, "level": true, "com": Vector3(0.30, -0.10, 0), "mounts": {"axle": ["axle", Vector3(0.62, 0.0, 0.0)]}}}},
+			"axle": {"role": "skid", "radius": 0.43, "width": 0.10, "grip": 0.74, "bite": 0.92, "roll": 0.92, "drag": 0.0002},
+			"side": {"role": "outrigger", "drag": 0.0008, "level": true, "com": Vector3(0.45, -0.15, 0), "mounts": {"axle": ["axle", Vector3(1.10, 0.0, 0.0)]}}}},
 }

@@ -6,13 +6,12 @@ const Driver = preload("res://src/vehicles/rival_driver.gd")
 const Build = preload("res://src/build_design.gd")
 const Rivals = preload("res://src/vehicles/rival_builds.gd")
 const LAPS := 3
-const SIZE := 0.80           # carts race at 80% of workshop scale
 const SNUG := 0.86           # ragged shapes can overlap a little before they touch
 const SHOULDER := 2.4        # m/s that carts nose to tail squeeze past each other
 const REFILL := 4.0          # seconds before a nectar drop swells again
 const BAND := 0.02           # most a rival's pace shifts with the gap to Pip
 const RIVALS := ["onyx", "ember", "mint", "vale"]
-const GRID := [Vector2(0.0, 0.0), Vector2(4.6, -1.25), Vector2(4.6, 1.25), Vector2(2.4, 1.35), Vector2(2.4, -1.35)]
+const GRID := [Vector2(0.0, 1.7), Vector2(10.6, -1.7), Vector2(10.6, 1.7), Vector2(5.3, 1.7), Vector2(5.3, -1.7)]
 
 signal clash(a: int, b: int, strength: float)
 signal took_gate(who: int, gate: int, gum: bool)
@@ -28,18 +27,18 @@ var goal := Course.LENGTH * LAPS
 func _init(player_design: Dictionary, with_rivals: bool = true) -> void:
 	refill.resize(Course.GATES + 1)
 	refill.fill(0.0)
-	_enter(player_design, 0)
+	_enter(player_design, 0, "pip")
 	drivers.append(null)
 	if with_rivals:
 		for i in range(RIVALS.size()):
-			_enter(Rivals.design(RIVALS[i]), i + 1)
+			_enter(Rivals.design(RIVALS[i]), i + 1, RIVALS[i])
 			drivers.append(Driver.new(RIVALS[i]))
 
-func _enter(design: Dictionary, slot: int) -> void:
+func _enter(design: Dictionary, slot: int, rider: String) -> void:
 	var body := Body.new()
 	body.distance = GRID[slot].x
 	body.lane = GRID[slot].y
-	body.setup(Build.modern(design))
+	body.setup(Build.modern(design), rider)
 	bodies.append(body)
 
 func open_gates() -> Array:
@@ -82,7 +81,7 @@ func _gates(who: int, before: float) -> void:
 	var lap := floorf(before / Course.LENGTH) * Course.LENGTH
 	for gate in range(1, Course.GATES + 1):
 		var at := lap + Course.gate_distance(gate)
-		if before >= at or body.distance < at or absf(body.lane - Course.gate_lane(gate)) > 0.72:
+		if before >= at or body.distance < at or absf(body.lane - Course.gate_lane(gate)) > 1.15:
 			continue
 		if Course.gate_is_gum(gate):
 			body.gum = 0.55
@@ -102,8 +101,8 @@ func _contacts(dt: float) -> void:
 			var along := b.distance - a.distance
 			along -= roundf(along / Course.LENGTH) * Course.LENGTH
 			var across := b.lane - a.lane
-			var deep: float = (a.stats.length + b.stats.length) * 0.5 * SIZE * SNUG - absf(along)
-			var wide: float = (a.stats.width + b.stats.width) * 0.5 * SIZE * SNUG - absf(across)
+			var deep: float = (a.stats.length + b.stats.length) * 0.5 * SNUG - absf(along)
+			var wide: float = (a.stats.width + b.stats.width) * 0.5 * SNUG - absf(across)
 			if deep <= 0.0 or wide <= 0.0:
 				continue
 			var share := b.mass / (a.mass + b.mass)

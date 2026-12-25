@@ -11,9 +11,9 @@ const Build = preload("res://src/build_design.gd")
 const BUTTONS := [Color("#5b8fb0"), Color("#f3e6c8"), Color("#e2b04e"), Color("#c0503c")]
 ## Models from before mounts existed: file, and what to move them by.
 const OLDER := {
-	"twig_frame": ["chassis_twig", Vector3(0, -0.34, 0)], "leaf_hull": ["chassis_leaf", Vector3(0, -0.34, 0)], "match_frame": ["chassis_matchstick", Vector3(0, -0.34, 0)],
+	"twig_frame": ["chassis_twig", Vector3(0, -0.51, 0)], "leaf_hull": ["chassis_leaf", Vector3(0, -0.51, 0)], "match_frame": ["chassis_matchstick", Vector3(0, -0.51, 0)],
 	"button": ["wheel_button", Vector3.ZERO], "bottle_cap": ["wheel_cap", Vector3.ZERO], "washer": ["wheel_washer", Vector3.ZERO],
-	"thread_reel": ["drive_thread", Vector3(0, -0.56, -0.92)], "seed_propeller": ["drive_seed", Vector3(0, -0.52, -0.94)], "pen_spring": ["drive_spring", Vector3(0, -0.60, -1.00)],
+	"thread_reel": ["drive_thread", Vector3(0, -0.84, -1.38)], "seed_propeller": ["drive_seed", Vector3(0, -0.78, -1.41)], "pen_spring": ["drive_spring", Vector3(0, -0.90, -1.50)],
 }
 ## Which way a wheel's face looks when it is used as something else.
 const FACING := {"nose": Vector3.FORWARD, "tail": Vector3.BACK, "deck": Vector3.UP, "seat": Vector3.UP}
@@ -63,9 +63,7 @@ func build(value: Dictionary) -> void:
 			var on := _wheels.filter(func(w): return w[3] == wheel)
 			if not on.is_empty():
 				on[0][0].add_child(holder)
-				holder.add_child(_model(p.id, "coat"))
-				holder.scale = Vector3(on[0][4] / 0.13, on[0][1] / 0.34, on[0][1] / 0.34)
-				holder.scale.x = clampf(holder.scale.x, 0.7, 2.6)
+				_smear(holder, p.id, on[0][1], on[0][4])
 			continue
 		var model := _model(p.id, p.type)
 		if p.use.role in ["wheel", "skid"]:
@@ -76,7 +74,7 @@ func build(value: Dictionary) -> void:
 			spinner.add_child(model)
 			if p.use.role == "wheel":
 				spinner.rotation.x = _wheels.size() * 0.9 + 0.4
-			_wheels.append([spinner, float(p.use.radius) if p.use.role == "wheel" else 0.0, p.transform.origin.z < stats.balance.z - 0.25, p.key, float(p.use.width), holder, p.transform.basis])
+			_wheels.append([spinner, float(p.use.radius) if p.use.role == "wheel" else 0.0, p.transform.origin.z < stats.balance.z - 0.38, p.key, float(p.use.width), holder, p.transform.basis])
 			if p.id == "button":
 				Kit.tint(model, "button", BUTTONS[painted % BUTTONS.size()])
 				painted += 1
@@ -84,8 +82,11 @@ func build(value: Dictionary) -> void:
 			_body.add_child(holder)
 			holder.transform = p.transform
 			holder.add_child(model)
-			if FACING.has(p.type) and OLDER.get(p.id, [""])[0].begins_with("wheel_"):
+			if FACING.has(p.type) and is_wheel(p.id):
 				model.basis = Basis(Quaternion(Vector3.RIGHT, FACING[p.type]))
+			elif p.type == "nose" and p.id == "pencil":
+				model.basis = Basis(Quaternion(Vector3.UP, Vector3.FORWARD))
+				model.position.z = 0.9     # tied along the frame, point out in front
 		for node in model.find_children("*", "", true, false):
 			for moving in ["spin", "coil", "sail"]:
 				if str(node.name).begins_with(moving):
@@ -94,7 +95,7 @@ func build(value: Dictionary) -> void:
 						_sails.append(node)
 	if livery != null:
 		var flag := Kit.part("pennon")
-		flag.position = Vector3(-0.40, 0.30, float(Assembly.Catalogue.part(design.base).size.z) * 0.36)
+		flag.position = Vector3(-0.60, 0.45, float(Assembly.Catalogue.part(design.base).size.z) * 0.36)
 		Kit.tint(flag, "cloth", livery)
 		_body.add_child(flag)
 
@@ -113,6 +114,23 @@ static func _model(id: String, type: String) -> Node3D:
 		holder.add_child(model)
 		return holder
 	return Kit.part("part_" + id)
+
+static func is_wheel(id: String) -> bool:
+	return Assembly.Catalogue.use(id, "axle").get("role", "") == "wheel"
+
+## A coating goes all the way round. Honey spreads to fit the wheel; burrs are
+## burrs, so a bigger wheel simply takes more of them.
+func _smear(holder: Node3D, id: String, radius: float, width: float) -> void:
+	if id != "burr":
+		holder.add_child(_model(id, "coat"))
+		holder.scale = Vector3(clampf(width / 0.20, 0.7, 3.6), radius / 0.51, radius / 0.51)   # scale-ok: honey spreads
+		return
+	var count := maxi(4, int(TAU * radius / 0.62))
+	for i in range(count):
+		var one := _model(id, "")
+		one.position = Vector3(0.05 * sin(i * 2.7), cos(TAU * i / count) * (radius + 0.10), sin(TAU * i / count) * (radius + 0.10))
+		one.rotation = Vector3(i * 1.7, i * 2.3, 0)
+		holder.add_child(one)
 
 ## Tilts and lifts the vehicle so its lowest wheels touch flat ground.
 func _stand() -> void:
@@ -144,7 +162,7 @@ func body() -> Node3D:
 ## Where a rider's feet go, in body() space.
 func seat() -> Vector3:
 	var at: Variant = Assembly.Balance.seat_of(Assembly.mounts(design))
-	return at if at != null else Vector3(0, 0.22, 0)
+	return at if at != null else Vector3(0, 0.33, 0)
 
 func part_node(key: String) -> Node3D:
 	return _parts.get(key)
@@ -154,7 +172,11 @@ func hitch() -> Vector3:
 	for mount in Assembly.mounts(design):
 		if mount.id == "nose":
 			return _rest.transform * mount.transform.origin
-	return Vector3(0, 0.46, -1.0)
+	return Vector3(0, 0.69, -1.5)
+
+## A find lying on the ground, by catalogue or lashing id.
+static func lying(id: String) -> Node3D:
+	return Kit.pickup(id, _model(id, ""), is_wheel(id))
 
 # -- movement ---------------------------------------------------------------
 func roll_wheels(distance: float) -> void:
@@ -193,7 +215,7 @@ func run_drive(speed: float, effort: float, dt: float, sail_set: float = 0.0, sa
 			var flap := sin(_clock * 19.0) * 0.5 + sin(_clock * 31.0) * 0.3
 			var slack := 1.0 - minf(1.0, absf(sail_fill) * 2.5)
 			var belly := lerpf(0.25, 1.15, clampf(absf(sail_fill), 0.0, 1.0)) * (1.0 if sail_fill >= -0.02 else -0.6)
-			sail.scale = Vector3(1.0, lerpf(0.14, 1.0, sail_set), lerpf(1.6, belly + flap * 0.16 * slack, sail_set))
+			sail.scale = Vector3(1.0, lerpf(0.14, 1.0, sail_set), lerpf(1.6, belly + flap * 0.16 * slack, sail_set))   # scale-ok: furling and filling
 			sail.rotation.x = flap * 0.035 * sail_set
 	for key in _loose:
 		var node: Node3D = _parts.get(key)
