@@ -77,6 +77,8 @@ func _create(name: String) -> Material:
 			return shader("moss", {"moss_tex": texture("moss")})
 		"water":
 			return shader("water", {"ripple_n": texture("ripple_n"), "noise_tex": texture("noise")})
+		"window":
+			return shader("glow", {"noise_tex": texture("noise"), "energy": 7.0})
 		"glow":
 			return shader("glow", {"noise_tex": texture("noise")})
 	# Everything else shares one painted-prop shader with a different grain.
@@ -85,7 +87,7 @@ func _create(name: String) -> Material:
 	match name:
 		"bark":
 			grain = "bark"
-			p.merge({"roughness": 0.92, "normal_strength": 1.0, "moss_amount": 0.12})
+			p.merge({"roughness": 0.92, "normal_strength": 1.0, "moss_amount": 0.33})
 		"wood":
 			grain = "wood"
 			p.merge({"roughness": 0.82, "normal_strength": 0.8})
@@ -96,7 +98,7 @@ func _create(name: String) -> Material:
 			grain = "bark"
 			p.merge({"roughness": 0.7, "normal_strength": 0.3, "contrast": 0.3, "uv_scale": 3.0})
 		"soil":
-			p.merge({"roughness": 0.97, "normal_strength": 1.0, "triplanar": true, "uv_scale": 0.45, "contrast": 1.2})
+			p.merge({"roughness": 0.97, "normal_strength": 1.0, "triplanar": true, "uv_scale": 0.55, "contrast": 1.3, "moss_amount": 0.47})
 		"stone":
 			p.merge({"roughness": 0.85, "normal_strength": 0.7, "triplanar": true, "uv_scale": 0.5, "moss_amount": 0.42})
 		"clay":
