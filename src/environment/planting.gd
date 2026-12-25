@@ -48,7 +48,7 @@ func _pose(p: Vector2, size: float, squash: float = 0.0, tilt: float = 0.06, hug
 
 func _carpet() -> void:
 	## Ankle-high cover, dense but only drawn nearby.
-	var low := Scatter.new(9.0, 26.0 if kit.quality > 0 else 15.0, false)
+	var low := Scatter.new(8.0, 19.0 if kit.quality > 0 else 15.0, false)
 	for i in int(11000 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
@@ -61,7 +61,7 @@ func _carpet() -> void:
 		var roll := rng.randf()
 		if roll < 0.62 or d < 0.0:
 			low.add(_pick(["moss_a", "moss_b"]), _pose(p, rng.randf_range(0.7, 1.5) * (0.75 if d < 0.0 else 1.0), 0.3, 0.05, 1.0), _tint(0.9))
-		elif roll < 0.84:
+		elif roll < 0.93:
 			low.add(_pick(["clover_low_a", "clover_low_b"]), _pose(p, rng.randf_range(0.8, 1.9), 0.2, 0.1, 0.5), _tint())
 		else:
 			low.add(_m("grass_c"), _pose(p, rng.randf_range(0.5, 1.2), 0.3), _tint(1.0))
@@ -77,12 +77,16 @@ func _borders() -> void:
 			continue
 		var n := patches.get_noise_2d(p.x, p.y)
 		# Dandelion hill keeps a mown crown so the seed heads stand against the sky.
-		var crown := p.distance_to(Vector2(18, 7.5)) < 6.5
+		var crown := p.distance_to(Vector2(18, 7.5)) < 6.5 or Layout.vista(p)
 		if d < 1.9 or crown:
-			if n > -0.25:
-				mid.add(_pick(["clover_mid_a", "clover_mid_b"]), _pose(p, rng.randf_range(0.55, 0.9) + minf(d, 2.0) * 0.14, 0.15), _tint())
-		elif rng.randf() < 0.60 + n * 0.8:
+			if n > (0.18 if crown else 0.02):
+				mid.add(_pick(["clover_mid_a", "clover_mid_b"]), _pose(p, rng.randf_range(0.55, 0.9) + (0.0 if crown else minf(d, 2.0) * 0.14), 0.15), _tint())
+		elif n < -0.22:
+			continue  # rests between the clusters: moss and light only
+		elif rng.randf() < 0.66 + n * 0.8:
 			var size := rng.randf_range(0.62, 0.95) + minf(d - 1.9, 5.0) * 0.07
+			if p.y > 6.0:
+				size *= 0.72
 			tall.add(_pick(["clover_a", "clover_b", "clover_a", "clover_c"]), _pose(p, size, 0.15, 0.12), _tint())
 		else:
 			var size := rng.randf_range(0.6, 0.95) + minf(d - 1.9, 6.0) * 0.08

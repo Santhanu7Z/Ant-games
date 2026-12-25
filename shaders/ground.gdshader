@@ -72,7 +72,7 @@ void fragment() {
 	vec3 w = max(hgt - max(hgt.x, max(hgt.y, hgt.z)) + 0.28, 0.0);
 	w /= w.x + w.y + w.z;
 
-	vec3 dirt_col = mix(vec3(dot(a.rgb, vec3(0.3, 0.6, 0.1))), a.rgb, 0.62) * (0.34 + 0.34 * broad.r) * vec3(1.03, 0.94, 0.90);
+	vec3 dirt_col = mix(vec3(dot(a.rgb, vec3(0.3, 0.6, 0.1))), a.rgb, 0.62) * (0.46 + 0.40 * broad.r) * vec3(1.03, 0.94, 0.90);
 	// Trodden centre is paler and warmer, edges are damp.
 	dirt_col *= mix(0.72, 1.08, smoothstep(0.6, -1.8, od.x));
 	float neutral = smoothstep(0.6, -0.8, od.y);
@@ -102,6 +102,9 @@ void fragment() {
 	ALBEDO = col * (0.72 + 0.45 * dot(w, vec3(a.a, b.a, c.a)));
 	NORMAL_MAP = (mix(vec4(0.5, 0.5, 1.0, 1.0), texture(dirt_n, p * 0.143), 0.75) * w.x + texture(moss_n, p * 0.27) * w.y + texture(litter_n, p * 0.13) * w.z).rgb;
 	NORMAL_MAP_DEPTH = 1.0 - away * 0.7;
-	ROUGHNESS = mix(0.93, 0.35, wet * 0.8);
-	SPECULAR = mix(0.2, 0.5, wet);
+	// Damp hollows in the trodden earth catch the low sun.
+	float damp = w.x * smoothstep(0.50, 0.30, a.a * 0.6 + broad.b * 0.5) * (1.0 - neutral);
+	ALBEDO *= 1.0 - damp * 0.30;
+	ROUGHNESS = mix(mix(0.93, 0.48, damp), 0.35, wet * 0.8);
+	SPECULAR = mix(0.2, 0.5, max(wet, damp * 0.8));
 }

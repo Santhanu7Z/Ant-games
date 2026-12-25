@@ -1,7 +1,7 @@
 extends Node3D
 ## Golden-hour sun, sky, haze and tone. The sun hangs low beside the house, so the
 ## player looks into it along the main trail: leaves glow and characters get a rim.
-const SUN_TOWARD := Vector3(0.63, 0.37, -0.70)
+const SUN_TOWARD := Vector3(0.63, 0.45, -0.70)
 var kit
 var sun: DirectionalLight3D
 var environment: Environment
@@ -10,6 +10,7 @@ func _ready() -> void:
 	name = "Atmosphere"
 	var q: int = kit.quality
 	_make_sun(q)
+	_make_backdrop_fill()
 	_make_environment(q)
 	if q > 0:
 		_add_motes()
@@ -33,9 +34,23 @@ func _make_sun(q: int) -> void:
 	sun.directional_shadow_split_3 = 0.45
 	sun.directional_shadow_blend_splits = q == 2
 	sun.light_volumetric_fog_energy = 1.0
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
 	add_child(sun)
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][q], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+
+func _make_backdrop_fill() -> void:
+	## The house and fence face away from the sun; sky bounce alone leaves them flat.
+	## This light touches only render layer 2, which the backdrop uses.
+	var fill := DirectionalLight3D.new()
+	fill.name = "BackdropFill"
+	fill.basis = Basis.looking_at(Vector3(0.55, -0.45, -0.7))
+	fill.light_color = Color("#f2a98c")
+	fill.light_energy = 0.95
+	fill.light_specular = 0.2
+	fill.light_cull_mask = 2
+	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(fill)
 
 func _make_environment(q: int) -> void:
 	var sky := Sky.new()
@@ -48,26 +63,29 @@ func _make_environment(q: int) -> void:
 	env.sky = sky
 	# Cool blue-violet fill against the warm key.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_color = Color("#9a86b4")
+	env.ambient_light_color = Color("#8f95cf")
 	env.ambient_light_sky_contribution = 0.4
-	env.ambient_light_energy = 0.42
+	env.ambient_light_energy = 0.80
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.72
 	env.tonemap_white = 7.0
 	env.fog_enabled = true
-	env.fog_light_color = Color("#a79bc4")
-	env.fog_light_energy = 0.55
-	env.fog_sun_scatter = 0.03
-	env.fog_density = 0.0048
-	env.fog_aerial_perspective = 0.35
+	env.fog_light_color = Color("#b7a9cf")
+	env.fog_light_energy = 0.66
+	env.fog_sun_scatter = 0.14
+	env.fog_density = 0.0052
+	env.fog_aerial_perspective = 0.15
 	env.fog_sky_affect = 0.0
+	# Haze pools low over the lawn, so each hedge fades before the one behind it.
+	env.fog_height = 2.5
+	env.fog_height_density = 0.02
 	env.glow_enabled = true
 	env.glow_intensity = 0.38
 	env.glow_strength = 1.05
 	env.glow_bloom = 0.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	env.glow_hdr_threshold = 1.3
+	env.glow_hdr_threshold = 1.5
 	env.glow_hdr_scale = 1.5
 	for level in [[0, 0.0], [1, 0.5], [2, 0.6], [3, 0.8], [4, 0.8], [5, 0.8], [6, 0.6]]:
 		env.set_glow_level(level[0], level[1])
@@ -81,9 +99,6 @@ func _make_environment(q: int) -> void:
 		env.ssao_power = 1.6
 		env.ssao_light_affect = 0.15
 	if q == 2:
-		env.ssil_enabled = true
-		env.ssil_radius = 3.0
-		env.ssil_intensity = 0.8
 		# Shafts between leaves and pickets.
 		env.volumetric_fog_enabled = true
 		env.volumetric_fog_density = 0.0016

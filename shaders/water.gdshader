@@ -13,11 +13,11 @@ float bed(vec2 uv, mat4 inv) {
 }
 void fragment() {
 	vec2 p = world.xz;
-	vec3 n = texture(ripple_n, p * 0.16 + TIME * vec2(0.010, 0.006)).rgb * 0.5 + texture(ripple_n, p.yx * 0.37 - TIME * vec2(0.013, 0.008)).rgb * 0.5;
+	vec3 n = texture(ripple_n, p * 0.10 + TIME * vec2(0.010, 0.006)).rgb * 0.5 + texture(ripple_n, p.yx * 0.23 - TIME * vec2(0.013, 0.008)).rgb * 0.5;
 	vec2 slope = n.rg - 0.5;
 	float here = -VERTEX.z;
 	float depth = max(bed(SCREEN_UV, INV_PROJECTION_MATRIX) - here, 0.0);
-	vec2 uv = SCREEN_UV + slope * 0.06 * clamp(depth, 0.0, 1.0);
+	vec2 uv = SCREEN_UV + slope * 0.03 * clamp(depth, 0.0, 1.0);
 	float bent = bed(uv, INV_PROJECTION_MATRIX) - here;
 	if (bent < 0.0) { uv = SCREEN_UV; bent = depth; }
 	vec3 below = texture(screen, uv).rgb;
@@ -27,7 +27,7 @@ void fragment() {
 	EMISSION = (below * tint + deep * (1.0 - tint.g)) * (1.0 - fres);
 	ALBEDO = vec3(0.0);
 	NORMAL_MAP = vec3(n.rg, 1.0);
-	NORMAL_MAP_DEPTH = 0.32;
+	NORMAL_MAP_DEPTH = 0.055;
 	ROUGHNESS = 0.03;
 	SPECULAR = 0.5;
 	ALPHA = smoothstep(0.0, 0.05, depth);

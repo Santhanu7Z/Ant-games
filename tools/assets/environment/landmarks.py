@@ -65,7 +65,7 @@ def ice_cream():
     cone.lathe(prof, "wafer", "#cf9450", 150, col_fn=toast, wave=lambda a, y: lattice(a, y) if y < L else 0)
     seam = [v3(math.cos(.1 * t) * (R * t + .13), L * t, math.sin(.1 * t) * (R * t + .13)) for t in np.linspace(.02, 1, 12)]
     cone.tube(seam, [.05, .16], "wafer", "#d99b52", "#a8682e", 9, 20, rough=.15)
-    m.add(cone, (6.4, 7.6, -2.2), basis=rot("y", 18) @ rot("z", 126))
+    m.add(cone, (9.8, 9.4, -3.3), basis=rot("y", 18) @ rot("z", 126))
     m.bake_ao(.55, 2.2, 16)
     return m
 
@@ -218,10 +218,10 @@ def house():
             if i < 4:
                 box(m, (x + .6, yy + .9, 1.05), (x + 6.9, yy + 3.4, 1.45), "paint", "#f2e4c8")
             else:
-                m.grid([[v3(x + .5, yy + .7, 1.2), v3(x + 7, yy + .7, 1.2)], [v3(x + .5, yy + 3.6, 1.2), v3(x + 7, yy + 3.6, 1.2)]], [[(0, 0), (1, 0)], [(0, 1), (1, 1)]], [[rgb("#ffb75a")] * 2] * 2, "glow")
+                m.grid([[v3(x + .5, yy + .7, 1.2), v3(x + 7, yy + .7, 1.2)], [v3(x + .5, yy + 3.6, 1.2), v3(x + 7, yy + 3.6, 1.2)]], [[(0, 0), (1, 0)], [(0, 1), (1, 1)]], [[rgb("#ffb75a")] * 2] * 2, "window")
     box(m, (57, 1.9, 1.3), (63, 2.4, 2.0), "metal", "#b9b0a2")
     # Porch lamp
-    m.blob((11.5, 20, 2.4), (.9, 1.4, .9), "glow", "#ffcf80", None, 14, 10, 0)
+    m.blob((11.5, 20, 2.4), (.9, 1.4, .9), "window", "#ffcf80", None, 14, 10, 0)
     m.lathe([(.4, 21.3), (1.3, 21.2), (1.2, 21.6), (.3, 22.4), (.001, 22.6)], "metal", "#4a4038", 16, (11.5, 0, 2.4))
     m.bake_ao(.55, 5.0, 14)
     return m
@@ -230,7 +230,7 @@ def house():
 def sash(m, x, y, w, h, lit):
     box(m, (x - w - 1, y - h - 1, .3), (x + w + 1, y + h + 1, .85), "plaster", "#f4e8ce")
     c0, c1 = ("#ffc468", "#ff9a3c") if lit else ("#8f9fc4", "#5a6a94")
-    m.grid([[v3(x - w, y - h, .95), v3(x + w, y - h, .95)], [v3(x - w, y + h, .95), v3(x + w, y + h, .95)]], [[(0, 0), (1, 0)], [(0, 1), (1, 1)]], [[rgb(c1)] * 2, [rgb(c0)] * 2], "glow" if lit else "paint")
+    m.grid([[v3(x - w, y - h, .95), v3(x + w, y - h, .95)], [v3(x - w, y + h, .95), v3(x + w, y + h, .95)]], [[(0, 0), (1, 0)], [(0, 1), (1, 1)]], [[rgb(c1)] * 2, [rgb(c0)] * 2], "window" if lit else "paint")
     for k in (-1, 0, 1):
         box(m, (x + k * w - .22, y - h, .9), (x + k * w + .22, y + h, 1.3), "plaster", "#f4e8ce")
     for k in (-1, 0, 1):

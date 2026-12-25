@@ -36,7 +36,7 @@ const CANOPY = [
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
 const GOBOS = [
-	[-1.5, -4.5, 9.0, 0.5, 1.0], [2.8, 4.8, 9.5, 2.2, 0.9], [-8.0, -1.0, 9.0, 1.4, 0.9], [7.5, -10.0, 10.0, 0.2, 1.0],
+	[-1.8, -5.6, 9.0, 0.5, 0.9], [-1.6, 2.4, 8.0, 2.4, 0.7], [5.8, 5.6, 9.5, 2.2, 0.8], [-8.0, -1.0, 9.0, 1.4, 0.9], [7.5, -10.0, 10.0, 0.2, 1.0],
 	[0.5, -12.5, 10.0, 2.7, 1.1], [-14.0, -14.0, 9.0, 1.0, 1.0], [15.0, -8.0, 10.0, 1.9, 1.0], [-1.0, -20.5, 10.0, 0.4, 1.1],
 	[27.0, -13.0, 10.0, 0.9, 1.1], [1.0, 12.5, 9.0, 1.2, 1.0],
 ]
@@ -143,6 +143,6 @@ func _collision() -> void:
 	kit.pillar(self, -7.4, 10.2, 1.2, 3.5)
 	# Workbench, corner posts and the woven back wall.
 	kit.block(self, Vector3(3.2, 0.68, 1.8), Transform3D(Basis.IDENTITY, Vector3(8, 0.34, -5)))
-	kit.block(self, Vector3(5.4, 2.6, 0.25), Transform3D(Basis.IDENTITY, Vector3(7.9, 1.3, -7.15)))
+	kit.block(self, Vector3(4.9, 2.6, 0.25), Transform3D(Basis.IDENTITY, Vector3(7.65, 1.3, -7.15)))
 	for p in [Vector2(5.1, -3.25), Vector2(11.35, -3.8)]:
 		kit.pillar(self, p.x, p.y, 0.18, 3.5)

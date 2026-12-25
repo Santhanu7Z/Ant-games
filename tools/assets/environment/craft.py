@@ -31,13 +31,17 @@ def root_limb(m, pts, radii, seed, sides=30, segs=70, col="#8b5b44", col2="#4a2d
         ring, rc = [], []
         for k in range(sides):
             a = -k / sides * TAU
-            w = a + twist * dist * .22 + .5 * fbm(v3(dist * .4, seed, 3), 1, 2)
-            around = v3(math.cos(a), math.sin(a), dist * .35)
-            cord = abs(math.sin(w * 3.0 + .8 * fbm(around, 1, 2, seed))) ** .65
-            fine = abs(math.sin(w * 9 + 2.4 * fbm(around * v3(2, 2, 2.6), 1, 2, seed + 4))) ** .8
-            f = r * knuckle * (1 - gnarl + gnarl * cord + .07 * (fine - .5))
+            # Three big cords of uneven width, then cracks and flakes: bold shape first, fine detail last.
+            around = v3(math.cos(a), math.sin(a), dist * .30)
+            w = a + twist * dist * .13 + 1.1 * fbm(around * .8, 1, 2, seed)
+            cord = abs(math.sin(w * 1.5 + .4)) ** .55
+            split = abs(fbm(v3(math.cos(a) * 2.4, math.sin(a) * 2.4, dist * .55), 1, 3, seed + 4))
+            crack = min(1, split / .10) ** .6
+            flake = fbm(v3(math.cos(a) * 3, math.sin(a) * 3, dist * 1.7), 1, 2, seed + 8)
+            fine = min(1, max(0, .5 * crack + .5 + .6 * flake))
+            f = r * knuckle * (1 - gnarl + gnarl * cord - .10 * (1 - crack) + .07 * flake)
             ring.append(path[i] + (side * math.cos(a) + up * math.sin(a)) * f)
-            tone = min(1, max(0, .07 + .62 * cord + .30 * fine))
+            tone = min(1, max(0, .05 + .50 * cord + .45 * fine - .25 * (1 - crack)))
             c = b0 * (1 - tone) + a0 * tone
             rc.append(np.append(c + (hi - c) * max(0, cord * fine - .62) * 1.2, 1.0))
         pos.append(ring)

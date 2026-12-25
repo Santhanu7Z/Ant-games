@@ -19,19 +19,21 @@ void vertex() {
 	push.y = -dot(push.xz, push.xz) * 0.25 / max(h, 0.3);
 	push.y += sin(TIME * 3.1 + world.x * 2.1 + world.z * 1.7) * 0.006 * h * wind;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(world + push, 1.0)).xyz;
+	// Moss hairs take the light of the cushion they stand on.
+	if (abs(COLOR.a - 0.8) < 0.012 && UV.x > 0.97) NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.65));
 	shade = mix(0.42, 1.0, smoothstep(-0.05, 1.5, world.y));
 }
 
 void fragment() {
-	vec3 detail = texture(leaf_tex, vec2(UV.x, 1.0 - UV.y)).rgb;
+	vec3 detail = texture(leaf_tex, UV).rgb;
 	vec3 base = pow(COLOR.rgb, vec3(2.2));
 	float broad = texture(noise_tex, world.xz * 0.023).r;
 	base *= mix(vec3(0.80, 0.90, 0.90), vec3(1.16, 1.06, 0.84), broad);
-	base *= 0.88 + 0.26 * detail.b;
-	base = mix(base, base * 1.35 + vec3(0.02, 0.03, 0.005), detail.r * 0.55 + detail.g * 0.38);
+	base *= 0.92 + 0.12 * detail.b;
+	base = mix(base * 0.88, base * 1.75 + vec3(0.03, 0.045, 0.01), detail.r * 0.6 + detail.g * 0.30);
 	ALBEDO = base * shade;
 	ROUGHNESS = 0.58 + detail.b * 0.2;
 	SPECULAR = 0.3;
-	float through = COLOR.a * shade * (1.0 - detail.r * 0.35);
+	float through = COLOR.a * shade * (1.0 - detail.r * 0.5);
 	BACKLIGHT = base * vec3(1.15, 1.0, 0.45) * through * 1.25;
 }
