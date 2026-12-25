@@ -208,7 +208,9 @@ static func stats(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
 	# -- balance ------------------------------------------------------------
 	var height := maxf(0.15, centre.y + stance.height)
 	var lean := centre.x / (track * 0.5)
-	var tip := _tip_edge(points, centre) / height       # sideways g it takes to roll
+	var tip_in := _tip_edge(points, centre, -1.0) / height   # g to go over left
+	var tip_out := _tip_edge(points, centre, 1.0) / height   # g to go over right
+	var tip := minf(tip_in, tip_out)
 	var nose_down := clampf(-stance.slope.y, -0.4, 0.4)
 
 	# -- pull, air and strength ---------------------------------------------
@@ -267,7 +269,7 @@ static func stats(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
 		"stability": clampf(tip / 0.98 * (1.0 + 0.25 * steady), 0.25, 1.9),
 		"drag": drag, "sail_area": sail_area, "balance": Vector3(centre.x, height, centre.z), "ground_points": points, "pull": pull,
 		"roll": roll, "bite": bite, "sink": sink + digs * 1.2, "spring": spring, "steady": steady,
-		"loose": clampf(0.30 + push_at * 0.42 - steady, 0.0, 1.0), "tip": tip, "lean": lean, "nose_down": nose_down,
+		"loose": clampf(0.30 + push_at * 0.42 - steady, 0.0, 1.0), "tip": tip, "tip_in": tip_in, "tip_out": tip_out, "lean": lean, "nose_down": nose_down,
 		"ram": ram, "snag": snag, "armour": armour, "wheelbase": wheelbase, "track": track,
 		"length": float(base.size.z), "width": maxf(float(base.size.x), track + 0.16), "ride_height": stance.height, "slope": stance.slope,
 		"drives": drives, "sails": sails, "bits": bits,
@@ -279,23 +281,19 @@ static func stats(design: Dictionary, here: Array, mounts: Array) -> Dictionary:
 	out["acceleration"] = minf(thrust(out, 0.0, wind, drives.is_empty()) - roll * mass, GRAVITY * grip * 0.80 * mass) / mass
 	return out
 
-## Smallest sideways distance from the centre to the line between two
-## neighbouring feet: how far it can lean before it goes over.
-static func _tip_edge(points: Array, centre: Vector3) -> float:
-	var out := INF
-	for side in [-1.0, 1.0]:
-		var reach := 0.0
-		# Width of the footprint, on this side, at the centre of gravity.
-		var down := points.filter(func(p): return p.load > 0.005)
-		for i in range(down.size()):
-			for j in range(down.size()):
-				var a: Vector3 = down[i].position
-				var b: Vector3 = down[j].position
-				if (a.z - centre.z) * (b.z - centre.z) <= 0.0:
-					var t := 0.5 if absf(a.z - b.z) < 0.001 else (centre.z - a.z) / (b.z - a.z)
-					reach = maxf(reach, side * (lerpf(a.x, b.x, t) - centre.x))
-		out = minf(out, reach)
-	return maxf(0.02, out if out < INF else 0.02)
+## Sideways distance from the centre to the edge of its footprint on one side:
+## how far it can lean that way before it goes over.
+static func _tip_edge(points: Array, centre: Vector3, side: float) -> float:
+	var reach := 0.02
+	var down := points.filter(func(p): return p.load > 0.005)
+	for i in range(down.size()):
+		for j in range(down.size()):
+			var a: Vector3 = down[i].position
+			var b: Vector3 = down[j].position
+			if (a.z - centre.z) * (b.z - centre.z) <= 0.0:
+				var t := 0.5 if absf(a.z - b.z) < 0.001 else (centre.z - a.z) / (b.z - a.z)
+				reach = maxf(reach, side * (lerpf(a.x, b.x, t) - centre.x))
+	return reach
 
 ## Forward force at a speed, with wind given as (along, across to the right).
 static func thrust(stats: Dictionary, speed: float, wind: Vector2, sail_up: bool, throttle: float = 1.0) -> float:

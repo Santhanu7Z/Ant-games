@@ -5,7 +5,6 @@ const Build = preload("res://src/build_design.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Visual = preload("res://src/vehicles/cart_visual.gd")
 const Audio = preload("res://src/audio/audio.gd")
-const HITCH := 1.02          # front of the bed, from the centre
 const ROPE := 1.35           # slack length
 const WHEELBASE := 1.32
 const ROPE_BITS := 9
@@ -21,6 +20,7 @@ var _rope: Array[MeshInstance3D] = []
 var _cargo_kinds: Array[String] = []
 var _last_position: Vector3
 var _has_position: bool = false
+var _hitch := 1.02           # front of the bed, from the centre
 var _speed := 0.0
 var _steer := 0.0
 var _pitch := 0.0
@@ -36,6 +36,7 @@ func _ready() -> void:
 	_visual.livery = livery
 	add_child(_visual)
 	_visual.build(design)
+	_hitch = -_visual.hitch().z
 	_cargo = Node3D.new()
 	_cargo.name = "Cargo"
 	add_child(_cargo)
@@ -87,7 +88,7 @@ func _tow(dt: float) -> void:
 	var forward := -global_transform.basis.z
 	forward.y = 0.0
 	forward = forward.normalized()
-	var pull := target.global_position - (global_position + forward * HITCH)
+	var pull := target.global_position - (global_position + forward * _hitch)
 	pull.y = 0.0
 	var distance := pull.length()
 	var direction := pull / maxf(distance, 0.001)
@@ -167,7 +168,7 @@ func _draw_rope() -> void:
 			bit.top_level = true
 			add_child(bit)
 			_rope.append(bit)
-	var a := global_transform * Vector3(0.0, 0.46, -HITCH + 0.04)
+	var a := _visual.global_transform * _visual.hitch()
 	var b := target.global_position + Vector3(0.0, 0.62, 0.0)
 	var slack := maxf(0.0, ROPE + 0.1 - a.distance_to(b))
 	var previous := a
@@ -184,10 +185,17 @@ func _draw_rope() -> void:
 
 # -- racing -----------------------------------------------------------------
 ## Pose set by the race each step: steer/roll/pitch in radians, heave in metres.
-func race_pose(steer: float, roll: float, pitch: float, heave: float, speed: float, effort: float, dt: float) -> void:
+func race_pose(steer: float, roll: float, pitch: float, heave: float, speed: float, effort: float, dt: float, sail_set: float = 1.0, sail_fill: float = 0.0) -> void:
 	if is_instance_valid(_visual):
 		_visual.pose(steer, roll, pitch, heave)
-		_visual.run_drive(speed, effort, dt)
+		_visual.run_drive(speed, effort, dt, sail_set, sail_fill)
+
+func visual() -> Visual:
+	return _visual
+
+## Node whose local space is the one mounts are given in (Assembly.mounts).
+func build_space() -> Node3D:
+	return _visual.body()
 
 ## Node a rider can be parented to so it leans with the bed.
 func rider_mount() -> Node3D:
@@ -198,12 +206,10 @@ func seat() -> Vector3:
 
 # -- contract ---------------------------------------------------------------
 func add_cargo(kind: String) -> void:
-	for slot in Build.SLOTS:
-		if Build.STOCK[slot].has(kind):
-			_cargo_kinds.append(kind)
-			if is_instance_valid(_cargo):
-				_add_cargo_mesh(kind, _cargo_kinds.size() - 1)
-			return
+	if Build.Catalogue.has(Build.id_of(kind)) or Build.Catalogue.LASHINGS.has(kind):
+		_cargo_kinds.append(kind)
+		if is_instance_valid(_cargo):
+			_add_cargo_mesh(kind, _cargo_kinds.size() - 1)
 
 func clear_cargo() -> void:
 	_cargo_kinds.clear()
@@ -216,6 +222,7 @@ func set_design(value: Dictionary) -> void:
 	design = value.duplicate(true)
 	if is_instance_valid(_visual):
 		_visual.build(design)
+		_hitch = -_visual.hitch().z
 
 func _add_cargo_mesh(kind: String, index: int) -> void:
 	var item := create_pickup(kind)
@@ -225,9 +232,7 @@ func _add_cargo_mesh(kind: String, index: int) -> void:
 	item.position = Vector3(-0.21 + 0.42 * (index % 2), 0.56 + tier * 0.22, -0.52 + 0.5 * (floori(index / 2.0) % 3))
 	item.rotation = Vector3(0.12 * sin(index * 2.1), index * 1.71, 0.14 * cos(index * 1.3))
 
-## A small standalone scrap model with no collider.
+## A small standalone find with no collider, standing on y = 0. Takes a
+## catalogue id, a lashing id or one of the old names.
 static func create_pickup(kind: String) -> Node3D:
-	for slot in Build.SLOTS:
-		if Build.STOCK[slot].has(kind):
-			return Kit.part("pickup_" + kind.to_lower())
-	return Node3D.new()
+	return Kit.pickup(kind, Build.id_of(kind))

@@ -19,6 +19,11 @@ const CREST_HALF := 5.0
 const CREST_HEIGHT := 0.50
 const BASE := 0.05
 
+## The wind blows one way across the yard, so the course turns through it:
+## behind you past the start, across the first bend, in your face on the back
+## stretch where the hedge takes the worst of it, and across again.
+const WIND := Vector3(1, 0, 0)
+
 enum Surface { EARTH, MUD, DUST, MOSS }
 const GRIP := [1.0, 0.70, 0.84, 0.72]
 const DRAG := [0.0, 1.3, 0.35, 3.6]
@@ -116,3 +121,15 @@ static func gate_lane(gate: int) -> float:
 
 static func gate_is_gum(gate: int) -> bool:
 	return gate % 3 == 0
+
+## Wind over the course in world space. Gusts come round every few seconds.
+static func wind(distance: float, clock: float) -> Vector3:
+	var along := fposmod(distance, LENGTH) / LENGTH * TAU
+	var exposed := 0.5 + 0.5 * cos(along)          # 1 at the start line, 0 behind the hedge
+	var strength := lerpf(5.0, 14.0, pow(exposed, 0.8))
+	return WIND * strength * (1.0 + 0.14 * sin(clock * 1.3) + 0.07 * sin(clock * 3.1 + distance * 0.2))
+
+## The same wind as the driver feels it: (from behind, towards the outside).
+static func wind_felt(distance: float, clock: float) -> Vector2:
+	var w := wind(distance, clock)
+	return Vector2(w.dot(tangent(distance)), w.dot(normal(distance)))

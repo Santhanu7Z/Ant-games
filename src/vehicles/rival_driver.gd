@@ -1,18 +1,20 @@
 extends RefCounted
 ## Drives a CartBody with the same three controls the player has. The numbers
-## are the driver's nature; the cart supplies the rest.
+## are the driver's nature; the cart supplies the rest. pace: the speed in m/s
+## each is content with on the open stretches.
 const Course = preload("res://src/vehicles/race_course.gd")
+const Balance = preload("res://src/vehicles/assembly_stats.gd")
 const STYLES := {
 	# Holds the middle, brakes early, shuts the door on anyone behind.
-	"onyx": {"pace": 0.955, "nerve": 0.86, "line": 0.35, "nectar": 0.25, "avoid": 0.15, "block": 1.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
+	"onyx": {"pace": 5.62, "nerve": 0.86, "line": 0.35, "nectar": 0.25, "avoid": 0.15, "block": 1.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
 	# Late on the brakes, slides wide, leans on whoever is alongside.
-	"ember": {"pace": 0.965, "nerve": 1.22, "line": 0.75, "nectar": 0.55, "avoid": 0.1, "block": 0.0, "lunge": 0.8, "flick": 0.0, "last": 1.0},
+	"ember": {"pace": 5.25, "nerve": 1.22, "line": 0.75, "nectar": 0.55, "avoid": 0.1, "block": 0.0, "lunge": 0.8, "flick": 0.0, "last": 1.0},
 	# Darts from drop to drop and never keeps a line.
-	"mint": {"pace": 0.945, "nerve": 1.0, "line": 0.5, "nectar": 1.0, "avoid": 0.9, "block": 0.0, "lunge": 0.0, "flick": 0.5, "last": 0.985},
+	"mint": {"pace": 5.40, "nerve": 1.0, "line": 0.5, "nectar": 1.0, "avoid": 0.9, "block": 0.0, "lunge": 0.0, "flick": 0.5, "last": 0.985},
 	# Clean inside line, no contact, saves the cart for the final lap.
-	"vale": {"pace": 0.94, "nerve": 0.95, "line": 1.0, "nectar": 0.35, "avoid": 1.0, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.03},
+	"vale": {"pace": 4.75, "nerve": 0.95, "line": 1.0, "nectar": 0.35, "avoid": 1.0, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.03},
 	# Reference driver for balance tests: competent, no quirks.
-	"steady": {"pace": 1.0, "nerve": 1.0, "line": 0.85, "nectar": 0.8, "avoid": 0.7, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
+	"steady": {"pace": 20.00, "nerve": 1.0, "line": 0.85, "nectar": 0.8, "avoid": 0.7, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
 }
 var style: Dictionary
 var steering := 0.0
@@ -28,7 +30,7 @@ func _init(role: String) -> void:
 func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, assist: float) -> void:
 	var body = bodies[me]
 	var tight := Course.bend(body.distance + body.speed * 0.5)
-	var target: float = lerpf(0.0, lerpf(-1.1, -2.0, tight), style.line)
+	var target: float = lerpf(0.0, lerpf(-0.6, -1.7, tight), style.line)
 	# Nectar and gum ahead.
 	var into := fposmod(body.distance, Course.LENGTH)
 	for gate in range(1, Course.GATES + 1):
@@ -60,12 +62,17 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 			target = lerpf(target, other.lane, 0.35 * style.lunge)
 	target = clampf(target, -2.35, 2.2)
 	steering = clampf((target - body.lane) * 1.15 - body.heading * 2.4 - body.slip * 0.35, -1.0, 1.0)
-	# Corner speed: what the tyres can hold on the road just ahead.
+	# Corner speed: what the wheels can hold, and what its width can bear.
 	var look: float = body.distance + 1.0 + body.speed * 0.45
-	var curve := Course.curvature(look) / (1.0 + Course.curvature(look) * body.lane)
-	var hold: float = body.traction * pow(body.mass, -0.12) * 9.8 * 0.93 * Course.GRIP[Course.surface(look, body.lane)]
-	var safe: float = sqrt(hold * style.nerve / curve)
+	var curve: float = Course.curvature(look) / (1.0 + Course.curvature(look) * body.lane)
+	var hold: float = minf(body.traction * body.surface_grip(Course.surface(look, body.lane)) * 0.93 * style.nerve, body.tip_limit() * minf(1.0, 0.92 * style.nerve)) * 9.8
+	var safe: float = sqrt(hold / curve)
+	if body.tilt > 0.25:
+		safe = minf(safe, body.speed - 0.8)
 	var last_lap: bool = body.distance > (laps - 1) * Course.LENGTH
-	var wanted: float = minf(safe, body.top * style.pace * assist * (style.last if last_lap else 1.0) * (1.2 if body.boost > 0.0 else 1.0))
-	throttle = 1.0 if body.speed < wanted else 0.0
-	brake = 1.0 if body.speed > wanted + 0.7 else 0.0
+	var wanted: float = minf(safe, style.pace * assist * (style.last if last_lap else 1.0) * (1.12 if body.boost > 0.0 else 1.0))
+	throttle = clampf((wanted - body.speed) * 2.0 + 0.6, 0.0, 1.0)
+	brake = 1.0 if body.speed > safe + 0.7 else 0.0
+	# Sail up while it helps, down when the wind is wrong or the bend is tight.
+	if not body.stats.sails.is_empty():
+		body.sail_up = Balance.sail_force(body.stats.sails[0], body.speed, body.wind, true).x > 0.1 and body.tilt < 0.4
