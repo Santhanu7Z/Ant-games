@@ -1,6 +1,6 @@
 # Ant Games
 
-Godot 4.3 third-person adventure. Read `docs/ARCHITECTURE.md` (ownership and contracts) and `docs/ART_BIBLE.md` before changing anything. Current goal: a polished vertical slice, quality before features.
+Godot 4.3 third-person adventure. Read `docs/ARCHITECTURE.md` (ownership and contracts) `docs/STYLE_GUIDE.md` and `docs/ART_BIBLE.md` before changing anything. Current goal: a polished vertical slice, quality before features.
 
 ## Commands
 ```bash
