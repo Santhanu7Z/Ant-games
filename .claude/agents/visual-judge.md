@@ -18,6 +18,10 @@ Score each from 0 to 10, where 10 matches the references, 8 would sit beside the
 6. Density: a rich, varied world; no bare ground, visible tiling or obvious copies
 7. Cleanliness: no clipping, floating, z-fighting, shadow artefacts, aliasing, popping or unreadable text
 8. Character appeal (when one is visible): expression, pose, anatomy, contact with the ground
+9. Wow (signature views and cinematic frames): would a stranger stop scrolling at this frame, with nobody explaining it? 8 means clearly yes. Correct but forgettable is a 6.
+10. Identity: it looks like Ant Games and nothing else. Recreating a reference's scene or design fails, however well made.
+
+The references mark the floor. Signature views should beat them on at least two criteria.
 
 **PASS requires every applicable score to be at least 8.** One 7 fails the frame. A set passes only if every frame in it passes.
 
