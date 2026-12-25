@@ -321,7 +321,7 @@ def husk(centre, r, frame_, colour, stripe, bone, ridges=7, hollow=True, tris=26
 
     def col(p, n):
         a = np.arctan2(p[:, 0] / r[0], p[:, 1] / r[1])
-        c = mix(np.tile(colour, (len(p), 1)), stripe, smooth(-0.25, 0.25, np.cos(a * ridges + 0.25 * noise(p, 14, 3) * 3) - 0.1))
+        c = mix(np.tile(colour, (len(p), 1)), stripe, smooth(0.05, 0.55, np.cos(a * ridges + 0.25 * noise(p, 14, 3) * 3)))
         inside = smooth(0.96, 0.90, np.sqrt(((p / r) ** 2).sum(1)))
         c = c * (1 + 0.16 * noise(p, (30, 30, 7), 1))[:, None]
         return mix(c, colour * 0.45, inside * 0.7)

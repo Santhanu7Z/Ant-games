@@ -222,6 +222,8 @@ def in_hand(body, parts, side="_r", offset=(0.0, 0.0, 0.0)):
     r = rot((1, 0, 0), -np.pi / 2)
     for p in parts:
         body.prop.append(p.move(r, grip))
+    if getattr(body, "light", None):
+        body.light["at"] = r @ np.asarray(body.light["at"]) + grip - w
 
 
 def forked_staff(body):

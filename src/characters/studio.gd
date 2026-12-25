@@ -13,9 +13,15 @@ var look := ""
 var prop := true
 var plain := false
 var black := false
+var bare := false ## no lights or floor, for use inside the yard
 var ants: Array = []
 
 func _ready() -> void:
+	if not bare:
+		_set_stage()
+	_cast()
+
+func _set_stage() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#2b3026") if not black else Color.WHITE
@@ -47,6 +53,8 @@ func _ready() -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ground.material_override = mat
 	add_child(ground)
+
+func _cast() -> void:
 	var list := roles.split(",")
 	for i in list.size():
 		var ant = AntModel.new()

@@ -146,7 +146,13 @@ def snapshot(area, path):
     with tempfile.TemporaryDirectory() as d:
         env = {"GIT_INDEX_FILE": os.path.join(d, "index")}
         git("read-tree", "HEAD", cwd=path, env=env)
-        git("add", "-A", cwd=path, env=env)
+        for attempt in range(5):   # a build may delete a temporary file while git reads it
+            r = git("add", "-A", cwd=path, env=env, check=False)
+            if r.returncode == 0:
+                break
+            time.sleep(2)
+        else:
+            raise RuntimeError("could not read the files: " + r.stderr.strip()[-200:])
         tree = git("write-tree", cwd=path, env=env)
     base = old if old and ok("merge-base", "--is-ancestor", head, old) else head
     if tree == git("rev-parse", base + "^{tree}"):

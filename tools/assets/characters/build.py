@@ -73,6 +73,8 @@ def build(role):
     leg = sum(s["leg"]) / 0.597 * k * main.y["stride"]
     info = dict(height=round(float((s["head_y"] + s["head_r"][1]) * k), 3), tris=int(sum(tris.values())), rank=s["rank"], skin=body.skin, hold=style.get("hold"),
                 stride=[round(leg * x, 4) for x in (C.WALK_L, C.RUN_L, C.SPRINT_L)], tempo=main.y["tempo"], iris=round(s["eye"].get("iris_size", 0.0405), 4))
+    if getattr(body, "light", None):
+        info["light"] = dict(body.light, at=[round(float(x) * k, 4) for x in body.light["at"]])
     info["chains"] = [dict(c, tip=[round(float(x) * k, 4) for x in c["tip"]]) for c in body.chains]
     info["balls"] = [dict(bone=b, at=[round(float(x) * k, 4) for x in at], r=round(r * k, 4)) for b, at, r in body.balls]
     if not s["rank"]:

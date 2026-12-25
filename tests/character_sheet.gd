@@ -4,6 +4,7 @@ extends SceneTree
 ##     --ant-game-test out=build/sheet.png size=600x600 cols=3 "role=pip view=front" "role=pip view=back action=wave t=0.8"
 ## Shot options: role (comma list), view (front, back, left, right, q, bq, face, head), or cam=x,y,z look=x,y,z,
 ##   fov, action, mood, speed, t (seconds simulated), prop=0, gaze=x;y;z, ink=1 (black on white), space.
+## yard=1 puts them in the real garden; at=x,z chooses where, and cameras are then relative to that spot.
 const Studio = preload("res://src/characters/studio.gd")
 const VIEWS := {
 	"front": [Vector3(0, 0.95, -3.4), Vector3(0, 0.88, 0)], "back": [Vector3(0, 1.35, 3.4), Vector3(0, 0.88, 0)],
@@ -20,9 +21,11 @@ func _v(text: String) -> Vector3:
 	return Vector3(p[0], p[1], p[2])
 
 func run() -> void:
-	var glob := {"out": "build/sheet.png", "size": "600x600", "cols": "3"}
+	var glob := {"out": "build/sheet.png", "size": "600x600", "cols": "3", "yard": "0"}
 	var shots: Array[Dictionary] = []
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--"):
+			continue
 		if " " not in arg and arg.split("=")[0] in glob:
 			glob[arg.split("=")[0]] = arg.split("=")[1]
 		elif "=" in arg:
@@ -33,17 +36,28 @@ func run() -> void:
 			shots.append(shot)
 	var dims := str(glob.size).split("x")
 	var size := Vector2i(int(dims[0]), int(dims[1]))
-	var stage := SubViewport.new()
+	var stage: Viewport = root
+	if glob.yard == "0":
+		stage = SubViewport.new()
+		stage.own_world_3d = true
+		stage.msaa_3d = Viewport.MSAA_4X
+		stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		root.add_child(stage)
+		root.disable_3d = true
+	else:
+		# The garden's exposure and fog are tuned for the real window; use the project's own canvas.
+		size = Vector2i(1280, 720)
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	stage.size = size
-	stage.own_world_3d = true
-	stage.msaa_3d = Viewport.MSAA_4X
-	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	root.add_child(stage)
-	root.disable_3d = true
 	var cols := mini(int(glob.cols), shots.size())
 	var rows := ceili(float(shots.size()) / cols)
 	var sheet := Image.create(size.x * cols, size.y * rows, false, Image.FORMAT_RGB8)
+	var yard: Node3D
+	if glob.yard != "0":
+		yard = load("res://src/yard.gd").new()
+		stage.add_child(yard)
 	var cam := Camera3D.new()
+	cam.far = 600.0
 	cam.near = 0.03
 	stage.add_child(cam)
 	for i in shots.size():
@@ -57,14 +71,20 @@ func run() -> void:
 		set.prop = s.get("prop", "1") != "0"
 		set.black = s.get("ink", "0") == "1"
 		set.spacing = float(s.get("space", "1.5"))
+		var origin := Vector3.ZERO
+		if yard:
+			set.bare = true
+			var at_xz := str(s.get("at", "0,1.5")).split_floats(",")
+			origin = Vector3(at_xz[0], yard.ground_height(at_xz[0], at_xz[1]), at_xz[1])
+			set.position = origin
 		stage.add_child(set)
 		var view: Array = VIEWS.get(s.get("view", "q"), VIEWS.q)
 		var at: Vector3 = _v(s.cam) if s.has("cam") else view[0]
 		var look: Vector3 = _v(s.look) if s.has("look") else view[1]
 		cam.fov = float(s.get("fov", "32"))
-		cam.look_at_from_position(at, look)
+		cam.look_at_from_position(at + origin, look + origin)
 		cam.make_current()
-		RenderingServer.render_loop_enabled = false
+		RenderingServer.render_loop_enabled = yard != null
 		for f in maxi(6, int(float(s.get("t", "1.2")) * 30)):
 			await process_frame
 		RenderingServer.render_loop_enabled = true
