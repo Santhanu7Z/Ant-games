@@ -67,7 +67,7 @@ func run(t, tree) -> void:
 	await tree.process_frame
 
 func _timeline(t) -> void:
-	var beats := {0.0: false, 16.0: false, 30.0: false, 58.0: false, 88.0: false, 112.0: false, 134.0: false}
+	var beats := {0.0: false, 16.0: false, 30.0: false, 62.0: false, 84.0: false, 88.0: false, 112.0: false, 125.0: false, 131.2: false, 134.0: false}
 	var clock := 0.0
 	for shot in Opening.shots():
 		for beat in beats:

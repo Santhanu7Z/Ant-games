@@ -1,5 +1,5 @@
 extends RefCounted
-## 64-95 s: the scoop, the armies, the clash, and what it cost.
+## 62-92 s: the scoop, the armies, the clash, and what it cost.
 ## Screen direction: Ember's side holds the left and moves right, always.
 const Stage = preload("res://src/cinematic/stage.gd")
 
@@ -55,6 +55,8 @@ class Field extends Stage:
 		sound(at, &"clash", Vector3(x, 1, z), -3.0)
 
 class Scoop extends Field:
+	## The score lands its blow here; the fall fills the descending run before it.
+	const HIT := 2.75
 	var falling: Node3D
 	var pool: Node3D
 	var splat: GPUParticles3D
@@ -88,34 +90,71 @@ class Scoop extends Field:
 			var x: float = [2.0, -1.6, 0.4, -3.6, 4.6][i]
 			var z: float = [-12.4, -13.4, -15.4, -16.0, -15.2][i]
 			var who = cast(roles[i])
-			who.walk([[0.0, x - 0.8, z - 0.2], [0.9, x, z], [1.7, x, z], [2.55, x * 1.15, z + 1.0], [3.1, x * 1.45, z + 2.3]]).turn(0.9, Vector3(0, 0, -20))
+			who.walk([[0.0, x - 0.8, z - 0.2], [0.9, x, z], [2.0, x, z], [HIT + 0.1, x * 1.15, z + 1.0], [HIT + 0.65, x * 1.45, z + 2.3]]).turn(0.9, Vector3(0, 0, -20))
 			gaze(0.8, who, Vector3(0, 14, -20))
 			mood(0.9, who, &"surprised")
 			mood(1.5, who, &"afraid")
 			act(1.0 + i * 0.1, who, &"point" if i % 2 == 0 else &"idle")
-			act(2.5, who, &"fall" if i in [0, 3] else &"hurt")
-			gaze(3.2, who, Vector3(0, 2.5, -20))
+			act(HIT + 0.05, who, &"fall" if i in [0, 3] else &"hurt")
+			gaze(HIT + 0.8, who, Vector3(0, 2.5, -20))
+		# Nobody is hurt. Everybody has the same idea at the same moment.
+		for i in range(5):
+			act(HIT + 1.5 + 0.12 * i, actors[i], &"idle")
+			mood(HIT + 1.5, actors[i], &"happy")
+			gaze(HIT + 2.1, actors[i], actors[(i + 1) % 5])
+			mood(HIT + 2.2, actors[i], &"angry")
 		focus(0.0, Vector3(1, 1.2, -13.5))
 		focus(1.0, Vector3(0, 2, -18))
-		cue(2.42, func():
+		cue(HIT, func():
 			splat.restart()
 			clods.restart()
 			ring.restart())
 		sound(1.2, &"creature_hiss", Vector3(0, 9, -20), -10.0)
-		sound(2.4, &"splash", Vector3(0, 1, -20), 6.0)
-		sound(2.4, &"land", Vector3(0, 1, -20), 6.0)
-		shake(2.42, 1.8, 0.45)
+		sound(HIT, &"splash", Vector3(0, 1, -20), 6.0)
+		sound(HIT, &"land", Vector3(0, 1, -20), 6.0)
+		shake(HIT, 1.8, 0.45)
 
 	func update(t: float, _dt: float) -> void:
-		var u := clampf((t - 1.2) / 1.22, 0.0, 1.0)
-		falling.visible = t > 1.2
+		var u := clampf((t - 1.55) / (HIT - 1.55), 0.0, 1.0)
+		falling.visible = t > 1.55
 		falling.position = Vector3(0, lerpf(34.0, -0.25, u * u), -20)
 		falling.rotation = Vector3(0.5 * (1.0 - u), 0.6 + (1.0 - u) * 1.4, 0.3 * (1.0 - u))
-		var hit := maxf(0.0, t - 2.42)
+		var hit := maxf(0.0, t - HIT)
 		var squash := 0.30 * exp(-hit * 3.5) * cos(hit * 13.0) if hit > 0.0 else -0.08 * u
 		falling.scale = Vector3(1.0 + squash * 0.7, 1.0 - squash, 1.0 + squash * 0.7)
-		pool.scale = Vector3.ONE * maxf(0.01, ramp(t, 2.4, 3.4))
-		shade.material_override.albedo_color.a = 0.75 * ramp(t, 0.5, 2.4) * (1.0 if t < 2.5 else 0.0)
+		pool.scale = Vector3.ONE * maxf(0.01, ramp(t, HIT, HIT + 1.0))
+		shade.material_override.albedo_color.a = 0.75 * ramp(t, 0.5, HIT) * (1.0 if t < HIT else 0.0)
+
+## Everyone they had: the road out of the nest, from knee height.
+class Everyone extends Field:
+	var column
+
+	func build() -> void:
+		column = put(Crowd.new().form("leafcutter", 4, 16, 0.95, 0.22, 0.12, 51), Vector3.ZERO)
+		for k in range(3):
+			var flag := Props.banner("leafcutter", 3.4 + 0.3 * k, 1.2)
+			column.add_child(flag)
+			flag.position = Vector3(-1.9 + k * 1.9, 0, 1.5 + k * 3.0)
+		put(Fx.dust(Vector3(4, 0.3, 8), 40, Color(0.80, 0.62, 0.42, 0.16), 2.2), Vector3(0, 0.4, -7))
+
+	func staging() -> void:
+		cue(0.0, func(): seq.ambience(&"battle", 1.2))
+		var juniper = cast("juniper")
+		juniper.walk([[0.0, 2.35, -3.0], [2.6, 2.3, -7.4]])
+		mood(0.0, juniper, &"afraid")
+		var bed = juniper.hold(Props.stretcher(), Vector3(0.36, 1.0, 0.1), Vector3(0.25, 0, 1.35))
+		bed.scale = Vector3.ONE * 0.8
+		var pip = cast("pip")
+		pip.walk([[0.0, 2.9, -1.6], [2.6, 2.75, -6.6]])
+		mood(0.0, pip, &"determined")
+		gaze(0.6, juniper, pip)
+		focus(0.0, juniper)
+		sound(0.0, &"horn", null, -5.0)
+		sound(0.2, &"crowd", null, -8.0)
+
+	func update(t: float, _dt: float) -> void:
+		column.position = Vector3(-0.6, 0, -4.0 - t * 1.75)
+		column.drive(t, 0.9, 0.0)
 
 class Armies extends Field:
 	func build() -> void:
@@ -133,7 +172,7 @@ class Armies extends Field:
 		sound(1.0, &"crowd", null, -8.0)
 
 	func update(t: float, _dt: float) -> void:
-		close(lerpf(9.5, 3.4, t / length), t, 0.9, 0.0)
+		close(lerpf(9.5, 3.8, t / length), t, 0.9, 0.0)
 
 class Charge extends Field:
 	func build() -> void:

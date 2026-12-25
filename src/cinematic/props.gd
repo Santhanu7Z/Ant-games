@@ -102,22 +102,13 @@ static func sack(colour: Color = Color("#a68a5c")) -> MeshInstance3D:
 	add_lash(s, Vector3(0, 0.61, 0), Vector3.UP, 0.14, Color("#5b3b22"))
 	return s.done()
 
-## An acorn cup, open side up, floating at the origin.
-static func acorn_boat() -> Node3D:
-	var root := Node3D.new()
-	var s := Sculpt.new(&"clay")
-	var outer := Color("#8a6238")
-	s.lathe([Vector2(0.02, -0.42), Vector2(0.55, -0.34), Vector2(0.98, -0.08), Vector2(1.18, 0.24), Vector2(1.14, 0.36), Vector2(1.02, 0.33), Vector2(0.95, 0.18), Vector2(0.75, -0.02), Vector2(0.02, -0.10)], outer, 30, 0.015, 1.0,
-		[outer, outer, outer, outer.lightened(0.12), outer.lightened(0.25), Color("#c79a62"), Color("#b98a54"), Color("#a67946"), Color("#a67946")])
-	for row in range(4):
-		var h := -0.22 + row * 0.13
-		var r: float = [0.80, 0.98, 1.10, 1.17][row]
-		for i in range(22):
-			var a := TAU * (i + 0.5 * (row % 2)) / 22.0
-			s.ball(Vector3(cos(a) * r, h, sin(a) * r), Vector3(0.13, 0.10, 0.06), outer.lightened(0.05 + 0.1 * (i % 2)), 6, 4, Basis(Vector3.UP, -a + PI * 0.5))
-	var cup := s.done()
-	root.add_child(cup)
-	return root
+static func berry(radius: float, colour: Color) -> MeshInstance3D:
+	var s := Sculpt.new(&"paint")
+	s.ball(Vector3(0, radius * 0.92, 0), Vector3(radius, radius * 0.94, radius), colour, 18, 12)
+	s.use(&"plant")
+	for i in range(5):
+		s.leaf(radius * 0.8, radius * 0.22, 0.1, Color("#7f9f3c"), Transform3D(Basis(Vector3.UP, TAU * i / 5.0) * Basis(Vector3.RIGHT, 1.35), Vector3(0, radius * 1.84, 0)))
+	return s.done()
 
 static func scoop() -> Node3D:
 	var root := Node3D.new()

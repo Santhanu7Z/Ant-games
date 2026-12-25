@@ -72,7 +72,7 @@ func run() -> void:
 	world.pip.can_move = false
 	world._set_hud_visible(false)
 	world.cinematic.begin()
-	for frame in [[6.0, "00a-yard"], [28.0, "00b-descent"], [40.5, "00c-flood"], [56.0, "00d-ember"], [80.6, "01-crumb-war"], [99.0, "02-white-petal"], [117.8, "02b-pip"]]:
+	for frame in [[6.0, "00a-yard"], [28.0, "00b-descent"], [45.0, "00c-flood"], [57.0, "00d-ember"], [80.6, "01-crumb-war"], [101.0, "02-white-petal"], [119.8, "02b-pip"]]:
 		world.cinematic.seek(frame[0])
 		await _capture(frame[1] + ".png")
 	world.cinematic.skip()

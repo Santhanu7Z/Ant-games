@@ -1,6 +1,78 @@
 extends RefCounted
-## 95-112 s: the white petal, four faces, and the law.
+## 92-112 s: carrying, the morning after, the white petal, the stones, the law.
+const Stage = preload("res://src/cinematic/stage.gd")
 const War = preload("res://src/cinematic/opening/war_shots.gd")
+
+## Dusk. Juniper has the front of a stretcher, and has had it all day.
+class Carrying extends Stage:
+	var pair: Array = []
+	var bed: Node3D
+	var load_: Node3D
+
+	func build() -> void:
+		bed = put(Props.stretcher(), Vector3.ZERO)
+		for i in range(5):
+			put(Props.stretcher(), Vector3(-3.4 + i * 1.5, 0.12, -9.4 - 0.3 * (i % 2)), 0.15 * sin(i * 2.0))
+		put(Props.puddle(1.1, Color("#4a4d48")), Vector3(1.8, -0.04, -4.6))
+		put(Fx.motes(Vector3(4, 1.5, 4), Color(1, 0.72, 0.42, 0.7), 50, 0.04, 0.04), Vector3(0, 1.4, -6))
+		lamp(Vector3(-3.4, 1.9, -5.0), Vector3(0.0, 0.8, -6.2), Color("#ff9d3c"), 6.0, 40.0, true)
+
+	func staging() -> void:
+		cue(0.0, func(): seq.ambience(&"garden", 0.8))
+		pair = [cast("juniper"), cast("worker_leafcutter")]
+		for i in range(2):
+			pair[i].walk([[0.0, -1.7 - i * 2.7, -6.0], [1.35, -0.2 - i * 2.7, -6.0], [1.95, -0.2 - i * 2.7, -6.0], [3.6, 1.5 - i * 2.7, -6.0]])
+			act(0.0, pair[i], &"carry")
+			mood(0.0, pair[i], &"sad")
+		# Her grip goes. She stops, gets it back, and carries on.
+		act(1.35, pair[0], &"hurt")
+		act(1.95, pair[0], &"carry")
+		gaze(1.4, pair[0], Vector3(0.1, 0.7, -5.4))
+		mood(1.95, pair[0], &"determined")
+		var hurt = cast("soldier_carpenter")
+		hurt.walk([[0.0, 4.4, -7.8], [3.2, 2.6, -7.8]])
+		act(0.0, hurt, &"hurt")
+		mood(0.0, hurt, &"sad")
+		load_ = cast("worker_leafcutter")
+		act(0.0, load_, &"fall")
+		load_.at(-3, -6, PI * -0.5, 0.9)
+		focus(0.0, pair[0])
+
+	func update(t: float, _dt: float) -> void:
+		if pair.size() != 2:
+			return
+		var mid: Vector3 = (pair[0].place(t) + pair[1].place(t)) * 0.5
+		var dip := ramp(t, 1.3, 1.5) * (1.0 - ramp(t, 1.75, 1.95))
+		bed.position = mid + Vector3(0, 0.92 + 0.02 * sin(t * 6.0) - 0.16 * dip, 0)
+		bed.rotation = Vector3(0, PI * 0.5, 0)
+		load_.carry_to(bed.position + Vector3(0.5, 0.04, 0))
+
+## Next morning. Pip ties the knot her hands will not.
+class Hands extends Stage:
+	const SEAT := Vector3(0.5, 0, -5.4)
+
+	func build() -> void:
+		put(Props.twig(Vector3(-1.5, 0.27, 0), Vector3(1.5, 0.30, 0.1), 0.27, Color("#8a6240"), 0.02), SEAT)
+		put(Fx.motes(Vector3(3, 1.5, 3), Color(1, 0.94, 0.75, 0.8), 60, 0.035, 0.04), SEAT + Vector3(0, 1.4, 0))
+
+	func staging() -> void:
+		cue(0.0, func(): seq.ambience(&"garden", 0.8))
+		var top: float = seq.terrain.height(SEAT.x, SEAT.z) + 0.52
+		var juniper = cast("juniper")
+		juniper.at(SEAT.x + 0.35, SEAT.z, PI + 0.35, top)
+		act(0.0, juniper, &"sit")
+		mood(0.0, juniper, &"sad")
+		gaze(0.0, juniper, SEAT + Vector3(0.35, 0.75, 0.75))
+		var pip = cast("pip")
+		pip.at(SEAT.x - 0.62, SEAT.z, PI - 0.3, top)
+		act(0.0, pip, &"sit")
+		gaze(0.0, pip, juniper)
+		mood(0.0, pip, &"sad")
+		gaze(1.1, pip, SEAT + Vector3(0.3, 0.7, 0.7))
+		gaze(1.8, juniper, pip)
+		gaze(2.3, pip, juniper)
+		mood(2.4, pip, &"happy")
+		focus(0.0, juniper)
 
 ## Two lines facing each other across the lane Thistle walks down.
 class Lane extends War.Field:
@@ -35,7 +107,7 @@ class WhitePetal extends Lane:
 	func staging() -> void:
 		cue(0.0, func(): seq.ambience(&"garden", 1.5))
 		var elder = cast("elder")
-		elder.walk([[-1.0, 0.0, -22.6], [6.1, 0.05, -15.4]]).turn(6.1, PI)
+		elder.walk([[-1.0, 0.0, -21.4], [6.0, 0.05, -14.4]])
 		mood(0.0, elder, &"sad")
 		mood(3.0, elder, &"determined")
 		focus(0.0, elder)
@@ -46,80 +118,62 @@ class WhitePetal extends Lane:
 			var side := -1.0 if i % 2 == 0 else 1.0
 			guard.at(side * 1.65, -13.4 - (i / 2) * 1.6 - (0.6 if side > 0 else 0.0), side * PI * 0.5)
 			mood(0.0, guard, &"angry")
-			gaze(1.2 + 0.3 * i, guard, elder)
-			mood(3.6 + 0.3 * i, guard, &"surprised")
-			act(4.6 + 0.25 * i, guard, &"mourn")
+			gaze(0.5 + 0.2 * i, guard, elder)
+			mood(1.9 + 0.2 * i, guard, &"surprised")
+			act(2.6 + 0.25 * i, guard, &"mourn")
 		sound(0.4, &"footstep", Vector3(0, 0, -16), -6.0)
 
 	func update(t: float, _dt: float) -> void:
-		stand(t, ramp(t, 3.0, 5.5) * 0.7)
+		stand(t, ramp(t, 1.6, 3.8) * 0.7)
 		for i in range(petals.size()):
 			var u := t + i * 1.7
 			petals[i].position = Vector3(sin(u * 0.9 + i * 2.0) * 1.3, 4.3 - fposmod(u * 0.55 + i * 0.7, 4.2), -13.6 - i * 1.1 + cos(u * 0.7) * 0.4)
 			petals[i].rotation = Vector3(u * 1.1, u * 0.7, sin(u) * 0.9)
 
-class OnyxListens extends Lane:
+## Thistle has them on five stones round a sixth. Ember stands, until she does not.
+class SitDown extends Lane:
+	const MID := Vector3(0, 0, -17)
+	const SEATS := [["elder", 0.35, 1.75], ["onyx", 1.75, 0.35], ["vale", 1.15, -1.45], ["mint", -0.55, -1.75], ["ember", -1.8, 0.1]]
+
 	func build() -> void:
-		raise_lane(5.2, 4)
+		raise_lane(7.0, 4)
+		for part in SEATS:
+			put(Props.rock(Vector3(0.46, 0.29, 0.42), Color("#8a8272")), MID + Vector3(part[1], 0, part[2]), part[1])
+		put(Props.rock(Vector3(0.75, 0.22, 0.7), Color("#a39a86")), MID)
+		var petal := put(Props.petal(0.8), MID + Vector3(0.05, 0.46, 0.3))
+		petal.rotation = Vector3(-PI * 0.5, 0.3, 0)
+		put(Fx.motes(Vector3(4, 2, 4), Color(1, 0.94, 0.75, 0.8), 70, 0.045, 0.05), MID + Vector3(0, 1.8, 0))
 
 	func staging() -> void:
-		var elder = cast("elder")
-		elder.at(1.15, -15.7, Vector3(3.9, 0, -17.3))
-		act(0.0, elder, &"talk")
-		var onyx = cast("onyx")
-		onyx.at(3.9, -17.3, elder)
-		gaze(0.0, onyx, elder)
-		mood(0.0, onyx, &"angry")
-		mood(0.5, onyx, &"sad")
-		# He does what he is told: he looks back.
-		gaze(0.75, onyx, Vector3(8.5, 0.6, -20))
-		act(1.2, onyx, &"mourn")
-		focus(0.0, onyx)
+		var who: Dictionary = {}
+		for part in SEATS:
+			var one = cast(part[0])
+			var spot := MID + Vector3(part[1], 0, part[2])
+			var top: float = seq.terrain.height(spot.x, spot.z) + 0.48
+			who[part[0]] = one
+			if part[0] == "ember":
+				one.scale = Vector3.ONE * 1.1
+				one.walk([[0.0, spot.x - 0.75, spot.z], [3.1, spot.x - 0.75, spot.z], [3.6, spot.x, top, spot.z]]).turn(-1.0, MID)
+				act(3.2, one, &"sit")
+			else:
+				one.at(spot.x, spot.z, MID, top)
+				act(0.0, one, &"sit")
+			gaze(0.0, one, MID + Vector3(0, 0.6, 0))
+		mood(0.0, who.ember, &"angry")
+		mood(0.0, who.onyx, &"sad")
+		gaze(0.0, who.ember, who.elder)
+		gaze(0.9, who.elder, who.ember)
+		gaze(1.3, who.mint, who.ember)
+		gaze(1.6, who.vale, who.ember)
+		gaze(1.9, who.onyx, who.ember)
+		gaze(3.4, who.ember, MID + Vector3(0, 0.5, 0))
+		gaze(4.0, who.mint, who.vale)
+		focus(0.0, who.elder)
+		focus(1.8, who.ember)
+		sound(3.6, &"land", MID, -14.0)
 
 	func update(t: float, _dt: float) -> void:
-		stand(t, 0.4)
-
-class ValeAndMint extends Lane:
-	func build() -> void:
-		raise_lane(5.6, 4)
-
-	func staging() -> void:
-		var vale = cast("vale")
-		vale.at(2.7, -20.9, Vector3(-1, 0, -16.5))
-		var mint = cast("mint")
-		mint.at(4.1, -20.2, Vector3(-1, 0, -16.5))
-		mood(0.0, mint, &"determined")
-		gaze(0.0, vale, Vector3(0, 1.3, -15.5))
-		gaze(0.0, mint, Vector3(0, 1.3, -15.5))
-		gaze(0.6, mint, vale)
-		mood(0.8, mint, &"sad")
-		gaze(1.0, vale, Vector3(1.2, 0.0, -18.5))
-		mood(1.0, vale, &"sad")
-		focus(0.0, vale)
-
-	func update(t: float, _dt: float) -> void:
-		stand(t, 0.4)
-
-class EmberRefuses extends Lane:
-	func build() -> void:
-		raise_lane(5.0, 4)
-
-	func staging() -> void:
-		var ember = cast("ember")
-		ember.at(-3.6, -17.0, Vector3(-0.6, 0, -14.0)).turn(1.0, Vector3(-9, 0, -18.6))
-		ember.scale = Vector3.ONE * 1.1
-		mood(0.0, ember, &"angry")
-		gaze(0.0, ember, Vector3(-0.6, 1.3, -14.2))
-		gaze(1.0, ember, Vector3(-9, 1.0, -18.6))
-		for i in range(2):
-			var trooper = cast("soldier_fire")
-			trooper.at(-5.1 - i * 0.9, -16.2 - i * 1.9, Vector3(0, 0, -15))
-			mood(0.0, trooper, &"sad")
-			gaze(0.5, trooper, ember)
-		focus(0.0, ember)
-
-	func update(t: float, _dt: float) -> void:
-		stand(t, 0.4)
+		stand(t, 0.5)
 
 class Law extends Lane:
 	func build() -> void:

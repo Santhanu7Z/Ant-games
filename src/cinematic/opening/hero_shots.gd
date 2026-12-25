@@ -1,37 +1,48 @@
 extends RefCounted
-## 112-150 s: Pip, his friends, the rivals, the cart, and the handover.
+## 112-150 s: what is at stake, Pip, the rivals, the missing cart, the handover.
 const Stage = preload("res://src/cinematic/stage.gd")
 const Cart = preload("res://src/cart.gd")
 
-## Outside the nest: Thistle asks for a racer. Everyone studies the ground.
-class PipSteps extends Stage:
+## The land they cannot spare: a kitchen garden, and a red flag at its edge.
+class Stakes extends Stage:
+	const PLOT := Vector3(-0.4, 0, -9.0)
+	var marker: Node3D
+
 	func build() -> void:
-		put(Fx.motes(Vector3(4, 1.5, 4), Color(1, 0.94, 0.75, 0.8), 60, 0.04, 0.04), Vector3(-4, 1.8, -4))
+		for i in range(27):
+			var s := Props.Sculpt.new(&"plant")
+			var tall := 0.38 + 0.10 * absf(sin(i * 2.7))
+			s.tube([Vector3(0, -0.05, 0), Vector3(0.02, tall, 0)], [0.028, 0.018], Color("#9cbf55"), 6)
+			for k in range(3):
+				s.leaf(0.42, 0.13, -0.2, Color("#9fc648").lightened(0.05 * (i % 3)), Transform3D(Basis(Vector3.UP, k * 2.1 + i) * Basis(Vector3.RIGHT, 1.0), Vector3(0.02, tall, 0)))
+			put(s.done(), PLOT + Vector3(-2.4 + (i % 9) * 0.6, 0, -0.9 + (i / 9) * 0.85), i)
+		marker = put(Props.banner("fire", 3.0, 0.9), PLOT + Vector3(2.9, 0, -2.3), 0.1)
+		put(Props.banner("fire", 2.8, 0.9), PLOT + Vector3(-1.4, 0, -3.6), 0.1)
+		put(Fx.motes(Vector3(4, 1.5, 4), Color(1, 0.94, 0.75, 0.8), 70, 0.04, 0.04), PLOT + Vector3(0, 1.4, 0))
 
 	func staging() -> void:
-		cue(0.0, func(): seq.ambience(&"garden", 1.0))
-		var elder = cast("elder")
-		elder.at(-7.4, -2.6, Vector3(-3, 0, -4.2))
-		act(0.0, elder, &"talk")
-		var roles := ["worker_leafcutter", "worker_leafcutter", "worker_leafcutter", "worker_leafcutter"]
-		for i in range(4):
-			var x: float = [-3.0, -3.2, -3.9, -3.7][i]
-			var z: float = [-3.5, -4.75, -2.3, -5.9][i]
-			var out: float = [0.9, -0.9, 0.5, -0.5][i]
-			var starts: float = [1.5, 1.7, 1.9, 1.9][i]
-			var one = cast(roles[i])
-			one.walk([[0.0, x, z], [starts, x, z], [starts + 0.8, x + 0.1, z + out]]).turn(0.0, elder).turn(starts + 0.7, Vector3(-5.5, 0, -4.1))
-			gaze(0.2 + i * 0.15, one, Vector3(x - 1.5, 0.0, z + signf(out) * 2.0))
-			gaze(starts - 0.3, one, Vector3(-5.5, 1.0, -4.1))
-			mood(starts - 0.2, one, &"surprised")
-		var pip = cast("pip")
-		pip.walk([[0.0, -5.6, -4.1], [2.4, -5.6, -4.1], [3.6, -4.5, -4.1]]).turn(-1.0, -PI * 0.5)
-		act(1.0, pip, &"wave")
-		mood(0.0, pip, &"determined")
-		gaze(0.0, pip, elder)
-		gaze(2.2, pip, Vector3(0.0, 1.3, -4.3))
-		focus(0.0, Vector3(-3.1, 1.2, -4.1))
-		focus(1.1, pip)
+		cue(0.0, func(): seq.ambience(&"garden", 0.8))
+		var tending := [[-2.0, 0.2, 0.0], [-0.4, -0.45, 1.0], [1.1, 0.35, 0.4]]
+		var there := PLOT + Vector3(2.9, 1.6, -2.3)
+		var trooper = cast("soldier_fire")
+		trooper.at(PLOT.x + 2.3, PLOT.z - 2.2, Vector3(2.6, 0, -11.3))
+		act(1.1, trooper, &"attack")
+		act(2.0, trooper, &"attack")
+		gaze(3.0, trooper, PLOT + Vector3(0, 0.8, 0))
+		for i in range(3):
+			var one = cast("worker_leafcutter")
+			one.at(PLOT.x + tending[i][0], PLOT.z + tending[i][1], PLOT + Vector3(tending[i][0] + 0.3, 0, 2))
+			act(tending[i][2], one, &"mourn")
+			act(1.5 + 0.15 * i, one, &"idle")
+			gaze(1.4 + 0.15 * i, one, there)
+			mood(1.6, one, &"afraid")
+		for t in [1.45, 2.35]:
+			sound(t, &"hit", there, -4.0)
+		focus(0.0, actors[2])
+		focus(1.7, there)
+
+	func update(t: float, _dt: float) -> void:
+		marker.position.y = seq.terrain.height(PLOT.x + 2.9, PLOT.z - 2.3) + 0.55 - 0.28 * ramp(t, 1.4, 1.5) - 0.27 * ramp(t, 2.3, 2.4)
 
 ## The poster: Pip comes over dandelion hill with the sun behind him.
 class PipHero extends Stage:
@@ -44,13 +55,13 @@ class PipHero extends Stage:
 
 	func staging() -> void:
 		var pip = cast("pip")
-		pip.walk([[0.0, 20.6, 6.0], [1.5, 18.8, 7.9]]).turn(1.5, Vector3(16.6, 0, 11.6))
+		pip.walk([[0.0, 21.2, 5.6], [2.3, 18.8, 7.9]]).turn(2.3, Vector3(16.6, 0, 11.6))
 		mood(0.0, pip, &"determined")
-		gaze(1.2, pip, Vector3(10, 7.0, 13.0))
-		gaze(2.3, pip, Vector3(16.1, 5.0, 11.4))
-		act(1.7, pip, &"cheer")
+		gaze(1.8, pip, Vector3(10, 7.0, 13.0))
+		gaze(3.3, pip, Vector3(16.1, 5.0, 11.4))
+		act(2.6, pip, &"cheer")
 		focus(0.0, pip)
-		sound(1.5, &"staff_swing", null, -6.0)
+		sound(2.6, &"staff_swing", null, -6.0)
 
 	func update(t: float, _dt: float) -> void:
 		var top: float = seq.terrain.height(18.6, 7.8)
@@ -59,38 +70,58 @@ class PipHero extends Stage:
 			seeds[i].position = Vector3(21.5 - fposmod(u * 1.6 + i, 7.0), top + 0.5 + fposmod(i * 0.83, 2.6) + 0.25 * sin(u * 2.0), 6.2 + fposmod(i * 1.37, 4.6))
 			seeds[i].rotation = Vector3(0.3 * sin(u * 1.7), u, 0.35 * cos(u * 1.3))
 
-class Friends extends Stage:
-	var cart
-	var chips: GPUParticles3D
+## A nut twice his size. It wins the first round.
+class PipTries extends Stage:
+	var acorn: MeshInstance3D
+	var pip
+	var line: Node3D
+	var puff: GPUParticles3D
 
 	func build() -> void:
-		cart = Cart.new()
-		cart.follow_enabled = false
-		put(cart, Vector3(3.4, 0, -5.4), 2.2)
-		for i in range(4):
-			put(Cart.create_pickup(["Button", "Twig", "Thread", "Cap"][i]), Vector3(1.2 + i * 0.55, 0, -6.6 - 0.3 * (i % 2)), i)
-		put(Props.rock(Vector3(0.75, 0.42, 0.6), Color("#8a8f6a")), Vector3(6.6, 0, -5.7))
-		chips = put(Fx.burst(Color("#e0b878"), 40, 3.2, 0.03, 0.9, true), Vector3(2.8, 0.7, -5.0))
+		var kit = Props.Sculpt.kit
+		if kit != null:
+			acorn = MeshInstance3D.new()
+			acorn.mesh = kit.mesh(&"rocks", &"acorn")
+		else:
+			acorn = Props.rock(Vector3(0.8, 1.0, 0.8), Color("#a9743a"))
+		var box := acorn.mesh.get_aabb()
+		acorn.scale = Vector3.ONE * (2.0 / maxf(box.size.y, box.size.x))
+		add_child(acorn)
+		line = put(Props.rope(Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), 0.03, Color("#d9b46a")), Vector3.ZERO)
+		puff = put(Fx.burst(Color(0.80, 0.64, 0.44, 0.4), 40, 2.4, 0.7, 1.1), Vector3(1.5, 0.1, -4.0))
+		put(Fx.motes(Vector3(4, 1.5, 4), Color(1, 0.94, 0.75, 0.8), 60, 0.04, 0.04), Vector3(1, 1.8, -4))
 
 	func staging() -> void:
+		pip = cast("pip")
+		pip.walk([[0.0, 0.7, -4.0], [1.4, 1.6, -4.0], [2.7, 1.6, -4.0], [4.6, 3.0, -4.0]]).turn(-1.0, PI * -0.5)
+		mood(0.0, pip, &"determined")
+		act(0.0, pip, &"pull")
+		act(1.4, pip, &"fall")
+		act(2.3, pip, &"pull")
+		mood(1.4, pip, &"surprised")
+		mood(2.2, pip, &"determined")
 		var juniper = cast("juniper")
-		juniper.at(2.2, -4.7, Vector3(3.4, 0, -5.4))
-		mood(0.0, juniper, &"determined")
-		gaze(0.0, juniper, Vector3(3.2, 0.5, -5.2))
-		for t in [0.0, 0.9, 1.7]:
-			act(t, juniper, &"attack")
-			cue(t + 0.3, func(): chips.restart())
-			sound(t + 0.3, &"craft", Vector3(3, 0.6, -5), -t)
-		gaze(2.3, juniper, Vector3(6.4, 1.2, -5.5))
-		var moss = cast("moss")
-		moss.at(6.6, -5.55, Vector3(4.2, 0, -2.4)).lift = 0.55
-		act(0.0, moss, &"sit")
-		gaze(0.0, moss, Vector3(7.5, 5, -9))
-		gaze(4.2, moss, juniper)
-		mood(4.4, moss, &"happy")
-		act(4.7, moss, &"wave")
-		focus(0.0, juniper)
-		focus(3.0, moss)
+		juniper.walk([[0.0, 2.0, -5.5], [1.2, 2.8, -5.5], [2.9, 2.8, -5.5], [4.6, 4.0, -5.5]]).turn(1.2, pip)
+		gaze(0.0, juniper, pip)
+		mood(1.45, juniper, &"surprised")
+		act(1.8, juniper, &"point")
+		mood(2.7, juniper, &"happy")
+		focus(0.0, pip)
+		cue(1.75, func(): puff.restart())
+		sound(1.75, &"land", Vector3(1.6, 0, -4), 0.0)
+		shake(1.75, 0.2, 0.2)
+
+	func update(t: float, _dt: float) -> void:
+		if pip == null:
+			return
+		var x: float = pip.place(t).x - 2.1
+		acorn.position = Vector3(x, seq.terrain.height(x, -4.0) + 0.80, -4.0)
+		acorn.rotation = Vector3(0, 0, -x / 0.85)
+		var low := ramp(t, 1.4, 1.75) * (1.0 - ramp(t, 2.3, 2.7))
+		var from := acorn.position + Vector3(0.55, 0.1, 0.0)
+		var to: Vector3 = pip.place(t) + Vector3(-0.05, lerpf(0.95, 0.25, low), 0.0)
+		var along := to - from
+		line.transform = Transform3D(Basis(Quaternion(Vector3.RIGHT, along.normalized())) * Basis.from_scale(Vector3(along.length(), 1, 1)), (from + to) * 0.5)
 
 ## The ground answers his feet, and he stops with the sun behind his head.
 class Onyx extends Stage:
@@ -196,74 +227,73 @@ class Ember extends Stage:
 		wheel.rotation = Vector3(0, 0.6, 0)
 		ranks.drive(t, 0.0, 0.0, ramp(t, 2.0, 2.4) * 0.8)
 
-## The first wheel goes on beautifully. For about two seconds.
+## Juniper shows Pip his racing cart, feature by feature. There is no cart.
+## There is one wheel, and it is leaving.
 class Workshop extends Stage:
-	const HUB := Vector3(8.35, 0.0, -3.0)
-	var cart
+	const HUB := Vector3(8.35, 0.0, -2.9)
+	## The wheel gives up on "I haven't started yet."
+	const OFF := 6.5
 	var wheel: Node3D
-	var pip
 
 	func build() -> void:
-		cart = Cart.new()
-		cart.follow_enabled = false
-		put(cart, Vector3(9.4, 0, -3.3), 1.2)
-		wheel = Node3D.new()
-		var button := Cart.create_pickup("Button")
-		wheel.add_child(button)
-		put(wheel, Vector3.ZERO)
+		for x in [-0.8, 0.8]:
+			var s := Props.Sculpt.new()
+			for z in [-0.4, 0.4]:
+				Props.add_twig(s, Vector3(-0.22, 0, z), Vector3(0.04, 0.72, z), 0.05)
+				Props.add_twig(s, Vector3(0.22, 0, z), Vector3(-0.04, 0.72, z), 0.05)
+			Props.add_twig(s, Vector3(0, 0.72, -0.6), Vector3(0, 0.72, 0.6), 0.06)
+			Props.add_lash(s, Vector3(0, 0.7, 0.4), Vector3.BACK, 0.10)
+			put(s.done(), HUB + Vector3(x, 0, -0.5))
+		wheel = put(Node3D.new(), Vector3.ZERO)
+		wheel.add_child(Cart.create_pickup("Button"))
 		put(Fx.motes(Vector3(4, 1.5, 4), Color(1, 0.92, 0.7, 0.9), 80, 0.04, 0.05), Vector3(8, 1.6, -3))
 
 	func staging() -> void:
-		pip = cast("pip")
-		pip.walk([[0.0, 4.6, -1.2], [2.8, 7.5, -2.5]]).turn(2.8, HUB)
-		mood(0.0, pip, &"determined")
-		act(0.0, pip, &"carry")
-		act(2.9, pip, &"attack")
-		act(3.7, pip, &"cheer")
-		mood(3.6, pip, &"happy")
+		var pip = cast("pip")
+		pip.at(6.75, -3.1, HUB)
 		var juniper = cast("juniper")
-		juniper.at(9.9, -1.75, Vector3(9.2, 0, -3.2))
-		act(0.2, juniper, &"attack")
-		act(1.4, juniper, &"attack")
-		act(2.6, juniper, &"point")
-		act(3.8, juniper, &"cheer")
-		mood(3.6, juniper, &"happy")
-		var moss = cast("moss")
-		moss.at(7.2, -4.3, HUB)
-		mood(0.0, moss, &"neutral")
-		act(3.9, moss, &"wave")
-		# It falls off. Nobody says anything.
-		var fallen := HUB + Vector3(-0.35, 0.05, 0.75)
-		for one in [pip, juniper, moss]:
-			gaze(0.4, one, HUB + Vector3.UP * 0.4)
-			act(4.75, one, &"idle")
-			mood(4.8, one, &"surprised")
-			gaze(4.7, one, fallen)
-		gaze(5.7, juniper, pip)
-		gaze(5.9, moss, pip)
-		mood(5.8, juniper, &"neutral")
-		gaze(6.3, pip, juniper)
-		mood(6.3, pip, &"happy")
-		sound(0.5, &"craft", HUB, -2.0)
-		sound(1.7, &"craft", HUB, -2.0)
-		sound(3.2, &"craft", HUB, 0.0)
-		sound(4.95, &"land", HUB, 0.0)
-		focus(0.0, pip)
-		focus(4.6, fallen)
+		juniper.walk([[0.0, 9.95, -2.6], [2.9, 9.95, -2.6], [3.5, 9.6, -3.9]]).turn(0.0, HUB).turn(3.5, HUB)
+		var gap := HUB + Vector3(0, 0.75, -0.5)
+		gaze(0.0, juniper, pip)
+		mood(0.0, juniper, &"happy")
+		act(0.5, juniper, &"talk")
+		act(1.8, juniper, &"point")
+		gaze(1.8, juniper, HUB + Vector3(-0.8, 0.7, -0.5))
+		act(3.6, juniper, &"cheer")
+		gaze(3.6, juniper, gap)
+		gaze(4.8, juniper, pip)
+		mood(4.9, juniper, &"neutral")
+		# He looks for it. He looks under it.
+		mood(0.0, pip, &"neutral")
+		gaze(0.0, pip, juniper)
+		gaze(1.9, pip, HUB + Vector3(-0.8, 0.7, -0.5))
+		gaze(3.0, pip, gap)
+		gaze(3.9, pip, HUB + Vector3(0, 0.1, -0.5))
+		gaze(4.9, pip, juniper)
+		for one in [pip, juniper]:
+			gaze(OFF - 0.3, one, HUB + Vector3(-0.2, 0.1, 1.1))
+			mood(OFF + 0.45, one, &"surprised")
+		gaze(7.5, juniper, pip)
+		mood(7.5, juniper, &"happy")
+		gaze(7.8, pip, juniper)
+		mood(8.0, pip, &"happy")
+		sound(OFF - 0.9, &"cart_roll", HUB, -14.0)
+		sound(OFF + 0.45, &"land", HUB, 0.0)
+		focus(0.0, juniper)
+		focus(3.0, pip)
+		focus(4.8, juniper)
+		focus(OFF - 0.3, HUB + Vector3(0, 0.3, 1.0))
 
 	func update(t: float, _dt: float) -> void:
-		if pip == null:
-			return
-		var hand: Vector3 = pip.place(minf(t, 2.8)) + Vector3(0.55, 0, 0.1)
-		var on := ramp(t, 2.8, 3.2)
-		var drop := clampf((t - 4.55) / 0.4, 0.0, 1.0)
-		wheel.position = hand.lerp(HUB + Vector3(0, 0.06, 0), on) + Vector3(-0.35, 0, 0.75) * drop
-		# Rolls along on its rim, then tips and rattles flat like a dropped coin.
-		var wobble := exp(-maxf(0.0, t - 4.95) * 2.6)
-		var phase := pow(maxf(0.0, t - 4.55), 1.5) * 24.0
-		var tip := lerpf(0.0, PI * 0.5 - 0.42 * wobble, drop * drop)
-		wheel.rotation = Vector3(0, lerpf(0.4, 1.57, on) + (phase * 0.5 if drop >= 1.0 else 0.0), tip)
-		wheel.get_child(0).rotation.x = -hand.x / 0.34 if t < 2.8 else 0.0
+		# Propped up, it creeps, rolls, tips, and rattles flat like a coin.
+		var roll := maxf(0.0, t - OFF + 1.1)
+		var x := 1.15 - minf(roll * roll * 0.55, 1.35)
+		var drop := clampf((t - OFF) / 0.45, 0.0, 1.0)
+		var wobble := exp(-maxf(0.0, t - OFF - 0.45) * 2.6)
+		var phase := pow(maxf(0.0, t - OFF), 1.5) * 22.0
+		wheel.position = HUB + Vector3(x, 0.05, 0.9)
+		wheel.rotation = Vector3(lerpf(0.10, PI * 0.5 - 0.40 * wobble, drop * drop), phase * 0.45 if drop >= 1.0 else 0.0, 0)
+		wheel.get_child(0).rotation.z = -x / 0.34 if drop < 1.0 else 0.0
 
 ## The real cast, on their real marks: when the camera settles behind Pip the
 ## player already has the game, and nothing on screen changes.
@@ -288,13 +318,13 @@ class Handover extends Stage:
 			cue(1.6, func(): pip.look_at_point(Vector3(1.6, 1.4, -5.0)))
 			cue(2.0, func(): pip.set_expression(&"determined"))
 			cue(2.4, func(): pip.play_action(&"wave"))
-			cue(5.0, func(): pip.look_at_point(null))
-			cue(6.6, func(): pip.set_expression(&"neutral"))
+			cue(4.0, func(): pip.look_at_point(null))
+			cue(5.4, func(): pip.set_expression(&"neutral"))
 			focus(0.0, pip)
 		if not others.is_empty():
 			cue(1.0, func(): others[0].play_action(&"wave"))
 		if others.size() > 1:
-			cue(5.6, func(): others[1].play_action(&"wave"))
+			cue(4.4, func(): others[1].play_action(&"wave"))
 
 	func leave() -> void:
 		for one in others + [pip]:
