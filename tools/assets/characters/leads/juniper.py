@@ -4,7 +4,7 @@ from sculpt import *
 from body import Body, spec
 from craft import *
 
-TEAL, TEAL_D, HIDE = srgb("#137f86"), srgb("#0d5a62"), srgb("#6b3f22")
+TEAL, TEAL_D, HIDE = srgb("#1c6f78"), srgb("#124e58"), srgb("#6b3f22")
 CREAM, BRASS, STEEL = srgb("#d8c49a"), srgb("#c08a34"), srgb("#8e9496")
 PALE = srgb("#d3a468")
 
@@ -34,13 +34,14 @@ class Juniper(Body):
             limbs=dict(arm1=(0.0190, 0.0200, 0.0180, 0.0175, 0.0190), arm2=(0.0190, 0.0215, 0.0190, 0.0155, 0.0150),
                        leg1=(0.0250, 0.0310, 0.0290, 0.0225, 0.0225), leg2=(0.0215, 0.0265, 0.0225, 0.0165, 0.0165)),
             eye=dict(x=0.082, y=0.004, r=0.128, a=0.070, up=0.055, dn=0.040, slant=0.13, iris="#3f9a57", lid=0.02, scowl=0.0, cock=0.012),
-            brow=dict(r=0.0085, len=0.050, y=0.086, drop=0.020, tilt=0.004, col="#3a1a0c"),
-            mouth=dict(y=-0.098, w=0.046, curve=0.014, smirk=0.005, lip=0.0050, lip_col="#7a3018"),
+            brow=dict(r=0.0095, len=0.052, y=0.076, drop=0.020, tilt=0.004, col="#3a1a0c"),
+            mouth=dict(y=-0.098, w=0.046, curve=0.014, smirk=0.005, lip=0.0050, lip_col="#8a5030"),
             antenna=(0.130, 0.165, 0.150), ant_dir=((0.18, 1, 0.25), (0.62, 1.0, 0.42), (1.0, 0.15, -0.10)), ant_r=0.92,
-            shell="#8a4a24", face="#a35c2f", dark="#2a130a", accent="#137f86"))
+            shell="#7d4c2a", face="#94602f", dark="#2a130a", accent="#137f86"))
         self._pegs()
         self._wrap_top()
         self._goggles()
+        self._freckles()
         self._belt()
         self._tool()
 
@@ -96,7 +97,6 @@ class Juniper(Body):
             d = d + 0.022 * np.exp(-(a[:, 0] / 0.040) ** 2) * smooth(0.07, 0.15, q[:, 1])
             d = union(d, ellipsoid(a, vec(0.104, -0.052, -0.098), vec(0.036, 0.024, 0.036)), 0.030)
             d = union(d, ellipsoid(a, vec(0, -0.166, -0.100), vec(0.030, 0.024, 0.030)), 0.035)
-            d = union(d, ellipsoid(a, vec(0, -0.050, -0.196), vec(0.012, 0.018, 0.012)), 0.018)
             # Planes left by the knife along the jaw.
             d = d + 0.0035 * smooth(0.0, 0.006, a[:, 0] * 0.75 - q[:, 1] * 0.55 - 0.142 + 0.2 * q[:, 2])
             if carve:
@@ -107,14 +107,9 @@ class Juniper(Body):
 
     def paint(self, base, top=1.18, bottom=0.72):
         g = super().paint(base, 1.14, 0.72)
-        c = self.head_c
 
         def f(p, n):
             col = g(p, n)
-            # Freckles burnt in with a hot needle.
-            for x, y, r in FRECKLES:
-                d = np.hypot(np.abs(p[:, 0]) - x, p[:, 1] - c[1] - y)
-                col = mix(col, self.dark * 1.6, smooth(r, r * 0.5, d) * (p[:, 2] < c[2] - 0.08) * 0.85)
             return col
         return f
 
@@ -227,6 +222,12 @@ class Juniper(Body):
             a, b = self.pos("leg2" + side), self.pos("foot" + side)
             self.body += wrap(a + (b - a) * 0.76, a + (b - a) * 0.95, 0.0180, 0.0175, 5, 0.0055, TEAL, "leg2" + side, seed=3)
 
+    def _freckles(self):
+        """Small dots burnt into each cheek with a hot needle."""
+        for x, y, r in FRECKLES:
+            p, n = self.on_head(np.array([x]), np.array([y]), -r * 0.10)
+            self.both(blob(vec(0, 0, 0), vec(r, r * 0.22, r * 0.92), self.dark * 1.8, GLOSS, "head", 8, 4).move(frame(n[0], (0, 1, 0)), p[0]))
+
     def _goggles(self):
         """Two lenses of clear resin in hammered wire, pushed up on the brow; a hide strap holds them."""
         head = self.head_sdf(False)
@@ -248,18 +249,18 @@ class Juniper(Body):
         self.body.append(sheet(strap, 60, 4, 0.008, HIDE, CLOTH, "head"))
         for sx in (1, -1):
             x = 0.066 * sx
-            q, n = self.on_head(np.array([x]), np.array([0.122]), 0.0, head)
-            n = n[0] * 0.75 + vec(0.10 * sx, 0.12, -0.55)
+            q, n = self.on_head(np.array([x]), np.array([0.146]), 0.0, head)
+            n = n[0] * 0.75 + vec(0.10 * sx, 0.10, -0.40)
             n /= np.linalg.norm(n)
             o = q[0] + n * 0.016
             r = 0.050
             # Leather cup, wire rim with a twisted join, domed lens.
             self.body.append(sweep([o - n * 0.026, o - n * 0.008, o + n * 0.006], [r * 1.02, r * 1.05, r * 0.96], HIDE * 0.8, CLOTH, "head", sides=22, caps=False))
             self.body.append(torus(o + n * 0.006, n, r, 0.0085, BRASS, METAL, "head", sides=9, n=26, wave=lambda t: 0.018 * np.sin(t * 5 + sx)))
-            lens = blob(vec(0, 0, 0), vec(r * 0.97, 0.022, r * 0.97), srgb("#8fd0c4"), GLOSS, "head", 20, 8)
+            lens = blob(vec(0, 0, 0), vec(r * 0.97, 0.022, r * 0.97), srgb("#5f8f92"), GLOSS, "head", 20, 8)
             self.body.append(lens.move(frame(n, (0, 1, 0)), o + n * 0.002))
             self.body.append(sweep([o + n * 0.006 + vec(0.050 * sx, 0.004, 0.004), o + vec(0.066 * sx, 0.004, 0.012)], [0.0085, 0.0070], BRASS, METAL, "head", sides=7))
-        a, b = (self.on_head(np.array([x]), np.array([0.122]), 0.030, head)[0][0] for x in (-0.020, 0.020))
+        a, b = (self.on_head(np.array([x]), np.array([0.146]), 0.030, head)[0][0] for x in (-0.020, 0.020))
         self.body += wrap(a, b, 0.004, 0.004, 5, 0.0045, STEEL, "head", spill=False)
         # The mended antenna, splinted with teal thread.
         a, b = self.pos("ant2_l"), self.pos("ant3_l")
