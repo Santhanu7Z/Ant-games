@@ -106,6 +106,10 @@ func _trade_offs(t) -> void:
 	t.check(Assembly.Balance.thrust(sail, 6.0, Vector2(-8, 0), true) < Assembly.Balance.thrust(sail, 6.0, Vector2(-8, 0), false), "a raised sail is a brake into the wind")
 
 func _random_builds(t) -> void:
+	var bag := {"twig_frame": 1, "wrap_sail": 1, "button": 4}
+	var suggestion := Assembly.random(7, 9, bag)
+	t.check(Build.validate(suggestion, bag), "Juniper can tie a cart using only the finds in the bag and free thread")
+	t.check(Assembly.random(7, 0, bag).is_empty(), "no suggestion without an available lashing")
 	var bad: Array = []
 	var kinds := {}
 	for i in range(300):

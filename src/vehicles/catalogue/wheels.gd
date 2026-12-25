@@ -12,7 +12,7 @@ const PARTS := {
 	"tube_cap": {"name": "Toothpaste cap", "set": 1, "place": "patio", "mass": 0.075, "strength": 40.0,
 		"note": "Ribbed all round and as wide as it is tall. Digs in anywhere, and drags a little everywhere.",
 		"as": {
-			"axle": {"role": "wheel", "radius": 0.63, "width": 0.84, "grip": 1.10, "bite": 0.95, "roll": 0.64, "drag": 0.0012},
+			"axle": {"role": "wheel", "radius": 0.63, "width": 0.84, "grip": 1.10, "bite": 0.95, "roll": 0.55, "drag": 0.0012},
 			"nose": {"role": "bumper", "armour": 12.0, "spring": 0.04, "drag": 0.0022}}},
 	"toy_wheel": {"name": "Toy car wheel", "set": 1, "place": "toys", "mass": 0.090, "strength": 46.0,
 		"note": "Small, fat and rubbery. Sticks to hard ground and sits low. Tie one on the front as a bumper.",

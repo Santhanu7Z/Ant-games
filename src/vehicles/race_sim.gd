@@ -7,7 +7,7 @@ const Build = preload("res://src/build_design.gd")
 const Rivals = preload("res://src/vehicles/rival_builds.gd")
 const LAPS := 3
 const SNUG := 0.86           # ragged shapes can overlap a little before they touch
-const SHOULDER := 2.4        # m/s that carts nose to tail squeeze past each other
+const SHOULDER := 2.4        # cm/s that carts nose to tail squeeze past each other
 const REFILL := 4.0          # seconds before a nectar drop swells again
 const BAND := 0.02           # most a rival's pace shifts with the gap to Pip
 const RIVALS := ["onyx", "ember", "mint", "vale"]
@@ -21,6 +21,7 @@ signal spilled(who: int)
 var bodies: Array[Body] = []
 var drivers: Array[Driver] = []
 var refill: Array[float] = []
+var debris := preload("res://src/vehicles/debris.gd").new()
 var elapsed := 0.0
 var goal := Course.LENGTH * LAPS
 
@@ -64,6 +65,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			drivers[i].think(bodies, i, elapsed, LAPS, open, 1.0 - clampf(lead / 12.0, -1.0, 1.0) * BAND)
 			body.step(dt, drivers[i].steering, drivers[i].brake, drivers[i].throttle)
 		if not body.lost.is_empty():
+			debris.drop(body, body.lost)
 			shed.emit(i, body.lost.duplicate(), body.lost_from)
 			body.lost.clear()
 		if upright and body.spilled > 0.0:
@@ -72,6 +74,12 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		if body.distance >= goal:
 			body.finished_at = elapsed - dt + dt * (goal - before) / maxf(0.001, body.distance - before)
 	_contacts(dt)
+	debris.step(dt, bodies)
+	# Contact correction can push a cart over the line at the end of the tick.
+	# Record it now, before the next step interpolates from beyond the goal.
+	for body in bodies:
+		if body.finished_at < 0.0 and body.distance >= goal:
+			body.finished_at = elapsed
 
 func _roll_out(body: Body, dt: float) -> void:
 	body.step(dt, 0.0, 0.0, 0.0)
@@ -98,8 +106,9 @@ func _contacts(dt: float) -> void:
 		for j in range(i + 1, bodies.size()):
 			var a := bodies[i]
 			var b := bodies[j]
-			var along := b.distance - a.distance
-			along -= roundf(along / Course.LENGTH) * Course.LENGTH
+			if a.finished_at >= 0.0 or b.finished_at >= 0.0:
+				continue
+			var along := Course.separation(a.distance, b.distance)
 			var across := b.lane - a.lane
 			var deep: float = (a.stats.length + b.stats.length) * 0.5 * SNUG - absf(along)
 			var wide: float = (a.stats.width + b.stats.width) * 0.5 * SNUG - absf(across)
@@ -138,7 +147,7 @@ func _contacts(dt: float) -> void:
 ## One cart takes a hit from another; way points at the other. A lance or a
 ## burr on the other's nose makes it worse, but only if it is pointing here.
 func _knock(body: Body, by: Body, way: Vector3, points: float) -> void:
-	var aimed := by.distance < body.distance and absf(by.lane - body.lane) < 1.0
+	var aimed := way.z > 0.0 and absf(by.lane - body.lane) < 1.0
 	if aimed:
 		points *= 1.0 + float(by.stats.ram) * 1.2
 	if by.stats.snag > 0.0:

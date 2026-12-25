@@ -1,6 +1,6 @@
 extends RefCounted
 ## Drives a CartBody with the same three controls the player has. The numbers
-## are the driver's nature; the cart supplies the rest. pace: the speed in m/s
+## are the driver's nature; the cart supplies the rest. pace: the speed in cm/s
 ## each is content with on the open stretches.
 const Course = preload("res://src/vehicles/race_course.gd")
 const Balance = preload("res://src/vehicles/assembly_stats.gd")
@@ -50,7 +50,9 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 		if i == me:
 			continue
 		var other = bodies[i]
-		var ahead: float = other.distance - body.distance
+		if other.finished_at >= 0.0:
+			continue
+		var ahead := Course.separation(body.distance, other.distance)
 		if ahead > 0.0 and ahead < 7.0 and absf(other.lane - body.lane) < 2.3:
 			var room := 1.0 if other.lane < body.lane or other.lane < -0.9 else -1.0
 			target = lerpf(target, other.lane + room * 2.5, style.avoid)
@@ -61,7 +63,8 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 		if absf(ahead) < 3.0 and style.lunge > 0.0 and absf(other.lane - body.lane) < 3.0:
 			target = lerpf(target, other.lane, 0.35 * style.lunge)
 	target = clampf(target, -2.7, 2.6)
-	steering = clampf((target - body.lane) * 1.15 - body.heading * 2.4 - body.slip * 0.35, -1.0, 1.0)
+	# Ease into lane changes and unwind the steering before crossing the target.
+	steering = clampf((target - body.lane) * 0.75 - body.heading * 3.0 - body.slip * 0.35, -1.0, 1.0)
 	# Corner speed: what the wheels can hold, and what its width can bear.
 	var look: float = body.distance + 1.0 + body.speed * 0.45
 	var curve: float = Course.curvature(look) / (1.0 + Course.curvature(look) * body.lane)

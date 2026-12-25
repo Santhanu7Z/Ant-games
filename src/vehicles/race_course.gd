@@ -9,7 +9,7 @@ const LENGTH := 69.25
 const HALF_WIDTH := 3.6      # driven surface; pebbles and moss beyond
 const WALL := 4.1            # the bank stops a cart here
 const TABLE := 720
-## Gates every 9 m: nectar drops, except each third one which is gum.
+## Gates every 9 cm: nectar drops, except each third one which is gum.
 const GATE_SPACING := 9.0
 const GATES := 7
 const BUMP_START := 7.0
@@ -31,7 +31,7 @@ const SURFACE_NAMES := ["packed earth", "mud", "dust", "moss"]
 
 static var _angle := PackedFloat32Array()
 
-## Ellipse angle at a distance, so that metres on the track are real metres.
+## Ellipse angle at a distance, measured in cm along the centre line.
 static func angle(distance: float) -> float:
 	if _angle.is_empty():
 		_measure()
@@ -112,6 +112,11 @@ static func surface(distance: float, lane: float) -> int:
 	if d > 20.5 and d < 28.0 and lane < -0.9 + 0.35 * sin(d * 1.3):
 		return Surface.DUST
 	return Surface.EARTH
+
+## Signed separation along the track, including traffic a lap ahead or behind.
+static func separation(start: float, other: float) -> float:
+	var gap := other - start
+	return gap - roundf(gap / LENGTH) * LENGTH
 
 static func gate_distance(gate: int) -> float:
 	return gate * GATE_SPACING
