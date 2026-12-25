@@ -8,7 +8,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D shell_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D weave_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bark_map : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec4 flash : source_color = vec4(1.0, 0.2, 0.1, 0.0);
+instance uniform vec4 flash : source_color = vec4(1.0, 0.2, 0.1, 0.0);
 uniform float rim_strength = 1.0;
 
 varying vec3 rest;

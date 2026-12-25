@@ -1,5 +1,8 @@
 {
  "pip": {
+  "balls": [],
+  "chains": [],
+  "eye_height": 0.1769,
   "eye_pitch": 0.0768,
   "eye_yaw": 0.344,
   "height": 1.5,

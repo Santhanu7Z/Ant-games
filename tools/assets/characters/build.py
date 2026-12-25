@@ -72,7 +72,10 @@ def build(role):
     leg = sum(s["leg"]) / 0.597 * k * main.y["stride"]
     info = dict(height=round(float((s["head_y"] + s["head_r"][1]) * k), 3), tris=int(sum(tris.values())), rank=s["rank"], hold=style.get("hold"),
                 stride=[round(leg * x, 4) for x in (C.WALK_L, C.RUN_L, C.SPRINT_L)], tempo=main.y["tempo"], iris=round(s["eye"].get("iris_size", 0.0405), 4))
+    info["chains"] = [dict(c, tip=[round(float(x) * k, 4) for x in c["tip"]]) for c in body.chains]
+    info["balls"] = [dict(bone=b, at=[round(float(x) * k, 4) for x in at], r=round(r * k, 4)) for b, at, r in body.balls]
     if not s["rank"]:
+        info["eye_height"] = round(float(body.eye_c[1] - body.pos("head")[1]) * k, 4)
         info.update(eye_yaw=round(float(body.eye_yaw), 4), eye_pitch=round(float(body.eye_pitch), 4), slant=s["eye"]["slant"], lid_travel=round(float(body.lid_up - body.lid_dn), 4), lid=s["eye"]["lid"])
     print(f"{role}: {info['tris']} tris {tris}, {os.path.getsize(os.path.join(OUT, role + '.glb')) // 1024} KB, {time.time() - t0:.1f}s")
     return info

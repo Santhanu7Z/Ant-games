@@ -38,6 +38,8 @@ class Body:
         self.s = s
         self.body, self.eyes, self.mouth, self.prop = [], [], [], []
         self.bones = []
+        self.chains = []   # springs simulated by src/characters/ant_life.gd
+        self.balls = []    # (bone, centre in bone space, radius) that cloth may not enter
         self.morphs = {}
         self.kind = GLOSS if s["gloss"] else SHELL
         self.shell = srgb(s["shell"])
@@ -52,6 +54,9 @@ class Body:
     # -- skeleton --------------------------------------------------------
     def bone(self, name, parent, pos):
         self.bones.append((name, parent, np.asarray(pos, float)))
+
+    def spring(self, bones, tip, stiff=6.0, drag=3.0, weight=9.0, flutter=0.0, solid=True):
+        self.chains.append(dict(bones=list(bones), tip=np.asarray(tip, float) - self.pos(bones[-1]), stiff=stiff, drag=drag, weight=weight, flutter=flutter, solid=solid))
 
     def pos(self, name):
         return next(b[2] for b in self.bones if b[0] == name)
