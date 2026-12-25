@@ -21,7 +21,6 @@ uniform vec2 pond_radii;
 // Colony soils: x, z, radius, kind (1 red fire earth, 2 sawdust, 3 dark litter, 4 pale worked earth).
 uniform vec4 soils[16];
 uniform int soil_count = 0;
-uniform bool relief = false;
 varying vec3 world;
 
 float seg(vec2 p, vec4 s) {
@@ -43,23 +42,8 @@ vec2 open_ground(vec2 p) {
 	for (int i = 0; i < clearing_count; i++) d = min(d, length(p - clearings[i].xy) - clearings[i].z);
 	return vec2(d, n);
 }
-float height(vec2 p) {
-	float e = length((p - pond_center) / pond_radii);
-	float h = -1.15 * smoothstep(1.02, 0.62, e);
-	float edge = smoothstep(38.0, 34.0, abs(p.x)) * smoothstep(-44.0, -40.0, p.y) * smoothstep(30.0, 26.0, p.y);
-	float lump = textureLod(noise_tex, p * 0.09, 0.0).g - 0.32;
-	h += lump * 0.22 * smoothstep(0.4, 2.0, open_ground(p).x) * smoothstep(1.0, 1.25, e) * edge;
-	return h;
-}
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (relief) {
-		float h = height(world.xz);
-		vec2 e = vec2(0.25, 0.0);
-		NORMAL = normalize(vec3(h - height(world.xz + e.xy), 0.25, h - height(world.xz + e.yx)));
-		VERTEX.y += h;
-		world.y += h;
-	}
 }
 void fragment() {
 	vec2 p = world.xz;

@@ -2,6 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bxso32xv6i1yi"
+path.s3tc="res://.godot/imported/moss.png-737d17828c2e4470a0e767c2c6f2fdee.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/textures/moss.png"
+dest_files=["res://.godot/imported/moss.png-737d17828c2e4470a0e767c2c6f2fdee.s3tc.ctex"]
 
 [params]
 

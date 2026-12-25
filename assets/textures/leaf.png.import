@@ -2,6 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://tngqolb7cmo"
+path.s3tc="res://.godot/imported/leaf.png-682ef9e7dee931cb5de3973dcf849b3a.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/textures/leaf.png"
+dest_files=["res://.godot/imported/leaf.png-682ef9e7dee931cb5de3973dcf849b3a.s3tc.ctex"]
 
 [params]
 

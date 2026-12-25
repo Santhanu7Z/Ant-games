@@ -2,6 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bsnavybfgmlhu"
+path.s3tc="res://.godot/imported/litter.png-1399035899d0386a305b39cb19e173d5.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/textures/litter.png"
+dest_files=["res://.godot/imported/litter.png-1399035899d0386a305b39cb19e173d5.s3tc.ctex"]
 
 [params]
 

@@ -7,6 +7,35 @@ var _meshes: Dictionary = {}
 var _materials: Dictionary = {}
 var _loaded: Dictionary = {}
 
+var heights := PackedFloat32Array()
+var grid := Vector2i.ZERO
+const Layout = preload("res://src/environment/layout.gd")
+const STEP := 0.5
+
+func bake_terrain() -> void:
+	## Samples layout.relief once; the ground mesh, collision and planting all read this grid.
+	var noise := FastNoiseLite.new()
+	noise.seed = 4
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	grid = Vector2i(Layout.HERO.size / STEP) + Vector2i.ONE
+	heights.resize(grid.x * grid.y)
+	for j in grid.y:
+		for i in grid.x:
+			var p := Layout.HERO.position + Vector2(i, j) * STEP
+			var lump := noise.get_noise_2d(p.x * 45.0, p.y * 45.0) * 0.5 + 0.5
+			var roll := noise.get_noise_2d(p.x * 7.0 + 900.0, p.y * 7.0) * 0.5 + 0.5
+			heights[j * grid.x + i] = Layout.relief(p, lump, roll)
+
+func height(x: float, z: float) -> float:
+	var p := (Vector2(x, z) - Layout.HERO.position) / STEP
+	if p.x < 0.0 or p.y < 0.0 or p.x >= grid.x - 1 or p.y >= grid.y - 1:
+		return 0.0
+	var i := int(p.x)
+	var j := int(p.y)
+	var f := Vector2(p.x - i, p.y - j)
+	var k := j * grid.x + i
+	return lerpf(lerpf(heights[k], heights[k + 1], f.x), lerpf(heights[k + grid.x], heights[k + grid.x + 1], f.x), f.y)
+
 func mesh(file: StringName, name: StringName) -> Mesh:
 	if not _loaded.has(file):
 		_loaded[file] = true
@@ -45,7 +74,7 @@ func _create(name: String) -> Material:
 		"plant":
 			return shader("foliage", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise")})
 		"moss":
-			return shader("moss", {"moss_tex": texture("moss"), "moss_n": texture("moss_n")})
+			return shader("moss", {"moss_tex": texture("moss")})
 		"water":
 			return shader("water", {"ripple_n": texture("ripple_n"), "noise_tex": texture("noise")})
 		"glow":

@@ -1,0 +1,146 @@
+extends Node3D
+## Golden-hour sun, sky, haze and tone. The sun hangs low beside the house, so the
+## player looks into it along the main trail: leaves glow and characters get a rim.
+const SUN_TOWARD := Vector3(0.555, 0.400, -0.77)
+var kit
+var sun: DirectionalLight3D
+var environment: Environment
+
+func _ready() -> void:
+	name = "Atmosphere"
+	var q: int = kit.quality
+	_make_sun(q)
+	_make_environment(q)
+	if q > 0:
+		_add_motes()
+
+func _make_sun(q: int) -> void:
+	sun = DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.basis = Basis.looking_at(-SUN_TOWARD.normalized())
+	sun.light_color = Color("#ffb763")
+	sun.light_energy = 5.2
+	sun.light_specular = 0.9
+	sun.light_angular_distance = 0.5 if q == 2 else 0.0
+	sun.shadow_enabled = true
+	sun.shadow_blur = 1.2
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q > 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = [45.0, 80.0, 120.0][q]
+	sun.directional_shadow_split_1 = 0.08 if q > 0 else 0.25
+	sun.directional_shadow_split_2 = 0.20
+	sun.directional_shadow_split_3 = 0.45
+	sun.directional_shadow_blend_splits = q == 2
+	sun.light_volumetric_fog_energy = 1.0
+	add_child(sun)
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][q], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+
+func _make_environment(q: int) -> void:
+	var sky := Sky.new()
+	sky.sky_material = kit.shader("sky", {"noise_tex": kit.texture("noise")})
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	var env := Environment.new()
+	environment = env
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	# Cool blue-violet fill against the warm key.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_color = Color("#6f8fd0")
+	env.ambient_light_sky_contribution = 0.4
+	env.ambient_light_energy = 0.75
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.82
+	env.tonemap_white = 7.0
+	env.fog_enabled = true
+	env.fog_light_color = Color("#e8b98f")
+	env.fog_light_energy = 0.75
+	env.fog_sun_scatter = 0.35
+	env.fog_density = 0.0040
+	env.fog_aerial_perspective = 0.35
+	env.fog_sky_affect = 0.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_strength = 1.05
+	env.glow_bloom = 0.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_hdr_threshold = 1.3
+	env.glow_hdr_scale = 1.5
+	for level in [[0, 0.0], [1, 0.5], [2, 0.6], [3, 0.8], [4, 0.8], [5, 0.8], [6, 0.6]]:
+		env.set_glow_level(level[0], level[1])
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.04
+	if q > 0:
+		env.ssao_enabled = true
+		env.ssao_radius = 0.8
+		env.ssao_intensity = 2.6
+		env.ssao_power = 1.6
+		env.ssao_light_affect = 0.15
+	if q == 2:
+		env.ssil_enabled = true
+		env.ssil_radius = 3.0
+		env.ssil_intensity = 0.8
+		# Shafts between leaves and pickets.
+		env.volumetric_fog_enabled = true
+		env.volumetric_fog_density = 0.0045
+		env.volumetric_fog_albedo = Color("#ffdcae")
+		env.volumetric_fog_anisotropy = 0.7
+		env.volumetric_fog_length = 80.0
+		env.volumetric_fog_ambient_inject = 0.0
+		env.volumetric_fog_sky_affect = 0.0
+	var holder := WorldEnvironment.new()
+	holder.environment = env
+	if q == 2:
+		var lens := CameraAttributesPractical.new()
+		lens.dof_blur_far_enabled = true
+		lens.dof_blur_far_distance = 45.0
+		lens.dof_blur_far_transition = 90.0
+		lens.dof_blur_amount = 0.05
+		holder.camera_attributes = lens
+	add_child(holder)
+
+func _add_motes() -> void:
+	## Drifting pollen catches the light around the settlement.
+	var p := GPUParticles3D.new()
+	p.name = "Pollen"
+	p.amount = 420
+	p.lifetime = 14.0
+	p.preprocess = 14.0
+	p.position = Vector3(0, 4, -8)
+	p.visibility_aabb = AABB(Vector3(-32, -6, -28), Vector3(64, 14, 56))
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(26, 4, 22)
+	process.direction = Vector3(-1, 0.1, 0.4)
+	process.spread = 60.0
+	process.initial_velocity_min = 0.05
+	process.initial_velocity_max = 0.3
+	process.gravity = Vector3(-0.01, 0.004, 0.006)
+	process.turbulence_enabled = true
+	process.turbulence_noise_strength = 0.25
+	process.turbulence_noise_scale = 6.0
+	process.scale_min = 0.5
+	process.scale_max = 1.5
+	var fade := Curve.new()
+	for point in [Vector2(0, 0), Vector2(0.15, 1), Vector2(0.85, 1), Vector2(1, 0)]:
+		fade.add_point(point)
+	var fade_tex := CurveTexture.new()
+	fade_tex.curve = fade
+	process.scale_curve = fade_tex
+	p.process_material = process
+	var dot := SphereMesh.new()
+	dot.radius = 0.012
+	dot.height = 0.024
+	dot.radial_segments = 6
+	dot.rings = 3
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(3.0, 2.0, 0.9)
+	dot.material = glow
+	p.draw_pass_1 = dot
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)

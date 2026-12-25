@@ -2,6 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bejv0uv5bulhy"
+path.s3tc="res://.godot/imported/ripple_n.png-201fa7c7b1b7b16215307ff8e0a3d4ab.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/textures/ripple_n.png"
+dest_files=["res://.godot/imported/ripple_n.png-201fa7c7b1b7b16215307ff8e0a3d4ab.s3tc.ctex"]
 
 [params]
 

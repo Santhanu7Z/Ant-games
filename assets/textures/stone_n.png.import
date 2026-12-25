@@ -2,6 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ceq14pe7pd5fq"
+path.s3tc="res://.godot/imported/stone_n.png-97399c149699caa6d87c2e9dd0cbcf01.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/textures/stone_n.png"
+dest_files=["res://.godot/imported/stone_n.png-97399c149699caa6d87c2e9dd0cbcf01.s3tc.ctex"]
 
 [params]
 

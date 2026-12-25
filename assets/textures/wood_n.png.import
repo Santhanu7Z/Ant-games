@@ -2,6 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cjuc7qkbnrv4i"
+path.s3tc="res://.godot/imported/wood_n.png-91c6acd0607adc954f4483d92c349aef.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/textures/wood_n.png"
+dest_files=["res://.godot/imported/wood_n.png-91c6acd0607adc954f4483d92c349aef.s3tc.ctex"]
 
 [params]
 

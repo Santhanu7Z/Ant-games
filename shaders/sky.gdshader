@@ -1,10 +1,10 @@
 shader_type sky;
-// Late sun behind the fence: peach haze low down, soft blue above, a few painted clouds.
+// Low sun: peach haze at the horizon, violet then blue above, painted clouds lit from below.
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-uniform vec3 top : source_color = vec3(0.30, 0.50, 0.70);
-uniform vec3 mid : source_color = vec3(0.66, 0.78, 0.80);
-uniform vec3 haze : source_color = vec3(0.98, 0.86, 0.66);
-uniform vec3 sun_tint : source_color = vec3(1.0, 0.78, 0.46);
+uniform vec3 top : source_color = vec3(0.27, 0.40, 0.74);
+uniform vec3 mid : source_color = vec3(0.60, 0.62, 0.86);
+uniform vec3 haze : source_color = vec3(0.98, 0.72, 0.56);
+uniform vec3 sun_tint : source_color = vec3(1.0, 0.70, 0.36);
 void sky() {
 	vec3 d = EYEDIR;
 	float h = max(d.y, 0.0);

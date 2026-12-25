@@ -2,6 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cwlbjgi02xacg"
+path.s3tc="res://.godot/imported/dirt_n.png-d8dcb8c7bd6f34dba41576e1f57f548a.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/textures/dirt_n.png"
+dest_files=["res://.godot/imported/dirt_n.png-d8dcb8c7bd6f34dba41576e1f57f548a.s3tc.ctex"]
 
 [params]
 
