@@ -1,5 +1,8 @@
 name: Godot validation
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, 'claude/**']   # agent branches are unfinished work
+  pull_request:
 permissions:
   contents: read
 jobs:
