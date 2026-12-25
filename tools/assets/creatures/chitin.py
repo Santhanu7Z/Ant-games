@@ -124,7 +124,7 @@ def graph(tree, look):
     c = g.mix(g.math('MULTIPLY', g.ramp(ao_near, .95, .35), .82), c, dark)   # grime in the seams
     dust = g.math('MULTIPLY', g.math('MULTIPLY', g.ramp(noise(5.5, 8, .7), .50, .72), g.ramp(up, .2, .95)), look.get("dust", .07))
     c = g.mix(dust, c, (.42, .30, .18, 1))
-    c = g.mix(g.math('MULTIPLY', skin, .75), c, g.mix(g.ramp(folds, .2, .8), col, g.mix(.6, col, dark)))
+    c = g.mix(g.math('MULTIPLY', g.ramp(skin, .7, 1.0), .75), c, g.mix(g.ramp(folds, .2, .8), col, g.mix(.6, col, dark)))
 
     r = g.math('SUBTRACT', .47, g.math('MULTIPLY', polish, .30))
     r = g.math('ADD', r, g.math('MULTIPLY', g.math('SUBTRACT', mid, .5), .38))

@@ -207,7 +207,7 @@ for side, tag in ((-1, "L"), (1, "R")):
     s.blob(e - look_at * .05, (.180, .165, .16), "front", lerp(DEEP, BACK, .5), axis=look_at, sides=32, n=18)
     s.blob(e + look_at * .018, (.142, .142, .142), "front", IRIS, axis=look_at, sides=36, n=30, mat=EYE)
     lid = [e + V(-side * .17, .015, -.10), e + V(side * -.03, .105, -.115) + look_at * .03, e + V(side * .13, .135, -.01), e + V(side * .17, .04, .12)]
-    s.tube(lid, [.045, .085, .080, .035], "front", lambda u, an, p: lerp(DEEP * 1.3, EDGE, .7 * bump(u, .5, .3) * max(0, math.sin(an))), n=28, sides=18)
+    s.tube(lid, [.040, .066, .064, .035], "front", lambda u, an, p: lerp(DEEP * 1.3, EDGE, .7 * bump(u, .5, .3) * max(0, math.sin(an))), n=28, sides=18)
     s.tube([e + V(-side * .13, -.10, -.09) + look_at * .02, e + V(side * .03, -.150, -.06) + look_at * .03, e + V(side * .16, -.09, .05)], [.026, .042, .028], "front", DEEP * 1.4, n=20, sides=14)
     for k in range(3):
         q = V(side * (.335 + k * .040), .690 - .040 * (k == 1), -1.175 + k * .085)
@@ -272,7 +272,7 @@ def carry(p, t, tail=0.0, claws=0.0, open_=0.0):
 
 # Tail attitudes, base to tip: cocked back, then thrown over the head.
 COCKED = (.30, .22, .20, .15, .10, -.55)
-LASH = (-1.12, -.16, .06, .36, .40, .42)
+LASH = (-1.20, -.22, -.02, .20, .26, .22)
 
 
 def tail_mix(p, cocked, lash):
@@ -304,7 +304,7 @@ def walk(stride, lift, duty, bob, lean=0.0, claws=.15):
 def threat(p, t):
     w = math.tau * t
     p.turn("root", x=.20, move=(0, .12 + .015 * math.sin(w * 2), .1))
-    carry(p, t, tail=.10 + .06 * math.sin(w), claws=.85, open_=1.0 + .25 * math.sin(w * 3))
+    carry(p, t, tail=.10 + .06 * math.sin(w), claws=.42, open_=1.35 + .25 * math.sin(w * 3))
     p.turn("sting", x=-.3 + .12 * math.sin(w * 2))
 
 
@@ -313,7 +313,7 @@ def windup(p, t):
     shake = .02 * math.sin(t * 60) * smooth((t - .5) / .3)
     p.turn("root", x=.20 * (1 - k) - .10 * k, z=shake, move=(0, .12 * (1 - k) - .10 * k, .1 + .42 * k))
     tail_mix(p, k, 0)
-    carry(p, t, tail=.10 * (1 - k), claws=.85 + .15 * k, open_=1.0 + .3 * k)
+    carry(p, t, tail=.10 * (1 - k), claws=.42 + .3 * k, open_=1.35 + .2 * k)
     p.turn("sting", x=-.3 * (1 - k))
 
 
@@ -322,7 +322,7 @@ def strike(p, t):
     k = 1 - hit
     p.turn("root", x=-.10 - .16 * hit, move=(0, -.10 * k + .16 * hit, .52 * k - .75 * hit))
     tail_mix(p, k, hit)
-    carry(p, t, claws=lerp(1.0, .15, hit), open_=lerp(1.3, .3, hit))
+    carry(p, t, claws=lerp(.72, .10, hit), open_=lerp(1.55, .3, hit))
 
 
 def recover(p, t):

@@ -1,23 +1,44 @@
 extends Node3D
 ## Lit set for looking at creatures: low warm sun through leaves, damp earth, haze.
 ## tools/shoot.sh node=res://tests/stages/creature_stage.gd set=species:spider call=pose:strike,0.2 cam=... look=...
+## With set=place:Vector3(x,0,z) it stands in the real yard instead; then use
+## set=eye: and set=aim: (relative to the creature, -z ahead of it) and set=turn: degrees.
 const CreatureModel = preload("res://src/combat/creature_model.gd")
 const AntModel = preload("res://src/ant_model.gd")
 @export var species: String = "scorpion"
 @export var with_pip: bool = false
 @export var sun_yaw: float = 128.0
+@export var place: Vector3 = Vector3.INF
+@export var turn: float = 0.0
+@export var eye: Vector3 = Vector3(-3, 1.2, -5)
+@export var aim: Vector3 = Vector3(0, 1, 0)
+@export var lens: float = 44.0
 var model
 
 func _ready() -> void:
-	_light()
-	_ground()
+	var spot := Node3D.new()
+	if place.is_finite():
+		add_child(load("res://src/yard.gd").new())
+		add_child(spot)
+		spot.position = place
+		spot.rotation_degrees.y = turn
+		var camera := Camera3D.new()
+		camera.fov = lens
+		camera.near = 0.04
+		spot.add_child(camera)
+		camera.look_at_from_position(spot.to_global(eye), spot.to_global(aim))
+		camera.make_current()
+	else:
+		_light()
+		_ground()
+		add_child(spot)
 	model = CreatureModel.new()
 	model.species = StringName(species)
-	add_child(model)
+	spot.add_child(model)
 	if with_pip:
 		var pip := AntModel.new()
 		pip.role = "pip"
-		add_child(pip)
+		spot.add_child(pip)
 		pip.position = Vector3(1.3, 0, -4.6)
 		pip.rotation.y = PI - 0.25
 
