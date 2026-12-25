@@ -1,7 +1,7 @@
 extends Node3D
 ## Golden-hour sun, sky, haze and tone. The sun hangs low beside the house, so the
 ## player looks into it along the main trail: leaves glow and characters get a rim.
-const SUN_TOWARD := Vector3(0.555, 0.400, -0.77)
+const SUN_TOWARD := Vector3(0.63, 0.37, -0.70)
 var kit
 var sun: DirectionalLight3D
 var environment: Environment
@@ -19,7 +19,7 @@ func _make_sun(q: int) -> void:
 	sun.name = "Sun"
 	sun.basis = Basis.looking_at(-SUN_TOWARD.normalized())
 	sun.light_color = Color("#ffb763")
-	sun.light_energy = 5.2
+	sun.light_energy = 3.6
 	sun.light_specular = 0.9
 	sun.light_angular_distance = 0.5 if q == 2 else 0.0
 	sun.shadow_enabled = true
@@ -50,16 +50,16 @@ func _make_environment(q: int) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_color = Color("#6f8fd0")
 	env.ambient_light_sky_contribution = 0.4
-	env.ambient_light_energy = 0.75
+	env.ambient_light_energy = 0.42
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.82
+	env.tonemap_exposure = 0.9
 	env.tonemap_white = 7.0
 	env.fog_enabled = true
-	env.fog_light_color = Color("#e8b98f")
-	env.fog_light_energy = 0.75
-	env.fog_sun_scatter = 0.35
-	env.fog_density = 0.0040
+	env.fog_light_color = Color("#a79bc4")
+	env.fog_light_energy = 0.55
+	env.fog_sun_scatter = 0.12
+	env.fog_density = 0.0048
 	env.fog_aerial_perspective = 0.35
 	env.fog_sky_affect = 0.0
 	env.glow_enabled = true
@@ -86,7 +86,7 @@ func _make_environment(q: int) -> void:
 		env.ssil_intensity = 0.8
 		# Shafts between leaves and pickets.
 		env.volumetric_fog_enabled = true
-		env.volumetric_fog_density = 0.0045
+		env.volumetric_fog_density = 0.0022
 		env.volumetric_fog_albedo = Color("#ffdcae")
 		env.volumetric_fog_anisotropy = 0.7
 		env.volumetric_fog_length = 80.0
@@ -94,13 +94,6 @@ func _make_environment(q: int) -> void:
 		env.volumetric_fog_sky_affect = 0.0
 	var holder := WorldEnvironment.new()
 	holder.environment = env
-	if q == 2:
-		var lens := CameraAttributesPractical.new()
-		lens.dof_blur_far_enabled = true
-		lens.dof_blur_far_distance = 45.0
-		lens.dof_blur_far_transition = 90.0
-		lens.dof_blur_amount = 0.05
-		holder.camera_attributes = lens
 	add_child(holder)
 
 func _add_motes() -> void:

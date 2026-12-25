@@ -98,7 +98,7 @@ func _material() -> ShaderMaterial:
 	for s in Layout.SOILS:
 		soils.append(s)
 	var counts := [trails.size(), clear.size(), soils.size()]
-	trails.resize(16); widths.resize(16); clear.resize(16); soils.resize(16)
+	trails.resize(16); widths.resize(16); clear.resize(32); soils.resize(16)
 	m.set_shader_parameter("trails", trails)
 	m.set_shader_parameter("widths", widths)
 	m.set_shader_parameter("trail_count", counts[0])

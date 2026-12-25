@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_burley;
+render_mode diffuse_lambert;
 // Dirt, moss and litter blended by height, with routes and clearings taken from layout.gd.
 uniform sampler2D dirt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D dirt_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -12,7 +12,7 @@ uniform vec4 trails[16];
 uniform float widths[16];
 uniform int trail_count = 0;
 uniform int neutral_from = 6;
-uniform vec3 clearings[16];
+uniform vec3 clearings[32];
 uniform int clearing_count = 0;
 uniform vec2 track_center;
 uniform vec2 track_radii;
@@ -72,7 +72,7 @@ void fragment() {
 	vec3 w = max(hgt - max(hgt.x, max(hgt.y, hgt.z)) + 0.28, 0.0);
 	w /= w.x + w.y + w.z;
 
-	vec3 dirt_col = a.rgb * (0.72 + 0.5 * broad.r) * vec3(1.02, 0.99, 0.95);
+	vec3 dirt_col = a.rgb * (0.30 + 0.34 * broad.r) * vec3(1.06, 0.95, 0.88);
 	// Trodden centre is paler and warmer, edges are damp.
 	dirt_col *= mix(0.72, 1.08, smoothstep(0.6, -1.8, od.x));
 	float neutral = smoothstep(0.6, -0.8, od.y);

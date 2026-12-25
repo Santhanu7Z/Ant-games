@@ -20,7 +20,10 @@ const NEUTRAL_FROM := 6
 const CLEARINGS = [
 	Vector3(0,-5,5.8), Vector3(8,-5,4.5), Vector3(0,1.5,3.8),
 	Vector3(-9,-14,2.0), Vector3(11,-14,2.0), Vector3(-3,-26,2.4),
-	Vector3(-15,-26,2.4), Vector3(13,-26,2.4), Vector3(42,-15,3.0), Vector3(-7.2,-3.4,2.0), Vector3(46,-18,5.0), Vector3(33,-5,1.2)
+	Vector3(-15,-26,2.4), Vector3(13,-26,2.4), Vector3(42,-15,3.0), Vector3(-7.2,-3.4,2.0), Vector3(46,-18,5.0), Vector3(33,-5,1.2),
+	# Mission spots: caps and Rue, matchstick, washers, bridge peg, Tansy, Mint, rival line-up.
+	Vector3(4.8,-28.3,2.0), Vector3(-1.2,-32.8,2.8), Vector3(18.5,-30.6,1.6), Vector3(-22.5,9.5,1.6),
+	Vector3(-10.5,-14.9,1.8), Vector3(11.8,-15.3,1.6), Vector3(18.2,-7.2,2.6)
 ]
 const TRACK_CENTER := Vector2(18,-18)
 const TRACK_RADII := Vector2(12,10)

@@ -23,5 +23,5 @@ void sky() {
 	c += sun_tint * (pow(toward, 40.0) * 0.35 + pow(toward, 400.0) * 1.2);
 	if (!AT_CUBEMAP_PASS) c += vec3(1.0, 0.86, 0.62) * smoothstep(0.9990, 0.9996, toward) * 14.0;
 	c = mix(c, vec3(0.13, 0.15, 0.08), smoothstep(0.0, -0.25, d.y));
-	COLOR = c;
+	COLOR = c * 0.8;
 }
