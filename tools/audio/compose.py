@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render music: compose.py [id ...]   (see README comment in build.sh)"""
+"""Render music: compose.py [id ...]"""
 import importlib, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
