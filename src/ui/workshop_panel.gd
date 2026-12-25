@@ -44,9 +44,9 @@ func _slot_row(index: int, y: float) -> void:
 	var chosen := Look.label(paper, Look.serif(), 23, Look.INK)
 	chosen.position = Vector2(84, y + 10)
 	var trade := Look.label(paper, Look.sans(), 16, Look.INK)
-	Look.put(trade, 84, y + 39, 172, 50)
+	Look.put(trade, 84, y + 38, 174, 50)
 	trade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	trade.add_theme_constant_override("line_spacing", -4)
+	trade.add_theme_constant_override("line_spacing", -2)
 	var cards: Dictionary = {}
 	var options := Build.options(slot)
 	for i in range(options.size()):

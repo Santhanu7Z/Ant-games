@@ -124,13 +124,13 @@ ART.panel_dialogue=hide(920,182,21);
 ART.panel_small=hide(440,300,5);
 ART.panel_workshop=hung(500,668,31);
 ART.panel_journal=hung(1140,650,77);
-ART.panel_menu=hung(820,520,13);
+ART.panel_menu=hung(820,626,13);
 ART.panel_result=hung(620,430,51);
 ART.strip=(seed=3,svg(640,62,surf+`<g filter="url(#hide)"><path d="${wob(640,62,9,12,3)}" fill="url(#gHide)"/></g>`));
 ART.strip_hot=(seed=3,svg(640,62,surf+`<defs><linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7cc5c"/><stop offset="1" stop-color="#cf8f22"/></linearGradient></defs><g filter="url(#paper)"><path d="${wob(640,62,9,12,3)}" fill="url(#hot)"/></g>`));
 ART.name_tab=(seed=9,svg(300,64,surf+`<g filter="url(#paper)"><path d="M10 34C22 10 60 9 120 10L250 9C272 10 284 22 291 33C280 48 262 54 236 53L70 55C40 55 20 50 10 34Z" fill="#fff"/></g><path d="M24 34H278" stroke="#000" stroke-opacity=".10" stroke-width="2"/>`));
 // Soft dark breath behind text laid straight over the world. Only its alpha matters.
-ART.wash=svg(620,170,`<defs><linearGradient id="w1" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".78"/><stop offset=".5" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><filter id="wb" filterUnits="userSpaceOnUse" x="-200" y="-100" width="900" height="400"><feGaussianBlur stdDeviation="15"/></filter></defs><rect x="-120" y="46" width="620" height="78" rx="38" fill="url(#w1)" filter="url(#wb)"/>`);
+ART.wash=svg(620,170,`<defs><linearGradient id="w1" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".62"/><stop offset=".5" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><filter id="wb" filterUnits="userSpaceOnUse" x="-200" y="-100" width="900" height="400"><feGaussianBlur stdDeviation="15"/></filter></defs><rect x="-120" y="46" width="620" height="78" rx="38" fill="url(#w1)" filter="url(#wb)"/>`);
 ART.wash_mid=svg(620,130,`<defs><filter id="wb" filterUnits="userSpaceOnUse" x="-100" y="-100" width="820" height="330"><feGaussianBlur stdDeviation="17"/></filter></defs><rect x="80" y="48" width="460" height="34" rx="17" fill="#000" fill-opacity=".72" filter="url(#wb)"/>`);
 ART.bar_frame=svg(244,34,surf+`<g filter="url(#hide)"><path d="M9 16Q12 7 24 7L222 8Q236 9 236 16Q235 25 220 25L24 25Q11 25 9 16Z" fill="#2c1e14"/></g><path d="M18 16Q20 11.500 28 11.500L218 12Q228 12.500 228 16Q227 21 216 21L28 21Q19 21 18 16Z" fill="#0f0905"/>`);
 const fill=(a,b,c)=>svg(212,12,`<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="212" height="12" rx="6" fill="url(#f)"/><rect x="5" y="2" width="202" height="2.600" rx="1.300" fill="#fff" fill-opacity=".35"/>`);

@@ -28,12 +28,13 @@ func open(pip: Node3D, other: Node3D) -> void:
 func frame(pip: Node3D, other: Node3D, speaker: Node3D) -> void:
 	var line := _flat(other.global_position - pip.global_position)
 	var across := line.cross(Vector3.UP) * _side
+	var gap := pip.global_position.distance_to(other.global_position)
 	var head := _head(speaker)
 	var eye: Vector3
 	if speaker == pip:
-		eye = pip.global_position + line * 2.7 + across * 1.15 + Vector3.UP * (head * 0.95)
+		eye = pip.global_position + line * minf(2.7, gap * 0.82) + across * lerpf(1.7, 1.15, clampf(gap - 1.5, 0.0, 1.0)) + Vector3.UP * (head * 0.95)
 	else:
-		var back := minf(1.5, 0.4 + pip.global_position.distance_to(other.global_position) * 0.4)
+		var back := minf(1.5, 0.4 + gap * 0.4)
 		eye = pip.global_position - line * back + across * 1.2 + Vector3.UP * 1.66
 		if eye.distance_to(speaker.global_position) > 4.6:
 			eye = speaker.global_position + (eye - speaker.global_position).normalized() * 4.6

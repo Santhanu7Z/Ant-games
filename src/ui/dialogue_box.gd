@@ -64,6 +64,7 @@ func show_line(step: Dictionary, text: String, options: Array) -> void:
 	_clear()
 	panel.visible = text != ""
 	words.text = text
+	_balance(text)
 	words.visible_characters = 0
 	_shown = 0.0
 	more.visible = options.is_empty()
@@ -75,6 +76,15 @@ func show_line(step: Dictionary, text: String, options: Array) -> void:
 	_highlight()
 	if fresh:
 		Look.enter(self)
+
+## Narrow the text until the last line is no longer a lonely word.
+func _balance(text: String) -> void:
+	var font := Look.sans()
+	var tall := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, 800, 25).y
+	var width := 800.0
+	while width > 420.0 and font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width - 20.0, 25).y <= tall and tall > 40.0:
+		width -= 20.0
+	Look.put(words, 60, 40, minf(800.0, width + 6.0), 98)
 
 func _add_row(index: int, text: String, y: float) -> void:
 	var row := Look.picture(choices, "strip")

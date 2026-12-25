@@ -566,7 +566,6 @@ func _on_key(key: int) -> void:
 	elif hud.result.visible:
 		if key in [KEY_E, KEY_ENTER, KEY_SPACE, KEY_ESCAPE]:
 			hud.result.hide()
-			_play(&"explore")
 			_resume()
 	elif state == "build":
 		if key >= KEY_1 and key <= KEY_3:
@@ -574,6 +573,7 @@ func _on_key(key: int) -> void:
 		elif key == KEY_ENTER or key == KEY_KP_ENTER:
 			commit_build()
 		elif key == KEY_ESCAPE:
+			Audio.sfx(&"ui_back")
 			_leave_workshop()
 	elif key == KEY_ESCAPE:
 		_set_paused(true)
@@ -619,7 +619,11 @@ func _process(delta: float) -> void:
 				_news = NEWS_EVERY
 				_tell_news()
 		var near: bool = encounters.hazards.any(func(h): return h.visible and _flat(h.global_position, pip.position) < 9.0)
-		_play(&"danger" if near else &"explore")
+		# The victory and defeat pieces lead back into `explore` by themselves.
+		if near:
+			_play(&"danger")
+		elif _music == &"danger":
+			_play(&"explore")
 
 func _guide() -> void:
 	var goal := _objective()

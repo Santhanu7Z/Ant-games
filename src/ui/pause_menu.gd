@@ -25,26 +25,26 @@ func _ready() -> void:
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	paper = Look.picture(self, "panel_menu")
-	paper.position = Vector2(230, 92)
+	paper.position = Vector2(230, 46)
 	var heading := Look.label(paper, Look.serif(), 38, Look.INK)
 	heading.text = "Paused"
 	heading.position = Vector2(56, 40)
 	hide()
 
 func build() -> void:
-	_item("Continue", "", 100)
-	_item("Journal", "", 142)
-	_item("Volume", "volume", 202)
-	_item("Mouse speed", "sensitivity", 244)
-	if show_quality:
-		_item("Picture quality", "quality", 286)
-	_item("Story subtitles", "subtitles", 328 if show_quality else 286)
-	_item("Save and quit", "", 392)
+	var y := 92.0
+	for row in [["Continue", ""], ["Journal", ""], ["", ""], ["Volume", "Master"], ["Music", "Music"], ["Garden", "Ambience"], ["Effects", "SFX"], ["Voices", "Voice"],
+			["Mouse speed", "sensitivity"], ["Picture quality", "quality"], ["Story subtitles", "subtitles"], ["", ""], ["Save and quit", ""]]:
+		if row[0] == "":
+			y += 14.0
+		elif row[1] != "quality" or show_quality:
+			_item(row[0], row[1], y)
+			y += 39.0
 	var side := Look.label(paper, Look.serif(), 24, Look.INK)
 	side.text = "Controls"
 	side.position = Vector2(536, 50)
 	for i in range(CONTROLS.size()):
-		var y := 92.0 + i * 40.0
+		y = 96.0 + i * 41.0
 		var cap := Look.key(paper, CONTROLS[i][0], 32)
 		cap.position = Vector2(566 - cap.size.x * 0.5, y)
 		var line := Look.label(paper, Look.sans(), 20, Look.INK)
@@ -59,12 +59,12 @@ func _item(text: String, setting: String, y: float) -> void:
 	paper.add_child(row)
 	Look.put(row, 50, y, 440, 40)
 	var glow := Look.picture(row, "strip_hot")
-	Look.put(glow, -14, -4, 466, 48)
-	var name_label := Look.label(row, Look.sans(true), 24, Look.INK)
+	Look.put(glow, -14, -3, 466, 46)
+	var name_label := Look.label(row, Look.sans(true), 23, Look.INK)
 	name_label.text = text
 	name_label.position = Vector2(8, 3)
 	var item := {"row": row, "glow": glow, "setting": setting, "text": text}
-	if setting in ["volume", "sensitivity"]:
+	if setting in Settings.BUSES or setting == "sensitivity":
 		var rail := Look.picture(row, "track", 210)
 		rail.position = Vector2(190, 14)
 		item.knob = Look.picture(row, "knob", 34)
@@ -93,11 +93,11 @@ func _slide(index: int, x: float) -> void:
 	_set_share(items[index].setting, share)
 
 func _set_share(setting: String, share: float) -> void:
-	settings.put(setting, share if setting == "volume" else lerpf(0.25, 2.5, share))
+	settings.put(setting, share if setting != "sensitivity" else lerpf(0.25, 2.5, share))
 	_refresh()
 
 func _share(setting: String) -> float:
-	return settings.values.volume if setting == "volume" else inverse_lerp(0.25, 2.5, settings.values.sensitivity)
+	return settings.values[setting] if setting != "sensitivity" else inverse_lerp(0.25, 2.5, settings.values.sensitivity)
 
 func _activate(index: int) -> void:
 	Audio.sfx(&"ui_accept")
@@ -147,6 +147,7 @@ func handle_key(key: int) -> bool:
 		_activate(selected)
 		return true
 	elif key == KEY_ESCAPE:
+		Audio.sfx(&"ui_back")
 		resumed.emit()
 		return true
 	else:
