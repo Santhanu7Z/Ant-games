@@ -1,338 +1,226 @@
 extends Node3D
-## Small handmade cart with articulated wheels and a deforming tow line.
-## Movement of the detached model may be controlled by a race controller.
+## Handmade cart: models, cargo and towing. In a race the race controller moves
+## it; otherwise it is a loaded wagon pulled on a rope by `target`.
 const Build = preload("res://src/build_design.gd")
-const WHEEL_RADIUS := 0.34
-const TOW_DISTANCE := 2.35
-const OAK := Color("#906441")
-const OAK_LIGHT := Color("#c8a06d")
-const OAK_DARK := Color("#654029")
-const THREAD := Color("#e8af42")
-const BUTTONS := [Color("#e9ca95"), Color("#a55340"), Color("#457f8c"), Color("#b99663")]
+const Kit = preload("res://src/vehicles/part_kit.gd")
+const Visual = preload("res://src/vehicles/cart_visual.gd")
+const Audio = preload("res://src/audio/audio.gd")
+const HITCH := 1.02          # front of the bed, from the centre
+const ROPE := 1.35           # slack length
+const WHEELBASE := 1.32
+const ROPE_BITS := 9
 
 var target: Node3D
 var follow_enabled: bool = true
 var racing: bool = false
 var design: Dictionary = Build.defaults()
-var _visual: Node3D
+var livery: Variant = null
+var _visual: Visual
 var _cargo: Node3D
-var _rope: MeshInstance3D
-var _wheel_pivots: Array[Node3D] = []
+var _rope: Array[MeshInstance3D] = []
 var _cargo_kinds: Array[String] = []
 var _last_position: Vector3
 var _has_position: bool = false
+var _speed := 0.0
+var _steer := 0.0
+var _pitch := 0.0
+var _bounce := 0.0
+var _bounce_velocity := 0.0
+var _roll := 0.0
+var _rumble := 0.0
 
 func _ready() -> void:
-	_visual = Node3D.new()
+	_visual = Visual.new()
 	_visual.name = "CartFrame"
+	_visual.livery = livery
 	add_child(_visual)
+	_visual.build(design)
 	_cargo = Node3D.new()
 	_cargo.name = "Cargo"
 	add_child(_cargo)
-	_rope = _rod(self, Vector3.ZERO, Vector3.UP, 0.023, THREAD)
-	_rope.visible = false
-	_build_frame()
-	_rebuild_cargo()
+	for i in range(_cargo_kinds.size()):
+		_add_cargo_mesh(_cargo_kinds[i], i)
 
 func _process(delta: float) -> void:
-	if follow_enabled and is_instance_valid(target) and not racing:
-		var displacement: Vector3 = target.global_position - global_position
-		displacement.y = 0.0
-		var distance: float = displacement.length()
-		if distance > TOW_DISTANCE:
-			var direction: Vector3 = displacement.normalized()
-			var travel: float = minf(distance - TOW_DISTANCE, delta * 7.5)
-			global_position += direction * travel
-			var wanted_yaw: float = atan2(-direction.x, -direction.z)
-			rotation.y = lerp_angle(rotation.y, wanted_yaw, clampf(delta * 6.0, 0.0, 1.0))
-		_rope.visible = true
-		var hitch: Vector3 = Vector3(0.0, 0.42, -0.98)
-		var hand: Vector3 = to_local(target.global_position + Vector3(0.0, 0.48, 0.0))
-		_place_rod(_rope, hitch, hand)
+	var towing := follow_enabled and is_instance_valid(target) and not racing
+	if towing:
+		if _has_position and global_position.distance_to(_last_position) > 0.6:
+			_speed = 0.0   # placed somewhere else by the mission
+		_tow(minf(delta, 0.05))
+		_draw_rope()
 	else:
-		_rope.visible = false
-	# Even when another controller owns movement, the wheels roll with travel.
+		_speed = 0.0
+		if not racing:
+			_visual.rotation.x = 0.0
+		for bit in _rope:
+			bit.visible = false
 	if _has_position:
-		var travel_vector: Vector3 = global_position - _last_position
-		travel_vector.y = 0.0
-		var forward: Vector3 = -global_transform.basis.z.normalized()
-		var roll: float = travel_vector.dot(forward) / _wheel_radius()
-		for wheel in _wheel_pivots:
-			wheel.rotate_x(-roll)
+		var travel := global_position - _last_position
+		var rolled := travel.dot(-global_transform.basis.z)
+		if absf(rolled) < 3.0:
+			_visual.roll_wheels(rolled)
+			if not racing:
+				_visual.run_drive(minf(absf(rolled) / maxf(delta, 0.001), 9.0), 0.2, delta)
 	_last_position = global_position
 	_has_position = true
 
+# -- towing -----------------------------------------------------------------
+func load_mass() -> float:
+	return 1.0 + 0.14 * _cargo_kinds.size()
+
+func _tow(dt: float) -> void:
+	if global_position.distance_to(target.global_position) > 9.0:
+		var behind := target.global_transform.basis.z
+		global_position = target.global_position + Vector3(behind.x, 0, behind.z).normalized() * 2.4
+		_speed = 0.0
+	var forward := -global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var pull := target.global_position - (global_position + forward * HITCH)
+	pull.y = 0.0
+	var distance := pull.length()
+	var direction := pull / maxf(distance, 0.001)
+	var stretch := maxf(0.0, distance - ROPE)
+	var angle := forward.signed_angle_to(direction, Vector3.UP)
+	# The rope is a stiff spring; a loaded bed takes longer to get going and
+	# to stop. Wheels only roll forwards, so the pull is resolved along them.
+	var mass := load_mass()
+	var push := stretch * 34.0 * maxf(cos(angle), 0.22) / mass
+	_speed += push * dt
+	if stretch > 0.0:
+		_speed -= maxf(0.0, _speed - _target_speed(direction) - stretch * 5.0) * minf(1.0, dt * 7.0 / mass)
+	_speed = move_toward(_speed, 0.0, dt * (0.9 + 1.6 / mass))
+	if distance < 0.75:   # do not run over the ant's heels
+		_speed = move_toward(_speed, 0.0, dt * 14.0)
+	_speed = clampf(_speed, 0.0, 9.0)
+	# The drawbar steers the front axle; the rear wheels cut the corner.
+	var wanted := clampf(angle, -0.95, 0.95) if stretch > 0.0 else 0.0
+	_steer = lerpf(_steer, wanted, minf(1.0, dt * 9.0))
+	var turn := _speed * tan(_steer) / WHEELBASE
+	if absf(angle) > 1.3 and stretch > 0.0:
+		turn = signf(angle) * maxf(absf(turn), 2.2)
+	rotation.y += turn * dt
+	global_position += forward * _speed * dt
+	# Stay out of the puller.
+	var gap := global_position - target.global_position
+	gap.y = 0.0
+	if gap.length() < 1.45 and gap.length() > 0.01:
+		global_position += gap.normalized() * (1.45 - gap.length()) * minf(1.0, dt * 10.0)
+	_follow_ground(forward, dt)
+	_ride(turn, push, dt)
+	_rumble += _speed * dt
+	if _rumble > 3.2:
+		_rumble = 0.0
+		Audio.sfx(&"cart_roll", global_position, -6.0)
+
+func _target_speed(direction: Vector3) -> float:
+	if target is CharacterBody3D:
+		return maxf(0.0, target.velocity.dot(direction))
+	return _speed
+
+func _ground(at: Vector3) -> float:
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.3, at + Vector3.DOWN * 3.0)
+	if target is CollisionObject3D:
+		query.exclude = [target.get_rid()]
+	var hit := space.intersect_ray(query) if space else {}
+	return hit.position.y if not hit.is_empty() and hit.collider is StaticBody3D and hit.normal.y > 0.5 else at.y
+
+func _follow_ground(forward: Vector3, dt: float) -> void:
+	var front := _ground(global_position + forward * WHEELBASE * 0.5)
+	var rear := _ground(global_position - forward * WHEELBASE * 0.5)
+	global_position.y = lerpf(global_position.y, (front + rear) * 0.5, minf(1.0, dt * 14.0))
+	_pitch = lerpf(_pitch, atan2(front - rear, WHEELBASE), minf(1.0, dt * 12.0))
+
+## Bed and cargo bounce over grit and lean out of turns.
+func _ride(turn: float, push: float, dt: float) -> void:
+	var grit := sin(global_position.x * 5.1 + global_position.z * 3.7) * sin(global_position.z * 6.3 - global_position.x * 2.2)
+	_bounce_velocity += (-_bounce * 240.0 - _bounce_velocity * 13.0 + grit * _speed * 1.7) * dt
+	_bounce = clampf(_bounce + _bounce_velocity * dt, -0.03, 0.05)
+	_roll = lerpf(_roll, clampf(-_speed * turn * 0.012, -0.09, 0.09) + grit * minf(_speed, 4.0) * 0.004, minf(1.0, dt * 8.0))
+	_visual.rotation.x = _pitch
+	_visual.pose(_steer, _roll, clampf(push * 0.0016, 0.0, 0.05), _bounce)
+	_cargo.position.y = _bounce * 1.8
+	_cargo.rotation = Vector3(_pitch, 0.0, _roll * 1.3)
+
+func _draw_rope() -> void:
+	if _rope.is_empty():
+		var shape := CylinderMesh.new()
+		shape.top_radius = 0.022
+		shape.bottom_radius = 0.022
+		shape.height = 1.0
+		shape.radial_segments = 8
+		shape.rings = 1
+		var twine: StandardMaterial3D = Kit.material("thread").duplicate()
+		twine.uv1_scale = Vector3(1, 2, 1)
+		for i in range(ROPE_BITS):
+			var bit := MeshInstance3D.new()
+			bit.mesh = shape
+			bit.material_override = twine
+			bit.top_level = true
+			add_child(bit)
+			_rope.append(bit)
+	var a := global_transform * Vector3(0.0, 0.46, -HITCH + 0.04)
+	var b := target.global_position + Vector3(0.0, 0.62, 0.0)
+	var slack := maxf(0.0, ROPE + 0.1 - a.distance_to(b))
+	var previous := a
+	for i in range(ROPE_BITS):
+		var t := float(i + 1) / ROPE_BITS
+		var p := a.lerp(b, t)
+		p.y = maxf(p.y - sin(t * PI) * (0.03 + slack * 0.55), minf(global_position.y, target.global_position.y) + 0.03)
+		var d := p - previous
+		if d.length() > 0.001:
+			var bit := _rope[i]
+			bit.visible = is_visible_in_tree()
+			bit.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())).scaled_local(Vector3(1, d.length() * 1.04, 1)), (p + previous) * 0.5)
+		previous = p
+
+# -- racing -----------------------------------------------------------------
+## Pose set by the race each step: steer/roll/pitch in radians, heave in metres.
+func race_pose(steer: float, roll: float, pitch: float, heave: float, speed: float, effort: float, dt: float) -> void:
+	if is_instance_valid(_visual):
+		_visual.pose(steer, roll, pitch, heave)
+		_visual.run_drive(speed, effort, dt)
+
+## Node a rider can be parented to so it leans with the bed.
+func rider_mount() -> Node3D:
+	return _visual.body()
+
+func seat() -> Vector3:
+	return _visual.seat()
+
+# -- contract ---------------------------------------------------------------
 func add_cargo(kind: String) -> void:
-	if not Build.STOCK["chassis"].has(kind) and not Build.STOCK["wheels"].has(kind) and not Build.STOCK["propulsion"].has(kind):
-		return
-	_cargo_kinds.append(kind)
-	if is_instance_valid(_cargo):
-		_add_cargo_mesh(kind, _cargo_kinds.size() - 1)
+	for slot in Build.SLOTS:
+		if Build.STOCK[slot].has(kind):
+			_cargo_kinds.append(kind)
+			if is_instance_valid(_cargo):
+				_add_cargo_mesh(kind, _cargo_kinds.size() - 1)
+			return
 
 func clear_cargo() -> void:
 	_cargo_kinds.clear()
 	if is_instance_valid(_cargo):
-		_empty(_cargo)
+		for child in _cargo.get_children():
+			_cargo.remove_child(child)
+			child.queue_free()
 
 func set_design(value: Dictionary) -> void:
 	design = value.duplicate(true)
 	if is_instance_valid(_visual):
-		_build_frame()
-
-func _wheel_radius() -> float:
-	return 0.38 if design.get("wheels") == "Cap" else WHEEL_RADIUS
-
-static func _empty(parent: Node3D) -> void:
-	for child in parent.get_children():
-		parent.remove_child(child)
-		child.queue_free()
-
-func _rebuild_cargo() -> void:
-	_empty(_cargo)
-	for i in range(_cargo_kinds.size()):
-		_add_cargo_mesh(_cargo_kinds[i], i)
+		_visual.build(design)
 
 func _add_cargo_mesh(kind: String, index: int) -> void:
-	var item: Node3D = create_pickup(kind)
+	var item := create_pickup(kind)
 	_cargo.add_child(item)
-	item.scale = Vector3.ONE * 0.59
-	item.position = Vector3(-0.27 + float(index % 2) * 0.54, 0.53 + floorf(float(index) / 6.0) * 0.14, -0.47 + float(floori(float(index) / 2.0) % 3) * 0.44)
-	item.rotation.y = float(index) * 1.71
+	item.scale = Vector3.ONE * 0.56
+	var tier := floori(index / 6.0)
+	item.position = Vector3(-0.21 + 0.42 * (index % 2), 0.56 + tier * 0.22, -0.52 + 0.5 * (floori(index / 2.0) % 3))
+	item.rotation = Vector3(0.12 * sin(index * 2.1), index * 1.71, 0.14 * cos(index * 1.3))
 
-func _build_frame() -> void:
-	_empty(_visual)
-	_wheel_pivots.clear()
-	var leaf_frame: bool = design.get("chassis") == "Leaf"
-	var radius: float = _wheel_radius()
-	# The rough chassis is formed from sticks laid across two split rails.
-	for side in [-0.48, 0.48]:
-		_twig(_visual, Vector3(side, 0.36, -0.90), Vector3(side, 0.36, 0.96), 0.071)
-		for z in [-0.63, 0.62]:
-			_twig(_visual, Vector3(side, 0.40, z), Vector3(side, 0.78, z), 0.044)
-			_bind(_visual, Vector3(side, 0.39, z), Vector3.FORWARD, 0.09)
-		_twig(_visual, Vector3(side, 0.69, -0.75), Vector3(side, 0.75, 0.78), 0.056)
-	for i in range(7):
-		var z: float = -0.69 + float(i) * 0.23
-		_twig(_visual, Vector3(-0.5, 0.45, z), Vector3(0.5, 0.45, z + 0.04 * sin(i * 1.8)), 0.053)
-	for z in [-0.76, 0.76]:
-		_twig(_visual, Vector3(-0.53, 0.72, z), Vector3(0.53, 0.72, z), 0.05)
-		_twig(_visual, Vector3(-0.83, radius, z * 0.9), Vector3(0.83, radius, z * 0.9), 0.045)
-	if leaf_frame:
-		# Bowed leaf skin makes a lightweight floor and green side skirts.
-		_leaf(_visual, Vector3(0.0, 0.50, 0.0), 1.65, 1.05, Color("#6c983d"))
-		for side in [-1.0, 1.0]:
-			var skirt: Node3D = _leaf(_visual, Vector3(side * 0.5, 0.57, 0.0), 1.58, 0.46, Color("#548639"))
-			skirt.rotation.z = side * 1.13
-	# Wheel pivots turn about X, with the cylinder faces on the exterior.
-	var wheel_index: int = 0
-	for z in [-0.68, 0.68]:
-		for side in [-1.0, 1.0]:
-			var wheel := Node3D.new()
-			_visual.add_child(wheel)
-			wheel.position = Vector3(0.76 * side, radius, z)
-			_wheel_pivots.append(wheel)
-			if design.get("wheels") == "Cap":
-				_cap(wheel, radius, side)
-			else:
-				_button(wheel, radius, BUTTONS[wheel_index], side)
-			wheel_index += 1
-	if design.get("propulsion") == "Seed":
-		# Seed pod counterweight with a little leaf fin.
-		_ellipsoid(_visual, Vector3(0.0, 0.74, 0.69), Vector3(0.32, 0.22, 0.48), Color("#916336"))
-		_twig(_visual, Vector3(0.0, 0.72, 0.83), Vector3(0.0, 1.32, 0.96), 0.032)
-		var sail: Node3D = _leaf(_visual, Vector3(0.0, 1.12, 0.77), 0.58, 0.42, Color("#c4a74c"))
-		sail.rotation.x = PI * 0.42
-	else:
-		# Coiled thread on a twig spool is the default winding mechanism.
-		_twig(_visual, Vector3(-0.27, 0.68, 0.72), Vector3(0.27, 0.68, 0.72), 0.065)
-		_bind(_visual, Vector3(0.0, 0.68, 0.72), Vector3.RIGHT, 0.13, 8)
-
-## Creates a small standalone scrap model. It intentionally has no collider.
-## The mission can attach a marker and perform its own proximity checks.
+## A small standalone scrap model with no collider.
 static func create_pickup(kind: String) -> Node3D:
-	var root := Node3D.new()
-	match kind:
-		"Twig":
-			for i in range(3):
-				var y: float = 0.10 + i * 0.07
-				_twig(root, Vector3(-0.48, y, -0.25 + i * 0.18), Vector3(0.43, y, -0.18 + i * 0.17), 0.065)
-			_bind(root, Vector3(0.04, 0.20, 0.03), Vector3.RIGHT, 0.18)
-		"Button":
-			for i in range(4):
-				var button := Node3D.new()
-				root.add_child(button)
-				button.position = Vector3(-0.25 + 0.5 * (i % 2), 0.14 + i * 0.02, -0.24 + 0.47 * floori(float(i) / 2.0))
-				button.rotation.z = PI / 2.0
-				_button(button, 0.21, BUTTONS[i], 1.0)
-		"Thread":
-			_twig(root, Vector3(-0.34, 0.17, 0.0), Vector3(0.34, 0.17, 0.0), 0.1)
-			_bind(root, Vector3(0.0, 0.18, 0.0), Vector3.RIGHT, 0.19, 12)
-			_rod(root, Vector3(0.18, 0.11, 0.10), Vector3(0.50, 0.04, 0.50), 0.025, THREAD)
-		"Leaf":
-			_leaf(root, Vector3(0.0, 0.07, 0.0), 1.17, 0.7, Color("#709c46"))
-		"Cap":
-			for i in range(2):
-				var cap := Node3D.new()
-				root.add_child(cap)
-				cap.position = Vector3(-0.32 + i * 0.64, 0.13, 0.0)
-				cap.rotation.z = PI / 2.0
-				_cap(cap, 0.28, 1.0)
-		"Seed":
-			for i in range(3):
-				var seed: MeshInstance3D = _ellipsoid(root, Vector3((i - 1) * 0.33, 0.14, i * 0.03), Vector3(0.25, 0.16, 0.47), Color("#b38b53"))
-				seed.rotation.y = float(i) * 0.45
-				_rod(root, seed.position + Vector3(0.0, 0.11, -0.15), seed.position + Vector3(0.0, 0.11, 0.15), 0.012, Color("#745135"))
-	return root
-
-static func _mesh(parent: Node3D, geometry: Mesh, position: Vector3, color: Color, metal: float = 0.0) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = geometry
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.82 - metal * 0.38
-	material.metallic = metal
-	instance.material_override = material
-	parent.add_child(instance)
-	instance.position = position
-	return instance
-
-static func _rod(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Color, taper: float = 1.0) -> MeshInstance3D:
-	var shape := CylinderMesh.new()
-	shape.bottom_radius = radius
-	shape.top_radius = radius * taper
-	shape.height = 1.0
-	shape.radial_segments = 9
-	shape.rings = 1
-	var instance: MeshInstance3D = _mesh(parent, shape, Vector3.ZERO, color)
-	_place_rod(instance, a, b)
-	return instance
-
-static func _place_rod(instance: MeshInstance3D, a: Vector3, b: Vector3) -> void:
-	var direction: Vector3 = b - a
-	instance.position = (a + b) * 0.5
-	instance.quaternion = Quaternion(Vector3.UP, direction.normalized()) if direction.length_squared() > 0.000001 else Quaternion.IDENTITY
-	instance.scale = Vector3(1.0, maxf(direction.length(), 0.001), 1.0)
-
-static func _ellipsoid(parent: Node3D, pos: Vector3, extent: Vector3, color: Color) -> MeshInstance3D:
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.5
-	sphere.height = 1.0
-	sphere.radial_segments = 12
-	sphere.rings = 6
-	var instance: MeshInstance3D = _mesh(parent, sphere, pos, color)
-	instance.scale = extent
-	return instance
-
-static func _twig(parent: Node3D, a: Vector3, b: Vector3, radius: float) -> void:
-	_rod(parent, a, b, radius, OAK, 0.78)
-	var direction: Vector3 = (b - a).normalized()
-	var u: Vector3 = direction.cross(Vector3.UP)
-	if u.length_squared() < 0.001:
-		u = Vector3.RIGHT
-	u = u.normalized()
-	var v: Vector3 = direction.cross(u).normalized()
-	for j in range(3):
-		var angle: float = float(j) * TAU / 3.0 + 0.31
-		var offset: Vector3 = (u * cos(angle) + v * sin(angle)) * radius * 0.88
-		_rod(parent, a.lerp(b, 0.06) + offset, a.lerp(b, 0.88) + offset * 0.82, radius * 0.11, OAK_LIGHT if j == 0 else OAK_DARK, 0.7)
-	# Cut ends with two concentric rings.
-	_rod(parent, b - direction * 0.009, b + direction * 0.005, radius * 0.75, OAK_LIGHT)
-	_rod(parent, b + direction * 0.005, b + direction * 0.008, radius * 0.28, OAK_DARK)
-
-static func _bind(parent: Node3D, center: Vector3, axis: Vector3, radius: float, turns: int = 4) -> void:
-	var unit: Vector3 = axis.normalized()
-	var u: Vector3 = unit.cross(Vector3.UP)
-	if u.length_squared() < 0.001:
-		u = Vector3.RIGHT
-	u = u.normalized()
-	var v: Vector3 = unit.cross(u)
-	for i in range(turns):
-		var ring := TorusMesh.new()
-		ring.inner_radius = maxf(0.01, radius - 0.021)
-		ring.outer_radius = radius
-		ring.rings = 8
-		ring.ring_segments = 12
-		var knot: MeshInstance3D = _mesh(parent, ring, center + unit * (i - (turns - 1) * 0.5) * 0.025, THREAD)
-		knot.quaternion = Quaternion(Vector3.UP, unit)
-
-static func _button(parent: Node3D, r: float, color: Color, side: float) -> void:
-	var disc := CylinderMesh.new()
-	disc.height = 0.115
-	disc.top_radius = r
-	disc.bottom_radius = r
-	disc.radial_segments = 24
-	disc.rings = 1
-	var wheel: MeshInstance3D = _mesh(parent, disc, Vector3.ZERO, color)
-	wheel.rotation.z = PI * 0.5
-	# Raised rim and four recessed-looking sewing holes.
-	var ring := TorusMesh.new()
-	ring.inner_radius = r * 0.80
-	ring.outer_radius = r * 0.93
-	ring.rings = 12
-	ring.ring_segments = 24
-	var rim: MeshInstance3D = _mesh(parent, ring, Vector3(0.06 * side, 0.0, 0.0), color.lightened(0.18))
-	rim.rotation.z = PI * 0.5
-	for sy in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			var pin: Vector3 = Vector3(0.062 * side, r * 0.21 * sy, r * 0.21 * sz)
-			_rod(parent, pin, pin + Vector3(0.009 * side, 0, 0), r * 0.085, OAK_DARK)
-	for k in [-1.0, 1.0]:
-		_rod(parent, Vector3(0.076 * side, -r * 0.21, -k * r * 0.21), Vector3(0.076 * side, r * 0.21, k * r * 0.21), r * 0.035, THREAD)
-
-static func _cap(parent: Node3D, r: float, side: float) -> void:
-	var disc := CylinderMesh.new()
-	disc.height = 0.14
-	disc.top_radius = r
-	disc.bottom_radius = r
-	disc.radial_segments = 24
-	disc.rings = 1
-	var wheel: MeshInstance3D = _mesh(parent, disc, Vector3.ZERO, Color("#aa5941"), 0.38)
-	wheel.rotation.z = PI * 0.5
-	var face := CylinderMesh.new()
-	face.height = 0.025
-	face.top_radius = r * 0.77
-	face.bottom_radius = r * 0.77
-	var top: MeshInstance3D = _mesh(parent, face, Vector3(side * 0.082, 0, 0), Color("#ddba83"), 0.42)
-	top.rotation.z = PI * 0.5
-	for i in range(16):
-		var angle: float = float(i) * TAU / 16.0
-		var pos: Vector3 = Vector3(0.0, cos(angle) * r * 0.96, sin(angle) * r * 0.96)
-		_rod(parent, pos + Vector3(-0.08, 0, 0), pos + Vector3(0.08, 0, 0), 0.016, Color("#713e32"))
-
-static func _leaf(parent: Node3D, center: Vector3, length: float, width: float, color: Color) -> Node3D:
-	var pivot := Node3D.new()
-	parent.add_child(pivot)
-	pivot.position = center
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(10):
-		var t0: float = i / 10.0
-		var t1: float = (i + 1) / 10.0
-		var z0: float = (t0 - 0.5) * length
-		var z1: float = (t1 - 0.5) * length
-		var w0: float = sin(t0 * PI) * width * 0.5
-		var w1: float = sin(t1 * PI) * width * 0.5
-		for side in [-1.0, 1.0]:
-			var a := Vector3(0, 0, z0)
-			var b := Vector3(side * w0, w0 * 0.22, z0)
-			var c := Vector3(side * w1, w1 * 0.22, z1)
-			var d := Vector3(0, 0, z1)
-			# Keep both panels consistently wound. Skip degenerate end faces.
-			if w0 > 0.0001:
-				for p in ([a, b, c] if side > 0.0 else [a, c, b]):
-					surface.add_vertex(p)
-			if w1 > 0.0001:
-				for p in ([a, c, d] if side > 0.0 else [a, d, c]):
-					surface.add_vertex(p)
-	surface.generate_normals()
-	var leaf: MeshInstance3D = _mesh(pivot, surface.commit(), Vector3.ZERO, color)
-	var material := leaf.material_override as StandardMaterial3D
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var vein: Color = color.lightened(0.25)
-	_rod(pivot, Vector3(0, 0.019, -length * 0.51), Vector3(0, 0.019, length * 0.51), 0.014, vein, 0.6)
-	for i in range(1, 5):
-		var ratio: float = float(i) / 6.0
-		for side in [-1.0, 1.0]:
-			var w: float = sin((ratio + 0.10) * PI) * width * 0.48
-			_rod(pivot, Vector3(0, 0.024, (ratio - 0.5) * length), Vector3(side * w, w * 0.22 + 0.014, (ratio - 0.4) * length), 0.008, vein, 0.45)
-	return pivot
+	for slot in Build.SLOTS:
+		if Build.STOCK[slot].has(kind):
+			return Kit.part("pickup_" + kind.to_lower())
+	return Node3D.new()

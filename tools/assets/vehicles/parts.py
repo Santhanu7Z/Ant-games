@@ -28,19 +28,19 @@ def twig_chassis(p):
         p.twig(V(x, .50, .92 + e), V(x + p.rng.uniform(-.015, .015), .50, -.92 + e), .056, .008, .92)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            p.twig(V(sx * .485, .40, sz * .80), V(sx * .515, 1.05 + p.rng.uniform(-.03, .05), sz * .835), .082, .008, .90, 12)
+            p.twig(V(sx * .485, .40, sz * .80), V(sx * .515, 1.05 + p.rng.uniform(-.03, .05), sz * .835), .082, .008, .90, 22, 0, None, 1.15)
         p.twig(V(sx * .485, .42, .02), V(sx * .50, .95, 0), .058, .01, .9)
         # Two long side rails outside the posts, tilted like the concept's.
-        p.twig(V(sx * .615, .63, .98), V(sx * .625, .60, -1.03), .072, .022, .88, 12, 1 if sx > 0 else 0)
-        p.twig(V(sx * .628, .90, -1.0), V(sx * .625, .85, 1.02), .070, .024, .88, 12, 1 if sx < 0 else 0)
+        p.twig(V(sx * .615, .63, .98), V(sx * .625, .60, -1.03), .072, .022, .88, 22, 1 if sx > 0 else 0)
+        p.twig(V(sx * .628, .90, -1.0), V(sx * .625, .85, 1.02), .070, .024, .88, 22, 1 if sx < 0 else 0)
         for sz in (-1, 1):
             p.cross_lash(V(sx * .565, .87, sz * .825), V(1, 0, 0), V(0, 0, 1), V(0, 1, 0), .158, .125, .0155, 3)
             p.lash(V(sx * .56, .615, sz * .82), V(1, 0, 0), V(0, 1, 0), .15, .10, 4, .0145, .031, tail=False)
         # Middle binding ties both rails together.
         p.lash(V(sx * .575, .75, .01), V(1, 0, 0), V(0, 1, 0), .13, .235, 5, .015, .033)
     for sz in (-1, 1):
-        p.twig(V(-.70, .735, sz * .925), V(.70, .72, sz * .935), .066, .018, .9, 12)
-        p.twig(V(.69, .985, sz * .93), V(-.69, .97, sz * .925), .060, .02, .9, 12)
+        p.twig(V(-.70, .735, sz * .925), V(.70, .72, sz * .935), .066, .018, .9, 20)
+        p.twig(V(.69, .985, sz * .93), V(-.69, .97, sz * .925), .060, .02, .9, 20)
         for sx in (-1, 1):
             p.lash(V(sx * .52, .975, sz * .88), V(0, 0, 1), unit(V(1, 1, 0)), .145, .115, 3, .015, .032, tail=False)
 
@@ -59,9 +59,9 @@ def leaf_surface(p, L, W, height, tone=1.0, thick=.018, nu=22, nv=36, curl=.26, 
     top = np.array([[pt(s, t) for t in T] for s in S])
     col = np.array([[lin("#ffffff") * tone * (1 - .35 * max(0, abs(t) - .8) / .2) * V(1 + .5 * max(0, abs(t) - .86) / .14, 1, .8)
                      for t in T] for s in S])
-    p.grid(top, "leaf", col, closed=False, uvscale=(1, 1.6))
+    p.grid(top, "leaf", col, closed=False, uvscale=(2, 3.4))
     under = top - V(0, thick, 0)
-    p.grid(under, "leaf", col * .72, closed=False, uvscale=(1, 1.6), flip=True)
+    p.grid(under, "leaf", col * .72, closed=False, uvscale=(2, 3.4), flip=True)
     for j, fl in ((0, True), (-1, False)):
         edge = np.stack([under[:, j], top[:, j]], 1)
         p.grid(edge, "leaf", lin("#c9b26a"), closed=False, flip=fl)
@@ -148,7 +148,7 @@ def match_chassis(p):
 def button_wheel(p, r=.34):
     prof = [(-.055, 0.001), (-.055, r * .55), (-.060, r * .86), (-.050, r * .95), (-.026, r), (.026, r), (.052, r * .955),
             (.066, r * .88), (.064, r * .80), (.040, r * .70), (.030, r * .60), (.031, r * .30), (.034, .001)]
-    p.lathe(prof, "button", sides=44, uv=(3, 2))
+    p.lathe(prof, "button", sides=88, chips=(9, .075), chipcolor=(1.25, 1.2, 1.1))
 
 
 def cut_holes(ob, r=.34, at=.155, radius=.062):
@@ -166,7 +166,8 @@ def cut_holes(ob, r=.34, at=.155, radius=.062):
     bpy.ops.object.modifier_apply(modifier="b")
     col = ob.data.color_attributes["Color"]
     for i in range(len(col.data)):
-        col.data[i].color = (1, 1, 1, 1)
+        if sum(col.data[i].color[:3]) < .3:   # cut faces start black
+            col.data[i].color = (.6, .55, .5, 1)
     ob.data.shade_smooth()
     ob.data.set_sharp_from_angle(angle=math.radians(42))
 
@@ -214,7 +215,7 @@ def cap_wheel(p, r=.36):
 
 def washer_wheel(p, r=.35):
     prof = [(-.042, r * .44), (-.048, r * .47), (-.048, r * .94), (-.034, r), (.034, r), (.048, r * .94), (.048, r * .47), (.042, r * .44), (-.042, r * .44)]
-    p.lathe(prof, "steel", sides=48, uv=(3, 2))
+    p.lathe(prof, "steel", sides=72, chips=(6, .03))
     # A twig plug fills the hole, held by thread spokes.
     p.twig(V(-.075, 0, 0), V(.095, .004, 0), r * .33, 0, .97, 14)
     for i in range(6):
@@ -240,8 +241,8 @@ def coil(p, a, b, r, wire, turns, mat, color, seg=18, flare=0.0):
 def spool(p, half=.30, r=.20):
     """Thread wound on a turned wooden reel, axis X, centred on the origin."""
     prof = [(-half, .001), (-half, r * .98), (-half + .02, r * 1.08), (-half + .055, r * 1.08), (-half + .075, r * .92), (-half + .078, r * .4)]
-    p.lathe(prof, "matchwood", sides=26, uv=(2, 1), color=lin("#e9c79a"))
-    p.lathe([(-x, y) for x, y in prof][::-1], "matchwood", sides=26, uv=(2, 1), color=lin("#e9c79a"))
+    p.lathe(prof, "matchwood", sides=26, color=lin("#e9c79a"))
+    p.lathe([(-x, y) for x, y in prof][::-1], "matchwood", sides=26, color=lin("#e9c79a"))
     w = half - .085
     for lay, (rr, k) in enumerate(((r * .84, 1.0), (r * .93, .93))):
         turns = 13

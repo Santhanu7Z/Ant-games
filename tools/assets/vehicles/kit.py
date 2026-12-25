@@ -8,6 +8,10 @@ import numpy as np
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import textures
+
+BARK = textures.bark_height()[0]
+BARK = textures.blur(BARK, 5) - BARK.mean()
 
 OUT = os.path.join(os.path.dirname(__file__), "../../../assets/models/vehicles")
 V = lambda *a: np.array(a, float)
@@ -51,7 +55,7 @@ class Part:
             self.uv.append(u)
             self.m.append(mat)
 
-    def grid(self, rows, mat, color=(1, 1, 1), closed=True, uvscale=(1, 1), flip=False, vlen=None):
+    def grid(self, rows, mat, color=(1, 1, 1), closed=True, uvscale=(1, 1), flip=False, vlen=None, uvoffset=(0, 0)):
         """rows: (R, S, 3) rings; closed wraps in S. Normals point outward for
         rings that run counter-clockwise seen from the end of the path."""
         rows = np.asarray(rows, float)
@@ -66,6 +70,7 @@ class Part:
                 den = S if closed else S - 1
                 u = [(s / den * uvscale[0], vlen[r] * uvscale[1]), ((s + 1) / den * uvscale[0], vlen[r] * uvscale[1]),
                      ((s + 1) / den * uvscale[0], vlen[r + 1] * uvscale[1]), (s / den * uvscale[0], vlen[r + 1] * uvscale[1])]
+                u = [(a + uvoffset[0], b + uvoffset[1]) for a, b in u]
                 if flip:
                     f, u = f[::-1], u[::-1]
                 faces.append(f)
@@ -91,7 +96,7 @@ class Part:
         self.add(np.vstack([ring, c + nrm * dome]), faces, uvs, mat, color)
 
     # -- craft ------------------------------------------------------------
-    def tube(self, path, radii, mat, color=(1, 1, 1), sides=6, uvscale=(1, 1), closed=False, lump=None, ends=True):
+    def tube(self, path, radii, mat, color=(1, 1, 1), sides=6, uvscale=(1, 1), closed=False, lump=None, ends=True, offset=(0, 0)):
         path = np.asarray(path, float)
         n = len(path)
         radii = np.broadcast_to(np.asarray(radii, float), (n,))
@@ -106,14 +111,15 @@ class Part:
             a = np.arange(sides) / sides * math.tau
             k = radii[i] * (lump[i] if lump is not None else np.ones(sides))
             rows.append(path[i] + np.outer(np.cos(a) * k, u) + np.outer(np.sin(a) * k, w))
-        self.grid(rows, mat, color, uvscale=(uvscale[0], uvscale[1]), vlen=dist)
+        self.grid(rows, mat, color, uvscale=(uvscale[0], uvscale[1]), vlen=dist, uvoffset=offset)
         if ends:
             self.cap(rows[0], mat, color, flip=True)
             self.cap(rows[-1], mat, color)
         return rows
 
-    def twig(self, a, b, r, bend=0.03, taper=0.86, sides=10, stub=0, tint=None):
-        """Knobbly stick with chamfered, ringed cut ends."""
+    def twig(self, a, b, r, bend=0.03, taper=0.86, sides=16, stub=0, tint=None, relief=1.0):
+        """Knobbly stick. The bark texture's height field also displaces the
+        mesh, so plates and fissures break the silhouette."""
         a, b = np.asarray(a, float), np.asarray(b, float)
         rng = self.rng
         axis = unit(b - a)
@@ -121,37 +127,58 @@ class Part:
         u, w = frame(axis)
         ang = rng.random() * math.tau
         side = u * math.cos(ang) + w * math.sin(ang)
-        n = max(5, int(length / 0.12) + 2)
+        n = max(6, int(length / max(.032, r * .62)) + 2)
         t = np.linspace(0, 1, n)
         path = a + np.outer(t, b - a) + np.outer(np.sin(t * math.pi) * bend, side)
-        path += np.outer(np.sin(t * math.pi * 3 + rng.random() * 6) * bend * 0.3, np.cross(axis, side))
+        path += np.outer(np.sin(t * math.pi * 3 + rng.random() * 6) * bend * 0.35, np.cross(axis, side))
         th = np.arange(sides) / sides * math.tau
         p1, p2 = rng.random(2) * math.tau
-        lump = np.array([1 + .055 * np.sin(2 * th + p1 + i * .35) + .05 * np.sin(5 * th + p2 - i * .5) + rng.normal(0, .02, sides) for i in range(n)])
-        for _ in range(max(1, int(length / 0.7))):  # knots
-            k, d = rng.integers(1, n - 1), rng.random() * math.tau
-            bump = np.exp(-((np.arange(n) - k) / .7) ** 2)[:, None] * np.clip(np.cos(th - d), 0, 1)[None] ** 2
-            lump += bump * .28
+        L = t * length
+        lump = np.array([1 + .05 * np.sin(2 * th + p1 + l * 3) + .035 * np.sin(3 * th + p2 - l * 5) for l in L])
+        for _ in range(max(1, int(length / 0.55))):  # knots
+            k, d = rng.uniform(.08, .92) * length, rng.random() * math.tau
+            bump = np.exp(-((L - k) / (r * .8)) ** 2)[:, None] * np.clip(np.cos(th - d), 0, 1)[None] ** 3
+            lump += bump * .30
+        off = rng.random(2)
+        us, vs = max(1, round(r * 13)), 1 / .62
+        lump += textures.sample(BARK, (th / math.tau * us)[None] + off[0], (L * vs)[:, None] + off[1]) * .42 * relief
         rad = r * (1 - (1 - taper) * t)
-        # chamfer rings at each end
-        path = np.vstack([a - axis * 0, a + axis * r * .16, path[1:-1], b - axis * r * .16, b])
-        rad = np.concatenate([[rad[0] * .84, rad[0]], rad[1:-1], [rad[-1], rad[-1] * .84]])
-        lump = np.vstack([lump[:1], lump, lump[-1:]])
+        # Uneven, worn chamfer at each cut end.
+        path = np.vstack([a, a + axis * r * .10, a + axis * r * .28, path[1:-1], b - axis * r * .28, b - axis * r * .10, b])
+        rad = np.concatenate([[rad[0] * .80, rad[0] * .93, rad[0]], rad[1:-1], [rad[-1], rad[-1] * .93, rad[-1] * .80]])
+        L = np.concatenate([[0, r * .1, r * .28], L[1:-1], [length - r * .28, length - r * .1, length]])
+        chew = 1 + rng.normal(0, .035, sides)
+        lump = np.vstack([lump[:1] * chew, lump[:1], lump, lump[-1:], lump[-1:] * chew])
         if tint is None:
-            k = rng.uniform(.80, 1.12)
-            tint = V(k * rng.uniform(.97, 1.04), k, k * rng.uniform(.93, 1.03))
-        rows = self.tube(path, rad, "bark", tint, sides, (max(1, round(r * 14)), 1.5), lump=lump, ends=False)
-        self.cap(rows[0], "cutwood", tint, flip=True, dome=r * .04)
-        self.cap(rows[-1], "cutwood", tint, dome=r * .04)
+            k = rng.uniform(.78, 1.16)
+            tint = V(k * rng.uniform(.98, 1.05), k, k * rng.uniform(.92, 1.03))
+        rows = self.tube(path, rad, "bark", tint, sides, (us, vs), lump=lump, ends=False, offset=off)
+        self.cap(rows[0], "cutwood", tint, flip=True, dome=r * .03)
+        self.cap(rows[-1], "cutwood", tint, dome=r * .03)
         for _ in range(stub):
             q = rng.uniform(.25, .75)
             d = rng.random() * math.tau
             o = unit(u * math.cos(d) + w * math.sin(d) + axis * .7)
             p = a + (b - a) * q
-            self.twig(p + o * r * .4, p + o * r * 2.4, r * .38, 0, .8, 7, 0, tint)
+            self.twig(p + o * r * .4, p + o * r * 2.6, r * .36, 0, .8, 9, 0, tint)
         return path
 
-    def lash(self, center, n1, n2, h1, h2, turns=4, r=0.016, spread=0.034, color=(1, 1, 1), seg=18, tail=True):
+    def fuzz(self, P, r, count, color=(1, 1, 1)):
+        """Loose fibres standing off a thread."""
+        rng = self.rng
+        P = np.asarray(P, float)
+        for _ in range(count):
+            i = rng.integers(0, len(P) - 1)
+            t = unit(P[i + 1] - P[i])
+            u, w = frame(t)
+            a = rng.random() * math.tau
+            o = u * math.cos(a) + w * math.sin(a)
+            L = r * rng.uniform(1.6, 4.6)
+            curl = rng.normal(0, .8, 3) * L * .5
+            q = np.array([P[i] + o * r * .8 + (o * .8 + t * rng.uniform(-.9, .9)) * L * k + curl * k * k for k in (0, .35, .7, 1)])
+            self.tube(q, np.array([.085, .07, .05, .02]) * r, "fuzz", lin("#f6c85e") * np.asarray(color), 3, ends=False)
+
+    def lash(self, center, n1, n2, h1, h2, turns=4, r=0.016, spread=0.034, color=(1, 1, 1), seg=22, tail=True, fuzz=5):
         """Thread wound round a joint. The loop lies in the plane (n1, n2)
         with half sizes h1, h2 and creeps along the third axis."""
         n1, n2 = unit(np.asarray(n1, float)), unit(np.asarray(n2, float))
@@ -164,13 +191,19 @@ class Part:
         wob = 1 + .03 * np.sin(a * .31 + rng.random() * 6)
         P = np.asarray(center, float) + np.outer(np.sign(cx) * np.abs(cx) ** pw * h1 * wob, n1) + np.outer(np.sign(sx) * np.abs(sx) ** pw * h2 * wob, n2)
         P += np.outer((np.linspace(-.5, .5, cnt)) * spread * (turns - 1) + .008 * np.sin(a * .5 + rng.random() * 6), ax)
-        self.tube(P, r, "thread", color, 5, (1, 7))
+        thick = r * (1 + .07 * np.sin(a * 1.7 + rng.random() * 6) + .05 * np.sin(a * 4.1))
+        self.tube(P, thick, "thread", color, 7, (1, 5))
+        self.fuzz(P, r, int(turns * fuzz), color)
         if tail:
             for s in (-1, 1):
                 p0 = P[-1]
                 d = unit(n1 * .5 * np.sign(np.dot(P[-1] - center, n1) or 1) + ax * s * .8 - V(0, .5, 0))
                 q = np.array([p0 + d * L * .16 + V(0, -.10 * L * L, 0) + ax * .012 * math.sin(L * 5) for L in np.linspace(0, 1, 6)])
-                self.tube(q, np.linspace(r, r * .8, 6), "thread", color, 5, (1, 7))
+                self.tube(q, np.linspace(r, r * .8, 6), "thread", color, 7, (1, 5))
+                self.fuzz(q, r, 5, color)
+                for _ in range(9):   # frayed end
+                    o = unit(q[-1] - q[-2]) + rng.normal(0, .38, 3)
+                    self.tube([q[-1] - o * r * .6, q[-1] + o * r * 1.6, q[-1] + o * r * 3.2 + V(0, -r * .8, 0)], [r * .22, r * .16, r * .05], "fuzz", lin("#f6c85e"), 3, ends=False)
             self.blob(P[-1], V(1.9, 1.7, 1.9) * r, "thread", color, 8, 5)
 
     def cross_lash(self, center, out, along, up, h_out, h, r=0.016, turns=3, color=(1, 1, 1)):
@@ -197,17 +230,40 @@ class Part:
             rows.append(row)
         self.grid(rows, mat, color, uvscale=uv)
 
-    def lathe(self, profile, mat, axis_origin=(0, 0, 0), color=(1, 1, 1), sides=36, radial=None, uv=(4, 1)):
-        """profile: (x, r) pairs, revolved about X. radial(theta, i) scales r."""
-        rows = []
-        for i, (x, r) in enumerate(profile):
-            row = []
-            for j in range(sides):
-                t = math.tau * j / sides
-                k = radial(t, i) if radial else 1.0
-                row.append(V(x, r * k * math.cos(t), r * k * math.sin(t)) + np.asarray(axis_origin, float))
-            rows.append(row)
-        self.grid(rows, mat, color, uvscale=uv)
+    def lathe(self, profile, mat, axis_origin=(0, 0, 0), color=(1, 1, 1), sides=48, radial=None, tile=.55, chips=None, chipcolor=None):
+        """profile: (x, r) pairs, revolved about X. radial(theta, i) scales r.
+        chips: (count, depth) knocks out of the rim, tinted chipcolor."""
+        rng = self.rng
+        prof = np.asarray(profile, float)
+        R = prof[:, 1].max()
+        th = np.arange(sides) / sides * math.tau
+        k = np.ones((len(prof), sides))
+        if radial:
+            k = np.array([[radial(t, i) for t in th] for i in range(len(prof))])
+        dx = np.zeros_like(k)
+        col = np.ones((len(prof), sides, 3)) * np.asarray(color, float)
+        if chips:
+            for _ in range(chips[0]):
+                t0, wd, face = rng.random() * math.tau, rng.uniform(.05, .15), rng.choice([-1, 1])
+                g = np.exp(-(((th - t0 + math.pi) % math.tau - math.pi) / wd) ** 2)
+                rimness = np.clip((prof[:, 1] / R - .84) / .1, 0, 1) * np.clip(.35 + face * prof[:, 0] / np.abs(prof[:, 0]).max(), 0, 1)
+                g = g[None] * rimness[:, None] * rng.uniform(.4, 1)
+                k -= g * chips[1]
+                dx -= np.sign(prof[:, :1]) * g * chips[1] * R * .5
+                if chipcolor is not None:
+                    q = np.clip(g * 2.2, 0, .8)[..., None]
+                    col = col * (1 - q) + np.asarray(chipcolor) * q
+        rows = np.stack([prof[:, :1] + dx, prof[:, 1:] * k * np.cos(th), prof[:, 1:] * k * np.sin(th)], -1)
+        S, off = sides, rng.random(2)
+        faces, uvs = [], []
+        around = max(1, round(math.tau * R / tile))
+        for i in range(len(prof) - 1):
+            planar = abs(prof[i + 1, 1] - prof[i, 1]) > abs(prof[i + 1, 0] - prof[i, 0])
+            for s in range(S):
+                q = [(i, s), (i, s + 1), (i + 1, s + 1), (i + 1, s)]
+                faces.append([a * S + b % S for a, b in q])
+                uvs.append([tuple(rows[a, b % S, 1:] / tile + off) if planar else (b / S * around, rows[a, b % S, 0] / tile) for a, b in q])
+        self.add(rows.reshape(-1, 3) + np.asarray(axis_origin, float), faces, uvs, mat, col.reshape(-1, 3))
 
     # -- output -----------------------------------------------------------
     def object(self, name, sharp=38):

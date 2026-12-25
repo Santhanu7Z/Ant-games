@@ -31,7 +31,7 @@ def button(name, color=None, r=.34):
     P.cut_holes(ob, r)
     if color is not None:
         for d in ob.data.color_attributes["Color"].data:
-            d.color = (*lin(color), 1)
+            d.color = (*(np.array(d.color[:3]) * lin(color)), 1)
     q = Part(6)
     P.button_thread(q, r, .045 * r / .34)
     return [ob, q.object(name + "_thread")]
@@ -139,7 +139,7 @@ def pickups():
             objs.append(o)
         finish(name, objs, 0.0)
     multi("pickup_cap", 31, lambda p: P.cap_wheel(p, .30), [(V(-.27, .09, .02), (0, -math.pi / 2, 0)), (V(.22, .27, -.02), (0, -.25, .55))])
-    multi("pickup_washer", 34, lambda p: p.lathe([(-.045, .13), (-.05, .14), (-.05, .28), (-.035, .30), (.035, .30), (.05, .28), (.05, .14), (.045, .13), (-.045, .13)], "steel", sides=40, uv=(3, 2)),
+    multi("pickup_washer", 34, lambda p: p.lathe([(-.045, .13), (-.05, .14), (-.05, .28), (-.035, .30), (.035, .30), (.05, .28), (.05, .14), (.045, .13), (-.045, .13)], "steel", sides=40),
           [(V(-.16, .055, .05), (0, math.pi / 2, 0)), (V(-.08, .155, .0), (.04, math.pi / 2 + .05, 0)), (V(.25, .28, -.06), (0, .22, .6))])
 
     sp, st = Part(37), Part(38)
