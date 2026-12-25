@@ -10,6 +10,7 @@ jobs:
       - name: Import project
         run: godot --headless --editor --import --path . --quit
       - name: Launch smoke test
+        shell: bash
         run: |
           set -o pipefail
           godot --headless --path . --quit-after 120 2>&1 | tee smoke.log
