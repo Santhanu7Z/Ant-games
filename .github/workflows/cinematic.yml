@@ -1,0 +1,42 @@
+name: Opening cinematic
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/cinematic.yml']
+permissions:
+  contents: read
+jobs:
+  movie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: barichello/godot-ci:4.3
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare software rendering
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri ffmpeg
+          godot --headless --editor --import --path . --quit
+      - name: Record the 144-second opening
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -eo pipefail
+          mkdir -p build
+          xvfb-run -a -s '-screen 0 1280x720x24' godot --path . --resolution 960x540 --fixed-fps 18 --quit-after 2592 --write-movie "$PWD/build/opening.avi" 2>&1 | tee capture.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Shader compilation failed' capture.log; then exit 1; fi
+      - name: Encode preview
+        run: |
+          ffmpeg -loglevel error -i build/opening.avi -an -c:v libx264 -preset veryfast -crf 21 -pix_fmt yuv420p -movflags +faststart build/Ant-Games-Opening.mp4
+          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 build/Ant-Games-Opening.mp4)" -ge 2591
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ant-Games-Opening
+          path: build/Ant-Games-Opening.mp4
+          compression-level: 0
