@@ -1,0 +1,109 @@
+extends Node3D
+## Dust off the wheels, clods in mud, and puffs where carts meet. Soft round
+## puffs lit from behind by the low sun.
+const Course = preload("res://src/vehicles/race_course.gd")
+const TINTS := [Color(0.80, 0.62, 0.42, 0.34), Color(0.30, 0.20, 0.13, 0.75), Color(0.90, 0.74, 0.50, 0.55), Color(0.62, 0.66, 0.36, 0.30)]
+var _trails: Array[CPUParticles3D] = []
+var _bursts: Array[CPUParticles3D] = []
+var _next := 0
+static var _puff: Mesh
+
+static func puff() -> Mesh:
+	if _puff == null:
+		var ramp := GradientTexture2D.new()
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0.0)])
+		ramp.gradient = g
+		ramp.fill = GradientTexture2D.FILL_RADIAL
+		ramp.fill_from = Vector2(0.5, 0.5)
+		ramp.fill_to = Vector2(0.5, 0.0)
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = ramp
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
+		m.roughness = 1.0
+		m.metallic_specular = 0.0
+		m.backlight_enabled = true
+		m.backlight = Color(0.9, 0.72, 0.45)
+		m.proximity_fade_enabled = true
+		m.proximity_fade_distance = 0.35
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE
+		quad.material = m
+		_puff = quad
+	return _puff
+
+func _cloud(amount: int, life: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.mesh = puff()
+	p.amount = amount
+	p.lifetime = life
+	p.local_coords = false
+	p.emitting = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.gravity = Vector3(0, 0.25, 0)
+	p.damping_min = 0.8
+	p.damping_max = 1.8
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.25))
+	grow.add_point(Vector2(0.4, 0.75))
+	grow.add_point(Vector2(1, 1))
+	p.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	p.color_ramp = fade
+	add_child(p)
+	return p
+
+func follow(who: int, at: Transform3D, way: Vector3, body) -> void:
+	while _trails.size() <= who:
+		var trail := _cloud(26, 1.15)
+		trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		trail.emission_box_extents = Vector3(0.5, 0.03, 0.12)
+		trail.spread = 28.0
+		_trails.append(trail)
+	var p := _trails[who]
+	p.global_transform = Transform3D(at.basis.orthonormalized(), at.origin - way * 0.62 + Vector3.UP * 0.08)
+	var work: float = clampf(body.speed / 8.0, 0.0, 1.0) * 0.45 + body.spin_up * 0.8 + (0.7 if body.sliding() else 0.0) + (0.5 if body.surface == Course.Surface.DUST else 0.0)
+	p.emitting = work > 0.12 and not body.airborne
+	var tint: Color = TINTS[body.surface]
+	tint.a *= clampf(0.35 + work, 0.0, 1.0)
+	p.color = tint
+	p.direction = Vector3(0, 0.55, 1)
+	p.initial_velocity_min = 0.3 + work * 0.6
+	p.initial_velocity_max = 0.9 + work * 1.5
+	var size := 0.30 + 0.38 * minf(1.3, work)
+	p.scale_amount_min = size * 0.6
+	p.scale_amount_max = size * 1.3
+
+func burst(at: Vector3, strength: float) -> void:
+	if _bursts.size() < 4:
+		var made := _cloud(18, 0.9)
+		made.one_shot = true
+		made.explosiveness = 0.95
+		made.spread = 80.0
+		made.direction = Vector3.UP
+		made.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		made.emission_sphere_radius = 0.25
+		_bursts.append(made)
+	_next = (_next + 1) % _bursts.size()
+	var p := _bursts[_next]
+	p.global_position = at + Vector3.UP * 0.25
+	p.color = Color(TINTS[2], 0.6)
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 1.4 + strength * 2.0
+	p.scale_amount_min = 0.25
+	p.scale_amount_max = 0.45 + strength * 0.5
+	p.restart()
+
+func clear() -> void:
+	for p in _trails + _bursts:
+		p.queue_free()
+	_trails.clear()
+	_bursts.clear()

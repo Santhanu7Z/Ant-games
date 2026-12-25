@@ -1,24 +1,31 @@
 extends Node3D
-## A continuous loop through the yard. All five carts share world coordinates.
+## Runs a race: input, the simulation (src/vehicles/race_sim.gd), and the
+## carts, riders, dust, sound and camera that show it. Interface code reads
+## `get_telemetry()`; nothing here draws text.
 const Cart = preload("res://src/cart.gd")
 const AntModel = preload("res://src/ant_model.gd")
-const BuildDesign = preload("res://src/build_design.gd")
-const CENTER = Vector3(18, 0, -18)
-const RX: float = 12.0
-const RZ: float = 10.0
-const LAPS: int = 2
-const LENGTH: float = 69.25
-const TRACK_WIDTH: float = 5.6
+const Sim = preload("res://src/vehicles/race_sim.gd")
+const Course = preload("res://src/vehicles/race_course.gd")
+const Rivals = preload("res://src/vehicles/rival_builds.gd")
+const Track = preload("res://src/vehicles/race_track.gd")
+const Chase = preload("res://src/vehicles/race_camera.gd")
+const Dust = preload("res://src/vehicles/race_dust.gd")
+const Litter = preload("res://src/vehicles/race_litter.gd")
+const Build = preload("res://src/build_design.gd")
+const Audio = preload("res://src/audio/audio.gd")
+const LAPS: int = Sim.LAPS
+const LENGTH: float = Course.LENGTH
 const RACER_ROLES = ["pip", "onyx", "ember", "mint", "vale"]
-const PACES = [0.0, 8.55, 8.3, 8.1, 7.95]
-const LANES = [0.0, -1.6, 1.6, -0.65, 0.65]
+const RIDER_SCALE = [0.65, 1.05, 0.72, 0.62, 0.74]
+const COUNT := 3.0
 signal finished(rank: int, seconds: float)
+
 var camera: Camera3D
 var drivers: Array[Node3D] = []
 var positions: Array[float] = []
 var finish_times: Array[float] = []
 var active: bool = false
-var countdown: float = 3.0
+var countdown: float = COUNT
 var elapsed: float = 0.0
 var speed: float = 0.0
 var lateral: float = 0.0
@@ -26,174 +33,197 @@ var rank: int = 5
 var stats: Dictionary = {}
 var message: String = ""
 var message_timer: float = 0.0
-var last_gate: int = -1
+## What came off Pip's vehicle, as {id: count}, for collecting afterwards.
+var lost_parts: Dictionary = {}
+var sim: Sim
+var _track: Track
+var _dust: Dust
+var _litter: Litter
+var _said_count := 4
+var _skid := 0.0
 
 static func point(distance: float, lane: float = 0.0) -> Vector3:
-	var a: float = distance / LENGTH * TAU
-	return CENTER + Vector3((RX + lane) * sin(a), 0.0, (RZ + lane) * cos(a))
+	return Course.point(distance, lane)
 
 static func tangent(distance: float) -> Vector3:
-	return (point(distance + 0.1) - point(distance - 0.1)).normalized()
+	return Course.tangent(distance)
 
 func _ready() -> void:
-	_build_track()
-
-func _build_track() -> void:
-	var st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(160):
-		var d = i * LENGTH / 160.0
-		var e = (i + 1) * LENGTH / 160.0
-		var a = point(d, -TRACK_WIDTH / 2) + Vector3.UP * 0.035
-		var b = point(d, TRACK_WIDTH / 2) + Vector3.UP * 0.035
-		var c = point(e, TRACK_WIDTH / 2) + Vector3.UP * 0.035
-		var f = point(e, -TRACK_WIDTH / 2) + Vector3.UP * 0.035
-		var color = Color("#9c7850").lerp(Color("#cda16c"), 0.25 + 0.12 * sin(i * 1.17))
-		for v in [a,b,c,a,c,f]:
-			st.set_color(color)
-			st.set_normal(Vector3.UP)
-			st.add_vertex(v)
-	var mi = MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var mat = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = mat
-	add_child(mi)
-	# Rounded curb markers and checkered start line.
-	for i in range(48):
-		for edge in [-1,1]:
-			var p = point(i * LENGTH / 48.0, edge * TRACK_WIDTH / 2)
-			_marker(p + Vector3.UP * 0.07, Vector3(0.24,0.12,0.35), Color("#fff2cd") if i % 2 == 0 else Color("#ad4e30"))
-	for i in range(12):
-		_marker(point(-0.12, -2.6 + i * 0.47) + Vector3.UP * 0.07, Vector3(0.3,0.1,0.48), Color("#f4e8cd") if i % 2 == 0 else Color("#29251f"))
-	for i in range(1, 8):
-		var d = i * 9.0
-		var lane = pickup_lane(i)
-		_marker(point(d,lane)+Vector3.UP * 0.09, Vector3(0.45,0.13,0.65), Color("#ffd451") if i % 3 != 0 else Color("#dc638c"))
-
-func _marker(p: Vector3, size: Vector3, tint: Color) -> void:
-	var box = BoxMesh.new()
-	box.size = size
-	var mi = MeshInstance3D.new()
-	mi.mesh = box
-	var mat = StandardMaterial3D.new()
-	mat.albedo_color = tint
-	mat.roughness = 0.85
-	mi.material_override = mat
-	add_child(mi)
-	mi.position = p
-
-static func pickup_lane(gate: int) -> float:
-	return sin(gate * 2.31) * 1.7
+	_track = Track.new()
+	add_child(_track)
+	_dust = Dust.new()
+	add_child(_dust)
+	_litter = Litter.new()
+	add_child(_litter)
 
 func start(design: Dictionary) -> void:
 	if active:
 		return
-	stats = BuildDesign.stats(design)
+	sim = Sim.new(design)
+	sim.clash.connect(_on_clash)
+	sim.took_gate.connect(_on_gate)
+	sim.shed.connect(_on_shed)
+	sim.spilled.connect(_on_spill)
+	stats = Build.stats(design)
 	active = true
-	countdown = 3.0
+	countdown = COUNT
+	_said_count = 4
 	elapsed = 0.0
-	speed = 0.0
-	lateral = 0.0
-	rank = 5
 	message = ""
-	last_gate = -1
-	positions = [0.0, 1.6, 1.6, 3.2, 3.2]
-	finish_times = [-1.0,-1.0,-1.0,-1.0,-1.0]
-	for i in range(5):
-		var cart = Cart.new()
+	message_timer = 0.0
+	lost_parts = {}
+	finish_times = [-1.0, -1.0, -1.0, -1.0, -1.0]
+	for i in range(RACER_ROLES.size()):
+		var role: String = RACER_ROLES[i]
+		var cart := Cart.new()
 		cart.follow_enabled = false
 		cart.racing = true
+		cart.livery = Color("#c8402c") if i == 0 else Color(Rivals.COLOURS[role])
 		add_child(cart)
-		cart.set_design(design if i == 0 else BuildDesign.defaults())
-		var model = AntModel.new()
-		model.role = RACER_ROLES[i]
-		cart.add_child(model)
-		model.position = Vector3(0, 0.48, 0.05)
-		model.scale = Vector3.ONE * (0.65 if i == 0 else (1.20 if i == 1 else 0.78))
+		cart.set_design(sim.bodies[i].design)
+		cart.scale = Vector3.ONE * Sim.SIZE
+		var model := AntModel.new()
+		model.role = role
+		cart.rider_mount().add_child(model)
+		model.name = "Rider"
+		model.scale = Vector3.ONE * RIDER_SCALE[i]
+		model.position = cart.seat()
 		drivers.append(cart)
-	camera = Camera3D.new()
+	camera = Chase.new()
 	add_child(camera)
-	camera.fov = 70
 	camera.current = true
-	_draw_positions(1.0)
-
-func _draw_positions(blend: float) -> void:
-	for i in range(drivers.size()):
-		var lane = lateral if i == 0 else LANES[i]
-		var distance = positions[i]
-		var p = point(distance,lane)
-		drivers[i].global_position = p
-		var direction = tangent(distance)
-		drivers[i].rotation.y = atan2(-direction.x,-direction.z)
-	if is_instance_valid(camera):
-		var p = drivers[0].global_position
-		var dir = tangent(positions[0])
-		camera.global_position = camera.global_position.lerp(p - dir * 5.7 + Vector3.UP * 3.15, blend)
-		camera.look_at(p + dir * 2.0 + Vector3.UP * 0.75)
+	_read()
+	_show(1.0 / 60.0, true)
 
 func _physics_process(dt: float) -> void:
 	if not active:
 		return
-	var steering = float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
-	var braking = Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
-	step(dt, steering, braking, Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
+	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
+	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)
+	var steering := float(right) - float(left)
+	var braking := Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
+	var throttle := Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)
+	if Input.get_connected_joypads().size() > 0:
+		var stick := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+		if absf(stick) > 0.15:
+			steering = clampf(steering + stick, -1.0, 1.0)
+		throttle = throttle or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.3
+		braking = braking or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.3
+	step(dt, steering, braking, throttle)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not active or event.is_echo() or not event.is_pressed():
+		return
+	if (event is InputEventKey and event.physical_keycode == KEY_SPACE) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_X):
+		toggle_sail()
+
+## Drop or raise Pip's sail. Does nothing on a cart without one.
+func toggle_sail() -> void:
+	if active and not sim.bodies[0].stats.sails.is_empty():
+		sim.bodies[0].sail_up = not sim.bodies[0].sail_up
 
 func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> void:
 	if not active:
 		return
-	if countdown > 0:
+	if countdown > 0.0:
 		countdown = maxf(0.0, countdown - dt)
+		if ceili(countdown) < _said_count:
+			_said_count = ceili(countdown)
+			Audio.sfx(&"countdown" if _said_count > 0 else &"go")
+		_show(dt)
 		return
 	elapsed += dt
 	message_timer = maxf(0.0, message_timer - dt)
-	var handling = clampf(float(stats.get("handling", 1.0)), 0.4, 3.5)
-	var pace = 1.12 * float(stats.get("speed", 8.0))
-	var acceleration = float(stats.get("acceleration", 5.0))
-	var target_speed = (pace if throttle else 0.0) * (0.46 if braking else (0.64 if absf(lateral) > 2.3 else 1.0))
-	speed = move_toward(speed,target_speed, dt * maxf(2.0,acceleration))
-	lateral = clampf(lateral + steering * dt * (1.9 + handling * 0.7), -3.2, 3.2)
-	var old = positions[0]
-	var limit = LENGTH * LAPS
-	positions[0] += speed * dt
-	for i in range(1,5):
-		if finish_times[i] >= 0:
-			continue
-		var before = positions[i]
-		positions[i] += dt * (PACES[i] + 0.38 * sin(elapsed * 1.1 + i))
-		if positions[i] >= limit:
-			finish_times[i] = elapsed-dt+dt*(limit-before)/maxf(0.001,positions[i]-before)
-			positions[i] = limit
-			continue
-		if absf(positions[i] - positions[0]) < 1.1 and absf(LANES[i] - lateral) < 0.46:
-			speed *= 0.75
-			lateral = clampf(lateral + (0.15 if lateral >= LANES[i] else -0.15),-3.2,3.2)
-	for lap in range(LAPS):
-		for local_gate in range(1,8):
-			var gate_distance = lap * LENGTH + local_gate*9.0
-			if old < gate_distance and positions[0] >= gate_distance and absf(lateral-pickup_lane(local_gate)) < 0.65:
-				if local_gate % 3 != 0:
-					speed += 3.1
-					message = "NECTAR BOOST"
-				else:
-					speed *= 0.5
-					message = "STICKY GUM"
-				message_timer = 1.0
-	rank = 1
-	for i in range(1,5):
-		if finish_times[i] >= 0 or positions[i] > positions[0]:
-			rank += 1
-	_draw_positions(minf(1.0,dt * 7.0))
-	if positions[0] >= limit:
-		finish_times[0] = elapsed-dt+dt*(limit-old)/maxf(0.001,positions[0]-old)
-		rank = 1
-		for i in range(1,5):
-			if finish_times[i] >= 0 and finish_times[i] < finish_times[0]:
-				rank += 1
+	sim.step(dt, steering, 1.0 if braking else 0.0, 1.0 if throttle else 0.0)
+	_read()
+	_show(dt)
+	if finish_times[0] >= 0.0:
 		active = false
+		Audio.sfx(&"crowd")
 		finished.emit(rank, finish_times[0])
+
+func _read() -> void:
+	positions.clear()
+	for i in range(sim.bodies.size()):
+		var body := sim.bodies[i]
+		positions.append(body.distance)
+		finish_times[i] = body.finished_at
+	speed = sim.bodies[0].speed
+	lateral = sim.bodies[0].lane
+	rank = sim.rank_of(0)
+
+func _show(dt: float, snap: bool = false) -> void:
+	for i in range(drivers.size()):
+		var body := sim.bodies[i]
+		var cart := drivers[i]
+		var at := Course.flat_point(body.distance, body.lane)
+		at.y = body.height
+		var ahead := Course.tangent(body.distance)
+		var turned := Basis(Vector3.UP, atan2(-ahead.x, -ahead.z) + body.yaw_offset())
+		var way := -turned.z
+		# Sit on the ground's own slope; the body moves on top of it.
+		turned = turned * Basis(Vector3.RIGHT, body.pitch) * Basis(Vector3.BACK, Course.bank_slope(body.distance) * 0.8)
+		var over: float = body.tilt * body.tilt * (1.35 if body.spilled > 0.0 else 0.35)
+		if over > 0.001:
+			turned = turned * Basis(Vector3.BACK, -over)
+			at.y += sin(over) * 0.55
+		cart.global_transform = Transform3D(turned * Basis.from_scale(Vector3.ONE * Sim.SIZE), at)
+		var bob := sin(body.distance * 7.3 + i) * 0.006 * minf(body.speed, 8.0) / 8.0 - (body.load - 1.0) * 0.05
+		cart.race_pose(-body.steer * 0.42, -body.roll, body.dive * 0.05, bob, body.speed, maxf(0.0, body.dive), dt, body.sail_set, body.sail_fill)
+		if Engine.get_physics_frames() % 12 == i:
+			for bit in body.stats.bits:
+				cart.visual().set_loose(bit.key, body.looseness(bit.key))
+		_dust.follow(i, cart.global_transform, way, body)
+	_litter.move(dt, sim)
+	_track.live(dt, sim)
+	if is_instance_valid(camera):
+		camera.chase(dt, sim.bodies[0], countdown, snap)
+	_skid = maxf(0.0, _skid - dt)
+	if sim.bodies[0].sliding() and _skid <= 0.0 and speed > 3.0:
+		_skid = 0.35
+		Audio.sfx(&"footstep", drivers[0].global_position, -6.0)
+
+# -- things that happen -----------------------------------------------------
+func _say(text: String) -> void:
+	message = text
+	message_timer = 1.4
+
+func _on_clash(a: int, b: int, strength: float) -> void:
+	var at := (drivers[a].global_position + drivers[b].global_position) * 0.5
+	if strength > 1.0:
+		Audio.sfx(&"clash", at, linear_to_db(clampf(strength / 4.0, 0.2, 1.0)))
+	_dust.burst(at, clampf(strength * 0.25, 0.2, 1.0))
+
+func _on_gate(who: int, gate: int, gum: bool) -> void:
+	_track.take(gate)
+	if who != 0:
+		return
+	Audio.sfx(&"sticky" if gum else &"boost", drivers[0].global_position)
+	_say("Gum on the wheels" if gum else "Nectar!")
+
+func _on_shed(who: int, keys: Array, before: Dictionary) -> void:
+	var cart = drivers[who]
+	_litter.drop(cart, keys, sim.bodies[who])
+	Audio.sfx(&"clash", cart.global_position, -3.0)
+	if who == 0:
+		var names := Build.Assembly.keys(before)
+		for key in keys:
+			var id := str(before.parts[names.find(key)].id)
+			lost_parts[id] = int(lost_parts.get(id, 0)) + 1
+		_say("%s came off!" % Build.Catalogue.title(str(keys[0]).get_slice("#", 0)))
+	var rider: Node = cart.rider_mount().get_node_or_null("Rider")
+	if rider:
+		rider.get_parent().remove_child(rider)
+	cart.set_design(sim.bodies[who].design)
+	if rider:
+		cart.rider_mount().add_child(rider)
+		rider.position = cart.seat()
+
+func _on_spill(who: int) -> void:
+	_dust.burst(drivers[who].global_position, 1.0)
+	Audio.sfx(&"clash", drivers[who].global_position)
+	if who == 0:
+		_say("Over it goes!")
 
 func reset() -> void:
 	active = false
@@ -202,12 +232,38 @@ func reset() -> void:
 	drivers.clear()
 	positions.clear()
 	finish_times.clear()
+	_dust.clear()
+	_litter.clear()
+	_track.rest()
 	if is_instance_valid(camera):
 		camera.queue_free()
 	camera = null
 
+# -- for the interface ------------------------------------------------------
+## Keys agreed with the mission: place, racers, lap, laps, time, speed,
+## top_speed, progress (0..1), countdown, message, off_track, order (roles,
+## leader first). Extras: durability, sail (-1 none, 0 down, 1 up), wind (from
+## behind, towards the outside), surface, boost, tilt, lost.
+func get_telemetry() -> Dictionary:
+	if sim == null or drivers.is_empty():
+		return {}
+	var me := sim.bodies[0]
+	var order: Array = range(sim.bodies.size())
+	var places: Array = order.map(func(i): return sim.rank_of(i))
+	order.sort_custom(func(a, b): return places[a] < places[b])
+	return {
+		"place": rank, "racers": sim.bodies.size(), "lap": clampi(1 + int(maxf(0.0, me.distance) / LENGTH), 1, LAPS), "laps": LAPS,
+		"time": elapsed, "speed": me.speed, "top_speed": maxf(me.top, me.stats.wind_speed), "progress": clampf(me.distance / sim.goal, 0.0, 1.0),
+		"countdown": countdown, "message": message if message_timer > 0.0 else "", "off_track": me.surface == Course.Surface.MOSS,
+		"order": order.map(func(i): return RACER_ROLES[i]),
+		"durability": me.condition(), "sail": -1 if me.stats.sails.is_empty() else int(me.sail_up), "wind": me.wind, "surface": Course.SURFACE_NAMES[me.surface],
+		"boost": me.boost, "tilt": me.tilt, "lost": lost_parts.duplicate(),
+	}
+
 func status_text() -> String:
 	if countdown > 0.0:
 		return "Race starts in %d" % ceili(countdown)
-	var lap = mini(LAPS, 1 + int(positions[0] / LENGTH))
-	return "PLACE %d / 5   •   LAP %d / %d    •   %.1f s    %s" % [rank,lap,LAPS,elapsed,message if message_timer > 0 else ""]
+	var t := get_telemetry()
+	if t.is_empty():
+		return ""
+	return "PLACE %d / %d   •   LAP %d / %d    •   %.1f s    %s" % [t.place, t.racers, t.lap, t.laps, t.time, t.message]
