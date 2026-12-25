@@ -30,10 +30,26 @@ func run() -> void:
 	for n in range(12):
 		campaign.apply_result(5)
 	check(campaign.land == 1,"loss cannot destroy home territory")
+	var test_save = "user://ant_games_test_%d.json" % Time.get_ticks_usec()
+	check(campaign.save_campaign(test_save),"campaign writes a save")
+	var reloaded = Campaign.new()
+	reloaded.load_campaign(test_save)
+	check(reloaded.land == campaign.land and reloaded.races == campaign.races and reloaded.xp == campaign.xp,"campaign reload preserves result")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save))
 	var world = load("res://world.tscn").instantiate()
 	root.add_child(world)
 	await process_frame
 	check(world.state == "explore","intro skip opens third-person world")
+	world.state = "intro"
+	world.cinematic.begin()
+	for shot in range(12):
+		world.cinematic.elapsed = shot*12.0+6.0
+		world.cinematic._update_shot()
+		check(world.cinematic.title.text == world.cinematic.SHOTS[shot][0],"opening shot %d" % shot)
+	world.cinematic.skip()
+	check(world.state == "explore" and world.pip.camera.current,"opening returns control to Pip")
+	check(world._allowed(Vector3(-14.5,0,-68)),"house neutral trail is accessible")
+	check(not world._allowed(Vector3(-45,0,-45)),"contested area remains locked")
 	check(not world.start_build(),"must collect materials first")
 	world.start_mission()
 	check(world.trolley.follow_enabled and world.pip.cart_attached,"Juniper gives physical collection cart")

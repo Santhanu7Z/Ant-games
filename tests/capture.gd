@@ -67,11 +67,17 @@ func run() -> void:
 		quit(1)
 		return
 
-	# Two points from the actual 144-second in-world cinematic.
+	# Four points from the actual 144-second in-world cinematic.
 	world.state = "intro"
 	world.pip.can_move = false
 	world._set_hud_visible(false)
 	world.cinematic.begin()
+	world.cinematic.elapsed = 45.0
+	world.cinematic._update_shot()
+	await _capture("00a-flood.png")
+	world.cinematic.elapsed = 66.0
+	world.cinematic._update_shot()
+	await _capture("00b-ferry.png")
 	world.cinematic.elapsed = 90.0
 	world.cinematic._update_shot()
 	await _capture("01-crumb-war.png")

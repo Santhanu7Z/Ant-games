@@ -16,6 +16,7 @@ signal finished(rank: int, seconds: float)
 var camera: Camera3D
 var drivers: Array[Node3D] = []
 var positions: Array[float] = []
+var finish_times: Array[float] = []
 var active: bool = false
 var countdown: float = 3.0
 var elapsed: float = 0.0
@@ -100,6 +101,7 @@ func start(design: Dictionary) -> void:
 	message = ""
 	last_gate = -1
 	positions = [0.0, 1.6, 1.6, 3.2, 3.2]
+	finish_times = [-1.0,-1.0,-1.0,-1.0,-1.0]
 	for i in range(5):
 		var cart = Cart.new()
 		cart.follow_enabled = false
@@ -154,9 +156,17 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 	speed = move_toward(speed,target_speed, dt * maxf(2.0,acceleration))
 	lateral = clampf(lateral + steering * dt * (1.9 + handling * 0.7), -3.2, 3.2)
 	var old = positions[0]
+	var limit = LENGTH * LAPS
 	positions[0] += speed * dt
 	for i in range(1,5):
+		if finish_times[i] >= 0:
+			continue
+		var before = positions[i]
 		positions[i] += dt * (PACES[i] + 0.38 * sin(elapsed * 1.1 + i))
+		if positions[i] >= limit:
+			finish_times[i] = elapsed-dt+dt*(limit-before)/maxf(0.001,positions[i]-before)
+			positions[i] = limit
+			continue
 		if absf(positions[i] - positions[0]) < 1.1 and absf(LANES[i] - lateral) < 0.46:
 			speed *= 0.75
 			lateral = clampf(lateral + (0.15 if lateral >= LANES[i] else -0.15),-3.2,3.2)
@@ -173,12 +183,17 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 				message_timer = 1.0
 	rank = 1
 	for i in range(1,5):
-		if positions[i] > positions[0]:
+		if finish_times[i] >= 0 or positions[i] > positions[0]:
 			rank += 1
 	_draw_positions(minf(1.0,dt * 7.0))
-	if positions[0] >= LENGTH * LAPS:
+	if positions[0] >= limit:
+		finish_times[0] = elapsed-dt+dt*(limit-old)/maxf(0.001,positions[0]-old)
+		rank = 1
+		for i in range(1,5):
+			if finish_times[i] >= 0 and finish_times[i] < finish_times[0]:
+				rank += 1
 		active = false
-		finished.emit(rank, elapsed)
+		finished.emit(rank, finish_times[0])
 
 func reset() -> void:
 	active = false
@@ -186,6 +201,7 @@ func reset() -> void:
 		driver.queue_free()
 	drivers.clear()
 	positions.clear()
+	finish_times.clear()
 	if is_instance_valid(camera):
 		camera.queue_free()
 	camera = null

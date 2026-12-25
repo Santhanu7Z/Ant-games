@@ -47,7 +47,7 @@ func _make_lighting() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#b6c9ad")
-	env.ambient_light_energy = 0.64
+	env.ambient_light_energy = 0.48
 	env.fog_enabled = true
 	env.fog_light_color = Color("#cadbc1")
 	env.fog_density = 0.0028
@@ -57,7 +57,7 @@ func _make_lighting() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-49, -37, 0)
 	sun.light_color = Color("#ffe0a6")
-	sun.light_energy = 1.15
+	sun.light_energy = 0.88
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
 	add_child(sun)

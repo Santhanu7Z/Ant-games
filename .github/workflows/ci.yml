@@ -96,6 +96,8 @@ jobs:
       - name: Export desktop builds
         run: |
           mkdir -p build/windows build/linux
+          export XDG_DATA_HOME=/root/.local/share
+          test -s "$XDG_DATA_HOME/godot/export_templates/4.3.stable/windows_debug_x86_64.exe"
           godot --headless --path . --export-debug "Windows Desktop" build/windows/AntGames.exe
           godot --headless --path . --export-debug "Linux" build/linux/AntGames.x86_64
           test -s build/windows/AntGames.exe

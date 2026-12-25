@@ -24,6 +24,7 @@ const PARTS = [
 ]
 var pip
 var trolley
+var workshop_camera := Camera3D.new()
 var race
 var cinematic
 var scorpion
@@ -75,6 +76,8 @@ func _ready() -> void:
 	add_child(trolley)
 	trolley.position = JUNIPER + Vector3(2.0,0,1.4)
 	_create_bench()
+	add_child(workshop_camera)
+	workshop_camera.fov = 39.0
 	_flag(GRID + Vector3(2.8,0,0.0),"RACE START",Color("#efd290"))
 	_flag(Vector3(33,0,-5),"CARPENTER BORDER",Color("#efe3c1"))
 	gate_sign = _tag(self,"",Vector3(34,2.3,-15),Color("#fff0b9"))
@@ -259,7 +262,13 @@ func start_build() -> bool:
 	state = "build"
 	pip.can_move = false
 	trolley.follow_enabled = false
-	trolley.position = BENCH + Vector3(1.3,0,1.5)
+	trolley.position = BENCH + Vector3(0,0.68,0)
+	trolley.rotation.y = PI/2
+	workshop_camera.position = trolley.position + Vector3(2.6,2.1,3.1)
+	workshop_camera.look_at(trolley.position + Vector3(0.64,0.49,-0.54))
+	workshop_camera.make_current()
+	pip.visible = false
+	message_time = 0
 	trolley.clear_cargo()
 	trolley.set_design(design)
 	building.show()
@@ -287,12 +296,19 @@ func cycle_slot(slot_index: int) -> void:
 			break
 	trolley.set_design(design)
 
+func _leave_workshop() -> void:
+	building.hide()
+	pip.visible = true
+	pip.camera.make_current()
+	trolley.position = pip.position + pip.global_transform.basis.z * 2.0
+	trolley.position.y = 0.0
+
 func commit_build() -> bool:
 	if state != "build" or not Build.validate(design,inventory):
 		return false
 	built = true
 	state = "explore"
-	building.hide()
+	_leave_workshop()
 	pip.can_move = true
 	pip.cart_attached = true
 	trolley.follow_enabled = true
@@ -387,9 +403,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			commit_build()
 		elif key == KEY_ESCAPE:
 			state = "explore"
-			building.hide()
+			_leave_workshop()
 			pip.can_move = true
-			trolley.follow_enabled = not built
+			trolley.follow_enabled = true
 			trolley.clear_cargo()
 			for kind in inventory:
 				for count in range(int(inventory[kind])):
@@ -457,6 +473,7 @@ func _process(dt: float) -> void:
 		return
 	controls.text = "WASD move   •   Mouse look   •   Shift run   •   Space jump   •   E interact   •   Esc release mouse"
 	if state == "build":
+		controls.text = ""
 		objective.text = "FIRST EVENT / Assemble your cart"
 		prompt.text = "1–3 swap available parts   /   Enter assemble   /   Esc return"
 		var stats = Build.stats(design)

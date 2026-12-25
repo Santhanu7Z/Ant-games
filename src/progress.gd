@@ -20,18 +20,18 @@ func apply_result(rank: int) -> void:
 func region_open(required_land: int) -> bool:
 	return land >= required_land
 
-func save_campaign() -> bool:
-	var file = FileAccess.open(SAVE_PATH + ".tmp", FileAccess.WRITE)
+func save_campaign(path: String = SAVE_PATH) -> bool:
+	var file = FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_string(JSON.stringify({"version": 1, "land": land, "races": races, "wins": wins, "xp": xp}))
 	file.close()
-	return DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE_PATH + ".tmp"), ProjectSettings.globalize_path(SAVE_PATH)) == OK
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path)) == OK
 
-func load_campaign() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+func load_campaign(path: String = SAVE_PATH) -> void:
+	if not FileAccess.file_exists(path):
 		return
-	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file = FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return
 	var data = JSON.parse_string(file.get_as_text())
