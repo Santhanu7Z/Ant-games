@@ -15,8 +15,8 @@ var page := 0
 func _ready() -> void:
 	_stage()
 	if mode == "finds":
-		var ids: Array = Build.Catalogue.PARTS.keys() + ["rubber_band"]
-		ids = ids.filter(func(id): return not Build.Catalogue.PARTS.get(id, {}).has("mounts")).slice(page * 12, page * 12 + 12)
+		var ids: Array = Build.Catalogue.all().keys() + ["rubber_band"]
+		ids = ids.filter(func(id): return not Build.Catalogue.part(id).has("mounts")).slice(page * 12, page * 12 + 12)
 		for i in range(ids.size()):
 			var item := Visual.lying(ids[i])
 			add_child(item)
@@ -43,6 +43,7 @@ func _cart(value: Dictionary, x: float, yaw: float) -> void:
 	if pip:
 		var ant = load("res://src/ant_model.gd").new()
 		cart.rider_mount().add_child(ant)
+		ant.position = cart.seat()
 
 ## Late sun through leaves on trodden earth, with a dark garden behind.
 func _stage() -> void:
