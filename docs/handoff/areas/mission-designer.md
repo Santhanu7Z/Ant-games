@@ -9,6 +9,11 @@ The first mission plays start to finish: ten conversations with lasting choices,
 - **Juniper's opinions:** `src/mission/juniper_builds.gd`: the cart she starts off, remarks on odd builds, words after a test push, and pairs of finds, which go into the journal.
 - `cycle_slot(0..2)` steps through bases, wheels and drives, for tests and captures only.
 
+## Defeat and saves
+Recovered the mission autosave. Pip now drops and saves the last load at defeat, before the 1.4 s fall. A full-health catch uses the same path. Patrol dialogue waits until recovery so it cannot interrupt the return home. The remaining cargo, inventory and restocked pickup survive reloading. The save format is unchanged.
+
+Godot 4.3 passed 177 checks, including seven defeat checks in `tests/suites/mission.gd` that use a temporary campaign file. No script errors during the suite. This branch still reports missing track pieces and dummy renderer mesh errors. The editor import also reported stale `Catalogue.PARTS` calls in `tests/dev/cart_lineup.gd`. Recheck after taking the vehicle changes. The branch scale check reports 25 problems outside mission code.
+
 ## Judge, interface round 1: FAIL
 Scores: colour / craft / form / layout / clean / identity. Bar: 8 on each.
 

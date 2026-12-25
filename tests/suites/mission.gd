@@ -13,6 +13,7 @@ func run(t, tree) -> void:
 	_story_data(t)
 	_politics(t)
 	_saves(t)
+	await _defeat(t, tree)
 	await _choices(t, tree)
 	await _playthroughs(t, tree)
 
@@ -93,6 +94,43 @@ func _world(tree) -> Node:
 	tree.root.add_child(world)
 	await tree.process_frame
 	return world
+
+## Exercise the real autosave path without touching the player's campaign.
+class TestCampaign extends Campaign:
+	var path := "user://defeat_test_%d.json" % Time.get_ticks_usec()
+
+	func save_campaign(_path: String = SAVE_PATH) -> bool:
+		return super.save_campaign(path)
+
+func _defeat(t, tree) -> void:
+	var world = await _world(tree)
+	var campaign := TestCampaign.new()
+	world.campaign = campaign
+	world.quest.campaign = campaign
+	world.test_mode = false
+	world.start_mission()
+	world.collect(world.quest.pickup("button"))
+	world.collect(world.quest.pickup("twig_frame"))
+	var saved := Campaign.new()
+	t.check(saved.load_campaign(campaign.path) and saved.mission.cargo == ["button", "twig_frame"], "autosave has both loads before defeat")
+	world.pip.health = 0.0
+	world.pip.defeated.emit()
+	world.encounters.caught.emit(&"spider")
+	world.encounters.spotted.emit()
+	t.check(world.mishaps.down and not world.story.talking(), "a patrol cannot interrupt recovery")
+	t.check(saved.load_campaign(campaign.path) and saved.mission.cargo == ["button"], "reloading during the fall cannot undo the loss")
+	await tree.create_timer(1.5).timeout
+	t.check(world.pip.can_move and world.pip.health == world.pip.max_health and world.quest.cargo == ["button"], "defeated and caught together drop only the last load")
+	var resumed := Quest.new()
+	world.add_child(resumed)
+	t.check(saved.load_campaign(campaign.path), "the defeat save reloads")
+	resumed.setup(saved)
+	t.check(resumed.cargo == ["button"] and resumed.inventory == {"button": 4} and resumed.pickup("twig_frame") != null, "the lost frame is available to collect after reload and four buttons remain")
+	world.encounters.caught.emit(&"spider")
+	t.check(saved.load_campaign(campaign.path) and saved.mission.cargo.is_empty() and saved.mission.inventory.is_empty(), "a catch at full health also saves the dropped load")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(campaign.path))
+	world.queue_free()
+	await tree.process_frame
 
 func _say(world, wanted: String) -> bool:
 	while world.story.talking() and world.story.dialogue.options.is_empty():
