@@ -1,0 +1,274 @@
+"""Shapes of every cart part. Shared by mounted parts and pickups."""
+import math
+import numpy as np
+import bpy
+from kit import V, lin, unit
+
+STEEL, RED, CREAM = lin("#c9cdd0"), lin("#b8402c"), lin("#f0dfb8")
+
+
+def rot(axis, a):
+    x, y, z = unit(np.asarray(axis, float))
+    c, s, t = math.cos(a), math.sin(a), 1 - math.cos(a)
+    return np.array([[t*x*x+c, t*x*y-s*z, t*x*z+s*y], [t*x*y+s*z, t*y*y+c, t*y*z-s*x], [t*x*z-s*y, t*y*z+s*x, t*z*z+c]])
+
+
+def undercarriage(p):
+    for z in (-.66, .66):
+        p.twig(V(-.72, .345, z), V(.72, .345, z), .043, .008, .95)
+        p.twig(V(-.55, .425, z), V(.55, .425, z), .058, .012, .92)
+        for s in (-1, 1):
+            p.lash(V(s * .40, .385, z), V(0, 1, 0), V(0, 0, 1), .10, .066, 5, .014)
+
+
+def twig_chassis(p):
+    undercarriage(p)
+    for i, x in enumerate(np.linspace(-.40, .40, 8)):
+        e = p.rng.uniform(-.05, .05)
+        p.twig(V(x, .50, .92 + e), V(x + p.rng.uniform(-.015, .015), .50, -.92 + e), .056, .008, .92)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            p.twig(V(sx * .485, .40, sz * .80), V(sx * .515, 1.05 + p.rng.uniform(-.03, .05), sz * .835), .082, .008, .90, 12)
+        p.twig(V(sx * .485, .42, .02), V(sx * .50, .95, 0), .058, .01, .9)
+        # Two long side rails outside the posts, tilted like the concept's.
+        p.twig(V(sx * .615, .63, .98), V(sx * .625, .60, -1.03), .072, .022, .88, 12, 1 if sx > 0 else 0)
+        p.twig(V(sx * .628, .90, -1.0), V(sx * .625, .85, 1.02), .070, .024, .88, 12, 1 if sx < 0 else 0)
+        for sz in (-1, 1):
+            p.cross_lash(V(sx * .565, .87, sz * .825), V(1, 0, 0), V(0, 0, 1), V(0, 1, 0), .158, .125, .0155, 3)
+            p.lash(V(sx * .56, .615, sz * .82), V(1, 0, 0), V(0, 1, 0), .15, .10, 4, .0145, .031, tail=False)
+        # Middle binding ties both rails together.
+        p.lash(V(sx * .575, .75, .01), V(1, 0, 0), V(0, 1, 0), .13, .235, 5, .015, .033)
+    for sz in (-1, 1):
+        p.twig(V(-.70, .735, sz * .925), V(.70, .72, sz * .935), .066, .018, .9, 12)
+        p.twig(V(.69, .985, sz * .93), V(-.69, .97, sz * .925), .060, .02, .9, 12)
+        for sx in (-1, 1):
+            p.lash(V(sx * .52, .975, sz * .88), V(0, 0, 1), unit(V(1, 1, 0)), .145, .115, 3, .015, .032, tail=False)
+
+
+def leaf_surface(p, L, W, height, tone=1.0, thick=.018, nu=22, nv=36, curl=.26, ragged=True):
+    """Bowed leaf: hull along Z, with midrib, side veins and a stem."""
+    def pt(s, t):
+        w = W * max(0.0, 1 - abs(s) ** 2.4) ** .75 * (1 - .10 * s)
+        if ragged:
+            w *= 1 + .035 * math.sin(s * 19) * abs(t) ** 3
+        y = height(s, t) + curl * abs(s) ** 3.2
+        y += .013 * math.cos((s * 1.1 + abs(t) * .32) * 26) * abs(t)
+        return V(t * w, y, -s * L)
+    S = np.linspace(-1, 1, nv)
+    T = np.linspace(-1, 1, nu)
+    top = np.array([[pt(s, t) for t in T] for s in S])
+    col = np.array([[lin("#ffffff") * tone * (1 - .35 * max(0, abs(t) - .8) / .2) * V(1 + .5 * max(0, abs(t) - .86) / .14, 1, .8)
+                     for t in T] for s in S])
+    p.grid(top, "leaf", col, closed=False, uvscale=(1, 1.6))
+    under = top - V(0, thick, 0)
+    p.grid(under, "leaf", col * .72, closed=False, uvscale=(1, 1.6), flip=True)
+    for j, fl in ((0, True), (-1, False)):
+        edge = np.stack([under[:, j], top[:, j]], 1)
+        p.grid(edge, "leaf", lin("#c9b26a"), closed=False, flip=fl)
+    vein = lin("#d9e39a")
+    mid = np.array([pt(s, 0) + V(0, .006, 0) for s in np.linspace(-1, .97, 24)])
+    p.tube(mid, np.linspace(.030, .010, 24), "leafvein", vein, 7)
+    for s0 in np.linspace(-.80, .62, 8):
+        for sd in (-1, 1):
+            q = np.array([pt(min(.96, s0 + .30 * k), sd * k * .93) + V(0, .003, 0) for k in np.linspace(0, 1, 9)])
+            p.tube(q, np.linspace(.015, .005, 9), "leafvein", vein, 5, ends=False)
+    return pt
+
+
+def leaf_chassis(p):
+    undercarriage(p)
+    p.twig(V(.02, .47, 1.02), V(-.01, .47, -1.0), .058, .01, .8)
+    h = lambda s, t: .515 + .40 * abs(t) ** 2.3 * (1 - .35 * abs(s))
+    pt = leaf_surface(p, 1.16, .66, h)
+    # Stem sweeps back and up as a tail.
+    stem = np.array([V(.02 * math.sin(k * 5), .775 + .30 * k * k, 1.13 + .30 * k) for k in np.linspace(0, 1, 8)])
+    p.tube(stem, np.linspace(.034, .046, 8), "leafvein", lin("#b9c46a"), 8)
+    # Bent-twig ribs hold the hull open.
+    for s in (-.52, .04, .57):
+        rib = np.array([pt(s, t) - V(0, .045, 0) + V(np.sign(t) * .03 * abs(t), 0, 0) for t in np.linspace(-1.06, 1.06, 15)])
+        p.tube(rib, .032 + .004 * np.sin(np.arange(15) * 1.7), "bark", lin("#e2d8cc"), 8, (3, 1.5))
+        p.lash(V(0, .505, -s * 1.16), V(1, 0, 0), V(0, 1, 0), .085, .10, 4, .013, tail=False)
+        for sd in (-1, 1):
+            c = pt(s, sd * .93) - V(0, .02, 0)
+            p.lash(c, V(1, 0, 0), V(0, 1, 0), .062, .085, 3, .013, .03)
+    # Whip-stitched gunwale.
+    for sd in (-1, 1):
+        rail = np.array([pt(s, sd * .985) + V(sd * .012, .012, 0) for s in np.linspace(-.84, .84, 22)])
+        p.tube(rail, .024 + .003 * np.sin(np.arange(22) * 1.3), "bark", lin("#f0e2cc"), 7, (2, 1.5))
+        for s in np.linspace(-.76, .76, 11):
+            if min(abs(s - k) for k in (-.52, .04, .57)) > .09:
+                p.lash(pt(s, sd * .965), V(1, 0, 0), V(0, 1, 0), .042, .05, 1.2, .010, .03, tail=False, seg=14)
+
+
+def match(p, a, b, r=.052, burnt=False, tint=None, head=lin("#c23a26")):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    ax = unit(b - a)
+    L = np.linalg.norm(b - a)
+    ref = V(0, 1, 0) if abs(ax[1]) < .8 else V(1, 0, 0)
+    u = unit(np.cross(ref, ax))
+    w = np.cross(ax, u)
+    n = 9
+    k = p.rng.uniform(.88, 1.08)
+    base = (V(k, k, k) if tint is None else tint)
+    rows, cols = [], []
+    sq = [(-1, -.72), (-.72, -1), (.72, -1), (1, -.72), (1, .72), (.72, 1), (-.72, 1), (-1, .72)]
+    for i, t in enumerate([0, .012, .2, .4, .6, .75, .87, .95, 1.0]):
+        g = r * (.86 if i == 0 else 1) * (1 + p.rng.normal(0, .015))
+        rows.append([a + ax * L * t + u * x * g + w * y * g for x, y in sq])
+        ch = max(0, (t - .68) / .3) if burnt else max(0, (t - .90) / .1) * .35
+        cols.append([base * (1 - min(ch, .93))] * 8)
+    p.grid(rows, "matchwood", np.array(cols), uvscale=(1, 1.2), vlen=np.array([0, .012, .2, .4, .6, .75, .87, .95, 1.0]) * L)
+    p.cap(rows[0], "matchwood", base * 1.05, flip=True)
+    M = np.stack([u, ax, w], 1)
+    hc = lin("#2a221e") if burnt else head
+    p.blob(b + ax * r * .75, V(r * 1.48, r * 2.25, r * 1.48) * (.82 if burnt else 1), "matchhead", hc, 14, 10, .06 if not burnt else .14, axes=M)
+
+
+def match_chassis(p):
+    undercarriage(p)
+    for x in np.linspace(-.36, .36, 6):
+        match(p, V(x, .515, .86), V(x + .006, .515, -.70 - .05 * math.sin(x * 9)), .050)
+    for s in (-1, 1):
+        # Long red-tipped rams either side, a second pair stepped above.
+        match(p, V(s * .52, .555, 1.0), V(s * .55, .545, -1.08), .068)
+        match(p, V(s * .55, .815, -.80), V(s * .55, .79, 1.02), .062, burnt=s > 0)
+    match(p, V(.66, .685, -.74), V(-.70, .685, -.74), .060)
+    match(p, V(-.66, .675, .70), V(.70, .675, .70), .060)
+    match(p, V(-.62, .925, .80), V(.70, .915, .80), .056)
+    match(p, V(.60, .56, .93), V(-.60, .56, .93), .045)
+    for s in (-1, 1):
+        for z, y in ((-.74, .68), (.71, .68)):
+            p.cross_lash(V(s * .545, y, z), V(0, 1, 0), V(1, 0, 0), V(0, 0, 1), .21, .105, .0155, 3)
+        p.lash(V(s * .55, .68, 0), V(1, 0, 0), V(0, 1, 0), .085, .20, 4, .015)
+        # little prop between tiers
+        match(p, V(s * .55, .58, .10), V(s * .55, .76, .10), .045, head=lin("#e7c78c"))
+
+
+# -- wheels: axis X, outer face +X ------------------------------------------
+def button_wheel(p, r=.34):
+    prof = [(-.055, 0.001), (-.055, r * .55), (-.060, r * .86), (-.050, r * .95), (-.026, r), (.026, r), (.052, r * .955),
+            (.066, r * .88), (.064, r * .80), (.040, r * .70), (.030, r * .60), (.031, r * .30), (.034, .001)]
+    p.lathe(prof, "button", sides=44, uv=(3, 2))
+
+
+def cut_holes(ob, r=.34, at=.155, radius=.062):
+    for sy in (-1, 1):
+        for sz in (-1, 1):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=r * radius / .34 * .9, depth=.5, location=(0, r * at / .34 * .9 * sz, r * at / .34 * .9 * sy), rotation=(0, math.pi / 2, 0))
+            c = bpy.context.object
+            m = ob.modifiers.new("h", "BOOLEAN")
+            m.object, m.operation, m.solver = c, "DIFFERENCE", "EXACT"
+            bpy.context.view_layer.objects.active = ob
+            bpy.ops.object.modifier_apply(modifier="h")
+            bpy.data.objects.remove(c)
+    b = ob.modifiers.new("b", "BEVEL")
+    b.width, b.segments, b.limit_method, b.angle_limit = .006, 2, "ANGLE", math.radians(50)
+    bpy.ops.object.modifier_apply(modifier="b")
+    col = ob.data.color_attributes["Color"]
+    for i in range(len(col.data)):
+        col.data[i].color = (1, 1, 1, 1)
+    ob.data.shade_smooth()
+    ob.data.set_sharp_from_angle(angle=math.radians(42))
+
+
+def button_thread(p, r=.34, x=.045):
+    o = r * .41
+    for i, (sy, sz) in enumerate(((1, 1), (1, -1))):
+        for k in (-.026, 0, .026):
+            q = [V(x - .05, sy * o, sz * o), V(x + .012, sy * o * .93, sz * o * .93), V(x + .030 + i * .022, 0, 0), V(x + .012, -sy * o * .93, -sz * o * .93), V(x - .05, -sy * o, -sz * o)]
+            off = V(0, k * sz, -k * sy)
+            t = np.linspace(0, 4, 15)
+            path = np.array([[np.interp(tt, range(5), [g[a] for g in q]) for a in range(3)] for tt in t]) + off
+            p.tube(path, .0165, "thread", (1, 1, 1), 6, (1, 8))
+
+
+def cap_wheel(p, r=.36):
+    flute = lambda amp: (lambda t, i: 1 + amp[i] * math.cos(21 * t))
+    prof = [(.095, .001), (.098, r * .50), (.092, r * .74), (.072, r * .85), (.030, r * .905), (-.020, r * .94), (-.062, r * .985), (-.082, r * .995), (-.084, r * .955)]
+    amp = [0, 0, 0, .004, .018, .036, .058, .062, .058]
+    # Worn paint: bare metal shows on ridges and rim.
+    red, bare = lin("#c4472e"), lin("#d8c3a0")
+    rows = []
+    N = 84
+    a = np.arange(N) / N * math.tau
+    cols = []
+    for i, (x, rr) in enumerate(prof):
+        k = 1 + amp[i] * np.cos(21 * a)
+        rows.append(np.stack([np.full(N, x), rr * k * np.cos(a), rr * k * np.sin(a)], 1))
+        wear = np.clip((np.cos(21 * a) - .35) * 1.6, 0, 1) * (i / 8) + (i >= 7) * .8
+        wear = np.clip(wear, 0, 1)[:, None]
+        cols.append(red * (1 - wear) + bare * wear)
+    p.grid(rows, "cappaint", np.array(cols), uvscale=(3, 1), flip=True)
+    # Liner side: cork-coloured dish with a twig hub.
+    inner = [np.stack([np.full(N, x), rr * (1 + am * np.cos(21 * a)) * np.cos(a), rr * (1 + am * np.cos(21 * a)) * np.sin(a)], 1)
+             for x, rr, am in ((-.084, r * .955, .058), (-.02, r * .90, .03), (.04, r * .84, 0), (.055, r * .70, 0), (.055, .001, 0))]
+    p.grid(inner, "cappaint", lin("#c9b99a"), uvscale=(3, 1), flip=True)
+    # Raised cream ring and daisy on the face.
+    p.lathe([(.090, r * .70), (.104, r * .69), (.104, r * .63), (.092, r * .62)], "button", color=lin("#f1dfb6"), sides=40)
+    for i in range(7):
+        t = i / 7 * math.tau
+        M = np.stack([V(1, 0, 0), V(0, math.cos(t), math.sin(t)), V(0, -math.sin(t), math.cos(t))], 1)
+        p.blob(V(.100, math.cos(t) * r * .33, math.sin(t) * r * .33), V(.011, r * .19, r * .10), "button", lin("#f7ebce"), 10, 6, axes=M)
+    p.blob(V(.103, 0, 0), V(.022, r * .12, r * .12), "button", lin("#e0a02c"), 12, 6)
+
+
+def washer_wheel(p, r=.35):
+    prof = [(-.042, r * .44), (-.048, r * .47), (-.048, r * .94), (-.034, r), (.034, r), (.048, r * .94), (.048, r * .47), (.042, r * .44), (-.042, r * .44)]
+    p.lathe(prof, "steel", sides=48, uv=(3, 2))
+    # A twig plug fills the hole, held by thread spokes.
+    p.twig(V(-.075, 0, 0), V(.095, .004, 0), r * .33, 0, .97, 14)
+    for i in range(6):
+        t = i / 6 * math.tau + .2
+        c = V(0, math.cos(t) * r * .56, math.sin(t) * r * .56)
+        p.lash(c, V(1, 0, 0), V(0, math.cos(t), math.sin(t)), .068, r * .30, 3, .0135, .028, tail=False)
+
+
+# -- drives ----------------------------------------------------------------
+def coil(p, a, b, r, wire, turns, mat, color, seg=18, flare=0.0):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    ax = unit(b - a)
+    u = unit(np.cross(V(0, 1, 0) if abs(ax[1]) < .9 else V(1, 0, 0), ax))
+    w = np.cross(ax, u)
+    n = int(turns * seg)
+    t = np.linspace(0, 1, n)
+    th = t * turns * math.tau
+    rr = r * (1 + flare * (2 * t - 1) ** 2)
+    path = a + np.outer(t, b - a) + (np.cos(th) * rr)[:, None] * u + (np.sin(th) * rr)[:, None] * w
+    p.tube(path, wire, mat, color, 8, (1, 4))
+
+
+def spool(p, half=.30, r=.20):
+    """Thread wound on a turned wooden reel, axis X, centred on the origin."""
+    prof = [(-half, .001), (-half, r * .98), (-half + .02, r * 1.08), (-half + .055, r * 1.08), (-half + .075, r * .92), (-half + .078, r * .4)]
+    p.lathe(prof, "matchwood", sides=26, uv=(2, 1), color=lin("#e9c79a"))
+    p.lathe([(-x, y) for x, y in prof][::-1], "matchwood", sides=26, uv=(2, 1), color=lin("#e9c79a"))
+    w = half - .085
+    for lay, (rr, k) in enumerate(((r * .84, 1.0), (r * .93, .93))):
+        turns = 13
+        n = turns * 20
+        t = np.linspace(0, 1, n)
+        th = t * turns * math.tau
+        rad = rr + .010 * np.sin(t * 9 + lay * 2)
+        path = np.stack([(-1 + 2 * t) * w * k * (1 if lay else -1), rad * np.cos(th), rad * np.sin(th)], 1)
+        p.tube(path, .0235, "thread", (1, 1, 1), 6, (1, 5))
+
+
+def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
+    """Maple key: plump seed and a veined papery wing."""
+    d, n = unit(np.asarray(direction, float)), unit(np.asarray(normal, float))
+    e = np.cross(n, d)
+    M = np.stack([d, n, e], 1)
+    p.blob(np.asarray(root, float) + d * .06, V(.115, .058, .080), "samara", lin("#c58a4c") * tone, 12, 8, .05, axes=M)
+    rows, rows2, cols = [], [], []
+    for i, s in enumerate(np.linspace(0, 1, 12)):
+        w = wing * (math.sin(min(1, s * 1.15 + .12) * math.pi * .62) ** 1.2) * (1 if s < .86 else math.sqrt(max(.02, 1 - ((s - .86) / .145) ** 2)))
+        r = []
+        for k in np.linspace(0, 1, 6):
+            y = .016 * math.sin(k * 9 + s * 3) * k + .05 * k * s
+            r.append(np.asarray(root, float) + d * (.10 + s * length) + e * (-.045 + k * w * 1.15) + n * y)
+        rows.append(np.array(r) + n * .006)
+        rows2.append(np.array(r) - n * .006)
+        cols.append([lin("#ffffff") * tone * (1.0 - .28 * k * s) for k in np.linspace(0, 1, 6)])
+    p.grid(rows, "samara", np.array(cols), closed=False, uvscale=(1, 1))
+    p.grid(rows2, "samara", np.array(cols) * .9, closed=False, flip=True)
+    p.tube([np.asarray(root, float) + d * t + e * -.045 + n * .004 for t in np.linspace(.08, .10 + length * .97, 8)], np.linspace(.026, .010, 8), "samara", lin("#b67c42") * tone, 6)
