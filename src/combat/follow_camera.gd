@@ -1,0 +1,76 @@
+extends Node3D
+## Third-person camera rig: eased follow, collision that eases back out,
+## speed-dependent framing and a small decaying shake. Child of the player.
+
+const HEIGHT := 1.17
+const NEAR := 4.2
+const FIGHT := 5.3
+
+var yaw: float = 0.0
+var pitch: float = -0.16
+var arm: SpringArm3D
+var camera: Camera3D
+var fighting: bool = false
+var sneaking: bool = false
+var _anchor := Vector3.INF
+var _length := NEAR
+var _trauma := 0.0
+var _clock := 0.0
+
+func setup(body: CollisionObject3D) -> void:
+	name = "LookYaw"
+	position.y = HEIGHT
+	arm = SpringArm3D.new()
+	arm.name = "LookPitch"
+	arm.spring_length = NEAR
+	arm.margin = 0.12
+	arm.collision_mask = 1
+	arm.rotation.x = pitch
+	arm.add_excluded_object(body.get_rid())
+	var probe := SphereShape3D.new()
+	probe.radius = 0.16
+	arm.shape = probe
+	add_child(arm)
+	camera = Camera3D.new()
+	camera.name = "FollowCamera"
+	camera.fov = 62.0
+	camera.near = 0.045
+	camera.far = 400.0
+	arm.add_child(camera)
+
+func turn(by: Vector2) -> void:
+	yaw = wrapf(yaw - by.x, -PI, PI)
+	pitch = clampf(pitch - by.y, -0.95, 0.28)
+	aim()
+
+func aim() -> void:
+	rotation.y = yaw
+	arm.rotation.x = pitch
+
+func shake(amount: float) -> void:
+	_trauma = clampf(_trauma + amount, 0.0, 0.8)
+
+func follow(delta: float, speed: float, sprinting: bool) -> void:
+	aim()
+	var body := get_parent() as Node3D
+	var goal := body.global_position + Vector3.UP * (HEIGHT - (0.22 if sneaking else 0.0))
+	if not _anchor.is_finite() or _anchor.distance_to(goal) > 3.0:
+		_anchor = goal  # teleports cut instead of sweeping across the yard
+	var flat := 1.0 - exp(-delta * 16.0)
+	var tall := 1.0 - exp(-delta * 9.0)
+	_anchor = Vector3(lerpf(_anchor.x, goal.x, flat), lerpf(_anchor.y, goal.y, tall), lerpf(_anchor.z, goal.z, flat))
+	global_position = _anchor
+	# The arm snaps in when something blocks it, and eases back out.
+	var want := (FIGHT if fighting else NEAR) + clampf(speed - 3.6, 0.0, 2.0) * 0.18 - (0.5 if sneaking else 0.0)
+	var hit := arm.get_hit_length()
+	if hit < arm.spring_length - 0.05:
+		_length = minf(_length, hit + 0.35)
+	_length = lerpf(_length, want, 1.0 - exp(-delta * 3.2))
+	arm.spring_length = _length
+	camera.fov = lerpf(camera.fov, 67.0 if sprinting else (58.0 if sneaking else 62.0), 1.0 - exp(-delta * 4.0))
+	_clock += delta
+	_trauma = maxf(0.0, _trauma - delta * 1.9)
+	var force := _trauma * _trauma
+	camera.h_offset = force * 0.22 * sin(_clock * 71.0)
+	camera.v_offset = force * 0.18 * sin(_clock * 83.0 + 1.3)
+	camera.rotation.z = force * 0.05 * sin(_clock * 57.0 + 0.7)

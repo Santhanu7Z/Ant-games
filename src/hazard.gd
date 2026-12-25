@@ -1,94 +1,384 @@
-extends Node3D
-## Low-level predator. It patrols and pursues, but never attacks inside the nest.
-## Species: scorpion, spider, centipede.
-@export var species: StringName = &"scorpion"
-var target: Node3D
-var origin: Vector3
-var health: int = 3
-var cooldown: float = 0.0
-var time: float = 0.0
-var shell_mat: StandardMaterial3D
-var tip_mat: StandardMaterial3D
-signal caught
+extends CharacterBody3D
+## A hunting creature. Set species, origin and target, then add it to the tree.
+## It patrols around origin, notices the target by sight and sound, stalks it,
+## warns before every attack, tires afterwards and goes home when it loses track.
+## It never enters the home settlement (Species.in_home).
+const Species = preload("res://src/combat/species.gd")
+const Senses = preload("res://src/combat/senses.gd")
+const CreatureModel = preload("res://src/combat/creature_model.gd")
+const Effects = preload("res://src/combat/effects.gd")
+const Audio = preload("res://src/audio/audio.gd")
+
+enum State { PATROL, NOTICE, STALK, WINDUP, STRIKE, RECOVER, STAGGER, RETURN, DEAD }
+
+signal caught  ## this creature brought the target down
 signal slain(species: StringName)
+signal state_changed(state: int)
+
+@export var species: StringName = &"scorpion"
+var origin: Vector3
+var target: Node3D
+var state: int = State.PATROL
+var health: float = 1.0
+var max_health: float = 1.0
+var awareness: float = 0.0  ## 0 unaware, 1 hunting; for a HUD indicator
+var model: CreatureModel
+var data: Dictionary
+var clock: float = 0.0
+var _speed := 0.0
+var _heading := Vector3.FORWARD
+var _goal := Vector3.ZERO
+var _wait := 0.0
+var _cooldown := 0.0
+var _last_seen := Vector3.ZERO
+var _lost := 0.0
+var _poise := 0.0
+var _struck := false
+var _hold := 0.0
+var _push := Vector3.ZERO
+var _circle := 1.0
+var _felled := false
+var _legacy := -1.0
+var _age := 0.0
+var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
-	shell_mat = StandardMaterial3D.new()
-	shell_mat.albedo_color = Color("#735343")
-	shell_mat.roughness = 0.63
-	tip_mat = StandardMaterial3D.new()
-	tip_mat.albedo_color = Color("#46362b")
-	_ellipsoid(Vector3(0,0.7,0),Vector3(0.8,0.45,1.3),shell_mat)
-	_ellipsoid(Vector3(0,0.7,-1),Vector3(0.69,0.34,0.65),tip_mat)
-	for side in [-1,1]:
-		for j in range(4):
-			var z = -0.9 + j * 0.51
-			var a = Vector3(side*0.45,0.7,z)
-			var b = Vector3(side*1.07,1.0,z-0.12)
-			var c = Vector3(side*1.38,0.08,z-0.43)
-			_link(a,b,0.10,shell_mat)
-			_link(b,c,0.075,tip_mat)
-		_link(Vector3(side*0.45,0.68,-1.0),Vector3(side*1.03,0.62,-1.9),0.18,shell_mat)
-		_ellipsoid(Vector3(side*1.05,0.63,-2.0),Vector3(0.34,0.24,0.5),tip_mat)
-		_link(Vector3(side*1.02,0.68,-2.1),Vector3(side*0.93,0.54,-2.72),0.12,shell_mat)
-		_link(Vector3(side*1.2,0.68,-2.1),Vector3(side*1.36,0.54,-2.65),0.12,shell_mat)
-		_ellipsoid(Vector3(side*0.21,0.94,-1.47),Vector3(0.09,0.08,0.09),tip_mat)
-	var previous = Vector3(0,0.7,1.0)
-	for i in range(1,7):
-		var p = Vector3(0,0.7+i*0.3,1.0+sin(i*0.46)*1.2)
-		_link(previous,p,0.24-i*0.016,shell_mat)
-		previous = p
-	_link(previous,previous + Vector3(0,-0.42,-0.46),0.11,tip_mat)
+	data = Species.of(species)
+	add_to_group(&"creatures")
+	_rng.seed = hash(species) + int(origin.x * 13.0 + origin.z * 7.0)
+	collision_layer = 2
+	collision_mask = 1
+	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	var shape := SphereShape3D.new()
+	shape.radius = data.radius * 0.8
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	collider.position.y = shape.radius + 0.12
+	add_child(collider)
+	model = CreatureModel.new()
+	model.species = species
+	add_child(model)
+	max_health = data.health
+	health = max_health
+	_heading = -global_transform.basis.z
+	origin = Species.keep_out_of_home(origin, data.radius + 1.0)
+	_goal = origin
 
-func _ellipsoid(pos: Vector3,radii: Vector3,mat: Material) -> void:
-	var mesh = SphereMesh.new()
-	mesh.radius = 1.0
-	mesh.height = 2.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
-	var node = MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = mat
-	add_child(node)
-	node.position = pos
-	node.scale = radii
+# --- queries ---
+func can_be_hit() -> bool:
+	return visible and state != State.DEAD
 
-func _link(a: Vector3,b: Vector3,r: float,mat: Material) -> void:
-	var mesh = CylinderMesh.new()
-	mesh.top_radius = r*0.72
-	mesh.bottom_radius = r
-	mesh.height = a.distance_to(b)
-	mesh.radial_segments = 10
-	var node = MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = mat
-	add_child(node)
-	node.position = (a+b)*0.5
-	node.basis = Basis(Quaternion(Vector3.UP,(b-a).normalized()))
+func is_hunting() -> bool:
+	return visible and state in [State.STALK, State.WINDUP, State.STRIKE, State.RECOVER, State.STAGGER]
 
-func _physics_process(dt: float) -> void:
-	if not is_instance_valid(target) or not visible:
+func body_radius() -> float:
+	return data.radius
+
+func _target_active() -> bool:
+	return is_instance_valid(target) and target.is_inside_tree() and target.visible \
+		and target.get("can_move") != false and not Species.in_home(target.global_position) \
+		and not (target.get("health") is float and target.get("health") <= 0.0)
+
+func _to_target() -> Vector3:
+	var gap := target.global_position - global_position
+	gap.y = 0.0
+	return gap
+
+# --- main loop ---
+func _physics_process(delta: float) -> void:
+	if not visible:
 		return
-	time += dt
-	cooldown = maxf(0,cooldown-dt)
-	var desired = origin + Vector3(sin(time*0.3)*4.0,0,cos(time*0.3)*4.0)
-	var chase = target.global_position.distance_to(global_position) < 10.0 and target.global_position.distance_to(origin) < 14.0
-	if chase:
-		desired = target.global_position
-	var dir = desired-global_position
-	dir.y = 0
-	if dir.length() > 0.3:
-		global_position += dir.normalized() * minf(dir.length(),dt*(3.8 if chase else 1.35))
-		rotation.y = lerp_angle(rotation.y,atan2(-dir.x,-dir.z),minf(1,dt*5))
-	if chase and global_position.distance_to(target.global_position) < 1.4 and cooldown <= 0:
-		cooldown = 3.0
+	_age += delta
+	if _hold > 0.0:
+		_hold -= delta
+		return
+	clock += delta
+	_cooldown = maxf(0.0, _cooldown - delta)
+	_poise = maxf(0.0, _poise - delta * data.poise * 0.25)
+	if state in [State.PATROL, State.NOTICE, State.STALK, State.RETURN]:
+		_sense(delta)
+	var wish := 0.0
+	match state:
+		State.PATROL: wish = _patrol(delta)
+		State.NOTICE: _notice()
+		State.STALK: wish = _stalk(delta)
+		State.WINDUP: _windup()
+		State.STRIKE: wish = _strike()
+		State.RECOVER:
+			if clock >= data.recover:
+				_enter(State.STALK)
+		State.STAGGER:
+			if clock >= 1.4:
+				_enter(State.STALK)
+		State.RETURN: wish = _return()
+		State.DEAD:
+			if clock > 4.0:
+				model.position.y -= delta * 0.5
+				if clock > 6.0:
+					visible = false
+			return
+	_travel(wish, delta)
+
+func _enter(next: int) -> void:
+	state = next
+	clock = 0.0
+	match next:
+		State.NOTICE:
+			model.play(&"threat", 0.0, 1.0, 0.25)
+			Audio.sfx(&"chitter", global_position)
+		State.STALK:
+			_lost = 0.0
+			_circle = 1.0 if _rng.randf() > 0.5 else -1.0
+		State.WINDUP:
+			model.play(&"windup", data.windup, 1.0, 0.12)
+			Audio.sfx(&"creature_hiss", global_position)
+		State.STRIKE:
+			_struck = false
+			model.play(&"strike", data.strike, 1.0, 0.04)
+		State.RECOVER:
+			_cooldown = data.pause
+			model.play(&"recover", data.recover, 1.0, 0.08)
+		State.STAGGER:
+			model.play(&"stagger", 1.4, 1.0, 0.06)
+		State.RETURN:
+			_goal = origin
+		State.PATROL:
+			_wait = 1.0
+			_goal = global_position
+		State.DEAD:
+			model.play(&"death", 0.0, 1.0, 0.08)
+	state_changed.emit(next)
+
+# --- senses ---
+func _sense(delta: float) -> void:
+	if not _target_active():
+		awareness = maxf(0.0, awareness - delta * 0.8)
+		_lost += delta
+		return
+	var gap := _to_target()
+	var stance: Dictionary = target.stance() if target.has_method("stance") else {"speed": 3.6, "noise": 5.0}
+	var angle := rad_to_deg(_heading.angle_to(gap)) if gap.length() > 0.05 else 0.0
+	var gain := Senses.sight(gap.length(), angle, data, stance)
+	if gain > 0.0:
+		var skip: Array[RID] = [get_rid()]
+		if target is CollisionObject3D:
+			skip.append(target.get_rid())
+		if not Senses.line_clear(get_world_3d(), global_position + Vector3.UP * 0.7, target.global_position + Vector3.UP * 0.9, skip):
+			gain = 0.0
+	gain += Senses.hearing(gap.length() - data.radius, data, stance)
+	if gain > 0.02:
+		awareness = minf(1.0, awareness + gain * delta)
+		_last_seen = target.global_position
+		_lost = 0.0
+	else:
+		_lost += delta
+		awareness = maxf(0.0, awareness - delta * (0.16 if state == State.STALK else 0.35))
+
+# --- behaviours; each returns the wanted ground speed toward _goal ---
+func _patrol(delta: float) -> float:
+	if awareness > 0.35:
+		_enter(State.NOTICE)
+		return 0.0
+	_wait -= delta
+	if _wait > 0.0:
+		return 0.0
+	if _flat(_goal - global_position).length() < 0.4 or _wait < -9.0:
+		var a := _rng.randf() * TAU
+		_goal = Species.keep_out_of_home(origin + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(0.4, 1.0) * data.patrol, data.radius + 1.0)
+		_wait = _rng.randf_range(0.8, 2.4)
+		return 0.0
+	return data.walk
+
+func _notice() -> void:
+	_face(_last_seen - global_position)
+	if awareness >= 1.0 and clock > 0.55:
+		_enter(State.STALK)
+	elif awareness <= 0.05 and clock > 1.5:
+		_enter(State.PATROL)
+
+func _stalk(delta: float) -> float:
+	if _should_give_up():
+		_enter(State.RETURN)
+		return 0.0
+	_goal = _last_seen
+	var gap := _flat(_last_seen - global_position)
+	var distance := gap.length()
+	_face(gap)
+	if not _target_active():
+		return data.stalk if distance > 1.0 else 0.0
+	var facing_it := rad_to_deg(_heading.angle_to(gap)) < 22.0
+	if distance < data.commit + data.radius * 0.5 and _cooldown <= 0.0 and _lost < 0.4:
+		if facing_it:
+			_enter(State.WINDUP)
+		return 0.0
+	if _cooldown > 0.0 and distance < data.commit + 2.0:
+		# Between attacks it circles at the edge of reach, watching.
+		var side := gap.normalized().cross(Vector3.UP) * _circle
+		var spread: float = data.commit + 1.0 - distance
+		_goal = global_position + (side - gap.normalized() * clampf(spread, -1.0, 1.0)) * 2.0
+		return data.stalk * 0.8
+	return data.chase if distance > data.commit + 1.6 else lerpf(data.stalk, data.chase, 0.5)
+
+func _should_give_up() -> bool:
+	var out: float = _flat(global_position - origin).length()
+	return awareness <= 0.0 or _lost > 5.0 or out > data.leash \
+		or (is_instance_valid(target) and Species.in_home(target.global_position))
+
+func _windup() -> void:
+	if _target_active() and clock < data.windup * 0.7:  # then the aim is committed
+		_face(_to_target())
+	if clock >= data.windup:
+		_enter(State.STRIKE)
+
+func _strike() -> float:
+	if not _struck and clock >= data.impact:
+		_struck = true
+		_connect()
+	if clock >= data.strike:
+		_enter(State.RECOVER)
+		return 0.0
+	_goal = global_position + _heading * 3.0
+	return data.advance / data.impact if clock < data.impact else 0.0
+
+func _connect() -> void:
+	Audio.sfx(&"clash", global_position, -6.0)
+	Effects.dust(self, global_position + _heading * data.reach * 0.7, 1.0)
+	if not _target_active():
+		return
+	var gap := _to_target()
+	if gap.length() > data.reach or (gap.length() > data.radius and rad_to_deg(_heading.angle_to(gap)) > data.arc * 0.5):
+		return
+	if absf(target.global_position.y - global_position.y) > 1.5:
+		return
+	if not target.has_method("take_damage"):
+		caught.emit()
+		return
+	_felled = false
+	if target.has_signal("defeated"):
+		target.connect("defeated", _on_felled, CONNECT_ONE_SHOT)
+	target.take_damage(data.damage, global_position - _heading * 0.5)
+	if target.has_signal("defeated") and target.is_connected("defeated", _on_felled):
+		target.disconnect("defeated", _on_felled)
+	hold(0.07)
+	if _felled:
+		awareness = 0.0
+		_enter(State.RETURN)
 		caught.emit()
 
-func strike() -> bool:
-	if not is_instance_valid(target) or not visible or target.global_position.distance_to(global_position)>3.0:
-		return false
-	health -= 1
-	if health <= 0:
-		visible = false
+func _on_felled() -> void:
+	_felled = true
+
+func _return() -> float:
+	if awareness >= 1.0 and _flat(global_position - origin).length() < data.leash * 0.6:
+		_enter(State.STALK)
+		return 0.0
+	if _flat(origin - global_position).length() < 0.8:
+		health = max_health  # rested at the lair
+		_enter(State.PATROL)
+		return 0.0
+	return data.walk * 1.5
+
+# --- movement ---
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+func _face(direction: Vector3) -> void:
+	direction = _flat(direction)
+	if direction.length() < 0.05:
+		return
+	var step: float = data.turn * get_physics_process_delta_time()
+	var angle := _heading.signed_angle_to(direction, Vector3.UP)
+	_heading = _heading.rotated(Vector3.UP, clampf(angle, -step, step)).normalized()
+
+func _travel(wish: float, delta: float) -> void:
+	var to_goal := _flat(_goal - global_position)
+	var move := Vector3.ZERO
+	if state == State.STRIKE:
+		move = _heading * wish
+		_speed = 0.0
+	else:
+		_speed = move_toward(_speed, wish if to_goal.length() > 0.15 else 0.0, delta * 9.0)
+		if _speed > 0.01 and to_goal.length() > 0.01:
+			var circling: bool = state == State.STALK and _cooldown > 0.0
+			if not circling and state != State.STALK:
+				_face(to_goal)
+			move = (to_goal.normalized() if circling else _heading) * _speed
+	move += _push
+	_push = _push.move_toward(Vector3.ZERO, delta * 18.0)
+	if move.length_squared() > 0.0001:
+		var before := global_position
+		var hit := move_and_collide(move * delta)
+		if hit:
+			move_and_collide(_flat(hit.get_remainder().slide(hit.get_normal())))
+			if state == State.PATROL and global_position.distance_to(before) < delta * 0.2:
+				_goal = global_position  # blocked: choose somewhere else
+	global_position = Species.keep_out_of_home(global_position, data.radius + 0.5)
+	_settle(delta)
+	if state in [State.PATROL, State.STALK, State.RETURN]:
+		model.locomote(_speed)
+
+## Rest on the ground and lean with its slope.
+func _settle(delta: float) -> void:
+	var up := Vector3.UP
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 2.0, global_position + Vector3.DOWN * 4.0, 1, [get_rid()])
+	var floor_hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not floor_hit.is_empty():
+		global_position.y = lerpf(global_position.y, floor_hit.position.y, 1.0 - exp(-delta * 14.0))
+		up = floor_hit.normal if floor_hit.normal.y > 0.7 else Vector3.UP
+	var ahead := (_heading - up * _heading.dot(up)).normalized()
+	var want := Basis.looking_at(ahead, up)
+	global_basis = Basis(global_basis.get_rotation_quaternion().slerp(want.get_rotation_quaternion(), 1.0 - exp(-delta * 16.0)))
+
+# --- being hit ---
+## Returns the damage dealt. Armour blunts weak blows; heavy ones break stance.
+func take_hit(amount: float, from: Vector3, heavy: bool = false) -> float:
+	if not can_be_hit() or _age - _legacy < 0.25:
+		return 0.0
+	var dealt := maxf(amount * 0.2, amount - data.armour)
+	health -= dealt
+	awareness = 1.0
+	_last_seen = from
+	_lost = 0.0
+	model.flash(1.0 if heavy else 0.7)
+	hold(0.11 if heavy else 0.06)
+	Audio.sfx(&"creature_hit", global_position)
+	_push = _flat(global_position - from).normalized() * (3.0 if heavy else 1.2)
+	if health <= 0.0:
+		health = 0.0
+		collision_layer = 0
+		_enter(State.DEAD)
 		slain.emit(species)
+		return dealt
+	_poise += dealt * (3.0 if heavy else 1.0)
+	if _poise >= data.poise and state != State.STAGGER:
+		_poise = 0.0
+		_enter(State.STAGGER)
+	elif state in [State.PATROL, State.NOTICE, State.RETURN]:
+		_enter(State.STALK)
+	elif state == State.STALK and dealt > amount * 0.5:
+		model.play(&"hurt", 0.35, 1.0, 0.05)
+	return dealt
+
+## Older contract: one staff blow if the target is within reach.
+func strike() -> bool:
+	if not is_instance_valid(target) or not can_be_hit() or target.global_position.distance_to(global_position) > 3.0:
+		return false
+	_legacy = -1.0
+	var amount: float = target.strike_damage() if target.has_method("strike_damage") else max_health / 3.0 + data.armour
+	take_hit(amount, target.global_position)
+	_legacy = _age  # a swing of the player's own that lands now would count twice
 	return true
+
+func hold(seconds: float) -> void:
+	_hold = maxf(_hold, seconds)
+	model.hold(seconds)
+
+## Bring it back at its lair, healthy.
+func revive() -> void:
+	health = max_health
+	awareness = 0.0
+	collision_layer = 2
+	global_position = origin
+	model.position = Vector3.ZERO
+	visible = true
+	_enter(State.PATROL)

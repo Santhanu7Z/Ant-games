@@ -6,6 +6,7 @@ Arthropods have rigid plates, so each part is bound to exactly one bone.
 """
 import math
 import os
+import sys
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -81,27 +82,31 @@ def catmull(points, t):
     return 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3)
 
 
-SHELL, EYE, SOFT = 0, 1, 2
+SHELL, EYE, HAIR = 0, 1, 2
+# Surface mask: (membrane/translucency, granulation, polish)
+PLATE, LIMB, SKIN, HORN = (0.0, 1.0, 0.45), (0.30, 0.35, 0.55), (1.0, 0.0, 0.25), (0.05, 0.05, 1.0)
 
 
 class Sculpt:
     def __init__(self):
-        self.verts, self.cols, self.bones = [], [], []
+        self.verts, self.cols, self.bones, self.masks = [], [], [], []
         self.faces, self.uvs, self.mats = [], [], []
 
-    def _vert(self, p, colour, bone):
+    def _vert(self, p, colour, bone, mask):
+        self.masks.append(mask)
         self.verts.append(p)
         self.cols.append(np.clip(colour, 0, 1))
         self.bones.append(bone)
         return len(self.verts) - 1
 
-    def rings(self, rings, bone, colour, up=None, sides=16, mat=SHELL, warp=None, wobble=0.015, power=2.0, shade=0.45):
+    def rings(self, rings, bone, colour, up=None, sides=16, mat=SHELL, warp=None, wobble=0.015, power=2.0, shade=0.45, mask=PLATE):
         """rings: list of (centre, rx, ry). Zero radius makes a pole.
         colour: rgb or f(u, angle, point). warp: f(u, angle) -> radius factor.
         power > 2 squares the cross-section. shade darkens the underside."""
         up = V(0, 1, 0) if up is None else up
         centres = [r[0] for r in rings]
         ids, dist = [], 0.0
+        girth = math.tau * max(max(r[1], r[2]) for r in rings) * 0.9
         lengths = []
         for i, (c, rx, ry) in enumerate(rings):
             if i:
@@ -115,7 +120,7 @@ class Sculpt:
             row = []
             count = 1 if max(rx, ry) < 1e-5 else sides
             for j in range(count):
-                a = math.tau * j / sides
+                a = math.tau * j / sides - math.pi / 2  # seam underneath
                 ca, sa = math.cos(a), math.sin(a)
                 k = (abs(ca) ** power + abs(sa) ** power) ** (-1 / power)
                 if warp:
@@ -126,13 +131,13 @@ class Sculpt:
                 col = colour(u, a, p) if callable(colour) else colour
                 mottle = 0.86 + 0.28 * noise(p * 7.0 + 9.0) * (0.6 + 0.4 * noise(p * 23.0))
                 under = 1 - shade * max(0.0, -(n * sa + s * ca)[1]) ** 0.8
-                row.append(self._vert(p, col * (1 if mat == EYE else mottle * under), bone))
+                row.append(self._vert(p, col * (1 if mat == EYE else mottle * under), bone, mask(u, a, p) if callable(mask) else mask))
             ids.append(row)
         for i in range(len(ids) - 1):
             a, b = ids[i], ids[i + 1]
             for j in range(sides):
                 j2 = (j + 1) % sides
-                u0, u1, v0, v1 = j / sides, (j + 1) / sides, lengths[i], lengths[i + 1]
+                u0, u1, v0, v1 = j / sides * girth, (j + 1) / sides * girth, lengths[i], lengths[i + 1]
                 if len(a) == 1 and len(b) == 1:
                     continue
                 if len(a) == 1:
@@ -179,13 +184,61 @@ class Sculpt:
         rows = [(catmull([base, mid, tip], i / n), r * (1 - i / n), r * (1 - i / n)) for i in range(n)] + [(tip, 0, 0)]
         self.rings(rows, bone, colour, sides=sides, mat=mat, wobble=0, shade=0.2)
 
-    def fuzz(self, centre_fn, count, length, bone, colour, rng, r=0.008):
-        """Short bristles; centre_fn(rng) -> (surface point, normal)."""
+    def hairs(self, pick, count, length, bone, colour, rng, r=0.0045, lean=(0, 0, 0.5), droop=0.35, sides=3):
+        """Fine curved bristles; pick(rng) -> (surface point, normal)."""
         for _ in range(count):
-            p, n = centre_fn(rng)
-            d = unit(n + V(*(rng.uniform(-0.35, 0.35, 3))) + V(0, 0, 0.55))
-            k = rng.uniform(0.6, 1.25)
-            self.spike(p - n * 0.02, p + d * length * k, r, bone, colour * rng.uniform(0.7, 1.3), sides=3, mat=SOFT, n=2)
+            p, n = pick(rng)
+            d = unit(n + rng.normal(0, 0.22, 3) + V(*lean))
+            size = length * rng.uniform(0.45, 1.35)
+            tip = p + d * size + V(0, -droop * size * 0.4, 0) + V(*lean) * size * 0.35
+            tint = colour * rng.uniform(0.6, 1.5)
+            mid = p + d * size * 0.55
+            rows = [(catmull([p - n * 0.01, mid, tip], k), r * (1 - k * 0.8), r * (1 - k * 0.8)) for k in (0, .4, .75)] + [(tip, 0, 0)]
+            self.rings(rows, bone, tint, sides=sides, mat=HAIR, wobble=0, shade=0)
+
+    def bead(self, p, n, r, bone, colour, mask=PLATE, sides=8):
+        """Low rounded tubercle sitting on a surface."""
+        n = unit(n)
+        rows = [(p - n * r * .5, r * 1.15, r * 1.15), (p, r * 1.0, r * 1.0), (p + n * r * .5, r * .72, r * .72), (p + n * r * .78, 0, 0)]
+        self.rings(rows, bone, colour, sides=sides, mask=mask, wobble=0, shade=.1, up=V(.3, .9, .2))
+
+    def segment(self, path, radii, bone, colour, n=26, skin=None, ridges=(), ridge=0.07, start=0.60, lip=0.12, mask=LIMB, **kw):
+        """Armoured limb segment: soft neck, flared rolled lips, a slight waist and keels.
+        ridges: angles (radians) of raised keels."""
+        path = [np.asarray(p, float) for p in path]
+        rad = [np.array(r if isinstance(r, tuple) else (r, r), float) for r in radii]
+        shape = [(0, start * .9), (.045, start), (.06, 1.0), (.085, 1.0 + lip), (.12, 1.0 + lip * .8), (.17, 1.0), (.5, .93),
+                 (.80, 1.0), (.90, 1.0 + lip * .9), (.95, 1.0 + lip), (.975, 1.0 + lip * .6), (.99, .86), (1.0, .5)]
+        ts = sorted(set([k for k, _ in shape] + [i / n for i in range(n + 1)]))
+        ks, vs = zip(*shape)
+        rows = []
+        for t in ts:
+            f = float(np.interp(t, ks, vs))
+            r = np.maximum(catmull(rad, t), 0) * f
+            rows.append((catmull(path, t), r[0], r[1]))
+        a, b = rows[0], rows[-1]
+        rows = [(a[0], 0, 0)] + rows + [(b[0] + unit(b[0] - rows[-2][0]) * max(b[1], b[2]) * .15, 0, 0)]
+        soft = colour if skin is None else skin
+        count = len(ts) + 2
+
+        def at(u):
+            return ts[min(max(round(u * (count - 1)) - 1, 0), len(ts) - 1)]
+
+        def paint(u, a, p):
+            t = at(u)
+            if t < .05:
+                return soft
+            c = colour(t, a, p) if callable(colour) else colour
+            return c * (1 - .45 * (t > .985))
+
+        def cover(u, a, p):
+            return SKIN if at(u) < .05 else mask
+
+        def keel(u, a):
+            t = at(u)
+            k = smooth((t - .1) / .1) * smooth((.93 - t) / .1)
+            return 1 + ridge * k * sum(math.exp(-((math.remainder(a - g, math.tau)) / .16) ** 2) for g in ridges)
+        self.rings(rows, bone, paint, mask=cover, warp=keel if ridges else None, **kw)
 
 
 class Rig:
@@ -287,7 +340,7 @@ def gait(rig, pose, t, stride, lift, duty, lateral=0.0):
         pose.feet[leg["name"]] = rest + V(math.copysign(lateral * y, rest[0]), y, z)
 
 
-def build(name, sculpt, rig, clips):
+def build(name, sculpt, rig, clips, look=None):
     """clips: name -> (seconds, loop, f(pose, t01)). Writes <name>.glb."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
@@ -299,7 +352,9 @@ def build(name, sculpt, rig, clips):
     mesh.uv_layers[0].data.foreach_set("uv", [c for uv in flat for c in uv])
     att = mesh.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT')
     att.data.foreach_set("color", [c for col in sculpt.cols for c in (*col, 1.0)])
-    for label, rough in (("shell", 0.5), ("eye", 0.08), ("soft", 0.9)):
+    att2 = mesh.color_attributes.new("Mask", 'FLOAT_COLOR', 'POINT')
+    att2.data.foreach_set("color", [c for m in sculpt.masks for c in (*m, 1.0)])
+    for label, rough in (("shell", 0.5), ("eye", 0.08), ("hair", 0.6)):
         m = bpy.data.materials.new(label)
         m.use_nodes = True
         bsdf = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
@@ -312,6 +367,10 @@ def build(name, sculpt, rig, clips):
     mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
     body = bpy.data.objects.new("Body", mesh)
     bpy.context.collection.objects.link(body)
+    import chitin
+    chitin.pack(body)
+    if "--nobake" not in sys.argv:
+        chitin.bake(body, name, os.path.abspath(OUT), look or {})
     groups = {}
     for i, b in enumerate(sculpt.bones):
         groups.setdefault(b, []).append(i)

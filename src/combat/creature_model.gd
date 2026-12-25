@@ -22,26 +22,31 @@ func _ready() -> void:
 	for clip in LOOPS:
 		if player.has_animation(clip):
 			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	var shader: Shader = preload("res://src/combat/creature.gdshader")
+	var stem := str(data.model).get_basename()
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-		# Skinned limbs move well beyond the rest bounds.
-		mesh.extra_cull_margin = 2.0
+		mesh.extra_cull_margin = 2.0  # limbs swing well beyond the rest bounds
 		for i in mesh.mesh.get_surface_count():
 			var source := mesh.mesh.surface_get_material(i)
-			var label := source.resource_name if source else "shell"
-			var mat := ShaderMaterial.new()
-			mat.shader = shader
-			mat.set_shader_parameter("roughness_base", {"eye": 0.08, "soft": 0.95}.get(label, data.get("roughness", 0.48)))
-			mat.set_shader_parameter("grain", 0.0 if label == "eye" else 1.0)
-			mat.set_shader_parameter("rim_strength", 0.0 if label == "eye" else 0.35)
-			mesh.set_surface_override_material(i, mat)
-			_mats.append(mat)
+			mesh.set_surface_override_material(i, _material(source.resource_name if source else "shell", stem, data))
 	if data.has("chain"):
 		var bend = preload("res://src/combat/trail_body.gd").new()
 		bend.chain = data.chain
 		bend.subject = self
 		skeleton.add_child(bend)
 	play(&"idle")
+
+func _material(label: String, stem: String, data: Dictionary) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	if label == "shell":
+		mat.shader = preload("res://src/combat/creature.gdshader")
+		for map in ["albedo", "normal", "orm"]:
+			mat.set_shader_parameter(map + "_map", load("%s_%s.webp" % [stem, map]))
+		mat.set_shader_parameter("gloss", data.get("gloss", 0.35))
+	else:
+		mat.shader = preload("res://src/combat/creature_part.gdshader")
+		mat.set_shader_parameter("hair", label == "hair")
+	_mats.append(mat)
+	return mat
 
 ## Play a clip. fit > 0 stretches it to that many seconds; otherwise rate scales it.
 func play(clip: StringName, fit: float = 0.0, rate: float = 1.0, blend: float = 0.14) -> void:

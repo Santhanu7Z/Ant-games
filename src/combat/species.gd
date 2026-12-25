@@ -15,7 +15,7 @@ const DATA := {
 		"sight": 12.0, "fov": 150.0, "hearing": 1.0, "leash": 18.0, "patrol": 4.5,
 		"reach": 2.9, "arc": 70.0, "commit": 2.7, "advance": 0.8,
 		"windup": 0.85, "strike": 0.55, "impact": 0.13, "recover": 1.25, "pause": 1.1,
-		"walk_ref": 1.61, "run_ref": 4.75, "roughness": 0.45,
+		"walk_ref": 1.61, "run_ref": 4.75, "gloss": 0.45,
 	},
 	&"spider": {
 		"title": "Wolf spider", "model": "res://assets/models/creatures/spider.glb", "threat": 2, "xp": 45,
@@ -24,7 +24,7 @@ const DATA := {
 		"sight": 14.0, "fov": 220.0, "hearing": 0.7, "leash": 20.0, "patrol": 5.5,
 		"reach": 1.9, "arc": 80.0, "commit": 4.6, "advance": 4.4,
 		"windup": 0.75, "strike": 0.55, "impact": 0.34, "recover": 1.0, "pause": 1.5,
-		"walk_ref": 1.88, "run_ref": 5.6, "roughness": 0.8,
+		"walk_ref": 1.88, "run_ref": 5.6, "gloss": 0.05,
 	},
 	&"centipede": {
 		"title": "Centipede", "model": "res://assets/models/creatures/centipede.glb", "threat": 3, "xp": 65,
@@ -33,7 +33,7 @@ const DATA := {
 		"sight": 7.5, "fov": 120.0, "hearing": 1.6, "leash": 18.0, "patrol": 6.0,
 		"reach": 2.1, "arc": 60.0, "commit": 3.3, "advance": 1.9,
 		"windup": 0.7, "strike": 0.5, "impact": 0.17, "recover": 1.15, "pause": 0.8,
-		"walk_ref": 1.5, "run_ref": 5.0, "roughness": 0.35, "chain": "seg",
+		"walk_ref": 1.5, "run_ref": 5.0, "gloss": 0.8, "chain": "seg",
 	},
 }
 

@@ -1,17 +1,38 @@
 extends CharacterBody3D
-## Third-person traversal. The character root is its foot position.
+## Pip: traversal, vitals and progression. The root is the foot position.
+## Fighting lives in src/combat/staff.gd, the camera in src/combat/follow_camera.gd.
 const AntModel = preload("res://src/ant_model.gd")
+const Audio = preload("res://src/audio/audio.gd")
+const Controls = preload("res://src/combat/controls.gd")
+const Progression = preload("res://src/combat/progression.gd")
+const FollowCamera = preload("res://src/combat/follow_camera.gd")
+const Senses = preload("res://src/combat/senses.gd")
+const Species = preload("res://src/combat/species.gd")
+const Staff = preload("res://src/combat/staff.gd")
+const Effects = preload("res://src/combat/effects.gd")
 
 signal health_changed(current: float, maximum: float)
 signal stamina_changed(current: float, maximum: float)
 signal defeated
+signal levelled_up(level: int, abilities: Array[StringName])
+
+const COYOTE := 0.12
+const JUMP_BUFFER := 0.13
+const REST_BEFORE_HEALING := 6.0
+const HEAL_RATE := 2.2
+const HEAL_RATE_HOME := 14.0
 
 @export var speed: float = 3.6
-@export var sprint_speed: float = 5.5
-@export var jump_speed: float = 4.3
-@export var acceleration: float = 14.0
-@export var gravity: float = 13.0
+@export var sprint_speed: float = 5.6
+@export var sneak_speed: float = 1.7
+@export var jump_speed: float = 5.0
+@export var acceleration: float = 26.0
+@export var friction: float = 32.0
+@export var air_control: float = 9.0
+@export var gravity: float = 13.5
 @export var can_move: bool = true
+@export var mouse_sensitivity: float = 0.003
+@export var stick_sensitivity: float = 2.9
 
 var yaw: float = 0.0
 var pitch: float = -0.16
@@ -19,6 +40,7 @@ var pivot: Node3D
 var pitch_pivot: SpringArm3D
 var camera: Camera3D
 var visual
+var staff: Staff
 var cart_attached: bool = false
 var max_health: float = 100.0
 var health: float = 100.0
@@ -26,9 +48,25 @@ var max_stamina: float = 100.0
 var stamina: float = 100.0
 var level: int = 1
 var abilities: Array[StringName] = []
+var sneaking: bool = false
+var sprinting: bool = false
+var _coyote := 0.0
+var _buffered := 0.0
+var _grounded := true
+var _fall_speed := 0.0
+var _since_hurt := 99.0
+var _since_effort := 99.0
+var _down_for := 0.0
+var _stride := 0.0
+var _hold := 0.0
+var _push := Vector3.ZERO
+var _crouch := 0.0
+var _lean := Vector2.ZERO
+var _winded := false
 
 func _ready() -> void:
-	# A collision capsule uses the same foot origin as the visual model.
+	Controls.register()
+	add_to_group(&"player")
 	var collider := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.28
@@ -36,91 +74,277 @@ func _ready() -> void:
 	collider.shape = capsule
 	collider.position.y = capsule.height * 0.5
 	add_child(collider)
-	floor_snap_length = 0.25
-	
+	collision_mask = 1 | 2  # ground and creatures
+	floor_snap_length = 0.3
+	floor_max_angle = deg_to_rad(50.0)
+
 	visual = AntModel.new()
 	visual.role = "pip"
 	add_child(visual)
-	
-	pivot = Node3D.new()
-	pivot.name = "LookYaw"
+	staff = Staff.new()
+	staff.name = "Staff"
+	staff.body = self
+	add_child(staff)
+	pivot = FollowCamera.new()
 	add_child(pivot)
-	pivot.position.y = 1.17
-	pivot.rotation.y = yaw
-	pitch_pivot = SpringArm3D.new()
-	pitch_pivot.name = "LookPitch"
-	pivot.add_child(pitch_pivot)
-	pitch_pivot.spring_length = 4.2
-	pitch_pivot.margin = 0.12
-	pitch_pivot.collision_mask = 1
-	pitch_pivot.rotation.x = pitch
-	pitch_pivot.add_excluded_object(get_rid())
-	var cam_shape := SphereShape3D.new()
-	cam_shape.radius = 0.13
-	pitch_pivot.shape = cam_shape
-	camera = Camera3D.new()
-	camera.name = "FollowCamera"
-	camera.fov = 68.0
-	camera.near = 0.045
-	camera.far = 400.0
-	pitch_pivot.add_child(camera)
+	pivot.setup(self)
+	pitch_pivot = pivot.arm
+	camera = pivot.camera
 	camera.current = true
+	abilities = Progression.abilities_at(level)
 	if can_move and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 	if not can_move:
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.relative.x * 0.0032
-		pitch = clampf(pitch - event.relative.y * 0.0027, -0.95, 0.28)
-		pivot.rotation.y = yaw
-		pitch_pivot.rotation.x = pitch
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_look(Vector2(event.relative.x, event.relative.y * 0.85) * mouse_sensitivity)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # this click only takes the mouse
+	elif event.is_action_pressed(&"attack"):
+		attack()
+	elif event.is_action_pressed(&"dodge"):
+		dodge()
+	elif event.is_action_pressed(&"jump"):
+		_buffered = JUMP_BUFFER
+
+func _look(by: Vector2) -> void:
+	yaw = wrapf(yaw - by.x, -PI, PI)
+	pitch = clampf(pitch - by.y, -0.95, 0.28)
+
+## Where the player is steering, in world space.
+func wish_direction() -> Vector3:
+	if not can_move:
+		return Vector3.ZERO
+	var axis := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	return Vector3(axis.x, 0.0, axis.y).rotated(Vector3.UP, yaw)
+
+func facing() -> Vector3:
+	return -visual.global_transform.basis.z.normalized() if visual.is_inside_tree() else Vector3.FORWARD
+
+func face(direction: Vector3) -> void:
+	if direction.length_squared() > 0.001:
+		visual.rotation.y = atan2(-direction.x, -direction.z)
+
+func push(impulse: Vector3) -> void:
+	_push = impulse
 
 func _physics_process(delta: float) -> void:
-	var axis := Vector2.ZERO
+	if _hold > 0.0:  # hit-stop: the body waits, the camera does not
+		_hold -= delta
+		if _hold <= 0.0:
+			visual.process_mode = Node.PROCESS_MODE_INHERIT
+		pivot.follow(delta, 0.0, false)
+		return
 	if can_move:
-		axis = Vector2(
-			float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
-			float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
-		).limit_length(1.0)
-	var direction := Vector3(axis.x, 0.0, axis.y).rotated(Vector3.UP, yaw)
-	var max_speed := sprint_speed if Input.is_physical_key_pressed(KEY_SHIFT) and not cart_attached else speed
+		var look := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
+		_look(look * look.length() * Vector2(stick_sensitivity, stick_sensitivity * 0.7) * delta)
+	staff.tick(delta, can_move and Input.is_action_pressed(&"attack"))
+	_move(delta)
+	_animate(delta)
+	_recover(delta)
+	pivot.yaw = yaw
+	pivot.pitch = pitch
+	pivot.sneaking = sneaking
+	pivot.fighting = _in_danger()
+	pivot.follow(delta, Vector2(velocity.x, velocity.z).length(), sprinting)
+
+func _move(delta: float) -> void:
+	var wish := wish_direction()
+	sneaking = can_move and has_ability(&"sneak") and Input.is_action_pressed(&"sneak") and not staff.busy()
+	sprinting = can_move and wish.length() > 0.5 and Input.is_action_pressed(&"sprint") and not sneaking \
+		and not cart_attached and not staff.busy() and not _winded
+	var top := sneak_speed if sneaking else (sprint_speed if sprinting else speed)
 	if cart_attached:
-		max_speed *= 0.82
-	velocity.x = move_toward(velocity.x, direction.x * max_speed, acceleration * delta)
-	velocity.z = move_toward(velocity.z, direction.z * max_speed, acceleration * delta)
-	if not is_on_floor():
-		velocity.y -= gravity * delta
-	elif can_move and not cart_attached and Input.is_physical_key_pressed(KEY_SPACE):
-		velocity.y = jump_speed
+		top *= 0.82
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if staff.act == Staff.Act.DODGE:
+		flat = staff.dodge_velocity()
 	else:
-		velocity.y = 0.0
+		var goal := wish * top * staff.mobility()
+		var rate := (acceleration if goal.length() > flat.length() * 0.9 else friction) if is_on_floor() else air_control
+		flat = flat.move_toward(goal, rate * delta)
+		if _push.length_squared() > 0.01:
+			flat = _push
+			_push = _push.move_toward(Vector3.ZERO, 26.0 * delta)
+	velocity.x = flat.x
+	velocity.z = flat.z
+
+	_buffered = maxf(0.0, _buffered - delta)
+	_coyote = COYOTE if is_on_floor() else maxf(0.0, _coyote - delta)
+	if not is_on_floor():
+		# Falling is quicker than rising, and letting go early cuts the jump.
+		var pull := gravity
+		if velocity.y < 0.0:
+			pull *= 1.35
+		elif not Input.is_action_pressed(&"jump"):
+			pull *= 1.9
+		velocity.y -= pull * delta
+	else:
+		velocity.y = maxf(velocity.y, 0.0) if velocity.y < 0.0 else 0.0
+	if _buffered > 0.0 and _coyote > 0.0 and can_move and not cart_attached and staff.mobility() >= 1.0:
+		_buffered = 0.0
+		_coyote = 0.0
+		velocity.y = jump_speed
+		Audio.sfx(&"jump", global_position)
+	_fall_speed = -velocity.y
 	move_and_slide()
-	if direction.length_squared() > 0.001:
-		var target_yaw := atan2(-direction.x, -direction.z)
-		visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, minf(delta * 12.0, 1.0))
-	visual.set_locomotion(Vector2(velocity.x, velocity.z).length(), is_on_floor())
+	if is_on_floor() and not _grounded and _fall_speed > 2.5:
+		Audio.sfx(&"land", global_position)
+		if _fall_speed > 5.0:
+			Effects.dust(self, global_position, 0.6)
+	_grounded = is_on_floor()
 
-func attack() -> void:
-	pass
+func _animate(delta: float) -> void:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var pace := flat.length()
+	var wish := wish_direction()
+	if wish.length_squared() > 0.01 and staff.mobility() >= 1.0:
+		var goal := atan2(-wish.x, -wish.z)
+		var before: float = visual.rotation.y
+		visual.rotation.y = lerp_angle(before, goal, 1.0 - exp(-delta * 14.0))
+		_lean.x = lerpf(_lean.x, clampf(angle_difference(before, goal), -1.0, 1.0) * pace * 0.022, 1.0 - exp(-delta * 8.0))
+	else:
+		_lean.x = lerpf(_lean.x, 0.0, 1.0 - exp(-delta * 10.0))
+	_crouch = lerpf(_crouch, 1.0 if sneaking else 0.0, 1.0 - exp(-delta * 10.0))
+	var tuck := 0.0
+	if staff.act == Staff.Act.DODGE:
+		tuck = sin(PI * clampf(staff.clock / Staff.DODGE_TIME, 0.0, 1.0))
+	var ahead: Vector3 = Basis(Vector3.UP, -visual.rotation.y) * staff.direction
+	_lean.y = lerpf(_lean.y, -_crouch * 0.16 - (0.07 if sprinting else 0.0), 1.0 - exp(-delta * 10.0))
+	visual.rotation.x = _lean.y + ahead.z * tuck * 0.5
+	visual.rotation.z = _lean.x - ahead.x * tuck * 0.5
+	visual.scale = Vector3.ONE * _base_scale() * Vector3(1.0, 1.0 - tuck * 0.14, 1.0)
+	visual.set_locomotion(pace, is_on_floor() or _coyote > 0.05)
+	if is_on_floor() and pace > 0.4 and not staff.busy():
+		_stride += pace * delta
+		if _stride > (0.95 if sprinting else 0.72):
+			_stride = 0.0
+			Audio.sfx(&"footstep", global_position, -14.0 if sneaking else (0.0 if sprinting else -5.0))
 
-func dodge() -> void:
-	pass
+var _scale := -1.0
+func _base_scale() -> float:
+	if _scale < 0.0:
+		_scale = visual.scale.x
+	return _scale
 
-func take_damage(amount: float, _from: Vector3 = Vector3.ZERO) -> void:
+func _recover(delta: float) -> void:
+	_since_hurt += delta
+	_since_effort += delta
+	if staff.act == Staff.Act.DOWN:
+		_down_for += delta
+		if _down_for > 2.5:  # nobody took charge of the defeat
+			reset_vitals()
+		return
+	var before := stamina
+	if sprinting:
+		stamina = maxf(0.0, stamina - 9.0 * delta)
+		_since_effort = 0.0
+		_winded = stamina <= 0.0
+	elif _since_effort > 0.55:
+		stamina = minf(max_stamina, stamina + (30.0 if not _winded else 20.0) * delta)
+		_winded = _winded and stamina < max_stamina * 0.3
+	if stamina != before:
+		stamina_changed.emit(stamina, max_stamina)
+	if health < max_health and _since_hurt > REST_BEFORE_HEALING:
+		var rate := HEAL_RATE_HOME if Species.in_home(global_position) else HEAL_RATE
+		health = minf(max_health, health + rate * delta)
+		health_changed.emit(health, max_health)
+
+func _in_danger() -> bool:
+	for creature in get_tree().get_nodes_in_group(&"creatures"):
+		if creature.is_hunting() and creature.global_position.distance_to(global_position) < 9.0:
+			return true
+	return false
+
+func has_ability(ability: StringName) -> bool:
+	return ability in abilities
+
+func strike_damage() -> float:
+	return float(Progression.row(level).damage)
+
+func spend_stamina(amount: float) -> void:
+	stamina = maxf(0.0, stamina - amount)
+	_since_effort = 0.0
+	stamina_changed.emit(stamina, max_stamina)
+
+## Light swing; keep the button held afterwards to charge a heavy one.
+func attack() -> bool:
+	return can_move and staff.press()
+
+func dodge() -> bool:
+	return can_move and is_on_floor() and staff.dodge()
+
+func is_invulnerable() -> bool:
+	return staff.is_invulnerable()
+
+## What creatures can see and hear of Pip right now.
+func stance() -> Dictionary:
+	var pace := Vector2(velocity.x, velocity.z).length()
+	var noise := 1.2
+	if pace > 0.3:
+		noise = 2.0 if sneaking else (3.2 if has_ability(&"quiet_step") else 5.0)
+		if sprinting:
+			noise = 9.0
+	if cart_attached and pace > 0.3:
+		noise += 2.0
+	if staff.act in [Staff.Act.SWING, Staff.Act.HEAVY]:
+		noise = 9.0
+	return {"speed": pace, "sneaking": sneaking, "noise": noise, "cover": Senses.cover_at(get_tree(), global_position)}
+
+func take_damage(amount: float, from: Vector3 = Vector3.ZERO) -> void:
+	if amount <= 0.0 or health <= 0.0 or is_invulnerable():
+		return
 	health = maxf(0.0, health - amount)
+	_since_hurt = 0.0
+	Audio.sfx(&"hurt", global_position)
+	hit_stop(0.07)
+	shake(0.5)
+	var away := global_position - from
+	away.y = 0.0
+	_push = away.normalized() * 6.0 if away.length() > 0.05 else Vector3.ZERO
+	if health <= 0.0:
+		_down_for = 0.0
+		staff.fall()
+	else:
+		staff.flinch(from)
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
 		defeated.emit()
 
+func hit_stop(seconds: float) -> void:
+	_hold = maxf(_hold, seconds)
+	visual.process_mode = Node.PROCESS_MODE_DISABLED
+
+func shake(amount: float) -> void:
+	pivot.shake(amount)
+
 func reset_vitals() -> void:
 	health = max_health
 	stamina = max_stamina
+	_winded = false
+	_push = Vector3.ZERO
+	_since_hurt = 99.0
+	if staff:
+		staff.clear()
 	health_changed.emit(health, max_health)
 	stamina_changed.emit(stamina, max_stamina)
+
+## Give the campaign's total experience; sets level, vitals and abilities.
+func apply_xp(total: int) -> void:
+	var before := level
+	level = Progression.level_for(total)
+	var row := Progression.row(level)
+	abilities = Progression.abilities_at(level)
+	health = minf(float(row.health), health + maxf(0.0, float(row.health) - max_health))
+	max_health = float(row.health)
+	max_stamina = float(row.stamina)
+	stamina = minf(stamina, max_stamina)
+	health_changed.emit(health, max_health)
+	stamina_changed.emit(stamina, max_stamina)
+	if level > before:
+		levelled_up.emit(level, abilities)

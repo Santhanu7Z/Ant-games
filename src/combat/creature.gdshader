@@ -1,10 +1,15 @@
 shader_type spatial;
-// Painted carapace: vertex colour, fine grain in the surface, a warm rim and a hit flash.
-uniform float roughness_base = 0.48;
-uniform float grain = 1.0;
+render_mode diffuse_burley, specular_schlick_ggx;
+// Baked chitin: waxy clearcoat over painted plates, light bleeding through
+// joints and limbs, close-up grain, and a flash when struck.
+uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D orm_map : filter_linear_mipmap_anisotropic; // AO, roughness, translucency
+uniform float normal_depth = 1.0;
+uniform float gloss : hint_range(0.0, 1.0) = 0.35;
+uniform vec3 glow_colour : source_color = vec3(1.0, 0.42, 0.12);
+uniform float translucency = 0.9;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
-uniform vec3 rim_colour : source_color = vec3(1.0, 0.72, 0.42);
-uniform float rim_strength = 0.35;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -14,13 +19,21 @@ float noise(vec2 p) {
 }
 
 void fragment() {
-	vec2 p = UV * vec2(36.0, 34.0);
-	float n = noise(p) * 0.6 + noise(p * 2.7) * 0.4;
-	ALBEDO = mix(COLOR.rgb * mix(1.0, 0.80 + 0.40 * n, grain), vec3(1.0, 0.85, 0.7), flash * 0.75);
-	ROUGHNESS = clamp(roughness_base + (n - 0.5) * 0.35 * grain, 0.04, 1.0);
-	SPECULAR = 0.45;
-	RIM = rim_strength;
-	RIM_TINT = 0.6;
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);
-	EMISSION = rim_colour * edge * rim_strength * 0.10 + vec3(1.0, 0.6, 0.35) * flash * 0.6;
+	vec3 paint = texture(albedo_map, UV).rgb;
+	vec3 orm = texture(orm_map, UV).rgb;
+	// Fine pores hold up when the camera is right on the shell; fade with distance.
+	float near = smoothstep(7.0, 1.5, -VERTEX.z);
+	float grain = noise(UV * 900.0) * 0.6 + noise(UV * 2100.0) * 0.4 - 0.5;
+	ALBEDO = mix(paint * (1.0 + grain * 0.22 * near), vec3(1.0, 0.86, 0.7), flash * 0.7);
+	NORMAL_MAP = texture(normal_map, UV).rgb;
+	NORMAL_MAP_DEPTH = normal_depth;
+	AO = orm.r;
+	AO_LIGHT_AFFECT = 0.35;
+	ROUGHNESS = clamp(orm.g + grain * 0.18 * near, 0.08, 1.0);
+	SPECULAR = 0.5;
+	CLEARCOAT = gloss * (1.0 - orm.b * 0.5) * orm.r;
+	CLEARCOAT_ROUGHNESS = 0.24;
+	BACKLIGHT = paint * glow_colour * orm.b * translucency * 2.0;
+	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+	EMISSION = vec3(1.0, 0.55, 0.3) * flash * (0.25 + edge);
 }
