@@ -7,12 +7,12 @@ const PARTS := {
 		"note": "Snapped off short. The bowl is a seat and the handle makes a long, bendy nose.",
 		"mounts": {
 			"axle_rl": ["axle", Vector3(-0.72, 0.0, 0.78)], "axle_rr": ["axle", Vector3(0.72, 0.0, 0.78)],
-			"axle_fl": ["axle", Vector3(-0.44, 0.0, -1.22)], "axle_fr": ["axle", Vector3(0.44, 0.0, -1.22)],
-			"axle_nose": ["axle", Vector3(0.0, -0.06, -1.42)],
+			"axle_fl": ["axle", Vector3(-0.46, 0.0, -1.04)], "axle_fr": ["axle", Vector3(0.46, 0.0, -1.04)],
+			"axle_nose": ["axle", Vector3(0.0, 0.0, -1.66)],
 			"axle_ml": ["axle", Vector3(-0.62, 0.0, -0.20)], "axle_mr": ["axle", Vector3(0.62, 0.0, -0.20)],
-			"seat": ["seat", Vector3(0, 0.17, 0.50)], "deck_front": ["deck", Vector3(0, 0.27, -0.82)], "deck_rear": ["deck", Vector3(0, 0.40, 1.02)],
-			"mast": ["mast", Vector3(0, 0.27, -0.34)], "nose": ["nose", Vector3(0, 0.20, -1.70)], "tail": ["tail", Vector3(0, 0.44, 1.28)],
-			"side_l": ["side", Vector3(-0.64, 0.38, 0.45)], "side_r": ["side", Vector3(0.64, 0.38, 0.45)]}},
+			"seat": ["seat", Vector3(0, 0.17, 0.50)], "deck_front": ["deck", Vector3(0, 0.31, -0.80)], "deck_rear": ["deck", Vector3(0, 0.46, 0.98)],
+			"mast": ["mast", Vector3(0, 0.36, -0.44)], "nose": ["nose", Vector3(0, 0.27, -1.42)], "tail": ["tail", Vector3(0, 0.46, 1.32)],
+			"side_l": ["side", Vector3(-0.66, 0.42, 0.45)], "side_r": ["side", Vector3(0.66, 0.42, 0.45)]}},
 	"twig_frame": {"name": "Twig frame", "set": 1, "place": "trees", "mass": 0.36, "size": Vector3(1.45, 0.80, 2.15), "com": Vector3(0, 0.24, 0.0), "drag": 0.0105, "strength": 78.0, "flex": 0.05,
 		"note": "Juniper's own pattern. Heavy, square and hard to kill.",
 		"mounts": {
