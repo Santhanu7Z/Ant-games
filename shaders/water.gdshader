@@ -11,6 +11,31 @@ float bed(vec2 uv, mat4 inv) {
 	vec4 v = inv * vec4(uv * 2.0 - 1.0, texture(depth_tex, uv).r, 1.0);
 	return -v.z / v.w;
 }
+vec4 mirror(vec3 from, vec3 dir, mat4 proj, mat4 inv) {
+	// Marches the depth buffer so reeds, rocks and the ice cream stand in the water.
+	float t = 0.15;
+	for (int i = 0; i < 40; i++) {
+		t *= 1.17;
+		vec3 q = from + dir * t;
+		vec4 c = proj * vec4(q, 1.0);
+		if (c.w <= 0.0) break;
+		vec2 uv = c.xy / c.w * 0.5 + 0.5;
+		if (uv.x < 0.0 || uv.x > 1.0 || uv.y > 1.0 || uv.y < 0.0) break;
+		float gap = -q.z - bed(uv, inv);
+		if (gap > 0.0 && gap < 0.25 + t * 0.22) {
+			float a = t / 1.17, b = t;
+			for (int k = 0; k < 5; k++) {
+				float mid = (a + b) * 0.5;
+				vec4 e = proj * vec4(from + dir * mid, 1.0);
+				vec2 f = e.xy / e.w * 0.5 + 0.5;
+				if (-(from + dir * mid).z > bed(f, inv)) { b = mid; uv = f; } else a = mid;
+			}
+			vec2 edge = smoothstep(vec2(0.0), vec2(0.08), uv) * smoothstep(vec2(1.0), vec2(0.92), uv);
+			return vec4(textureLod(screen, uv, 0.0).rgb, edge.x * edge.y);
+		}
+	}
+	return vec4(0.0);
+}
 void fragment() {
 	vec2 p = world.xz;
 	vec3 n = texture(ripple_n, p * 0.10 + TIME * vec2(0.010, 0.006)).rgb * 0.5 + texture(ripple_n, p.yx * 0.23 - TIME * vec2(0.013, 0.008)).rgb * 0.5;
@@ -25,10 +50,16 @@ void fragment() {
 	vec3 deep = vec3(0.018, 0.055, 0.045);
 	float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	EMISSION = (below * tint + deep * (1.0 - tint.g)) * (1.0 - fres);
+	vec3 up = normalize((VIEW_MATRIX * vec4(slope.x * 0.10, 1.0, slope.y * 0.10, 0.0)).xyz);
+	vec3 ray = reflect(-VIEW, up);
+	vec4 seen = mirror(VERTEX, ray, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	// Lift the mirror slightly above physics so the pond reads as water from Pip's height.
+	fres = clamp(fres * 1.25 + 0.05, 0.0, 1.0);
+	EMISSION = mix(EMISSION, seen.rgb * fres + EMISSION * (1.0 - fres), seen.a);
 	ALBEDO = vec3(0.0);
 	NORMAL_MAP = vec3(n.rg, 1.0);
 	NORMAL_MAP_DEPTH = 0.055;
 	ROUGHNESS = 0.03;
-	SPECULAR = 0.5;
+	SPECULAR = 0.5 * (1.0 - seen.a);
 	ALPHA = smoothstep(0.0, 0.05, depth);
 }

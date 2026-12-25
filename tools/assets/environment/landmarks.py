@@ -169,6 +169,7 @@ def house():
     g = m.rng
     x0, x1, h = -29, 87, 40  # world -58..58 once placed at x -29
     # Boards, each slightly tilted like real lap siding.
+    box(m, (x0, 1, -1.5), (x1, h, .0), "plaster", "#8a6f50")
     y = 3.0
     while y < h:
         for a, b in ((x0, 18), (18, 45), (45, x1)):

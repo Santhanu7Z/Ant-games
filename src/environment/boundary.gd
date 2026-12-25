@@ -11,7 +11,8 @@ func _ready() -> void:
 	kit.block(self, Vector3(116, 42, 13), Transform3D(Basis.IDENTITY, Vector3(0, 21, -112)))
 	_trees()
 	for node in find_children("*", "GeometryInstance3D", true, false):
-		node.layers = 3
+		if node.get_parent().name != "Woods":
+			node.layers = 3
 
 func _fence() -> void:
 	const Scatter = preload("res://src/environment/scatter.gd")
@@ -45,10 +46,13 @@ func _fence() -> void:
 
 func _trees() -> void:
 	## Leaves the sun's gap open to the north-east.
+	var woods := Node3D.new()
+	woods.name = "Woods"
+	add_child(woods)
 	for t in [["tree_green", -140, -128, 1.25], ["tree_gold", -146, -60, 1.1], ["tree_green", -150, 10, 1.3], ["tree_red", -138, 70, 1.0], ["tree_green", -100, 150, 1.2],
 			["tree_gold", -30, 152, 1.15], ["tree_green", 45, 150, 1.3], ["tree_red", 115, 142, 1.1], ["tree_green", 152, 60, 1.25], ["tree_gold", 146, -8, 0.95],
 			["tree_green", 148, -62, 0.8], ["tree_red", 70, -166, 1.0], ["tree_green", 168, -150, 0.85], ["tree_gold", -78, -150, 1.1], ["tree_green", 20, -170, 1.35]]:
-		kit.place(self, kit.mesh(&"backdrop", t[0]), kit.at(t[1], t[2], rng.randf() * TAU, t[3]), 0.0, false)
+		kit.place(woods, kit.mesh(&"backdrop", t[0]), kit.at(t[1], t[2], rng.randf() * TAU, t[3]), 0.0, false)
 	for s in [["shrub", -100, -98, 1.0], ["shrub_mauve", -84, -101, 1.1], ["shrub", -66, -98, 0.9], ["shrub", 70, -100, 1.0], ["shrub_mauve", 84, -101, 1.0], ["shrub", 100, -92, 1.2],
 			["shrub_mauve", 103, -40, 1.1], ["shrub", 102, 20, 1.2], ["shrub", 100, 66, 1.1], ["shrub_mauve", 60, 101, 1.2], ["shrub", 10, 102, 1.1], ["shrub", -56, 101, 1.3],
 			["shrub_mauve", -102, 52, 1.2], ["shrub", -101, -36, 1.2], ["shrub", 3, -100, 0.8], ["shrub_mauve", -12, -100.5, 0.7]]:

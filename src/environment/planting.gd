@@ -91,6 +91,21 @@ func _borders() -> void:
 		else:
 			var size := rng.randf_range(0.6, 0.95) + minf(d - 1.9, 6.0) * 0.08
 			tall.add(_pick(["grass_a", "grass_b"]), _pose(p, size, 0.15, 0.1), _tint(1.0))
+	# Broad leaves break up the clover; plum rosettes and fungi gather in their own drifts.
+	for i in int(520 * density):
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		var open := Layout.vista(p)
+		if d < 0.5 or d > 7.0:
+			continue
+		var kind := patches.get_noise_2d(p.x * 0.8 + 500.0, p.y * 0.8)
+		var size := rng.randf_range(0.65, 1.0) * (0.55 if open else 0.7 + minf(d, 3.0) * 0.12)
+		if kind > 0.16:
+			mid.add(_pick(["plum_a", "plum_b", "plum_b"]), _pose(p, size, 0.1), Color.WHITE)
+		elif kind < -0.20 and rng.randf() < 0.45:
+			mid.add(_pick(["shrooms_a", "shrooms_b", "shrooms_b"]), _pose(p, size * 0.9, 0.1), Color.WHITE)
+		elif rng.randf() < 0.55:
+			mid.add(_pick(["broad_a", "broad_b"]), _pose(p, size, 0.1), _tint())
 	instances += mid.flush(self) + tall.flush(self)
 
 func _specimens() -> void:
@@ -132,6 +147,13 @@ func _stones() -> void:
 		if d > -0.3 and d < 4.0:
 			rock.add(kit.mesh(&"rocks", ["leaf_dry_a", "leaf_dry_b", "twig_a", "twig_b", "acorn", "husk"][rng.randi() % 6]),
 				_pose(p, rng.randf_range(0.6, 1.1) * (0.5 if d < 0.4 else 1.0), 0.0, 0.15, 1.0), _tint(1.0))
+	# Crushed leaf and twig trodden into the trails.
+	for i in int(1500 * density):
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		if d > 0.1 or Layout.track_distance(p) < 0.2 or Layout.pond_distance(p) < 0.3 or rng.randf() > exp(d * 0.55):
+			continue
+		grit.add(kit.mesh(&"rocks", ["leaf_dry_a", "leaf_dry_b", "twig_b"][rng.randi() % 3]), _pose(p, rng.randf_range(0.10, 0.28), 0.0, 0.2, 1.0), _tint(1.0))
 	instances += grit.flush(self) + rock.flush(self)
 
 func _stone_tint() -> Color:
