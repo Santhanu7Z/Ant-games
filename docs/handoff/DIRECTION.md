@@ -11,6 +11,7 @@ Decisions so far, newest last. Later ones win.
 7. **The music is approved. Do not change it.**
 8. Narration script and voice rejected three times: first as bad, then as "too AI, too rhyming and poetic", then as needing more polish. The owner gave the opening of Avatar: The Last Airbender as inspiration (identified from a fan page; the video could not be opened). The current script is version 4 in `docs/NARRATION.md`. **The owner has not approved it.** Its writing rules cover all dialogue.
 9. Claude and ChatGPT Astra take turns and must not collide. See `AGENTS.md`.
+10. Vehicles are built from backyard junk (plastic spoon base, broken toy parts, plastic wrap as a sail). Collected parts and how they are assembled both shape the vehicle, with a lot of variation. Design: `docs/VEHICLES.md`. This replaces the fixed three-slot carts.
 
 ## Open questions
 - Which narrator voice, once three auditions exist.
