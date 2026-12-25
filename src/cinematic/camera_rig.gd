@@ -46,7 +46,7 @@ static func path(keys: Array, t: float, column: int) -> Variant:
 				+ b[column] * (3.0 * u2 - 2.0 * u3) + vb * span * (u3 - u2)
 	return keys[-1][column]
 
-func frame(shot: Dictionary, stage, t: float, clock: float, dt: float, snap: bool, handover: Camera3D) -> void:
+func frame(shot: Dictionary, stage, t: float, clock: float, dt: float, snap: bool, handover: Camera3D, terrain) -> void:
 	var keys: Array = shot.cam
 	var calm := 1.0
 	var blur: float = shot.get("dof", 0.05)
@@ -66,6 +66,12 @@ func frame(shot: Dictionary, stage, t: float, clock: float, dt: float, snap: boo
 	var eye: Vector3 = path(keys, t, 1)
 	var look: Vector3 = path(keys, t, 2)
 	camera.fov = path(keys, t, 3)
+	# `on` = [x, z]: heights in this shot are measured from the ground there.
+	if shot.has("on"):
+		var base := Vector3.UP * terrain.height(shot.on[0], shot.on[1])
+		eye += base
+		look += base
+	eye.y = maxf(eye.y, terrain.height(eye.x, eye.z) + 0.28)
 	camera.global_position = eye
 	camera.look_at(look)
 	var shudder := 0.0

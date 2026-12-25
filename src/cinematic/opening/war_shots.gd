@@ -25,6 +25,7 @@ class Field extends Stage:
 			for k in range(2):
 				var flag := Props.banner(c[0], 3.6 + 0.4 * k, 1.5)
 				block.add_child(flag)
+				flag.set_meta("grounded", true)
 				flag.position = Vector3((k * 2 - 1) * c[2] * 0.33, 0, 1.2 + k * 3.4)
 				flag.rotation.y = -facing + (PI if is_west else 0.0)
 

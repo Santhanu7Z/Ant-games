@@ -7,6 +7,7 @@ extends RefCounted
 ##   grade, grade_to  look at the start and end of the shot (see grade.gd)
 ##   sun              [azimuth, elevation] in degrees; azimuth is measured from
 ##                    the lens axis, so 0 is behind the subject and 90 is right
+##   on               [x, z]: camera heights count from the ground at this point
 ##   clear            [[x, z, radius], ...] foliage taken out for this shot
 ##   dissolve         seconds of cross-dissolve from the previous shot
 ##   fade_in/fade_out [seconds, colour];  flash [t, strength]
@@ -102,12 +103,14 @@ static func shots() -> Array:
 		{"id": "truce", "len": 4.9, "stage": Truce.Law, "grade": &"clearing", "grade_to": &"morning", "sun": [-24, 16], "dissolve": 0.6, "clear": FIELD, "handheld": 0.15, "dof": 0.03, "depth": 6.0,
 			"cam": [[0, v(1.6, 1.3, -9.4), v(0, 1.0, -17), 38.0], [4.9, v(3.0, 6.4, -5.0), v(0, 0.8, -18), 44.0]]},
 		# 112-134: who will race.
-		{"id": "pip", "len": 7.0, "stage": Heroes.PipSteps, "grade": &"warm", "sun": [38, 18], "dissolve": 1.0, "clear": PLAZA, "handheld": 0.2, "dof": 0.08, "depth": 1.0,
-			"cam": [[0, v(0.5, 1.75, 0.6), v(0, 1.5, -6), 38.0], [3.4, v(0.45, 1.45, -1.2), v(0, 1.25, -6), 34.0], [7, v(0.55, 1.10, -3.1), v(-0.05, 1.12, -6), 30.0]]},
+		{"id": "pip", "len": 3.7, "stage": Heroes.PipSteps, "grade": &"warm", "sun": [46, 18], "dissolve": 1.0, "clear": PLAZA + [[-5.5, -4, 3.0]], "handheld": 0.2, "dof": 0.08, "depth": 1.0,
+			"cam": [[0, v(1.0, 1.75, -4.6), v(-5.6, 1.35, -4.0), 34.0], [3.7, v(-1.2, 1.25, -4.4), v(-5.4, 1.2, -4.1), 29.0]]},
+		{"id": "pip_hero", "len": 3.3, "stage": Heroes.PipHero, "grade": &"none", "sun": [3, 15], "on": [18.8, 7.9], "clear": [[18.6, 8.4, 1.5], [16.6, 11.0, 2.2]], "handheld": 0.15, "dof": 0.05, "depth": 2.5,
+			"cam": [[0, v(16.0, 0.15, 11.9), v(19.0, 1.35, 7.6), 40.0], [3.3, v(16.7, 0.25, 11.0), v(18.8, 1.15, 7.9), 33.0]]},
 		{"id": "friends", "len": 6.0, "stage": Heroes.Friends, "grade": &"warm", "sun": [-42, 18], "clear": PLAZA, "handheld": 0.3, "dof": 0.08, "depth": 1.1,
 			"cam": [[0, v(2.3, 1.05, -0.9), v(3.0, 0.95, -5), 36.0], [2.7, v(3.0, 1.10, -0.8), v(3.4, 1.0, -5), 34.0], [4.0, v(3.7, 1.25, -0.8), v(6.2, 1.1, -5.6), 32.0], [6, v(4.0, 1.25, -1.2), v(6.4, 1.1, -5.6), 29.0]]},
 		{"id": "rival_onyx", "len": 1.8, "stage": Heroes.Onyx, "grade": &"none", "sun": [30, 14], "clear": POND, "handheld": 0.3, "dof": 0.07, "depth": 1.4,
-			"cam": [[0, v(-18.6, 0.65, -10.5), v(-20.0, 1.75, -15), 36.0], [1.8, v(-18.9, 0.6, -11.1), v(-20.0, 1.9, -15), 34.0]]},
+			"cam": [[0, v(-16.4, 0.45, -9.2), v(-18.6, 1.6, -13.2), 38.0], [1.8, v(-16.5, 0.42, -9.5), v(-18.0, 1.75, -12.4), 34.0]]},
 		{"id": "rival_vale", "len": 2.2, "stage": Heroes.Vale, "grade": &"none", "sun": [-22, 20], "clear": [[-14, -19, 5.0], [-14, -14.5, 3.5]], "handheld": 0.12, "dof": 0.08, "depth": 1.2,
 			"cam": [[0, v(-12.6, 2.6, -14.4), v(-14.1, 4.0, -19), 34.0], [2.2, v(-13.0, 3.1, -14.8), v(-14.1, 4.05, -19), 28.0]]},
 		{"id": "rival_mint", "len": 2.0, "stage": Heroes.Mint, "grade": &"none", "sun": [42, 15], "clear": [[8, -26, 6.0], [6, -22, 4.0]], "handheld": 0.5, "dof": 0.07, "depth": 1.4,

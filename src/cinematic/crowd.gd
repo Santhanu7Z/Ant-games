@@ -17,6 +17,9 @@ uniform float march = 0.0;
 uniform float fight = 0.0;
 uniform float cheer = 0.0;
 uniform float bow = 0.0;
+uniform sampler2D ground : filter_linear, repeat_disable;
+uniform vec4 area = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float base = 0.0;
 varying vec3 tint;
 void vertex() {
 	float seed = INSTANCE_CUSTOM.x * 6.2831;
@@ -37,6 +40,8 @@ void vertex() {
 	VERTEX.z -= max(0.0, VERTEX.y - 0.5) * lean;
 	VERTEX.y -= max(0.0, VERTEX.y - 0.9) * bow * 0.25;
 	VERTEX.x += max(0.0, VERTEX.y - 0.4) * 0.05 * sin(beat * 0.5);
+	float rise = texture(ground, (MODEL_MATRIX[3].xz - area.xy) / area.zw).r - base;
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, rise, 0.0);
 	tint = pow(COLOR.rgb, vec3(2.2));
 }
 void fragment() {
@@ -49,7 +54,7 @@ void fragment() {
 """
 static var _meshes: Dictionary = {}
 static var _shader: Shader
-var fallen: float = 0.0
+var _terrain
 
 static func soldier(colony: String) -> ArrayMesh:
 	if _meshes.has(colony):
@@ -114,8 +119,21 @@ func form(colony: String, columns: int, ranks: int, spacing: float = 0.85, loose
 	custom_aabb = AABB(Vector3(-columns * spacing, -1, -3), Vector3(columns * spacing * 2.0, 5, ranks * spacing + 6))
 	return self
 
+## Stand every ant on the terrain, wherever the block goes.
+func follow(terrain) -> void:
+	position.y = 0.0
+	var m: ShaderMaterial = material_override
+	m.set_shader_parameter("ground", terrain.texture)
+	var a: Rect2 = terrain.AREA
+	m.set_shader_parameter("area", Vector4(a.position.x, a.position.y, a.size.x, a.size.y))
+	_terrain = terrain
+
 func drive(clock: float, march: float = 0.0, fight: float = 0.0, cheer: float = 0.0, bow: float = 0.0) -> void:
 	var m: ShaderMaterial = material_override
+	for child in get_children():
+		if _terrain != null and child is Node3D and child.has_meta("grounded"):
+			var p: Vector3 = child.global_position
+			child.position.y = _terrain.height(p.x, p.z)
 	m.set_shader_parameter("clock", clock)
 	m.set_shader_parameter("march", march)
 	m.set_shader_parameter("fight", fight)

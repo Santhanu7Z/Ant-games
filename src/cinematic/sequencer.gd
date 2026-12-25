@@ -9,6 +9,7 @@ const Rig = preload("res://src/cinematic/camera_rig.gd")
 const Overlay = preload("res://src/cinematic/overlay.gd")
 const Grade = preload("res://src/cinematic/grade.gd")
 const Guard = preload("res://src/cinematic/scene_guard.gd")
+const Terrain = preload("res://src/cinematic/terrain.gd")
 const Audio = preload("res://src/audio/audio.gd")
 
 signal completed
@@ -31,6 +32,7 @@ var overlay
 var grade
 var guard
 var rig
+var terrain
 var stages: Array = []
 var silent: bool = false
 var _starts: Array[float] = []
@@ -65,6 +67,7 @@ func begin() -> void:
 		duration += float(shot.len)
 	var current := get_viewport().get_camera_3d()
 	_handover = current if current != camera else null
+	terrain = Terrain.new(get_parent())
 	guard = Guard.new()
 	guard.take(get_parent(), self, _handover)
 	guard.survey(shots)
@@ -105,6 +108,9 @@ func skip() -> void:
 	if not running:
 		return
 	running = false
+	if index >= 0:
+		stages[index].leave()
+	index = -1
 	_voice.stop()
 	overlay.finish()
 	for stage in stages:
@@ -158,7 +164,7 @@ func _evaluate(dt: float, snap: bool) -> void:
 	var stage = stages[index]
 	stage.advance(t, dt, snap)
 	grade.blend(shot.get("grade", &"none"), shot.get("grade_to", shot.get("grade", &"none")), t / float(shot.len))
-	rig.frame(shot, stage, t, elapsed, dt, snap, _handover)
+	rig.frame(shot, stage, t, elapsed, dt, snap, _handover, terrain)
 	overlay.frame(t, float(shot.len), shot)
 	_narrate()
 
@@ -189,6 +195,7 @@ func cast(role: String) -> Node3D:
 	var n: int = _taken[role]
 	if n >= _pool[role].size():
 		var actor = Actor.new()
+		actor.terrain = terrain
 		actor.setup(role)
 		add_child(actor)
 		_pool[role].append(actor)

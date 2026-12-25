@@ -166,6 +166,17 @@ static func petal(size: float = 1.0) -> MeshInstance3D:
 	s.leaf(size, size * 0.34, 0.22, Color("#fff6e2"), Transform3D(Basis.IDENTITY, Vector3(0, -size * 0.5, 0)), 1.25)
 	return s.done(&"leaf")
 
+## A dandelion parachute.
+static func seed() -> MeshInstance3D:
+	var s := Sculpt.new()
+	s.tube([Vector3(0, -0.42, 0), Vector3(0, -0.30, 0)], [0.012, 0.022], Color("#8a6a3c"), 5)
+	s.tube([Vector3(0, -0.30, 0), Vector3(0, 0, 0)], [0.006, 0.006], Color("#efe6c8"), 4)
+	for i in range(18):
+		var a := TAU * i / 18.0
+		var out := Vector3(cos(a), 0.55 + 0.2 * (i % 2), sin(a)).normalized() * 0.24
+		s.tube([Vector3.ZERO, out * 0.6, out + Vector3(0, 0.02, 0)], [0.005, 0.004, 0.002], Color("#fffaf0"), 3)
+	return s.done(&"leaf")
+
 static func rope(from: Vector3, to: Vector3, sag: float = 0.25, colour: Color = Color("#c9ab74")) -> MeshInstance3D:
 	var s := Sculpt.new()
 	var points: Array = []

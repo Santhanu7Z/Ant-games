@@ -7,9 +7,13 @@ const SMOOTH := [-0.24, -0.12, 0.0, 0.12, 0.24]
 var role: String
 var model: Node3D
 var gaze: Variant = null
+var terrain
+## Height above the ground, for standing on a prop.
+var lift: float = 0.0
 var _path: Array = []
 var _turns: Array = []
 var _yaw: float = 0.0
+var _grounded: bool = true
 var _held: Array[Node3D] = []
 
 func setup(value: String) -> void:
@@ -22,6 +26,7 @@ func reset() -> void:
 	_path.clear()
 	_turns.clear()
 	gaze = null
+	lift = 0.0
 	visible = true
 	scale = Vector3.ONE
 	rotation = Vector3.ZERO
@@ -52,14 +57,16 @@ func hold(item: Node3D, at: Vector3, tilt: Vector3 = Vector3.ZERO) -> Node3D:
 	_held.append(item)
 	return item
 
-## Stand at (x, z) facing a yaw, point or node.
-func at(x: float, z: float, facing: Variant = 0.0, y: float = 0.0) -> Node3D:
-	_path = [[0.0, Vector3(x, y, z)]]
+## Stand at (x, z) facing a yaw, point or node; on the ground unless y is given.
+func at(x: float, z: float, facing: Variant = 0.0, y: float = INF) -> Node3D:
+	_grounded = y == INF
+	_path = [[0.0, Vector3(x, 0.0 if _grounded else y, z)]]
 	_turns = [[-1.0, facing]]
 	return self
 
-## Keys are [t, x, z] or [t, x, y, z].
+## Keys are [t, x, z] to follow the ground, or [t, x, y, z] for a set height.
 func walk(keys: Array) -> Node3D:
+	_grounded = keys[0].size() == 3
 	_path.clear()
 	for k in keys:
 		_path.append([float(k[0]), Vector3(k[1], 0.0, k[2]) if k.size() == 3 else Vector3(k[1], k[2], k[3])])
@@ -67,6 +74,7 @@ func walk(keys: Array) -> Node3D:
 
 ## Ride something: called every frame by the staging script.
 func carry_to(where: Vector3) -> void:
+	_grounded = false
 	_path = [[0.0, where]]
 
 ## Face something while standing still, from time t.
@@ -89,7 +97,10 @@ func place(t: float) -> Vector3:
 	var sum := Vector3.ZERO
 	for offset in SMOOTH:
 		sum += _raw(t + offset)
-	return sum / SMOOTH.size()
+	sum /= SMOOTH.size()
+	if _grounded and terrain != null:
+		sum.y = terrain.height(sum.x, sum.z)
+	return sum + Vector3.UP * lift
 
 func pose(t: float, dt: float, snap: bool) -> void:
 	position = place(t)

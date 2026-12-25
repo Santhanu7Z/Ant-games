@@ -85,6 +85,11 @@ func put(node: Node3D, pos: Vector3, yaw: float = 0.0, size: float = 1.0) -> Nod
 	if node.get_parent() == null:
 		add_child(node)
 	node.position = pos
+	# Things set down on the ground follow it; things placed in the air do not.
+	if absf(pos.y) < 0.35 and node.get_parent() == self:
+		node.position.y += maxf(0.0, seq.terrain.height(pos.x, pos.z))
+	if node is Crowd:
+		node.follow(seq.terrain)
 	node.rotation.y = yaw
 	node.scale = Vector3.ONE * size
 	return node
