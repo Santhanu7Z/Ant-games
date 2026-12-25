@@ -97,14 +97,14 @@ func _plane() -> Control:
 
 func _build_objective() -> void:
 	tag = Look.picture(explore, "tag_s")
-	tag.position = Vector2(-46, 18)
+	tag.position = Vector2(-46, 12)
 	arrow = Look.picture(explore, "compass", 46)
-	arrow.position = Vector2(24, 46)
+	arrow.position = Vector2(22, 47)
 	arrow.pivot_offset = Vector2(23, 23)
 	objective = Look.label(explore, Look.serif(), 27, Look.CREAM, true)
-	objective.position = Vector2(82, 36)
+	objective.position = Vector2(82, 39)
 	distance = Look.label(explore, Look.sans(), 20, Look.CREAM.darkened(0.12), true)
-	distance.position = Vector2(83, 69)
+	distance.position = Vector2(83, 71)
 
 func _bar(parent: Control, icon: String, fill_name: String, y: float) -> Dictionary:
 	var glyph := Look.picture(parent, icon, 42)
@@ -165,7 +165,7 @@ func set_objective(text: String, metres: float, angle: float) -> void:
 		objective.text = text
 		var wide: bool = Look.serif().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x > 228.0
 		tag.texture = Look.art("tag_l" if wide else "tag_s")
-		tag.custom_minimum_size = Vector2(560.0 if wide else 390.0, 104)
+		tag.custom_minimum_size = Vector2(570.0 if wide else 400.0, 118)
 		tag.size = tag.custom_minimum_size
 		tag.position.x = -220.0
 		tag.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).tween_property(tag, "position:x", -46.0, 0.45)

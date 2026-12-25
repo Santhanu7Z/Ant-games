@@ -24,7 +24,7 @@ var _place: int = 0
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	Look.picture(self, "tag_s").position = Vector2(-46, 18)
+	Look.picture(self, "tag_s").position = Vector2(-46, 12)
 	place = Look.label(self, Look.serif(800), 92, Look.CREAM, true)
 	place.position = Vector2(34, 2)
 	suffix = Look.label(self, Look.serif(), 32, Look.GOLD, true)
