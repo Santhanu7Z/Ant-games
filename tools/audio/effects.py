@@ -49,7 +49,10 @@ def lay(d, *parts):
 	for at, x, g in parts:
 		i = int(at * SR)
 		n = min(len(x), len(out) - i)
-		if n > 0: out[i:i + n] += x[:n] * g
+		if n > 0:
+			y, k = x[:n] * g, min(n // 4, 530)     # no layer may stop dead: that clicks
+			if k: y[-k:] *= np.linspace(1, 0, k)
+			out[i:i + n] += y
 	return out
 def soft(x, drive=1.0): return np.tanh(x * drive) / np.tanh(max(drive, 1e-3))
 def air(x, mix=.12, length=.25):
@@ -123,7 +126,7 @@ def craft():
 		out.append((t + i * .028, band(noise(.012), 2200, 6500) * env(.012, .0005, .003), .5 + i * .05))
 	out += [(t + .22, pluck(R(280, 330), .4, .8), .7), (t + .22, wood_knock(880, .2), .5)]
 	return lay(1.1, *out)
-def ui_move(): return lay(.12, (0, wood_knock(R(1150, 1260), .1), .7), (0, band(noise(.01), 3000, 9000) * env(.01, .0003, .002), .4))
+def ui_move(): return lay(.2, (0, wood_knock(R(1150, 1260), .18), .7), (0, band(noise(.01), 3000, 9000) * env(.01, .0003, .002), .4))
 def ui_accept(): return lay(.55, (0, wood_knock(780, .2), .6), (0, chime(587.3, .4), .35), (.07, wood_knock(1170, .2), .5), (.07, chime(880, .45), .45))
 def ui_back(): return lay(.4, (0, wood_knock(900, .2), .6), (.07, wood_knock(600, .2), .7), (.07, chime(440, .3), .25))
 def roll_bed(d, wobble=6):

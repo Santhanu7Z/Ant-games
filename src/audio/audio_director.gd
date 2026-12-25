@@ -9,7 +9,7 @@ const STINGS: Array[StringName] = [&"victory", &"defeat"]
 const AFTER_STING: StringName = &"explore"
 const SILENT_DB: float = -60.0
 ## Gain on each bus while a voice line sounds.
-const DUCK_DB: Dictionary = {&"Music": -7.0, &"Ambience": -5.0, &"SFX": -3.0}
+const DUCK_DB: Dictionary = {&"Music": -9.0, &"Ambience": -5.0, &"SFX": -3.0}
 const DUCK_ATTACK: float = 0.25
 const DUCK_RELEASE: float = 0.9
 ## Pitch spread per effect; anything not listed uses DEFAULT_PITCH.

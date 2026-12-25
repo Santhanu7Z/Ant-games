@@ -54,4 +54,4 @@ Measured on the five frames (0-255): median luminance 34 to 114, darkest 5% at 3
 - **Fuzz:** short alpha-carded shells or fins, and a rim or sheen term in the shader.
 - **Leaves and resin:** thickness, vein normals, `backlight` or subsurface scattering with a transmittance map.
 - **Ground:** height-blended layers in a shader, macro colour variation, parallax or displaced mesh close to paths, scattered mesh litter.
-- **Lighting:** one shadowed sun with tuned penumbra, sky fill, SSAO plus baked AO, volumetric fog with shadowed shafts, AgX- or filmic-style tone mapping and a colour-correction LUT, glow with a high threshold. Hand-placed fill, bounce and rim lights for signature views.
+- **Lighting:** one shadowed sun with tuned penumbra, sky fill, SSAO plus baked AO, volumetric fog with shadowed shafts, Filmic or ACES tone mapping with a colour-correction LUT (AgX is not in Godot 4.3), glow with a high threshold. Hand-placed fill, bounce and rim lights for signature views.

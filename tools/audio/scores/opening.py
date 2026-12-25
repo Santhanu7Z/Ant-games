@@ -188,9 +188,10 @@ def compose():
 	t = np.arange(len(first)) / SR
 	first *= np.interp(t, (0, 87.98, 88.12, 88.5, 89.3), (1, 1, .22, .06, 0))[:, None]
 	second[:len(first)] += first
-	# written dynamics are widened a little: quiet beats stay under the narrator
-	ride = np.interp(np.arange(len(second)) / SR, (0, 16, 30, 57, 58, 70, 83, 84, 88, 90, 105, 112, 125, 134, 146, 150, 156.5),
-		(1.25, 1.1, 1.15, 1.05, .9, .8, .9, 1.0, 1.0, 1.35, 1.15, 1.1, 1.1, .95, .95, 1.0, .9))
+	# fader ride: quiet beats lifted, loud beats held back wherever the narrator speaks
+	points = ((0, 1.2), (16, 1.1), (24, 1.05), (25, .85), (30, 1.1), (50, 1.0), (51, .85), (58, .85), (69, .66), (74, .66), (80, .85), (84, 1),
+		(88, 1), (90, 1.35), (105, 1.15), (112, 1.05), (124, 1), (125, .85), (131, .72), (134, .72), (141, .72), (142.2, .62), (146, .66), (148, .95), (150, 1), (156.5, .9))
+	ride = np.interp(np.arange(len(second)) / SR, *zip(*points))
 	second *= ride[:, None]
 	n = int(.6 * SR)
 	second[-n:] *= np.linspace(1, 0, n)[:, None]
