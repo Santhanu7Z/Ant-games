@@ -32,7 +32,7 @@ func _init() -> void:
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption.add_theme_font_size_override("font_size", 20)
+	_caption.add_theme_font_size_override("font_size", 22)
 	_caption.add_theme_color_override("font_color", Color("#e9e1cd"))
 	_caption.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_caption.add_theme_constant_override("outline_size", 4)

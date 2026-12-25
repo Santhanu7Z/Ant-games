@@ -43,6 +43,7 @@ var _line: int = -1
 var _handover: Camera3D
 var _settle: int = 0
 var _gobo: Node3D
+var _msaa: Viewport.MSAA = Viewport.MSAA_DISABLED
 
 func _ready() -> void:
 	rig = Rig.new()
@@ -90,6 +91,9 @@ func begin() -> void:
 		release_cast()
 	silent = false
 	camera.make_current()
+	# Godot 4.3 blurs the whole picture when depth of field meets MSAA.
+	_msaa = get_viewport().msaa_3d
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	overlay.start()
 	_build_gobo()
 	if music != &"":
@@ -126,6 +130,7 @@ func skip() -> void:
 	_gobo.queue_free()
 	grade.restore()
 	guard.restore()
+	get_viewport().msaa_3d = _msaa
 	if is_instance_valid(_handover):
 		_handover.make_current()
 	completed.emit()
@@ -143,6 +148,7 @@ func _exit_tree() -> void:
 	# The environment resource may outlive this scene; never leave it graded.
 	if running and grade != null:
 		grade.restore()
+		get_viewport().msaa_3d = _msaa
 
 func _process(dt: float) -> void:
 	if not running:
