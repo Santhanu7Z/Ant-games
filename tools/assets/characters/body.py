@@ -34,6 +34,8 @@ def lr(name):
 
 
 class Body:
+    skin = "clay"          # which <skin>_detail.png dresses the SHELL kind
+
     def __init__(self, s):
         self.s = s
         self.body, self.eyes, self.mouth, self.prop = [], [], [], []
@@ -302,7 +304,7 @@ class Body:
         for i in range(nr - 1):
             for j in range(ns):
                 a, b = i * w + j, i * w + j + 1
-                f += [(a, a + w, b), (b, a + w, b + w)]
+                f += [(a, b, a + w), (b, b + w, a + w)]
         for side, sx in (("_r", 1), ("_l", -1)):
             Q = self.eye_rot if sx > 0 else np.diag([-1, 1, 1]) @ self.eye_rot @ np.diag([-1, 1, 1])
             p = Part(v * R, f, v, srgb(e["iris"]), 0, "eye" + side)

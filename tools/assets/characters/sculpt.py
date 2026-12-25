@@ -7,7 +7,8 @@ import numpy as np
 import bpy
 
 # Material kinds understood by src/characters/ant.gdshader
-SHELL, CLOTH, WOOD, METAL, LEAF, GLOSS = range(6)
+# SHELL is the character's own base material (clay, felt, tin...), chosen by Body.skin.
+SHELL, CLOTH, WOOD, METAL, LEAF, GLOSS, YARN, RESIN, HUSK, FUZZ = range(10)
 
 
 def vec(*v):

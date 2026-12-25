@@ -8,6 +8,7 @@ const LOOPS: Array[StringName] = [&"talk", &"carry", &"sit", &"mourn", &"celebra
 const SHOTS: Array[StringName] = [&"wave", &"point", &"cheer", &"attack", &"attack2", &"hurt", &"dodge", &"fall"]
 ## Actions that may play on the arms alone while the legs keep walking.
 const UPPER: Array[StringName] = [&"talk", &"carry", &"wave", &"point", &"cheer", &"attack", &"attack2", &"hurt", &"pull"]
+const PICKS := ["act_up", "act_low"]
 const LOWER_BONES := ["root", "hips", "leg1_r", "leg2_r", "foot_r", "leg1_l", "leg2_l", "foot_l"]
 const ARM_BONES := ["arm1_r", "arm2_r", "hand_r", "fing1_r", "fing2_r", "thumb_r"]
 
@@ -57,23 +58,25 @@ func setup(player: AnimationPlayer, skeleton: Skeleton3D, info: Dictionary) -> v
 		_mix(root, "free_move", "free_idle", "free_pace")
 		_mix(root, "free", "air", "free_move", ARM_BONES, path)
 		base = "free"
-	var pick := AnimationNodeTransition.new()
-	var names := LOOPS + SHOTS
-	pick.input_count = names.size()
-	pick.xfade_time = 0.16
-	root.add_node("act", pick)
-	for i in names.size():
-		pick.set_input_name(i, names[i])
-		pick.set_input_reset(i, true)
-		_clip(root, "a_" + names[i], names[i])
-		root.connect_node("act", i, "a_" + names[i])
-	pick.allow_transition_to_self = true
+	# A node can feed only one input, so the arms and the legs each get their own copy of the action list.
+	for id in PICKS:
+		var pick := AnimationNodeTransition.new()
+		var names := LOOPS + SHOTS
+		pick.input_count = names.size()
+		pick.xfade_time = 0.16
+		root.add_node(id, pick)
+		for i in names.size():
+			pick.set_input_name(i, names[i])
+			pick.set_input_reset(i, true)
+			_clip(root, id + names[i], names[i])
+			root.connect_node(id, i, id + names[i])
+		pick.allow_transition_to_self = true
 	var above: Array[String] = []
 	for i in skeleton.get_bone_count():
 		if skeleton.get_bone_name(i) not in LOWER_BONES:
 			above.append(skeleton.get_bone_name(i))
-	_mix(root, "upper", base, "act", above, path)
-	_mix(root, "lower", "upper", "act", LOWER_BONES, path)
+	_mix(root, "upper", base, "act_up", above, path)
+	_mix(root, "lower", "upper", "act_low", LOWER_BONES, path)
 	root.connect_node("output", 0, "lower")
 	tree = AnimationTree.new()
 	tree.name = "AnimationTree"
@@ -109,9 +112,10 @@ func play(name: StringName) -> void:
 		return
 	action = name
 	_left = _player.get_animation(name).length if name in SHOTS else INF
-	tree.set("parameters/act/transition_request", String(name))
-	# From rest, start on the new clip at once instead of cross-fading out of a stale one.
-	(tree.tree_root.get_node("act") as AnimationNodeTransition).xfade_time = 0.16 if _upper > 0.3 else 0.0
+	for id in PICKS:
+		# From rest, start on the new clip at once instead of cross-fading out of a stale one.
+		(tree.tree_root.get_node(id) as AnimationNodeTransition).xfade_time = 0.16 if _upper > 0.3 else 0.0
+		tree.set("parameters/%s/transition_request" % id, String(name))
 
 func update(delta: float) -> void:
 	if is_finite(_left) and action != &"idle":
