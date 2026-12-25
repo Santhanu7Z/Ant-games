@@ -1,0 +1,134 @@
+extends Control
+## The race at a glance: place, lap, clock and the running order. Reads
+## `get_telemetry()` where the race offers it, and its status line otherwise.
+const Look = preload("res://src/ui/look.gd")
+const Colonies = preload("res://src/mission/colonies.gd")
+const Places = preload("res://src/mission/places.gd")
+const ROLE_COLONY := {"pip": "leafcutter", "onyx": "carpenter", "ember": "fire", "mint": "trapjaw", "vale": "weaver"}
+
+var place: Label
+var suffix: Label
+var detail: Label
+var clock: Label
+var order: Control
+var order_marks: Array = []
+var speed_clip: Control
+var speed_frame: Control
+var message: Label
+var message_wash: TextureRect
+var countdown: Label
+var _count: int = -1
+var _go: float = 0.0
+var _place: int = 0
+
+func _ready() -> void:
+	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	var wash := Look.picture(self, "wash", 520)
+	wash.position = Vector2(-60, 14)
+	place = Look.label(self, Look.serif(800), 92, Look.CREAM, true)
+	place.position = Vector2(34, 2)
+	suffix = Look.label(self, Look.serif(), 32, Look.GOLD, true)
+	suffix.position = Vector2(88, 22)
+	detail = Look.label(self, Look.serif(), 25, Look.CREAM, true)
+	detail.position = Vector2(160, 38)
+	clock = Look.label(self, Look.sans(), 23, Look.CREAM, true)
+	clock.position = Vector2(161, 69)
+	order = Control.new()
+	add_child(order)
+	order.position = Vector2(34, 128)
+	speed_frame = Look.picture(self, "bar_frame", 300)
+	speed_frame.position = Vector2(490, 660)
+	speed_clip = Control.new()
+	speed_clip.clip_contents = true
+	speed_frame.add_child(speed_clip)
+	Look.put(speed_clip, 21, 13, 260, 15)
+	Look.picture(speed_clip, "bar_stamina", 260)
+	message_wash = Look.picture(self, "wash_mid", 640)
+	message_wash.position = Vector2(320, 112)
+	message = Look.label(self, Look.serif(), 34, Look.GOLD, true)
+	Look.put(message, 240, 146, 800, 44)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	countdown = Look.label(self, Look.serif(900), 190, Look.CREAM, true)
+	Look.put(countdown, 440, 190, 400, 230)
+	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	countdown.pivot_offset = Vector2(200, 125)
+	countdown.add_theme_constant_override("shadow_outline_size", 18)
+	hide()
+
+func update(race: Node, delta: float) -> void:
+	var data: Dictionary = race.get_telemetry() if race.has_method("get_telemetry") else _own_reading(race)
+	var position: int = int(data.get("place", 0))
+	place.visible = position > 0
+	suffix.visible = position > 0
+	if position != _place and position > 0:
+		_place = position
+		place.text = str(position)
+		suffix.text = ["", "st", "nd", "rd", "th", "th"][clampi(position, 0, 5)]
+		suffix.position.x = 40 + Look.serif(800).get_string_size(place.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 92).x
+		place.modulate = Look.GOLD
+		place.create_tween().tween_property(place, "modulate", Color.WHITE, 0.6)
+	detail.text = "Lap %d of %d" % [int(data.lap), int(data.laps)] if data.has("lap") and data.has("laps") else ""
+	clock.text = Look.clock(float(data.time)) if data.has("time") else ""
+	_show_order(data.get("order", []), delta)
+	speed_frame.visible = data.has("speed") and data.has("top_speed")
+	if speed_frame.visible:
+		speed_clip.size.x = 260.0 * clampf(float(data.speed) / maxf(0.1, float(data.top_speed)), 0.0, 1.0)
+	var text := str(data.get("message", ""))
+	if text == "" and bool(data.get("off_track", false)):
+		text = "Off the track"
+	if text != "":
+		message.text = text if text != text.to_upper() else text.capitalize()
+	message.modulate.a = move_toward(message.modulate.a, 1.0 if text != "" else 0.0, delta * 6.0)
+	message_wash.modulate.a = message.modulate.a
+	_show_countdown(float(data.get("countdown", 0.0)), delta)
+
+## The older race keeps these as plain fields.
+func _own_reading(race: Node) -> Dictionary:
+	if not "positions" in race or race.positions.is_empty():
+		return {"message": race.status_text()}
+	var ranking := range(race.positions.size())
+	ranking.sort_custom(func(a, b): return race.positions[a] > race.positions[b])
+	return {
+		"place": race.rank, "lap": mini(race.LAPS, 1 + int(race.positions[0] / race.LENGTH)), "laps": race.LAPS, "time": race.elapsed,
+		"countdown": race.countdown, "message": race.message if race.message_timer > 0.0 else "",
+		"order": ranking.map(func(i): return race.RACER_ROLES[i]),
+	}
+
+func _show_order(roles: Array, delta: float) -> void:
+	while order_marks.size() < roles.size():
+		order_marks.append({"role": "", "mark": Look.picture(order, "crest_leafcutter", 40)})
+	for i in range(order_marks.size()):
+		if order_marks[i].role == "" and i < roles.size():
+			order_marks[i].role = str(roles[i])
+			order_marks[i].mark.texture = Look.art("crest_" + ROLE_COLONY.get(str(roles[i]), "leafcutter"))
+			order_marks[i].mark.position.y = i * 44.0
+	for entry in order_marks:
+		var at := roles.find(entry.role)
+		entry.mark.visible = at >= 0
+		var wide := 48.0 if entry.role == "pip" else 38.0
+		entry.mark.size = Vector2(wide, wide)
+		entry.mark.position = entry.mark.position.lerp(Vector2(-5.0 if entry.role == "pip" else 0.0, at * 44.0), minf(1.0, delta * 8.0))
+
+func _show_countdown(left: float, delta: float) -> void:
+	var count := ceili(left)
+	if count != _count:
+		if count > 0 or _count > 0:
+			countdown.text = str(count) if count > 0 else "Go!"
+			countdown.scale = Vector2.ONE * 1.35
+			_go = 1.0 if count > 0 else 0.8
+		_count = count
+	_go -= delta
+	countdown.scale = countdown.scale.lerp(Vector2.ONE, minf(1.0, delta * 9.0))
+	countdown.modulate.a = clampf(_go * 3.0, 0.0, 1.0)
+
+func start() -> void:
+	_count = -1
+	_place = 0
+	_go = 0.0
+	for entry in order_marks:
+		entry.mark.queue_free()
+	order_marks.clear()
+	countdown.modulate.a = 0.0
+	message.modulate.a = 0.0
+	show()

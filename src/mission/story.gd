@@ -1,0 +1,150 @@
+extends Node
+## Joins conversations to the game: answers their conditions, carries out
+## their effects, and frames the speakers. Knows the world; nothing here is UI.
+const Dialogue = preload("res://src/mission/dialogue.gd")
+const Places = preload("res://src/mission/places.gd")
+const ConversationCamera = preload("res://src/mission/conversation_camera.gd")
+const Audio = preload("res://src/audio/audio.gd")
+const Look = preload("res://src/ui/look.gd")
+const SCENES := [
+	preload("res://src/mission/scenes_commons.gd").SCENES,
+	preload("res://src/mission/scenes_rivals.gd").SCENES,
+	preload("res://src/mission/scenes_race.gd").SCENES,
+]
+## Conversations that happen in front of everyone on the grid.
+const PUBLIC := ["confront", "rematch", "result"]
+
+var world
+var dialogue
+var camera
+var other: Node3D
+
+func setup(owner_world) -> void:
+	world = owner_world
+	dialogue = Dialogue.new()
+	add_child(dialogue)
+	for set in SCENES:
+		dialogue.scenes.merge(set)
+	dialogue.query = query
+	dialogue.effect = effect
+	dialogue.line.connect(_on_line)
+	dialogue.closed.connect(_on_closed)
+	camera = ConversationCamera.new()
+	add_child(camera)
+	camera.ignore(world.pip)
+
+func talking() -> bool:
+	return dialogue.active
+
+## Which conversation a person has to offer at the moment.
+func scene_for(id: String) -> String:
+	match id:
+		"juniper":
+			return "juniper_parts" if world.quest.started else "juniper_meet"
+		"moss":
+			return "moss_after" if flag("met_moss") else "moss_meet"
+		"burl":
+			return "burl_after" if flag("patrol") and not flag("patrol=sneaked") else "patrol"
+		"thistle":
+			return grid_scene() if world.quest.built else "thistle"
+	for entry in Places.PEOPLE:
+		if entry.id == id:
+			return entry.scene
+	return ""
+
+func grid_scene() -> String:
+	return "rematch" if flag("confronted") else "confront"
+
+func begin(scene: String, with: String = "", values: Dictionary = {}) -> bool:
+	if scene in PUBLIC:
+		world.encounters.gather(true, true)
+		world.pip.position = Places.GRID_SIDE
+		with = "ember"
+	other = world.encounters.actor(with) if with != "" else null
+	world.enter_conversation(other)
+	if other != null:
+		camera.open(world.pip, other)
+	return dialogue.start(scene, values)
+
+func flag(name: String) -> bool:
+	return dialogue.holds(name)
+
+func query(name: String) -> Variant:
+	var quest = world.quest
+	var campaign = world.campaign
+	if name.begins_with("has:"):
+		return quest.has(name.substr(4))
+	match name:
+		"mission_started": return quest.started
+		"built": return quest.built
+		"can_build": return quest.can_build()
+		"spare": return quest.spares()
+		"cargo": return quest.cargo.duplicate()
+		"land": return campaign.land
+		"place": return world.last_place
+		"last_place": return campaign.flags.get("last_place", 0)
+		"nth": return Look.ordinal(world.last_place)
+		"time": return Look.clock(world.last_time)
+		"frame", "wheels":
+			var kind: String = quest.design["chassis" if name == "frame" else "wheels"]
+			return {"Twig": "Twig", "Leaf": "Leaf", "Matchstick": "Matchstick", "Button": "button", "Cap": "bottle-cap", "Washer": "washer"}.get(kind, kind)
+		"rumour":
+			for i in range(campaign.journal.size() - 1, -1, -1):
+				if campaign.journal[i].kind == "world":
+					return "Heard this on the fence line. " + str(campaign.journal[i].text)
+			return "Quiet out there. I don't care for it."
+		"tansy_line":
+			if not campaign.flags.has("first_race"):
+				return "You put him in the frame? Good. He was always holding something up."
+			return "It went round twice and nobody threw anything at it. He'd have laughed." if campaign.flags.get("last_place", 0) == 1 else "He never won anything either. He always went back out, though."
+	return campaign.flags.get(name, "")
+
+func effect(kind: String, value: Variant) -> void:
+	var campaign = world.campaign
+	match kind:
+		"set":
+			campaign.flags.merge(value, true)
+		"rel":
+			for shift in value:
+				campaign.colonies.shift(shift[0], shift[1], int(shift[2]))
+		"give":
+			var item: Node3D = world.quest.pickup(str(value))
+			if item != null:
+				world.collect(item)
+		"take":
+			world.quest.remove(str(value))
+			world.show_cargo()
+		"note":
+			campaign.note(str(value), "pip")
+		"sfx":
+			Audio.sfx(StringName(value))
+		"call":
+			world.story_call(str(value))
+
+func _on_line(step: Dictionary, text: String, options: Array) -> void:
+	world.hud.dialogue.show_line(step, text, options)
+	var who := str(step.get("who", "pip"))
+	var speaker: Node3D = world.encounters.actor(who)
+	if speaker == null:
+		return
+	var model = world.pip.visual if who == "pip" else speaker
+	model.play_action(StringName(step.get("act", "talk")))
+	model.set_expression(StringName(step.get("mood", "neutral")))
+	if who != "pip":
+		other = speaker
+		speaker.look_at_point(world.pip.global_position + Vector3.UP * 1.1)
+	if other != null:
+		world.face_pip(other.global_position)
+		world.pip.visual.look_at_point(other.global_position + Vector3.UP * 1.2)
+		camera.frame(world.pip, other, speaker)
+
+func _on_closed(scene: String) -> void:
+	world.hud.dialogue.close()
+	camera.close()
+	world.pip.visual.look_at_point(null)
+	world.pip.visual.play_action(&"idle")
+	if is_instance_valid(other) and other != world.pip:
+		other.play_action(&"idle")
+		other.look_at_point(null)
+	other = null
+	world.leave_conversation(scene)

@@ -7,16 +7,17 @@ const GRID := Vector3(18, 0, -8)
 ## Where Pip stands to face the rivals, before and after a race.
 const GRID_SIDE := Vector3(14.9, 0, -7.0)
 
-## scene: a conversation decides who gets the part. land: plots needed first.
+## scene: a conversation decides who gets the part, until `settled` holds.
+## land: plots needed first.
 ## find: what Pip says on picking it up.
 const PARTS := [
-	{"kind": "Twig", "at": Vector3(-9, 0, -14), "scene": "tansy", "find": "Light as a bone, and straight."},
-	{"kind": "Button", "at": Vector3(11, 0, -14), "scene": "mint", "find": "Four buttons. All different. They'll roll."},
-	{"kind": "Thread", "at": Vector3(-3, 0, -26), "scene": "lisle", "find": "Weaver silk. It hums if you pull it."},
+	{"kind": "Twig", "at": Vector3(-9, 0, -14), "scene": "tansy", "settled": "tansy", "find": "Light as a bone, and straight."},
+	{"kind": "Button", "at": Vector3(11, 0, -14), "scene": "mint", "settled": "mint_met", "find": "Four buttons. All different. They'll roll."},
+	{"kind": "Thread", "at": Vector3(-3, 0, -26), "scene": "lisle", "settled": "thread_price", "find": "Weaver silk. It hums if you pull it."},
 	{"kind": "Leaf", "at": Vector3(-15, 0, -26), "find": "Broad, dry and light. Juniper will want to hug it."},
-	{"kind": "Cap", "at": Vector3(4.2, 0, -28), "scene": "rue", "find": "Bottle caps. Good teeth on them."},
-	{"kind": "Matchstick", "at": Vector3(-1.2, 0, -32.6), "scene": "match", "find": "Heavy. I'll keep the red end away from Cinder."},
-	{"kind": "Washer", "at": Vector3(19, 0, -31.8), "find": "Got them. Quietly, now. Quietly."},
+	{"kind": "Cap", "at": Vector3(4.2, 0, -28), "scene": "rue", "settled": "rue=home", "find": "Bottle caps. Good teeth on them."},
+	{"kind": "Matchstick", "at": Vector3(-1.2, 0, -32.6), "scene": "match", "settled": "match", "find": "Heavy. I'll keep the red end away from Cinder."},
+	{"kind": "Washer", "at": Vector3(18.5, 0, -30.6), "find": "Got them. Quietly, now. Quietly."},
 	{"kind": "Spring", "at": Vector3(35.4, 0, -15.4), "find": "It's bouncing. Why is it bouncing? Go, go."},
 	{"kind": "Seed", "at": Vector3(42, 0, -15), "land": 4, "find": "Winged seeds! They want to leave without me."},
 ]
@@ -50,7 +51,7 @@ const PATROL_EXIT := Vector3(-8.2, 0, -13.2)
 
 const HAZARDS := [
 	{"species": &"scorpion", "at": Vector3(45, 0, -18)},
-	{"species": &"spider", "at": Vector3(25, 0, -37)},
+	{"species": &"spider", "at": Vector3(22, 0, -35.5)},
 	{"species": &"centipede", "at": Vector3(-26, 0, 14)},
 ]
 const PEG := Vector3(-22.5, 0, 9.5)

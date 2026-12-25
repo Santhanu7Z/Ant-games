@@ -1,0 +1,221 @@
+extends CanvasLayer
+## Everything drawn over the world while Pip is on foot, and the parent of the
+## larger panels. It shows only what is useful now and fades the rest away.
+const Look = preload("res://src/ui/look.gd")
+const DialogueBox = preload("res://src/ui/dialogue_box.gd")
+const WorkshopPanel = preload("res://src/ui/workshop_panel.gd")
+const Journal = preload("res://src/ui/journal.gd")
+const PauseMenu = preload("res://src/ui/pause_menu.gd")
+const ResultCard = preload("res://src/ui/result_card.gd")
+const RaceReadout = preload("res://src/ui/race_readout.gd")
+
+signal key_pressed(key: int)
+
+var explore: Control
+var objective: Label
+var distance: Label
+var arrow: TextureRect
+var prompt: HBoxContainer
+var prompt_text: Label
+var bark: Control
+var bark_text: Label
+var bark_name: Label
+var health: Dictionary
+var stamina: Dictionary
+var vitals: Control
+var trolley: Control
+var trolley_slots: Array = []
+var hints: Control
+
+var dialogue
+var workshop
+var journal
+var pause
+var result
+var race
+
+var _vital_time: float = 0.0
+var _bark_time: float = 0.0
+var _hint_time: float = 24.0
+var _angle: float = 0.0
+var _lid: ColorRect
+
+func _ready() -> void:
+	layer = 5
+	process_mode = PROCESS_MODE_ALWAYS
+	explore = _plane()
+	_build_objective()
+	_build_vitals()
+	_build_trolley()
+	_build_prompt()
+	hints = Control.new()
+	explore.add_child(hints)
+	var row := Look.key_row(hints, [["WASD", "Walk"], ["Shift", "Run"], ["C", "Follow the scent"], ["J", "Journal"], ["Esc", "Pause"]], 0, 0, Look.CREAM)
+	for child in row.get_children():
+		if child is Label:
+			child.add_theme_color_override("font_shadow_color", Color(0.06, 0.03, 0.01, 0.7))
+			child.add_theme_constant_override("shadow_offset_y", 1)
+			child.add_theme_constant_override("shadow_outline_size", 6)
+	hints.position = Vector2(350, 668)
+	race = RaceReadout.new()
+	add_child(race)
+	workshop = WorkshopPanel.new()
+	add_child(workshop)
+	dialogue = DialogueBox.new()
+	add_child(dialogue)
+	_build_bark()
+	result = ResultCard.new()
+	add_child(result)
+	journal = Journal.new()
+	add_child(journal)
+	pause = PauseMenu.new()
+	add_child(pause)
+	_lid = ColorRect.new()
+	_lid.color = Color("#120a05")
+	_lid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_lid)
+	_lid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_lid.modulate.a = 0.0
+
+## Keys reach the interface first; the world decides what they mean.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		key_pressed.emit(event.physical_keycode if event.physical_keycode != 0 else event.keycode)
+
+## Close the eyes for a moment: used when Pip is moved.
+func blink() -> void:
+	_lid.modulate.a = 1.0
+	_lid.create_tween().tween_property(_lid, "modulate:a", 0.0, 0.9).set_delay(0.15)
+
+func _plane() -> Control:
+	var plane := Control.new()
+	plane.set_anchors_preset(Control.PRESET_FULL_RECT)
+	plane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(plane)
+	return plane
+
+func _build_objective() -> void:
+	var wash := Look.picture(explore, "wash", 560)
+	wash.position = Vector2(-22, 4)
+	arrow = Look.picture(explore, "compass", 46)
+	arrow.position = Vector2(30, 46)
+	arrow.pivot_offset = Vector2(23, 23)
+	objective = Look.label(explore, Look.serif(), 27, Look.CREAM, true)
+	objective.position = Vector2(92, 38)
+	distance = Look.label(explore, Look.sans(), 20, Look.CREAM.darkened(0.12), true)
+	distance.position = Vector2(93, 71)
+
+func _bar(parent: Control, icon: String, fill_name: String, y: float) -> Dictionary:
+	var glyph := Look.picture(parent, icon, 42)
+	glyph.position = Vector2(0, y)
+	var frame := Look.picture(parent, "bar_frame", 244)
+	frame.position = Vector2(38, y + 5)
+	var clip := Control.new()
+	clip.clip_contents = true
+	frame.add_child(clip)
+	Look.put(clip, 17, 11, 212, 12)
+	Look.picture(clip, fill_name, 212)
+	return {"clip": clip, "share": 1.0, "glyph": glyph}
+
+func _build_vitals() -> void:
+	vitals = Control.new()
+	explore.add_child(vitals)
+	vitals.position = Vector2(28, 612)
+	vitals.modulate.a = 0.0
+	health = _bar(vitals, "heart", "bar_health", 0)
+	stamina = _bar(vitals, "wind", "bar_stamina", 42)
+
+func _build_trolley() -> void:
+	trolley = Control.new()
+	explore.add_child(trolley)
+	trolley.position = Vector2(1000, 632)
+	for i in range(4):
+		var slot := Look.picture(trolley, "slot", 64)
+		slot.position = Vector2(i * 62, 0)
+		var part := Look.picture(slot, "part_twig", 44)
+		part.position = Vector2(10, 9)
+		trolley_slots.append(part)
+
+func _build_prompt() -> void:
+	prompt = HBoxContainer.new()
+	prompt.add_theme_constant_override("separation", 10)
+	explore.add_child(prompt)
+	Look.key(prompt, "E", 44)
+	prompt_text = Look.label(prompt, Look.sans(true), 25, Look.CREAM, true)
+	prompt_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	prompt.hide()
+
+func _build_bark() -> void:
+	bark = _plane()
+	bark.modulate.a = 0.0
+	var wash := Look.picture(bark, "wash_mid", 1000)
+	wash.position = Vector2(140, 500)
+	wash.stretch_mode = TextureRect.STRETCH_SCALE
+	bark_name = Look.label(bark, Look.serif(), 21, Look.GOLD, true)
+	Look.put(bark_name, 240, 546, 800, 26)
+	bark_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bark_text = Look.label(bark, Look.sans(), 24, Look.CREAM, true)
+	Look.put(bark_text, 240, 572, 800, 60)
+	bark_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bark_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func set_objective(text: String, metres: float, angle: float) -> void:
+	if objective.text != text:
+		objective.text = text
+		objective.modulate.a = 0.0
+		objective.create_tween().tween_property(objective, "modulate:a", 1.0, 0.5)
+	distance.text = "" if metres < 0.0 else "%d paces" % roundi(metres)
+	arrow.visible = metres >= 0.0
+	_angle = angle
+
+func set_prompt(text: String) -> void:
+	if text == "":
+		prompt.hide()
+		return
+	if not prompt.visible or prompt_text.text != text:
+		prompt_text.text = text
+		prompt.reset_size()
+		prompt.position = Vector2(640 - prompt.size.x * 0.5, 566)
+		prompt.set_meta("home", prompt.position)
+		Look.enter(prompt, Vector2(0, 8), 0.2)
+
+## A line spoken in passing, without stopping the game.
+func say(who: String, text: String, seconds: float = 0.0) -> void:
+	bark_name.text = who
+	bark_text.text = text
+	_bark_time = maxf(seconds, 2.6 + text.length() * 0.045)
+
+func set_health(current: float, maximum: float) -> void:
+	health.share = current / maxf(1.0, maximum)
+	_vital_time = 4.0
+
+func set_stamina(current: float, maximum: float) -> void:
+	stamina.share = current / maxf(1.0, maximum)
+	_vital_time = maxf(_vital_time, 1.6)
+
+func set_cargo(cargo: Array) -> void:
+	for i in range(trolley_slots.size()):
+		trolley_slots[i].visible = i < cargo.size()
+		if i < cargo.size():
+			trolley_slots[i].texture = Look.art("part_" + str(cargo[i]).to_lower())
+
+func _process(delta: float) -> void:
+	arrow.rotation = lerp_angle(arrow.rotation, _angle, minf(1.0, delta * 9.0))
+	_bark_time -= delta
+	var talking: bool = dialogue.visible
+	bark.modulate.a = move_toward(bark.modulate.a, 1.0 if _bark_time > 0.0 and not talking else 0.0, delta * 5.0)
+	prompt.modulate.a = 0.0 if bark.modulate.a > 0.5 and prompt.position.y > 500 and _bark_time > 0.0 else prompt.modulate.a
+	if _bark_time <= 0.0 and prompt.visible:
+		prompt.modulate.a = move_toward(prompt.modulate.a, 1.0, delta * 5.0)
+	if not explore.visible:
+		return
+	_vital_time -= delta
+	if health.share < 0.995:
+		_vital_time = maxf(_vital_time, 1.0)
+	vitals.modulate.a = move_toward(vitals.modulate.a, 1.0 if _vital_time > 0.0 else 0.0, delta * 3.0)
+	for bar in [health, stamina]:
+		bar.clip.size.x = lerpf(bar.clip.size.x, 212.0 * bar.share, minf(1.0, delta * 12.0))
+	# A heart that is nearly out beats.
+	health.glyph.scale = Vector2.ONE * (1.0 + (0.08 * absf(sin(Time.get_ticks_msec() * 0.006)) if health.share < 0.35 else 0.0))
+	_hint_time -= delta
+	hints.modulate.a = clampf(_hint_time, 0.0, 1.0)
