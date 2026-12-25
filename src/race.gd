@@ -109,8 +109,8 @@ func start(design: Dictionary) -> void:
 		var model = AntModel.new()
 		model.role = RACER_ROLES[i]
 		cart.add_child(model)
-		model.position = Vector3(0, 0.36, 0)
-		model.scale = Vector3.ONE * (0.65 if i == 0 else (0.98 if i == 1 else 0.78))
+		model.position = Vector3(0, 0.48, 0.05)
+		model.scale = Vector3.ONE * (0.65 if i == 0 else (1.20 if i == 1 else 0.78))
 		drivers.append(cart)
 	camera = Camera3D.new()
 	add_child(camera)
@@ -160,18 +160,17 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 		if absf(positions[i] - positions[0]) < 1.1 and absf(LANES[i] - lateral) < 0.46:
 			speed *= 0.75
 			lateral = clampf(lateral + (0.15 if lateral >= LANES[i] else -0.15),-3.2,3.2)
-	var gate = int(floor(positions[0] / 9.0))
-	if gate > int(floor(old / 9.0)) and gate != last_gate:
-		last_gate = gate
-		var local_gate = int(floor(fposmod(positions[0], LENGTH) / 9.0))
-		if local_gate > 0 and absf(lateral-pickup_lane(local_gate)) < 0.65:
-			if local_gate % 3 != 0:
-				speed += 3.1
-				message = "NECTAR BOOST"
-			else:
-				speed *= 0.5
-				message = "STICKY GUM"
-			message_timer = 1.0
+	for lap in range(LAPS):
+		for local_gate in range(1,8):
+			var gate_distance = lap * LENGTH + local_gate*9.0
+			if old < gate_distance and positions[0] >= gate_distance and absf(lateral-pickup_lane(local_gate)) < 0.65:
+				if local_gate % 3 != 0:
+					speed += 3.1
+					message = "NECTAR BOOST"
+				else:
+					speed *= 0.5
+					message = "STICKY GUM"
+				message_timer = 1.0
 	rank = 1
 	for i in range(1,5):
 		if positions[i] > positions[0]:

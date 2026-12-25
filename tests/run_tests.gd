@@ -58,6 +58,7 @@ func run() -> void:
 		world.race.step(1.0/60.0,0.0 if absf(lane)<0.03 else -signf(lane),false,true)
 	check(world.state == "explore","race completes and returns to Pip")
 	check(world.campaign.races == 1,"result awarded exactly once")
+	check(world.campaign.land == 4 and world.campaign.wins == 1,"clean configured cart wins a plot")
 	world.start_race()
 	world.race.set_physics_process(false)
 	for i in range(9000):
@@ -66,6 +67,7 @@ func run() -> void:
 		world.race.step(1.0/60.0,0.0,true,true)
 	check(world.state == "explore","braked race completes")
 	check(world.campaign.races == 2,"two results recorded")
+	check(world.campaign.land == 3 and world.campaign.wins == 1,"braked race loses one plot")
 	check(world.campaign.land >= 1 and world.campaign.land <= 9,"territory remains bounded")
 	print("ANT GAMES TESTS: %d failure(s)" % failures)
 	quit(1 if failures else 0)
