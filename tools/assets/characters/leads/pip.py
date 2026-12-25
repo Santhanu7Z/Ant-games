@@ -39,7 +39,7 @@ class Pip(Body):
     skin = "clay"
     style = dict(hold="staff", left="hip", low="hips", idle_len=3.6, lean=8, energy=0.8, stride=1.0,
                  stand={"+hips": (0.012, -0.082, 0.030), "+hips_r": (0, -16, 0), "+chest": (-7, 10, 0), "+neck": (3, 3, 0), "+head": (0, 4, 0),
-                        "low_l": (-0.30, 0.10, -0.62), "low_l_f": (-0.75, 0.62, 0.1), "low_l_n": (0.05, 0.1, 1.0), "low_l_p": (1, -0.7, 0.0),
+                        "low_l": (0.46, -0.74, -0.16), "low_l_f": (-0.05, -1, -0.25), "low_l_n": (-1, 0, 0.2), "low_l_p": (1, 0, 0.7),
                         "foot_r": (0.105, 0, 0.115), "foot_r_a": (0, -34), "foot_l": (0.080, 0, -0.135), "foot_l_a": (0, -4)})
 
     def __init__(self):
@@ -177,8 +177,8 @@ class Pip(Body):
             all_parts += knit(p, a, o, half * lump, thick * lump, 7, yarn, YELLOW, lambda v: [("chest", np.ones(len(v)))], seed=3 + i, skip=inner, fly=70)
         # Two long tails leave the wrap behind his right shoulder.
         for k, (pts, half, seed) in enumerate((
-                ([(-0.005, 1.105, 0.075), (0.008, 1.112, 0.130), (0.034, 1.050, 0.172), (0.052, 0.93, 0.180), (0.066, 0.78, 0.236), (0.074, 0.62, 0.270), (0.080, 0.45, 0.280)], 0.043, 11),
-                ([(0.075, 1.085, 0.060), (0.104, 1.080, 0.100), (0.128, 1.010, 0.132), (0.150, 0.90, 0.138), (0.172, 0.76, 0.156), (0.188, 0.64, 0.170)], 0.037, 12))):
+                ([(-0.005, 1.105, 0.075), (0.008, 1.112, 0.130), (0.040, 1.055, 0.180), (0.080, 0.93, 0.215), (0.125, 0.78, 0.270), (0.160, 0.62, 0.300), (0.180, 0.44, 0.310)], 0.043, 11),
+                ([(0.075, 1.085, 0.060), (0.104, 1.080, 0.100), (0.140, 1.015, 0.136), (0.190, 0.91, 0.150), (0.250, 0.79, 0.170), (0.300, 0.67, 0.180)], 0.037, 12))):
             p, a, o = path_frames(pts, (0.12 if k else 0, 0.05, 1))
             n = 5 if k == 0 else 4
             ts = np.linspace(0.18, 0.86, n)
@@ -220,7 +220,7 @@ class Pip(Body):
         self.spring(names, mid[-1], stiff=5.0, drag=3.0, weight=7.0, flutter=1.6)
         ch = chain_weights(["chest"] + names, (0.0,) + tops)
         bites = ((1, 0.60, 0.060), (1, 0.71, 0.048), (-1, 0.50, 0.055), (-1, 0.83, 0.050), (1, 0.86, 0.040), (-1, 0.40, 0.035))
-        self.body.append(leaf_panel(place, 31, 36, 0.0065, srgb("#4c8a1c"), lambda s, v: ch(v), veins=8, bites=bites, seed=2))
+        self.body.append(leaf_panel(place, 31, 36, 0.0065, srgb("#5c9c24"), lambda s, v: ch(v), veins=8, bites=bites, seed=2))
         a = place(np.zeros(2), np.array([0.0, 0.08]))
         self.body.append(sweep([a[0] + [0.012, 0.030, 0.004], a[0] + [0.0, 0.014, 0.006], a[1]], [0.0085, 0.0095, 0.007], srgb("#9ab04a"), LEAF, "chest", sides=8))
 
@@ -316,7 +316,7 @@ class Pip(Body):
             parts.append(rope(ring, 0.0058, TWINE, "hand_r", step=0.012))
         parts += wrap(vec(-0.003, -0.11, 0.003), vec(0.004, 0.10, 0), 0.0335, 0.0325, 12, 0.0085, srgb("#8b7048"), "hand_r", seed=2, spill=False)
         parts += wrap(vec(-0.012, y1 - 0.115, 0.002), vec(-0.002, y1 - 0.030, 0), 0.0375, 0.0405, 5, 0.0090, TWINE, "hand_r", seed=3)
-        self.light = dict(bone="hand_r", color="#ffa544", energy=0.55, range=1.1, at=a)
+        self.light = dict(bone="hand_r", color="#ffa544", energy=0.35, range=1.1, at=a)
         parts += wrap(vec(0.010, -0.80, -0.004), vec(0.016, -0.745, -0.008), 0.0245, 0.0270, 4, 0.0075, TWINE, "hand_r", seed=5, spill=False)
         in_hand(self, parts)
 

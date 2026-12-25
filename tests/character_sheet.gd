@@ -84,11 +84,11 @@ func run() -> void:
 		cam.fov = float(s.get("fov", "32"))
 		cam.look_at_from_position(at + origin, look + origin)
 		cam.make_current()
-		RenderingServer.render_loop_enabled = yard != null
+		RenderingServer.render_loop_enabled = false
 		for f in maxi(6, int(float(s.get("t", "1.2")) * 30)):
 			await process_frame
 		RenderingServer.render_loop_enabled = true
-		for f in 3:
+		for f in 3 if yard == null else 9:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var shot := stage.get_texture().get_image()
