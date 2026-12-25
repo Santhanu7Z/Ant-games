@@ -25,6 +25,10 @@ func run() -> void:
 	var film = world.cinematic
 	var before := Time.get_ticks_msec()
 	film.begin()
+	if film.stages.size() != film.shots.size() or film.index < 0:
+		printerr("REEL FAILED: the show did not start")
+		quit(1)
+		return
 	print("BEGIN took %d ms" % (Time.get_ticks_msec() - before))
 	var marks: Array = []
 	if opts.has("times"):

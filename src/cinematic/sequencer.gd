@@ -42,6 +42,7 @@ var _voice: AudioStreamPlayer
 var _line: int = -1
 var _handover: Camera3D
 var _settle: int = 0
+var _gobo: Node3D
 
 func _ready() -> void:
 	rig = Rig.new()
@@ -90,6 +91,7 @@ func begin() -> void:
 	silent = false
 	camera.make_current()
 	overlay.start()
+	_build_gobo()
 	if music != &"":
 		Audio.music(music, 0.0)
 	_evaluate(0.0, true)
@@ -121,6 +123,7 @@ func skip() -> void:
 			actor.queue_free()
 	_pool.clear()
 	_taken.clear()
+	_gobo.queue_free()
 	grade.restore()
 	guard.restore()
 	if is_instance_valid(_handover):
@@ -184,8 +187,35 @@ func _cut(i: int, snap: bool) -> void:
 	else:
 		guard.conceal()
 	grade.aim_sun(shot.get("sun", []), shot.cam[0][2] - shot.cam[0][1])
+	_hang_gobo(shot)
 	index = i
 	stages[i].enter()
+
+# ---- shaped shadow -----------------------------------------------------------
+## `gobo` = [distance, size]: unseen foliage hung between the sun and what the
+## camera first looks at, to lay a big leaf shadow across the set.
+func _build_gobo() -> void:
+	_gobo = Node3D.new()
+	add_child(_gobo)
+	for i in range(9):
+		var leaf := Stage.Props.leaf_load(1.0 + 0.4 * sin(i * 2.3))
+		leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_gobo.add_child(leaf)
+		var a := i * 2.4
+		leaf.position = Vector3(cos(a), sin(a), 0) * (0.55 + 0.23 * i)
+		leaf.rotation = Vector3(0.2 * sin(i), 0.3 * cos(i * 2.0), a - PI * 0.5)
+
+func _hang_gobo(shot: Dictionary) -> void:
+	_gobo.visible = shot.has("gobo") and grade.sun() != null
+	if not _gobo.visible:
+		return
+	var toward: Vector3 = grade.sun().global_basis.z
+	var at: Vector3 = shot.cam[-1][2]
+	if shot.has("on"):
+		at.y += terrain.height(shot.on[0], shot.on[1])
+	_gobo.global_position = at + toward * shot.gobo[0] + toward.cross(Vector3.UP).normalized() * shot.gobo[1] * 1.1
+	_gobo.look_at(at)
+	_gobo.scale = Vector3.ONE * shot.gobo[1]
 
 # ---- cast -------------------------------------------------------------------
 func cast(role: String) -> Node3D:

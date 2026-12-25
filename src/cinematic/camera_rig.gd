@@ -68,7 +68,7 @@ func frame(shot: Dictionary, stage, t: float, clock: float, dt: float, snap: boo
 	camera.fov = path(keys, t, 3)
 	# `on` = [x, z]: heights in this shot are measured from the ground there.
 	if shot.has("on"):
-		var base := Vector3.UP * terrain.height(shot.on[0], shot.on[1])
+		var base: Vector3 = Vector3.UP * terrain.height(shot.on[0], shot.on[1])
 		eye += base
 		look += base
 	eye.y = maxf(eye.y, terrain.height(eye.x, eye.z) + 0.28)

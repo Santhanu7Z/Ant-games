@@ -81,6 +81,20 @@ func focus_target(t: float) -> Variant:
 		return found.global_position + Vector3.UP * 1.1
 	return found
 
+## A shaped light for this set: a pool on the subject, a rim, a glow. No shadow
+## unless `hard`; the sun owns the big ones.
+func lamp(from: Vector3, at: Vector3, colour: Color, energy: float, angle: float = 35.0, hard: bool = false) -> SpotLight3D:
+	var light := SpotLight3D.new()
+	light.light_color = colour
+	light.light_energy = energy
+	light.spot_range = from.distance_to(at) * 2.0
+	light.spot_angle = angle
+	light.spot_angle_attenuation = 0.6
+	light.shadow_enabled = hard
+	add_child(light)
+	light.look_at_from_position(from, at)
+	return light
+
 func put(node: Node3D, pos: Vector3, yaw: float = 0.0, size: float = 1.0) -> Node3D:
 	if node.get_parent() == null:
 		add_child(node)

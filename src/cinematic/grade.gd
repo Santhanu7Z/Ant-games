@@ -37,6 +37,9 @@ func capture(world: Node) -> void:
 	if _sun != null:
 		_base["sun"] = {"light_energy": _sun.light_energy, "light_color": _sun.light_color, "rotation": _sun.rotation}
 
+func sun() -> DirectionalLight3D:
+	return _sun
+
 func attributes() -> CameraAttributes:
 	return _holder.camera_attributes if _holder != null else null
 

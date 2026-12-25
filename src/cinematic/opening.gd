@@ -8,6 +8,7 @@ extends RefCounted
 ##   sun              [azimuth, elevation] in degrees; azimuth is measured from
 ##                    the lens axis, so 0 is behind the subject and 90 is right
 ##   on               [x, z]: camera heights count from the ground at this point
+##   gobo             [distance, size]: a leaf shadow thrown across the set
 ##   clear            [[x, z, radius], ...] foliage taken out for this shot
 ##   dissolve         seconds of cross-dissolve from the previous shot
 ##   fade_in/fade_out [seconds, colour];  flash [t, strength]
@@ -64,7 +65,7 @@ static func shots() -> Array:
 		{"id": "descent", "len": 14.0, "stage": Yard.Descent, "grade": &"morning", "grade_to": &"warm", "sun": [-20, 17], "dissolve": 1.0, "handheld": 0.22, "dof": 0.05, "clear": [[0, 1, 5.0], [0, 8, 4.5], [2, 14, 3.5], [0, -5, 7.0]],
 			"cam": [[0, v(12, 24, 36), v(0, 0, -10), 48.0], [4, v(6, 13, 22), v(0, 0, -8), 50.0], [7.5, v(2.4, 4.4, 9.5), v(-0.4, 0.8, -4), 50.0], [10, v(1.7, 1.15, 3.6), v(-0.6, 1.0, -4), 44.0], [14, v(1.35, 0.95, 1.9), v(-0.7, 1.05, -2.6), 36.0, true]]},
 		# 30-58: a century, in four memories.
-		{"id": "bridge", "len": 7.0, "stage": History.Bridge, "grade": &"memory", "sun": [28, 16], "dissolve": 1.0, "clear": POND, "dof": 0.05, "depth": 4.0,
+		{"id": "bridge", "len": 7.0, "stage": History.Bridge, "grade": &"memory", "sun": [28, 16], "gobo": [7.0, 1.6], "dissolve": 1.0, "clear": POND, "dof": 0.05, "depth": 4.0,
 			"cam": [[0, v(-16.6, 2.3, -9.6), v(-23.2, 1.2, -17), 40.0], [7, v(-19.4, 1.7, -10.8), v(-24.6, 1.4, -17), 36.0]]},
 		{"id": "flood", "len": 7.0, "stage": History.Flood, "grade": &"storm", "sun": [30, 30], "clear": POND, "handheld": 0.8, "dof": 0.05, "depth": 6.0,
 			"cam": [[0, v(-16.0, 1.9, -13.6), v(-24, 1.2, -17), 46.0], [3.4, v(-16.4, 1.9, -14.3), v(-26, 1.3, -17), 40.0], [7, v(-17.0, 1.85, -14.9), v(-29, 1.6, -17), 27.0]]},
@@ -73,7 +74,7 @@ static func shots() -> Array:
 		{"id": "ember_rises", "len": 7.0, "stage": History.EmberRises, "grade": &"ember", "sun": [5, 9], "dissolve": 0.8, "clear": [[0, -30, 10.5], [-7, -23, 7.0], [7, -23, 6.0]], "handheld": 0.2, "dof": 0.05, "depth": 5.0,
 			"cam": [[0, v(2.6, 0.75, -17.6), v(0.4, 2.0, -31), 44.0], [7, v(0.7, 1.0, -22.4), v(0, 3.5, -31), 33.0]]},
 		# 58-90: war.
-		{"id": "vale_sells", "len": 3.2, "stage": History.ValeSells, "grade": &"secret", "sun": [-35, 28], "clear": [[-14, -19, 5.5], [-14, -14, 4.0]], "dof": 0.08, "depth": 1.3,
+		{"id": "vale_sells", "len": 3.2, "stage": History.ValeSells, "grade": &"secret", "sun": [-35, 28], "gobo": [4.0, 1.2], "clear": [[-14, -19, 5.5], [-14, -14, 4.0]], "dof": 0.08, "depth": 1.3,
 			"cam": [[0, v(-13.1, 1.25, -14.5), v(-14, 1.25, -19), 33.0], [3.2, v(-14.6, 1.25, -14.7), v(-13.9, 1.25, -19), 31.0]]},
 		{"id": "mint_raids", "len": 2.8, "stage": History.MintRaids, "grade": &"war", "sun": [50, 20], "clear": [[8, -26, 7.0], [4, -22, 4.0], [12, -26, 5.0]], "handheld": 1.2, "dof": 0.05, "depth": 3.0,
 			"cam": [[0, v(5.6, 1.0, -20.8), v(11.5, 1.0, -26.5), 40.0], [1.3, v(5.6, 1.0, -20.8), v(7.2, 1.0, -26), 38.0], [2.8, v(5.4, 1.05, -20.8), v(2.0, 1.0, -25.4), 40.0]]},
@@ -94,20 +95,20 @@ static func shots() -> Array:
 			"cam": [[0, v(-3.4, 1.0, -9.8), v(-1.4, 0.8, -15), 40.0], [7, v(0.6, 0.95, -10.4), v(0.7, 0.8, -15), 36.0]]},
 		{"id": "white_petal", "len": 6.6, "stage": Truce.WhitePetal, "grade": &"rain", "grade_to": &"clearing", "sun": [4, 12], "dissolve": 1.2, "clear": FIELD, "handheld": 0.15, "dof": 0.06, "depth": 2.6,
 			"cam": [[0, v(1.3, 0.75, -8.2), v(0, 1.6, -21), 34.0], [6.6, v(0.7, 0.95, -10.2), v(0, 1.35, -17), 30.0]]},
-		{"id": "onyx_listens", "len": 1.8, "stage": Truce.OnyxListens, "grade": &"clearing", "sun": [-55, 16], "clear": FIELD, "handheld": 0.3, "dof": 0.09, "depth": 0.9,
+		{"id": "onyx_listens", "len": 1.8, "stage": Truce.OnyxListens, "grade": &"clearing", "sun": [-55, 16], "gobo": [4.0, 0.9], "clear": FIELD, "handheld": 0.3, "dof": 0.09, "depth": 0.9,
 			"cam": [[0, v(1.1, 1.55, -14.6), v(3.9, 1.75, -17.3), 32.0], [1.8, v(1.3, 1.55, -14.8), v(3.9, 1.7, -17.3), 30.0]]},
-		{"id": "vale_and_mint", "len": 1.9, "stage": Truce.ValeAndMint, "grade": &"clearing", "sun": [-50, 16], "clear": FIELD, "handheld": 0.3, "dof": 0.09, "depth": 1.2,
+		{"id": "vale_and_mint", "len": 1.9, "stage": Truce.ValeAndMint, "grade": &"clearing", "sun": [-50, 16], "gobo": [4.0, 1.0], "clear": FIELD, "handheld": 0.3, "dof": 0.09, "depth": 1.2,
 			"cam": [[0, v(-0.7, 1.35, -17.0), v(3.4, 1.35, -20.6), 30.0], [1.9, v(-0.5, 1.35, -17.2), v(3.4, 1.3, -20.6), 29.0]]},
-		{"id": "ember_refuses", "len": 1.8, "stage": Truce.EmberRefuses, "grade": &"clearing", "sun": [48, 14], "clear": FIELD, "handheld": 0.3, "dof": 0.09, "depth": 0.9,
+		{"id": "ember_refuses", "len": 1.8, "stage": Truce.EmberRefuses, "grade": &"clearing", "sun": [48, 14], "gobo": [4.0, 0.9], "clear": FIELD, "handheld": 0.3, "dof": 0.09, "depth": 0.9,
 			"cam": [[0, v(-0.9, 1.25, -14.5), v(-3.6, 1.35, -17.0), 30.0], [1.8, v(-1.3, 1.25, -14.8), v(-3.6, 1.38, -17.0), 25.0]]},
 		{"id": "truce", "len": 4.9, "stage": Truce.Law, "grade": &"clearing", "grade_to": &"morning", "sun": [-24, 16], "dissolve": 0.6, "clear": FIELD, "handheld": 0.15, "dof": 0.03, "depth": 6.0,
 			"cam": [[0, v(1.6, 1.3, -9.4), v(0, 1.0, -17), 38.0], [4.9, v(3.0, 6.4, -5.0), v(0, 0.8, -18), 44.0]]},
 		# 112-134: who will race.
-		{"id": "pip", "len": 3.7, "stage": Heroes.PipSteps, "grade": &"warm", "sun": [46, 18], "dissolve": 1.0, "clear": PLAZA + [[-5.5, -4, 3.0]], "handheld": 0.2, "dof": 0.08, "depth": 1.0,
+		{"id": "pip", "len": 3.7, "stage": Heroes.PipSteps, "grade": &"warm", "sun": [46, 18], "gobo": [5.0, 1.1], "dissolve": 1.0, "clear": PLAZA + [[-5.5, -4, 3.0]], "handheld": 0.2, "dof": 0.08, "depth": 1.0,
 			"cam": [[0, v(1.0, 1.75, -4.6), v(-5.6, 1.35, -4.0), 34.0], [3.7, v(-1.2, 1.25, -4.4), v(-5.4, 1.2, -4.1), 29.0]]},
 		{"id": "pip_hero", "len": 3.3, "stage": Heroes.PipHero, "grade": &"none", "sun": [3, 15], "on": [18.8, 7.9], "clear": [[18.6, 8.4, 1.5], [16.6, 11.0, 2.2]], "handheld": 0.15, "dof": 0.05, "depth": 2.5,
 			"cam": [[0, v(16.0, 0.15, 11.9), v(19.0, 1.35, 7.6), 40.0], [3.3, v(16.7, 0.25, 11.0), v(18.8, 1.15, 7.9), 33.0]]},
-		{"id": "friends", "len": 6.0, "stage": Heroes.Friends, "grade": &"warm", "sun": [-42, 18], "clear": PLAZA, "handheld": 0.3, "dof": 0.08, "depth": 1.1,
+		{"id": "friends", "len": 6.0, "stage": Heroes.Friends, "grade": &"warm", "sun": [-42, 18], "gobo": [5.0, 1.2], "clear": PLAZA, "handheld": 0.3, "dof": 0.08, "depth": 1.1,
 			"cam": [[0, v(2.3, 1.05, -0.9), v(3.0, 0.95, -5), 36.0], [2.7, v(3.0, 1.10, -0.8), v(3.4, 1.0, -5), 34.0], [4.0, v(3.7, 1.25, -0.8), v(6.2, 1.1, -5.6), 32.0], [6, v(4.0, 1.25, -1.2), v(6.4, 1.1, -5.6), 29.0]]},
 		{"id": "rival_onyx", "len": 1.8, "stage": Heroes.Onyx, "grade": &"none", "sun": [30, 14], "clear": POND, "handheld": 0.3, "dof": 0.07, "depth": 1.4,
 			"cam": [[0, v(-16.4, 0.45, -9.2), v(-18.6, 1.6, -13.2), 38.0], [1.8, v(-16.5, 0.42, -9.5), v(-18.0, 1.75, -12.4), 34.0]]},
@@ -118,7 +119,7 @@ static func shots() -> Array:
 		{"id": "rival_ember", "len": 3.0, "stage": Heroes.Ember, "grade": &"ember", "sun": [-14, 9], "clear": [[0, -30, 10.0], [0, -23, 6.0]], "handheld": 0.4, "dof": 0.06, "depth": 1.6,
 			"cam": [[0, v(1.4, 0.45, -21.2), v(0.1, 0.75, -26), 38.0], [3.0, v(0.8, 0.55, -22.2), v(0, 1.35, -26), 32.0]]},
 		# 134-150: build, then hand the camera to the player.
-		{"id": "workshop", "len": 7.0, "stage": Heroes.Workshop, "grade": &"warm", "sun": [26, 17], "dissolve": 0.8, "clear": PLAZA, "handheld": 0.25, "dof": 0.06, "depth": 2.0,
+		{"id": "workshop", "len": 7.0, "stage": Heroes.Workshop, "grade": &"warm", "sun": [26, 17], "gobo": [6.0, 1.4], "dissolve": 0.8, "clear": PLAZA, "handheld": 0.25, "dof": 0.06, "depth": 2.0,
 			"cam": [[0, v(-2.6, 0.8, -1.3), v(0.4, 0.8, -5.2), 38.0], [3.5, v(-0.8, 1.35, -0.7), v(0.4, 0.95, -5.2), 38.0], [7, v(2.2, 1.7, -0.9), v(0.3, 1.0, -5.2), 38.0]]},
 		{"id": "handover", "len": 9.0, "stage": Heroes.Handover, "grade": &"none", "dissolve": 1.0, "reveal": true, "handover": true, "handheld": 0.2, "dof": 0.07, "depth": 1.4,
 			"cam": [[0, v(-1.5, 1.05, -1.6), v(0.05, 1.18, 1.5), 32.0], [3.0, v(-1.9, 1.12, -0.6), v(0.05, 1.16, 1.5), 34.0], [5.4, v(-2.3, 1.5, 2.6), v(0.1, 1.2, 0.2), 50.0], [7.0, v(-1.2, 1.75, 4.8), v(0, 1.2, -1.5), 62.0]]},
