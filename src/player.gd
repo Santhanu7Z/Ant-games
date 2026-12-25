@@ -63,6 +63,7 @@ var _push := Vector3.ZERO
 var _crouch := 0.0
 var _lean := Vector2.ZERO
 var _winded := false
+var _watching: Node3D
 var _squash := 0.0
 var _model_size := Vector3.ZERO
 
@@ -132,6 +133,14 @@ func face(direction: Vector3) -> void:
 	if direction.length_squared() > 0.001:
 		visual.rotation.y = atan2(-direction.x, -direction.z)
 
+## Play a clip the character has, or the plainer one every character has.
+func act_out(clip: StringName, fallback: StringName) -> void:
+	var known: Array = visual.get_script().get_script_constant_map().get("ACTIONS", [])
+	if clip in known:
+		visual.play_action(clip)
+	elif fallback != &"":
+		visual.play_action(fallback)
+
 func push(impulse: Vector3) -> void:
 	_push = impulse
 
@@ -152,7 +161,15 @@ func _physics_process(delta: float) -> void:
 	pivot.yaw = yaw
 	pivot.pitch = pitch
 	pivot.sneaking = sneaking
-	pivot.fighting = _in_danger()
+	var hunter := _hunter()
+	pivot.fighting = hunter != null
+	if hunter != _watching:
+		_watching = hunter
+		visual.set_expression(&"neutral" if hunter == null else (&"determined" if level >= int(hunter.data.threat) else &"afraid"))
+		if hunter == null:
+			visual.look_at_point(null)
+	if hunter:
+		visual.look_at_point(hunter.global_position + Vector3.UP * 0.8)
 	pivot.follow(delta, Vector2(velocity.x, velocity.z).length(), sprinting)
 
 func _move(delta: float) -> void:
@@ -258,11 +275,16 @@ func _recover(delta: float) -> void:
 		health = minf(max_health, health + rate * delta)
 		health_changed.emit(health, max_health)
 
-func _in_danger() -> bool:
+## The nearest creature that is after somebody close by.
+func _hunter() -> Node3D:
+	var best: Node3D = null
+	var reach := 9.0
 	for creature in get_tree().get_nodes_in_group(&"creatures"):
-		if creature.is_hunting() and creature.global_position.distance_to(global_position) < 9.0:
-			return true
-	return false
+		var gap: float = creature.global_position.distance_to(global_position)
+		if creature.is_hunting() and gap < reach:
+			reach = gap
+			best = creature
+	return best
 
 func has_ability(ability: StringName) -> bool:
 	return ability in abilities

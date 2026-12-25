@@ -8,12 +8,13 @@ const Effects = preload("res://src/combat/effects.gd")
 enum Act { FREE, SWING, CHARGE, HEAVY, DODGE, HURT, DOWN }
 
 ## time: whole swing. land: when it connects. next: when the following press takes over.
+## land matches the frame where the staff crosses in the character's own clips.
 const COMBO := [
-	{"time": 0.42, "land": 0.15, "next": 0.27, "power": 1.0, "step": 2.2, "cost": 9.0, "tilt": 0.25, "side": 1.0},
-	{"time": 0.42, "land": 0.14, "next": 0.27, "power": 1.1, "step": 2.2, "cost": 9.0, "tilt": -0.2, "side": -1.0},
-	{"time": 0.60, "land": 0.22, "next": 0.46, "power": 1.7, "step": 3.4, "cost": 13.0, "tilt": 1.1, "side": 1.0},
+	{"clip": &"attack", "time": 0.56, "land": 0.23, "next": 0.36, "power": 1.0, "step": 2.6, "cost": 9.0, "tilt": 0.55, "side": -1.0},
+	{"clip": &"attack2", "time": 0.54, "land": 0.21, "next": 0.35, "power": 1.1, "step": 2.6, "cost": 9.0, "tilt": -0.1, "side": 1.0},
+	{"clip": &"attack", "time": 0.66, "land": 0.24, "next": 0.52, "power": 1.7, "step": 3.6, "cost": 13.0, "tilt": 0.9, "side": -1.0},
 ]
-const HEAVY := {"time": 0.62, "land": 0.17, "next": 0.50, "power": 2.6, "step": 4.2, "cost": 24.0, "tilt": 1.35, "side": 1.0}
+const HEAVY := {"clip": &"attack", "time": 0.68, "land": 0.24, "next": 0.56, "power": 2.6, "step": 4.4, "cost": 24.0, "tilt": 1.2, "side": -1.0}
 const CHARGE_TIME := 0.55
 ## The staff is 2.1 long and gripped a third of the way up: an arm (0.4) plus the
 ## 1.4 beyond the hand. Measured from Pip's centre to the creature's body.
@@ -80,7 +81,7 @@ func _begin(swing: Dictionary, kind: int) -> bool:
 	body.face(direction)
 	body.push(direction * float(swing.step))
 	_change(kind)
-	body.visual.play_action(&"attack")
+	body.act_out(swing.clip, &"attack")
 	Audio.sfx(&"staff_swing", body.global_position)
 	Effects.swing(body, direction, swing)
 	return true
@@ -112,6 +113,7 @@ func dodge() -> bool:
 	charge = 0.0
 	_combo_window = 0.0
 	_change(Act.DODGE)
+	body.act_out(&"dodge", &"")
 	Audio.sfx(&"jump", body.global_position, -4.0)
 	Effects.dust(body, body.global_position, 0.7)
 	return true
