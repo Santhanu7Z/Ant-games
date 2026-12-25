@@ -12,8 +12,10 @@ python3 tools/handoff.py claim <area> --as astra   # then do what it prints
 ```
 1. Read this file, `docs/handoff/DIRECTION.md` (what the owner wants and has rejected), then `docs/ARCHITECTURE.md`.
 2. Claim an area before touching its files. If it is refused, the other assistant is active: pick another area. Use `--force` only when the owner says the other one has stopped.
-3. Merge the autosave if `claim` prints one. It holds files the last holder had not committed; they may be half done, so look before building on them.
-4. Read `docs/handoff/areas/<area>.md` **on the area's branch**: state, next steps, traps.
+3. Run the commands that `claim` prints, in order. The autosave holds files the last holder had not committed; they may be half done, so look before building on them.
+4. Read `docs/handoff/LOG.md` for what happened lately and `docs/handoff/areas/<area>.md` **on the area's branch** for state, next steps and traps. If a note disagrees with `DIRECTION.md`, the direction wins.
+
+**If you cannot push to these branches** (some tools only open pull requests): make one pull request per area into `agent/<area>`, never into `main`, include the updated area note, and tell the owner. If you cannot run the handoff tool, say in the pull request which areas you worked on.
 
 ## While working
 - One branch per area, `agent/<area>`, in its own worktree. Ownership of files is in `docs/ARCHITECTURE.md`; role briefs are in `.claude/agents/<area>.md` and are plain text for anyone.
@@ -24,7 +26,9 @@ python3 tools/handoff.py claim <area> --as astra   # then do what it prints
 
 ## Finishing
 - Merging into the integration branch, and editing shared documents there, needs the `lead` claim. Merge finished areas only, with tests passing and, for anything visual, a PASS from the judge (`.claude/agents/visual-judge.md`, `docs/VISUAL_CALIBRATION.md`).
-- Release each area you are done with. Never force-push, rewrite the other's commits or push to `main`. No pull request unless the owner asks.
+- Before you stop, or when the owner says to hand over: `save`, then `release <area> --as <you> --note "what changed, what is next"` for every area you hold. The tool refuses if files are uncommitted, commits are unpushed or the area note is older than the work. Leave the project as you would want to find it.
+- If you were cut off instead, nothing special is needed: the autosave and the notes in your commits are the handover.
+- Never force-push, rewrite the other's commits or push to `main`. No pull request unless the owner asks.
 
 ## Commands
 ```bash
