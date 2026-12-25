@@ -3,14 +3,28 @@
 ## State
 - In and working: golden-hour light, painted sky, haze, textured terrain with relief, planting, leafcutter settlement, pond with real reflections, ice cream, soda can, flowerpot, house, fence, trees, rival colonies, carved signs. Every part is a file in `src/environment/`, loaded by `src/yard.gd` from its `PARTS` list.
 - Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
-- Judge verdicts: none back yet. Lighting and S1 were submitted at 6027551, before the true-size backdrop.
+- Judge round 1 at 6027551: FAIL (scores and fixes below). Round 2 in progress.
 - Everything follows docs/SCALE.md: 1 unit is 1 cm. The house, fence and trees stand 450 to 1500 units away with their own haze (`shaders/backdrop.gdshader`). Play ends at brick edging, the patio and the garage step 112 units out.
 - Cost at quality 2, home view, shadow passes included: about 1850 draw calls and 4.2M triangles. Too heavy; reduce it.
 
+## Judge round 1 (lighting, S1), commit 6027551
+Light / colour / materials / form / depth / density / clean / identity / craft: S1 8 7 6 7 8 8 7 8 6 (wow 7); follow camera 7 7 6 7 7 8 7 8 6; look-back 7 7 6 7 7 7 7 8 6. Every score must reach 8.
+1. Surfaces up close: bark was stretched streaks, nest clay smooth, soil blurry. Fix: sculpted `bark` and `pellets` textures (height tone, cavity, worn edges), mapping that does not stretch along limbs, crumb-scale ground detail, mesh crumbs by the trails.
+2. Intermittent white blooms when turning left at spawn. Fix, cause unproven: soft pollen that fades near the lens, a luminance cap on glow, a guard against broken normals in the shaders.
+3. Pip sinks into the shaded path. Fix: sun turned so the shelter's shadow ends beside spawn.
+4. Colour: bunting muted, flax instead of yellow thread, warmer haze and soil, less violet.
+5. Form: faceted stub at the lower left of view `path`, angular far trees, lime shrubs, uniform clover, lashings crossing sign letters.
+Keep: sun through the clover, the diagonal path shadow, the glowing canopy, lanterns, the framed path to the house, puddle reflections, thread reels.
+Round 2 wants S1, the follow camera, look-back, the ground view, the left turn (`0,1.9,1.5 > -10,1.6,2` fov 68), 200% crops and the `tools/check_scale.py` output.
+
 ## Next
-1. Lighting and S1 "First step": submit, fix what the judge names.
+1. Finish round 2 and submit.
 2. S2 nest mouth, S3 workshop, S4 dandelion hill. Then S5 pond, S6 ice cream, S7 race, and one unposed follow-camera frame per area.
-3. Landmark places from `docs/VEHICLES.md`, three nearest the first mission first. Agree positions with mission-designer (who places collectables); vehicle-engineer models the parts themselves. True human scale, no brands.
+3. Landmark places, positions agreed with mission-designer. True scale, no brands. Keep ground flat and clear for 1.6 around each load.
+   - Picnic: centre (-22,-32.5), radius 6 to 7, clear patch (-15,-26). Keep (-14.2,-15.5) to (-14.2,-24.5) and (-9,-26.2) open.
+   - Shed spill: garden trowel, centre (24,-29), clear patch (20.5,-29.5); a spider hunts around (22,-35.5).
+   - Lost toys: half-buried dumper, centre (34,11), clear patches (30,8) and (28.4,9.6); walkable from (25,-7.5) to (30,8).
+   - Other loads that need 1.6 clear: tin lid (-20,6.6), pennies (-13.4,6.2), pencil (-6.4,2.6), rubber band (9.4,-10.2), band winder (3.6,-17.4), feather (-2.4,-20.5), paperclips (1.4,-29.6), burr (9.6,-29.8), honey (25.4,-6.2), toy motor (35.4,-15.4). List: `src/mission/places.gd`.
 4. Cut draw calls and triangles: moss tufts, small stones, shadow casters.
 
 ## Tools

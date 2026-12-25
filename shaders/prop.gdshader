@@ -16,29 +16,40 @@ varying vec3 world;
 varying vec3 wn;
 varying vec3 local;
 varying vec3 ln;
+uniform float sculpt = 0.0; // 1 when the grain also carries cavity (G) and worn edges (B)
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	local = VERTEX;
+	// Broken import normals would turn into white blooms after glow.
+	if (!(dot(NORMAL, NORMAL) > 0.1)) NORMAL = vec3(0.0, 1.0, 0.0);
 	ln = NORMAL;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
-	float g;
+	vec3 gr;
 	if (triplanar) {
 		vec3 w = pow(abs(normalize(ln)), vec3(4.0));
 		w /= w.x + w.y + w.z;
 		vec3 p = local * uv_scale;
-		g = texture(grain, p.zy).r * w.x + texture(grain, p.xz).r * w.y + texture(grain, p.xy).r * w.z;
+		gr = texture(grain, p.zy).rgb * w.x + texture(grain, p.xz).rgb * w.y + texture(grain, p.xy).rgb * w.z;
 		vec2 b = (texture(grain_n, p.zy).rg - 0.5) * w.x + (texture(grain_n, p.xz).rg - 0.5) * w.y + (texture(grain_n, p.xy).rg - 0.5) * w.z;
 		vec3 bump = (b.x * vec3(0.6, 0.0, 0.8) + b.y * vec3(0.0, 1.0, 0.0)) * 2.0 * normal_strength;
 		vec3 n = normalize(normalize(ln) - bump + normalize(ln) * dot(bump, normalize(ln)));
 		NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	} else {
-		g = texture(grain, UV * uv_scale).r;
+		gr = texture(grain, UV * uv_scale).rgb;
 		NORMAL_MAP = texture(grain_n, UV * uv_scale).rgb;
 		NORMAL_MAP_DEPTH = normal_strength;
 	}
+	float g = gr.r;
 	vec3 base = pow(COLOR.rgb, vec3(2.2)) * clamp(1.0 + (g - 0.5) * 2.0 * contrast, 0.12, 2.2);
+	if (sculpt > 0.0) {
+		base *= mix(1.0, 0.16 + 0.98 * gr.g, sculpt);
+		base = mix(base, base * 1.55 + vec3(0.055, 0.042, 0.028), gr.b * sculpt);
+		// Grey-green lichen in scattered patches.
+		float li = smoothstep(0.66, 0.74, texture(noise_tex, UV * 0.21 + world.xz * 0.08).g * 0.7 + gr.r * 0.35) * float(!triplanar);
+		base = mix(base, vec3(0.30, 0.34, 0.24) * (0.5 + 0.7 * gr.r), li * 0.75);
+	}
 	float cover = 0.0;
 	if (moss_amount > 0.0) {
 		vec3 nz = texture(noise_tex, world.xz * 0.21 + world.y * 0.13).rgb;

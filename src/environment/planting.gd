@@ -20,7 +20,11 @@ func _ready() -> void:
 	_borders()
 	_specimens()
 	_stones()
+	if kit.quality > 0:
+		_crumbs()
 	_lawn()
+	if kit.quality > 0:
+		_drifting_seeds()
 
 func _m(name: String) -> Mesh:
 	return kit.mesh(&"foliage", name)
@@ -79,7 +83,7 @@ func _borders() -> void:
 		# Dandelion hill keeps a mown crown so the seed heads stand against the sky.
 		var crown := p.distance_to(Vector2(18, 7.5)) < 6.5 or Layout.vista(p)
 		if d < 1.9 or crown:
-			if n > (0.24 if crown else 0.02):
+			if n > (0.40 if crown else 0.02):
 				mid.add(_pick(["clover_mid_a", "clover_mid_b"]), _pose(p, rng.randf_range(0.55, 0.9) + (0.0 if crown else minf(d, 2.0) * 0.14), 0.15), _tint())
 		elif n < -0.22:
 			continue  # rests between the clusters: moss and light only
@@ -135,7 +139,7 @@ func _stones() -> void:
 		if rng.randf() > 0.13 + edge * 0.8:
 			continue
 		var s := rng.randf_range(0.05, 0.14) if d < -0.7 else rng.randf_range(0.07, 0.30)
-		grit.add(kit.mesh(&"rocks", names[rng.randi() % 4]), _pose(p, s, 0.25, 0.3), _stone_tint())
+		grit.add(kit.mesh(&"rocks", ["grit_a", "grit_b", "grit_c"][rng.randi() % 3]), _pose(p, s, 0.25, 0.3), _stone_tint())
 	for i in 260:
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
@@ -162,6 +166,45 @@ func _stones() -> void:
 func _stone_tint() -> Color:
 	var v := rng.randf_range(0.72, 1.08)
 	return Color(v * rng.randf_range(0.97, 1.06), v, v * rng.randf_range(0.9, 1.02))
+
+func _crumbs() -> void:
+	## Loose earth along the trails: real geometry, so the ground holds up at an ant's eye.
+	var loose := Scatter.new(6.0, 11.0, false)
+	for i in int(5200 * density):
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		if d > 0.6 or Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.2 or rng.randf() > 0.25 + exp(-absf(d + 0.3) * 1.4):
+			continue
+		var v := rng.randf_range(0.75, 1.15)
+		loose.add(kit.mesh(&"rocks", ["crumbs_a", "crumbs_b", "crumbs_c"][rng.randi() % 3]), _pose(p, rng.randf_range(0.75, 1.25), 0.2, 0.0, 1.0), Color(v, v, v))
+	instances += loose.flush(self)
+
+func _drifting_seeds() -> void:
+	## Seeds let go from the heads on dandelion hill and cross the settlement on the breeze.
+	var p := GPUParticles3D.new()
+	p.name = "Seeds"
+	p.amount = 46
+	p.lifetime = 26.0
+	p.preprocess = 26.0
+	p.position = Vector3(18, 9.0, 7.0)
+	p.visibility_aabb = AABB(Vector3(-40, -10, -20), Vector3(60, 22, 50))
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(5.5, 2.0, 4.5)
+	process.direction = Vector3(-0.9, 0.12, 0.35)
+	process.spread = 28.0
+	process.initial_velocity_min = 0.25
+	process.initial_velocity_max = 0.9
+	process.gravity = Vector3(-0.012, -0.006, 0.004)
+	process.angle_min = -25.0
+	process.angle_max = 25.0
+	process.turbulence_enabled = true
+	process.turbulence_noise_strength = 0.5
+	process.turbulence_noise_scale = 5.0
+	p.process_material = process
+	p.draw_pass_1 = _m("parachute")
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
 
 func _lawn() -> void:
 	var far := Scatter.new(30.0, 0.0, false)

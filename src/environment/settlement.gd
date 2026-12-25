@@ -36,7 +36,7 @@ const CANOPY = [
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
 const GOBOS = [
-	[-1.8, -5.6, 9.0, 0.5, 0.9], [-1.6, 2.4, 8.0, 2.4, 0.7], [5.8, 5.6, 9.5, 2.2, 0.8], [-8.0, -1.0, 9.0, 1.4, 0.9], [7.5, -10.0, 10.0, 0.2, 1.0],
+	[-1.8, -5.6, 9.0, 0.5, 0.9], [-3.6, 5.0, 8.0, 2.4, 0.7], [-10.9, 0.0, 8.0, 0.8, 0.75], [5.8, 5.6, 9.5, 2.2, 0.8], [-8.0, -1.0, 9.0, 1.4, 0.9], [7.5, -10.0, 10.0, 0.2, 1.0],
 	[0.5, -12.5, 10.0, 2.7, 1.1], [-14.0, -14.0, 9.0, 1.0, 1.0], [15.0, -8.0, 10.0, 1.9, 1.0], [-1.0, -20.5, 10.0, 0.4, 1.1],
 	[27.0, -13.0, 10.0, 0.9, 1.1], [1.0, 12.5, 9.0, 1.2, 1.0],
 ]
@@ -106,17 +106,7 @@ func _spores(at: Transform3D) -> void:
 	ramp_tex.gradient = ramp
 	process.color_initial_ramp = ramp_tex
 	p.process_material = process
-	var dot := SphereMesh.new()
-	dot.radius = 0.014
-	dot.height = 0.028
-	dot.radial_segments = 6
-	dot.rings = 3
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = Color(4, 4, 4)
-	dot.material = mat
-	p.draw_pass_1 = dot
+	p.draw_pass_1 = Atmosphere.mote(0.055, Color.WHITE, 1.6)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 

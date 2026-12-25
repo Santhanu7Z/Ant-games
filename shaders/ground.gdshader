@@ -7,6 +7,8 @@ uniform sampler2D moss : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D moss_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D litter : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D litter_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D pellets : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D pellets_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec4 trails[16];
 uniform float widths[16];
@@ -74,7 +76,11 @@ void fragment() {
 	vec3 w = max(hgt - max(hgt.x, max(hgt.y, hgt.z)) + 0.28, 0.0);
 	w /= w.x + w.y + w.z;
 
-	vec3 dirt_col = mix(vec3(dot(a.rgb, vec3(0.3, 0.6, 0.1))), a.rgb, 0.62) * (0.46 + 0.40 * broad.r) * vec3(1.03, 0.94, 0.90);
+	vec3 dirt_col = mix(vec3(dot(a.rgb, vec3(0.3, 0.6, 0.1))), a.rgb, 0.62) * (0.46 + 0.40 * broad.r) * vec3(1.06, 0.93, 0.80);
+	// Crumb-sized detail for the first few centimetres in front of the lens.
+	float close = smoothstep(13.0, 3.0, dist);
+	vec3 crumb = texture(pellets, p * 0.58).rgb;
+	dirt_col *= mix(1.0, (0.22 + 0.98 * crumb.g) * (0.72 + 0.56 * crumb.r) * (1.0 + 0.5 * crumb.b), close * 0.85);
 	// Trodden centre is paler and warmer, edges are damp.
 	dirt_col *= mix(0.72, 1.08, smoothstep(0.6, -1.8, od.x));
 	// Feet and wheels press two soft hollows along every trail.
@@ -105,7 +111,9 @@ void fragment() {
 	vec3 mud = a.rgb * mix(vec3(0.55, 0.50, 0.42), vec3(0.16, 0.20, 0.15), smoothstep(1.0, 0.7, e));
 	col = mix(col, mud, wet);
 	ALBEDO = col * (0.72 + 0.45 * dot(w, vec3(a.a, b.a, c.a)));
-	NORMAL_MAP = (mix(vec4(0.5, 0.5, 1.0, 1.0), texture(dirt_n, p * 0.143) * 0.6 + texture(dirt_n, p.yx * 0.037 + 0.2) * 0.4, 0.95) * w.x + texture(moss_n, p * 0.27) * w.y + texture(litter_n, p * 0.13) * w.z).rgb;
+	vec3 bump = (mix(vec4(0.5, 0.5, 1.0, 1.0), texture(dirt_n, p * 0.143) * 0.6 + texture(dirt_n, p.yx * 0.037 + 0.2) * 0.4, 0.95) * w.x + texture(moss_n, p * 0.27) * w.y + texture(litter_n, p * 0.13) * w.z).rgb;
+	bump = mix(bump, texture(pellets_n, p * 0.58).rgb, close * 0.55 * w.x);
+	NORMAL_MAP = bump;
 	NORMAL_MAP_DEPTH = 1.0 - away * 0.7;
 	// Damp hollows in the trodden earth catch the low sun.
 	float damp = w.x * smoothstep(0.52, 0.30, a.a * 0.6 + broad.b * 0.5 - rut * 0.10) * (1.0 - neutral);
