@@ -158,15 +158,15 @@ func _choices(t, tree) -> void:
 	_finish(world)
 	t.check(flags.letter == "told" and world.campaign.colonies.relation("weaver", "trapjaw") < -20, "telling Mint turns her against Vale")
 	t.check(world.hud.result.visible and flags.first_race, "the reckoning is shown")
-	world._on_key(KEY_E)
+	world.menus.on_key(KEY_E)
 	t.check(world.pip.can_move and not world.hud.result.visible, "and lets Pip go")
 	t.check(world.campaign.journal.any(func(e): return e.kind == "world"), "the journal has news from elsewhere")
-	world._on_key(KEY_J)
+	world.menus.on_key(KEY_J)
 	t.check(world.hud.journal.visible and tree.paused, "the journal opens and holds the world")
-	world._on_key(KEY_J)
-	world._on_key(KEY_ESCAPE)
+	world.menus.on_key(KEY_J)
+	world.menus.on_key(KEY_ESCAPE)
 	t.check(world.hud.pause.visible and tree.paused, "Escape pauses")
-	world._on_key(KEY_ESCAPE)
+	world.menus.on_key(KEY_ESCAPE)
 	t.check(not world.hud.pause.visible and not tree.paused, "and resumes")
 	world.queue_free()
 	await tree.process_frame
@@ -201,9 +201,9 @@ func _playthroughs(t, tree) -> void:
 				world.quest.fit_design()
 				world.quest.built = true
 			if scene == "result":
-				world.last_place = place
+				world.race_day.last_place = place
 				world.campaign.flags.last_place = place
-				world._finish = {"best": true, "change": 0, "news": ""}
+				world.race_day._finish = {"best": true, "change": 0, "news": ""}
 			world.state = "explore"
 			world.story.begin(scene, {"patrol": "burl", "match": "knot", "moss_meet": "moss", "moss_after": "moss"}.get(scene, scene if world.encounters.people.has(scene) else "juniper"))
 			var steps := 0

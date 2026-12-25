@@ -11,6 +11,11 @@ const Race = preload("res://src/race.gd")
 const Campaign = preload("res://src/progress.gd")
 const Cinematic = preload("res://src/cinematic.gd")
 const Colonies = preload("res://src/mission/colonies.gd")
+const Workshop = preload("res://src/mission/workshop.gd")
+const RaceDay = preload("res://src/mission/race_day.gd")
+const Menus = preload("res://src/ui/menus.gd")
+const Guide = preload("res://src/mission/guide.gd")
+const Mishaps = preload("res://src/mission/mishaps.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Places = preload("res://src/mission/places.gd")
 const Territory = preload("res://src/mission/territory.gd")
@@ -42,12 +47,15 @@ var scent
 var hud
 var settings := Settings.new()
 var campaign = Campaign.new()
-var workshop_camera := Camera3D.new()
 var state: String = "intro"
 var test_mode: bool = false
-var last_place: int = 0
-var last_time: float = 0.0
 var last_legal_position: Vector3 = HOME
+
+var workshop := Workshop.new()
+var race_day := RaceDay.new()
+var guide := Guide.new()
+var mishaps := Mishaps.new()
+var menus := Menus.new()
 
 var pickups: Array[Node3D]:
 	get: return quest.pickups
@@ -61,14 +69,9 @@ var built: bool:
 	get: return quest.built
 
 var _pending: Node3D
-var _grid_mood: Dictionary = {}
-var _finish: Dictionary = {}
 var _news: float = 60.0
-var _goal_text: String = ""
-var _goal_at := Vector3.ZERO
 var _music: StringName = &""
 var _border: float = 0.0
-var _shown: bool = true
 
 func _ready() -> void:
 	test_mode = "--ant-game-test" in OS.get_cmdline_user_args()
@@ -95,8 +98,6 @@ func _ready() -> void:
 	props = Props.new()
 	add_child(props)
 	props.setup(ground, yard.get("workshop") != true)
-	workshop_camera.fov = 39.0
-	add_child(workshop_camera)
 	race = Race.new()
 	add_child(race)
 	race.finished.connect(end_race)
@@ -112,6 +113,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	story.setup(self)
+	for part in [workshop, race_day, guide, mishaps, menus]:
+		add_child(part)
+		part.setup(self)
 	encounters.setup(pip, ground, story.dialogue.holds)
 	_connect_parts()
 	props.peg.visible = not story.flag("peg")
@@ -126,20 +130,23 @@ func _ready() -> void:
 
 func _connect_parts() -> void:
 	encounters.spotted.connect(_on_spotted)
-	encounters.caught.connect(_on_caught)
-	encounters.slain.connect(func(species): campaign.note("Fought off the %s. Moss will say he saw it coming." % species))
+	encounters.caught.connect(mishaps.on_caught)
+	encounters.slain.connect(mishaps.on_slain)
 	pip.health_changed.connect(hud.set_health)
 	pip.stamina_changed.connect(hud.set_stamina)
-	pip.defeated.connect(_send_home.bind("I'm all right. I'm all right. ...Give me a minute."))
-	hud.key_pressed.connect(_on_key)
+	pip.defeated.connect(mishaps.on_defeated)
+	if pip.has_signal("levelled_up"):
+		pip.levelled_up.connect(func(level, _abilities): hud.say("Pip", "Steadier on my feet. That's level %d, Juniper would say." % level))
+	_share_experience()
+	hud.key_pressed.connect(menus.on_key)
 	hud.dialogue.advanced.connect(story.dialogue.advance)
 	hud.dialogue.chosen.connect(story.dialogue.choose)
-	hud.workshop.picked.connect(_pick_part)
+	hud.workshop.picked.connect(workshop.pick)
 	hud.pause.settings = settings
 	hud.pause.show_quality = "quality" in yard
 	hud.pause.build()
-	hud.pause.resumed.connect(_set_paused.bind(false))
-	hud.pause.journal_wanted.connect(_open_journal)
+	hud.pause.resumed.connect(menus.set_paused.bind(false))
+	hud.pause.journal_wanted.connect(menus.open_journal)
 	hud.pause.quit_wanted.connect(func():
 		_save()
 		get_tree().quit())
@@ -157,7 +164,6 @@ func _on_ground(at: Vector3) -> Vector3:
 	return Vector3(at.x, ground(at), at.z)
 
 func _set_hud_visible(value: bool) -> void:
-	_shown = value
 	hud.visible = value
 
 func _refresh_hud() -> void:
@@ -234,34 +240,8 @@ func collect(item: Node3D) -> bool:
 	_save()
 	return true
 
-func _nearest() -> Dictionary:
-	var best: Dictionary = {}
-	var distance := REACH
-	for item in quest.pickups:
-		var d := _flat(pip.position, item.position)
-		if d < distance:
-			var kind := str(item.get_meta("part"))
-			var entry := Places.part(kind)
-			distance = d
-			best = {"type": "pickup", "node": item, "prompt": "Pick up the %s" % Look.PART_NAMES[kind].to_lower()}
-			if entry.has("scene") and not story.flag(entry.settled) and encounters.people[entry.scene if entry.scene != "match" else "knot"].visible:
-				best.scene = entry.scene
-				best.with = entry.scene if entry.scene != "match" else "knot"
-				best.prompt = "Ask about the %s" % Look.PART_NAMES[kind].to_lower()
-	var person: Dictionary = encounters.nearest(pip.position, distance)
-	if not person.is_empty():
-		distance = person.distance
-		best = {"type": "person", "id": person.id, "prompt": person.prompt}
-	if _flat(pip.position, BENCH) < minf(REACH + 0.4, distance):
-		best = {"type": "bench", "prompt": "Work at Juniper's bench"}
-	if quest.built and best.get("type", "") != "bench" and _flat(pip.position, GRID) < 4.2:
-		best = {"type": "race", "prompt": "Step up to the grid"}
-	if not story.flag("peg") and _flat(pip.position, Places.PEG) < REACH:
-		best = {"type": "peg", "prompt": "Pull it out of the moss"}
-	return best
-
 func _interact() -> void:
-	var entry := _nearest()
+	var entry := guide.nearest()
 	match str(entry.get("type", "")):
 		"pickup":
 			if not quest.started:
@@ -289,7 +269,7 @@ func story_call(action: String) -> void:
 	match action:
 		"start_mission": start_mission()
 		"start_race": start_race()
-		"scent": scent.breathe(pip.position, _goal_at)
+		"scent": guide.breathe()
 		"escort":
 			encounters.escort()
 			pip.position = _on_ground(Places.PATROL_EXIT)
@@ -328,7 +308,7 @@ func leave_conversation(scene: String) -> void:
 		return
 	pip.camera.make_current()
 	if scene == "result":
-		_show_reckoning()
+		race_day.reckon()
 		return
 	_resume()
 
@@ -348,25 +328,9 @@ func _on_spotted() -> void:
 		Audio.sfx(&"horn", encounters.people.burl.global_position)
 		story.begin("patrol", "burl")
 
-func _on_caught(species: StringName) -> void:
-	# Once creatures wound Pip, being caught is a blow, and `defeated` sends him home.
-	if state != "explore" or story.talking() or pip.health < pip.max_health:
-		return
-	_send_home({&"scorpion": "Too close. Far, far too close.", &"spider": "I've got web on me. I've got web everywhere."}.get(species, "So many legs. Why does anyone need so many legs?"))
-
-func _send_home(line: String) -> void:
-	if state != "explore":
-		return
-	if not quest.cargo.is_empty():
-		var kind := str(quest.cargo[-1])
-		quest.remove(kind)
-		quest.restock()
-		line += " And I dropped the %s." % Look.PART_NAMES[kind].to_lower()
-	hud.blink()
-	_put_pip(HOME)
-	pip.reset_vitals()
-	hud.say("Pip", line)
-	_refresh_hud()
+func _share_experience() -> void:
+	if pip.has_method("apply_xp"):
+		pip.apply_xp(campaign.xp)
 
 func _put_pip(at: Vector3) -> void:
 	pip.position = _on_ground(at)
@@ -375,151 +339,22 @@ func _put_pip(at: Vector3) -> void:
 	if trolley.follow_enabled:
 		trolley.position = _on_ground(at + Vector3(0, 0, 2.3))
 
-# --- The workshop --------------------------------------------------------------
+# --- The bench and the race ----------------------------------------------------
 
 func start_build() -> bool:
-	if state != "explore" or not quest.started:
-		return false
-	if not quest.can_build():
-		var names := {"chassis": "a frame", "wheels": "wheels", "propulsion": "a drive"}
-		var missing := " and ".join(quest.missing_slots().map(func(slot): return names[slot]))
-		var unloaded: bool = not quest.cargo.is_empty()
-		quest.unload()
-		show_cargo()
-		hud.say("Juniper", ("Leave those with me. " if unloaded else "") + "We still need %s." % missing)
-		return false
-	quest.fit_design()
-	quest.unload()
-	state = "build"
-	hud.hush()
-	scent.visible = false
-	pip.can_move = false
-	pip.hide()
-	trolley.follow_enabled = false
-	trolley.position = BENCH + Vector3(0, 0.68, 0)
-	trolley.rotation.y = PI / 2
-	show_cargo()
-	trolley.set_design(quest.design)
-	workshop_camera.position = trolley.position + Vector3(2.6, 1.9, 3.1)
-	workshop_camera.look_at(trolley.position + Vector3(0.1, 0.3, -0.1))
-	workshop_camera.h_offset = 0.95
-	workshop_camera.make_current()
-	encounters.set_paused(true)
-	_capture_mouse(false)
-	_refresh_hud()
-	hud.workshop.open(quest.design, quest.inventory)
-	_play(&"workshop")
-	return true
+	return workshop.open()
 
 func cycle_slot(slot_index: int) -> void:
-	if state == "build" and slot_index >= 0 and slot_index < Build.SLOTS.size() and quest.cycle(slot_index):
-		_design_changed()
-
-func _pick_part(slot_index: int, kind: String) -> void:
-	if state == "build" and quest.has(kind):
-		quest.design[Build.SLOTS[slot_index]] = kind
-		_design_changed()
-
-func _design_changed() -> void:
-	trolley.set_design(quest.design)
-	hud.workshop.refresh(quest.design, quest.inventory)
-	Audio.sfx(&"ui_move")
+	workshop.cycle(slot_index)
 
 func commit_build() -> bool:
-	if state != "build" or not Build.validate(quest.design, quest.inventory):
-		return false
-	var first: bool = not quest.built
-	quest.built = true
-	Audio.sfx(&"craft", BENCH)
-	_leave_workshop()
-	if first:
-		hud.say("Juniper", "It rolls. It actually rolls. Go on, they're gathering at the grid.")
-	_save()
-	return true
-
-func _leave_workshop() -> void:
-	state = "explore"
-	hud.workshop.hide()
-	pip.show()
-	pip.camera.make_current()
-	if quest.built:
-		trolley.set_design(quest.design)
-	trolley.position = _on_ground(pip.position + pip.global_basis.z * 2.0)
-	_hitch()
-	_resume()
-	_play(&"explore")
-
-# --- The race --------------------------------------------------------------------
+	return workshop.commit()
 
 func start_race() -> bool:
-	if not quest.built or state != "explore":
-		return false
-	state = "race"
-	if story.talking():
-		story.dialogue.stop()
-	hud.result.hide()
-	hud.hush()
-	for id in Colonies.RIVALS:
-		_grid_mood[id] = campaign.colonies.relation("leafcutter", id)
-	pip.can_move = false
-	pip.hide()
-	trolley.hide()
-	encounters.gather(false)
-	encounters.set_paused(true)
-	scent.visible = false
-	race.start(quest.design)
-	hud.race.start()
-	_refresh_hud()
-	_capture_mouse(true)
-	_play(&"race")
-	return true
+	return race_day.start()
 
 func end_race(place: int, seconds: float) -> void:
-	var order := _finishing_order(place)
-	var land_before: int = campaign.land
-	campaign.apply_result(place)
-	last_place = place
-	last_time = seconds
-	var best: bool = campaign.best_time <= 0.0 or seconds < campaign.best_time
-	if best:
-		campaign.best_time = seconds
-	campaign.flags.last_place = place
-	campaign.flags.erase("talked_after")
-	campaign.note("Finished %s in %s." % [Look.ordinal(place), Look.clock(seconds)])
-	_finish = {"best": best and campaign.races > 1, "change": campaign.land - land_before, "news": campaign.colonies.after_race(order)}
-	campaign.note(_finish.news, "world")
-	state = "explore"
-	race.reset()
-	hud.race.hide()
-	pip.show()
-	trolley.show()
-	_put_pip(Places.GRID_SIDE)
-	trolley.position = _on_ground(Places.GRID_SIDE + Vector3(-2.4, 0, 1.4))
-	_play(&"victory" if place == 1 else &"defeat")
-	story.begin("result")
-
-func _finishing_order(place: int) -> Array:
-	var racers := range(Colonies.RACER_COLONY.size())
-	if race.positions.size() < racers.size():
-		return []
-	var rank := func(i: int) -> float:
-		if i == 0:
-			return place - 0.5
-		var time: float = race.finish_times[i] if race.finish_times.size() > i else -1.0
-		return time if time >= 0.0 else 100000.0 - race.positions[i]
-	var rivals := racers.slice(1)
-	rivals.sort_custom(func(a, b): return rank.call(a) < rank.call(b))
-	rivals.insert(clampi(place - 1, 0, rivals.size()), 0)
-	return rivals.map(func(i): return Colonies.RACER_COLONY[i])
-
-func _show_reckoning() -> void:
-	campaign.flags.first_race = true
-	_tell_news(false)
-	hud.explore.hide()
-	hud.result.open(last_place, last_time, _finish.best, campaign.land, _finish.change, campaign.colonies, _grid_mood, _finish.news)
-	quest.restock()
-	campaign.flags.erase("stake")
-	_save()
+	race_day.finish(place, seconds)
 
 ## The rivals quarrel or settle something among themselves.
 func _tell_news(aloud: bool = true) -> void:
@@ -531,61 +366,6 @@ func _tell_news(aloud: bool = true) -> void:
 		hud.say("Word along the trail", event.text)
 
 # --- Input, menus and the running of the day ------------------------------------------
-
-func _set_paused(value: bool) -> void:
-	get_tree().paused = value
-	hud.journal.hide()
-	hud.pause.hide()
-	if value:
-		hud.pause.open()
-		hud.explore.hide()
-	else:
-		_refresh_hud()
-	_capture_mouse(not value and not story.talking() and not hud.result.visible and state != "build")
-
-func _open_journal() -> void:
-	get_tree().paused = true
-	hud.pause.hide()
-	hud.explore.hide()
-	hud.journal.open(campaign)
-	_capture_mouse(false)
-
-func _on_key(key: int) -> void:
-	if state == "intro":
-		return
-	if hud.pause.visible:
-		hud.pause.handle_key(key)
-	elif hud.journal.visible:
-		if not hud.journal.handle_key(key):
-			_set_paused(false)
-	elif story.talking():
-		if key == KEY_ESCAPE:
-			_set_paused(true)
-		elif not hud.dialogue.handle_key(key):
-			return
-	elif hud.result.visible:
-		if key in [KEY_E, KEY_ENTER, KEY_SPACE, KEY_ESCAPE]:
-			hud.result.hide()
-			_resume()
-	elif state == "build":
-		if key >= KEY_1 and key <= KEY_3:
-			cycle_slot(key - KEY_1)
-		elif key == KEY_ENTER or key == KEY_KP_ENTER:
-			commit_build()
-		elif key == KEY_ESCAPE:
-			Audio.sfx(&"ui_back")
-			_leave_workshop()
-	elif key == KEY_ESCAPE:
-		_set_paused(true)
-	elif state == "explore" and key == KEY_E:
-		_interact()
-	elif state == "explore" and key == KEY_C:
-		scent.breathe(pip.position, _goal_at)
-	elif state == "explore" and key == KEY_J:
-		_open_journal()
-	else:
-		return
-	get_viewport().set_input_as_handled()
 
 func _allowed(p: Vector3) -> bool:
 	return Territory.allowed(p, campaign.land)
@@ -605,54 +385,20 @@ func _physics_process(delta: float) -> void:
 			hud.say("Pip", "That's as far as our line goes. The pale gravel's neutral, and the rest has to be won.")
 
 func _process(delta: float) -> void:
-	if state == "race":
-		if race.active:
-			hud.race.update(race, delta)
-	elif state == "build":
-		trolley.rotate_y((float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))) * delta * 2.1)
-	elif state == "explore" and not story.talking() and not hud.result.visible:
-		_guide()
-		hud.set_prompt(str(_nearest().get("prompt", "")))
+	if state == "explore" and not story.talking() and not hud.result.visible:
+		guide.point()
+		hud.set_prompt(str(guide.nearest().get("prompt", "")))
 		if quest.started and story.flag("met_juniper"):
 			_news -= delta
 			if _news <= 0.0:
 				_news = NEWS_EVERY
 				_tell_news()
-		var near: bool = encounters.hazards.any(func(h): return h.visible and _flat(h.global_position, pip.position) < 9.0)
+		var near: bool = encounters.hazards.any(func(h): return h.visible and (h.is_hunting() if h.has_method("is_hunting") else _flat(h.global_position, pip.position) < 9.0))
 		# The victory and defeat pieces lead back into `explore` by themselves.
 		if near:
 			_play(&"danger")
 		elif _music == &"danger":
 			_play(&"explore")
-
-func _guide() -> void:
-	var goal := _objective()
-	if goal[0] != _goal_text:
-		_goal_text = goal[0]
-		_goal_at = goal[1]
-		scent.breathe(pip.position, _goal_at)
-	_goal_at = goal[1]
-	var line: Vector3 = (scent.heading(pip.position, _goal_at) - pip.position).rotated(Vector3.UP, -pip.yaw)
-	hud.set_objective(_goal_text, _flat(pip.position, _goal_at), atan2(line.x, -line.z))
-
-func _objective() -> Array:
-	if not quest.started:
-		return ["Find Juniper", Places.PEOPLE[0].at]
-	if not quest.built:
-		if quest.can_build():
-			return ["Build the cart at Juniper's bench", BENCH]
-		var names := {"chassis": "a frame", "wheels": "wheels", "propulsion": "a drive"}
-		var wanted: Array = quest.missing_slots().map(func(slot): return names[slot])
-		var text: String = wanted[0] if wanted.size() == 1 else ", ".join(wanted.slice(0, -1)) + " and " + wanted[-1]
-		var part: Node3D = quest.next_part(pip.position)
-		return ["Find " + text, part.position if part != null else BENCH]
-	if not story.flag("first_race"):
-		return ["Meet the others at the grid", GRID]
-	if not story.flag("talked_after"):
-		return ["Talk to Juniper", Places.PEOPLE[0].at]
-	if not quest.has("Seed") and campaign.region_open(4) and quest.pickup("Seed") != null:
-		return ["Bring back the winged seeds", Places.part("Seed").at]
-	return ["Race again when you're ready", GRID]
 
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()

@@ -6,22 +6,24 @@ Semi-serious third-person adventure set in an enormous backyard. Pip, a small le
 
 Use Godot 4.3 or newer, open `project.godot`, press F5. The introduction runs 2:24; Enter or Escape skips it. The first mission:
 
-1. Walk to Juniper and interact to receive the collection trolley.
-2. Explore the clover paths and collect a twig, buttons and thread. Additional leaf and cap parts let you choose different builds.
-3. Return to the workshop; use keys 1–3 to swap available components, then Enter to assemble.
-4. Walk to the race flag and enter the two-lap competition against four rivals.
-5. Finishing first grants territory; other finishes lose a plot. The nest is always safe. Four plots unlock the east trail and its seed drive; beware the scorpion.
+1. Find Juniper, hear what is at stake and take the collection trolley.
+2. Search the garden for a frame, wheels and a drive. Each part has its own small situation: a patrol to talk round or slip past, a trade, a scorpion's lunch. The trolley holds four parts, so choose what to haul.
+3. At Juniper's bench, swap parts with 1, 2 and 3 and watch what each does to the seven measures of the cart. Enter builds it.
+4. Step up to the grid, face the four leaders and race two laps.
+5. A win gains a plot; anything else costs one, though the nest is always safe. Leaders remember what you said and where you finished, and they quarrel among themselves. Four plots open the east trail and its winged seeds.
 
-WASD / arrows move, mouse rotates camera, Shift runs, Space jumps, E interacts. Hold W while racing, A/D to steer, S to brake. Escape releases the mouse. Click to recapture. After gaining 100 experience, F attacks nearby hostile insects.
+WASD or arrows walk and steer, the mouse looks, Shift runs, Space jumps, E talks and picks up, C follows the scent to the next goal, J opens the journal and Escape pauses. The pause menu lists every control and the settings.
 
 ## Development
 
-`src/world.gd` owns the mission state, `player.gd` handles traversal, `ant_model.gd` builds characters, `yard.gd` generates the world, `cart.gd` builds the physical trolley and racing carts, `build_design.gd` defines component choices, `race.gd` runs the loop, `progress.gd` persists colony results, `hazard.gd` handles predator behaviour and `cinematic.gd` stages the opening narrative. No map/menu is required to move between mission areas. This is an early 3D vertical slice using procedural assets; final sculpted characters, authored environments, voice acting and cinematic animation are future work.
+`src/world.gd` coordinates the game. The mission lives in `src/mission/`: `quest.gd` (parts and cargo), `story.gd` with the `scenes_*.gd` conversations, `colonies.gd` (who hates whom), `encounters.gd`, `workshop.gd`, `race_day.gd` and `guide.gd`. The interface lives in `src/ui/`; its artwork is built by `tools/assets/ui/build.mjs`. See [the architecture](docs/ARCHITECTURE.md) for the other areas and [the lore](docs/LORE.md) for the war behind it.
 
 ## Validation
 
     godot --headless --editor --import --path . --quit
     godot --headless --path . --script tests/run_tests.gd -- --ant-game-test
+
+Interface stills: `xvfb-run -a -s '-screen 0 1280x720x24' godot --audio-driver Dummy --path . --script tests/shots_ui.gd -- --ant-game-test`, written to `build/ui/`.
 
 GitHub Actions imports the project and tests the complete mission. Tests run in a disposable campaign (no player save writes).
 The previous Claude patch provided the mission sequencing, acceleration reference formula and direct simulation test approach.

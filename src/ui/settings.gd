@@ -5,6 +5,8 @@ const Audio = preload("res://src/audio/audio.gd")
 const BUSES := ["Master", "Music", "Ambience", "SFX", "Voice"]
 const DEFAULTS := {"Master": 0.8, "Music": 1.0, "Ambience": 1.0, "SFX": 1.0, "Voice": 1.0, "sensitivity": 1.0, "quality": 2, "subtitles": true}
 const QUALITY_NAMES := ["Low", "Medium", "High"]
+## The player's own mouse speed, as built; the setting multiplies it.
+var _mouse_base: float = 0.0
 var values: Dictionary = DEFAULTS.duplicate()
 signal changed
 
@@ -33,7 +35,9 @@ func apply(player: Node, yard: Node, cinematic: Node) -> void:
 	for bus in BUSES:
 		Audio.set_bus_volume(StringName(bus), values[bus])
 	if player != null and "mouse_sensitivity" in player:
-		player.mouse_sensitivity = values.sensitivity
+		if _mouse_base == 0.0:
+			_mouse_base = player.mouse_sensitivity
+		player.mouse_sensitivity = _mouse_base * values.sensitivity
 	if yard != null and "quality" in yard and int(yard.quality) != int(values.quality):
 		yard.quality = values.quality
 	if cinematic != null and "subtitles" in cinematic:

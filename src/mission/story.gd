@@ -83,10 +83,10 @@ func query(name: String) -> Variant:
 		"spare": return quest.spares()
 		"cargo": return quest.cargo.duplicate()
 		"land": return campaign.land
-		"place": return world.last_place
+		"place": return world.race_day.last_place
 		"last_place": return campaign.flags.get("last_place", 0)
-		"nth": return Look.ordinal(world.last_place)
-		"time": return Look.clock(world.last_time)
+		"nth": return Look.ordinal(world.race_day.last_place)
+		"time": return Look.clock(world.race_day.last_time)
 		"frame", "wheels":
 			var kind: String = quest.design["chassis" if name == "frame" else "wheels"]
 			return {"Twig": "Twig", "Leaf": "Leaf", "Matchstick": "Matchstick", "Button": "button", "Cap": "bottle-cap", "Washer": "washer"}.get(kind, kind)

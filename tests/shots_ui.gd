@@ -1,6 +1,6 @@
 extends SceneTree
 ## Stills of the interface in the real game, for checking by eye.
-## xvfb-run -a -s '-screen 0 1280x720x24' godot --audio-driver Dummy --path . --script tests/shots_ui.gd -- --ant-game-test [explore dialogue ...]
+## xvfb-run -a -s '-screen 0 1280x720x24' godot --audio-driver Dummy --path . --script tests/shots_ui.gd -- --ant-game-test [hd] [explore dialogue ...]
 var world
 
 func _initialize() -> void:
@@ -25,8 +25,9 @@ func _at(where: Vector3, yaw: float) -> void:
 	world.pip.visual.rotation.y = yaw
 
 func run() -> void:
-	var wanted := OS.get_cmdline_user_args().slice(1)
-	root.size = Vector2i(1280, 720)
+	var wanted := Array(OS.get_cmdline_user_args().slice(1))
+	root.size = Vector2i(1920, 1080) if "hd" in wanted else Vector2i(1280, 720)
+	wanted.erase("hd")
 	world = load("res://world.tscn").instantiate()
 	root.add_child(world)
 	await process_frame
@@ -101,18 +102,18 @@ func _result() -> void:
 	world.end_race(1, 41.53)
 	world.story.dialogue.stop()
 	await _shot("result", 1.6)
-	world._on_key(KEY_E)
+	world.menus.on_key(KEY_E)
 
 func _journal() -> void:
 	if world.campaign.races == 0:
 		await _result()
 	for i in range(3):
 		world._tell_news(false)
-	world._open_journal()
+	world.menus.open_journal()
 	await _shot("journal")
-	world._set_paused(false)
+	world.menus.set_paused(false)
 
 func _pause() -> void:
-	world._set_paused(true)
+	world.menus.set_paused(true)
 	await _shot("pause")
-	world._set_paused(false)
+	world.menus.set_paused(false)
