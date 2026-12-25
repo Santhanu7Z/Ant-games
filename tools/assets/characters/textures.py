@@ -132,7 +132,39 @@ def weave(n=512, threads=16):
     save("weave_detail.png", h, 2.6, 0.03 * fibre)
 
 
-MAPS = dict(clay=clay, bark=bark, weave=weave, yarn=yarn)
+def gouges(n, count, long, wide):
+    """Scoops left by a curved chisel: the lower envelope of long shallow bowls, sharp ridges between."""
+    pts = R.random((count, 2))
+    g = (np.arange(n) + 0.5) / n
+    h = np.full((n, n), 9.0)
+    for x, y in pts:
+        s = R.uniform(0.8, 1.25)
+        lean = R.normal(0, 0.10)
+        dx, dy = (g[None, :] - x + 0.5) % 1 - 0.5, (g[:, None] - y + 0.5) % 1 - 0.5
+        h = np.minimum(h, ((dx - lean * dy) / (wide * s)) ** 2 + (dy / (long * s)) ** 2 + R.uniform(0, 0.25))
+    return np.minimum(h, 2.2)
+
+
+def chestnut(n=1024):
+    """Oiled chestnut worked with a gouge: scalloped cuts over long ring grain. Grain runs along v."""
+    y, x = np.mgrid[0:n, 0:n] / n
+    wob = band(n, 1, 3, 1, 2.0) * 0.010
+    ring = (x + wob) * 11
+    late = np.clip(1 - np.abs((ring % 1.0) - 0.8) / 0.2, 0, 1) ** 1.6
+    pores = np.clip(band(n, 60, 150, 1.0, 16.0) - 1.1, 0, 2)
+    fibre = band(n, 40, 120, 1.0, 20.0)
+    cut = gouges(n, 120, 0.120, 0.050)
+    h = 3.2 * cut - 0.35 * late - 0.7 * pores + 0.12 * fibre
+    save("chestnut_detail.png", h, 1.5, 0.10 * pores - 0.03 * late + 0.03 * fibre)
+    # The tint channel shows the grain rather than the cuts.
+    path = os.path.join(OUT, "chestnut_detail.png")
+    a = np.asarray(Image.open(path)).copy()
+    tint = 0.72 - 0.42 * late - 0.22 * pores + 0.07 * fibre + 0.05 * np.clip(cut, 0, 1.5)
+    a[..., 2] = (np.clip(tint, 0, 1) * 255).astype(np.uint8)
+    Image.fromarray(a, "RGBA").save(path, optimize=True)
+
+
+MAPS = dict(clay=clay, chestnut=chestnut, bark=bark, weave=weave, yarn=yarn)
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

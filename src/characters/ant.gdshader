@@ -27,7 +27,7 @@ varying float kind_wear;
 // shell, cloth, wood, metal, leaf, gloss, yarn, resin, husk, fuzz
 const float ROUGH[10] = float[](0.50, 0.88, 0.78, 0.36, 0.46, 0.25, 0.92, 0.10, 0.52, 0.95);
 const float BUMP[10] = float[](1.0, 1.0, 1.2, 0.35, 0.25, 0.25, 1.0, 0.15, 0.45, 0.0);
-const float RIMS[10] = float[](0.0, 0.40, 0.12, 0.10, 0.15, 0.30, 0.55, 0.0, 0.15, 0.6);
+const float RIMS[10] = float[](0.35, 0.40, 0.12, 0.10, 0.15, 0.30, 0.55, 0.0, 0.15, 0.6);
 const float SPEC[10] = float[](0.50, 0.20, 0.28, 0.60, 0.45, 0.60, 0.16, 0.90, 0.50, 0.1);
 const float SCALE[10] = float[](2.0, 7.0, 2.6, 4.0, 3.0, 3.0, 1.0, 2.0, 3.0, 1.0);
 const float CAVITY[10] = float[](0.22, 0.55, 0.80, 0.30, 0.12, 0.15, 0.75, 0.0, 0.25, 0.0);
@@ -120,7 +120,8 @@ void fragment() {
 	RIM_TINT = 0.6;
 	EMISSION = flash.rgb * flash.a * 0.6;
 	if (kind == 0) {
-		col = mix(col, skin_sheen.rgb, edge * skin_sheen.a * ao);
+		// Satin edge: separates a dark body from dark ground even with no direct light.
+		col = mix(col, skin_sheen.rgb, pow(1.0 - facing, 2.2) * skin_sheen.a * mix(0.5, 1.0, ao));
 		CLEARCOAT = skin_coat;
 		CLEARCOAT_ROUGHNESS = 0.25;
 	} else if (kind == 4) {

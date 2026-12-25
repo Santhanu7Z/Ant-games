@@ -1,7 +1,7 @@
 """Registry of every role. Each lead is its own sculpt in leads/; they share only the skeleton and the tools."""
 import importlib
 
-LEADS = dict(pip="Pip")
+LEADS = dict(pip="Pip", juniper="Juniper")
 
 
 def make(role):

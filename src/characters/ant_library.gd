@@ -7,7 +7,8 @@ const ALIASES := {"thistle": "elder"}
 
 ## How each lead's base material takes the light. Maps are made by tools/assets/characters/textures.py.
 const SKINS := {
-	"clay": {"skin_scale": 2.0, "skin_rough": 0.60, "skin_bump": 0.55, "skin_cavity": 0.16, "skin_coat": 0.0, "skin_sheen": Color(0.42, 0.42, 0.58, 0.45)},
+	"chestnut": {"skin_scale": 1.5, "skin_rough": 0.44, "skin_bump": 0.85, "skin_cavity": 0.85, "skin_coat": 0.25, "skin_sheen": Color(0.80, 0.45, 0.25, 0.25)},
+	"clay": {"skin_scale": 2.0, "skin_rough": 0.52, "skin_bump": 0.55, "skin_cavity": 0.16, "skin_coat": 0.0, "skin_sheen": Color(0.66, 0.64, 0.80, 0.75)},
 }
 
 static var _cast: Dictionary = {}
