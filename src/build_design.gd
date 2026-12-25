@@ -16,7 +16,7 @@ const STOCK := {
 }
 ## Old inventory names and the finds they became.
 const OLD_NAMES := {
-	"Twig": "twig_frame", "Leaf": "leaf_hull", "Matchstick": "match_frame", "Button": "button", "Cap": "bottle_cap", "Washer": "washer",
+	"Twig": "twig_frame", "Leaf": "leaf_hull", "Matchstick": "match_frame", "Button": "button", "Cap": "tube_cap", "Washer": "washer",
 	"Thread": "thread_reel", "Seed": "seed_propeller", "Spring": "pen_spring"
 }
 const CORNERS := ["axle_fl", "axle_fr", "axle_rl", "axle_rr"]
@@ -97,5 +97,5 @@ static func missing(design: Dictionary, inventory: Dictionary) -> Dictionary:
 ## (m/s)^2. sail_area: 1 is one sheet of wrap. balance: centre of gravity (x
 ## right, y above the ground, z back). ground_points: [{position, load, radius,
 ## key, side, grip}]. pull: -1 drifts hard left, 1 hard right.
-static func stats(design: Dictionary) -> Dictionary:
-	return Assembly.stats(modern(design))
+static func stats(design: Dictionary, rider: String = "pip") -> Dictionary:
+	return Assembly.stats(modern(design), rider)

@@ -22,7 +22,7 @@ func drop(cart, keys: Array, body) -> void:
 func move(dt: float, sim) -> void:
 	for bit in _bits:
 		var node: Node3D = bit.node
-		var ground := Course.height(bit.along, bit.lane) + 0.12
+		var ground := Course.height(bit.along, bit.lane) + 0.18
 		if bit.speed > 0.05 or bit.y > ground + 0.01:
 			var before := Course.flat_point(bit.along, bit.lane)
 			bit.rise -= 9.8 * dt
@@ -42,7 +42,7 @@ func move(dt: float, sim) -> void:
 			continue
 		for body in sim.bodies:
 			var gap := fposmod(body.distance - bit.along + Course.LENGTH * 0.5, Course.LENGTH) - Course.LENGTH * 0.5
-			if absf(gap) < 0.7 and absf(body.lane - bit.lane) < 0.75 and body.speed > 1.5:
+			if absf(gap) < 1.2 and absf(body.lane - bit.lane) < 1.2 and body.speed > 1.5:
 				bit.speed = body.speed * 0.8
 				bit.rise = 1.8
 				bit.drift = 1.8 if bit.lane >= body.lane else -1.8

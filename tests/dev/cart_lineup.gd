@@ -1,27 +1,37 @@
 extends Node3D
-## Vehicle contact sheet for tools/shoot.sh.
-## set=mode:carts|rear|pickups|one   one: set=design:'{"chassis":"Leaf",...}'
+## Vehicle contact sheet for tools/shoot.sh. Everything at true size.
+## set=mode:one|carts|rear|rivals|finds   one: set=who:starter|onyx|ember|mint|vale
+## set=pip:true seats Pip.   finds: set=page:0|1
 const Cart = preload("res://src/cart.gd")
 const Build = preload("res://src/build_design.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
-var mode := "carts"
-var design: Dictionary = Build.defaults()
+const Rivals = preload("res://src/vehicles/rival_builds.gd")
+const Visual = preload("res://src/vehicles/cart_visual.gd")
+var mode := "one"
+var who := "starter"
+var pip := false
+var page := 0
 
 func _ready() -> void:
 	_stage()
-	if mode == "pickups":
-		var i := 0
-		for slot in Build.SLOTS:
-			for kind in Build.STOCK[slot]:
-				var item := Cart.create_pickup(kind)
-				add_child(item)
-				item.position = Vector3((i % 3 - 1) * 1.6, 0, (floori(i / 3.0) - 1) * 1.6)
-				i += 1
+	if mode == "finds":
+		var ids: Array = Build.Catalogue.PARTS.keys() + ["rubber_band"]
+		ids = ids.filter(func(id): return not Build.Catalogue.PARTS.get(id, {}).has("mounts")).slice(page * 12, page * 12 + 12)
+		for i in range(ids.size()):
+			var item := Visual.lying(ids[i])
+			add_child(item)
+			item.position = Vector3((i % 4 - 1.5) * 3.0, 0, (floori(i / 4.0) - 1) * 3.0)
 	elif mode == "one":
-		_cart(design, 0.0, 0.0)
+		_cart(_design(who), 0.0, 0.0)
+	elif mode == "rivals":
+		for i in range(4):
+			_cart(_design(["onyx", "ember", "mint", "vale"][i]), (i - 1.5) * 4.6, 0.0)
 	else:
 		for i in range(3):
-			_cart({"chassis": Build.STOCK.chassis[i], "wheels": Build.STOCK.wheels[i], "propulsion": Build.STOCK.propulsion[i]}, (i - 1) * 2.7, PI if mode == "rear" else 0.0)
+			_cart({"chassis": Build.STOCK.chassis[i], "wheels": Build.STOCK.wheels[i], "propulsion": Build.STOCK.propulsion[i]}, (i - 1) * 4.6, PI if mode == "rear" else 0.0)
+
+func _design(id: String) -> Dictionary:
+	return Build.starter() if id == "starter" else Rivals.design(id)
 
 func _cart(value: Dictionary, x: float, yaw: float) -> void:
 	var cart := Cart.new()
@@ -30,6 +40,9 @@ func _cart(value: Dictionary, x: float, yaw: float) -> void:
 	add_child(cart)
 	cart.position.x = x
 	cart.rotation.y = yaw
+	if pip:
+		var ant = load("res://src/ant_model.gd").new()
+		cart.rider_mount().add_child(ant)
 
 ## Late sun through leaves on trodden earth, with a dark garden behind.
 func _stage() -> void:
@@ -42,7 +55,7 @@ func _stage() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 5.0
 	env.ssao_enabled = true
-	env.ssao_radius = 0.35
+	env.ssao_radius = 0.5
 	env.ssao_intensity = 3.0
 	env.glow_enabled = true
 	env.glow_hdr_threshold = 1.1
@@ -60,7 +73,7 @@ func _stage() -> void:
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 9.0
+	sun.directional_shadow_max_distance = 18.0
 	add_child(sun)
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-18, -70, 0)
@@ -74,10 +87,10 @@ func _stage() -> void:
 	for z in range(-60, 60):
 		for x in range(-60, 60):
 			for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
-				var p := (Vector2(x, z) + c) * 0.16
+				var p := (Vector2(x, z) + c) * 0.26
 				st.set_uv(p / 2.6)
 				st.set_smooth_group(0)
-				st.add_vertex(Vector3(p.x, bump.get_noise_2d(p.x, p.y) * 0.09 * smoothstep(1.0, 2.4, p.length()), p.y))
+				st.add_vertex(Vector3(p.x, bump.get_noise_2d(p.x, p.y) * 0.09 * smoothstep(3.0, 6.0, p.length()), p.y))
 	st.index()
 	st.generate_normals()
 	st.generate_tangents()

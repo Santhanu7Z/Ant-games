@@ -16,7 +16,6 @@ const Audio = preload("res://src/audio/audio.gd")
 const LAPS: int = Sim.LAPS
 const LENGTH: float = Course.LENGTH
 const RACER_ROLES = ["pip", "onyx", "ember", "mint", "vale"]
-const RIDER_SCALE = [0.65, 1.05, 0.72, 0.62, 0.74]
 const COUNT := 3.0
 signal finished(rank: int, seconds: float)
 
@@ -81,12 +80,10 @@ func start(design: Dictionary) -> void:
 		cart.livery = Color("#c8402c") if i == 0 else Color(Rivals.COLOURS[role])
 		add_child(cart)
 		cart.set_design(sim.bodies[i].design)
-		cart.scale = Vector3.ONE * Sim.SIZE
 		var model := AntModel.new()
 		model.role = role
 		cart.rider_mount().add_child(model)
 		model.name = "Rider"
-		model.scale = Vector3.ONE * RIDER_SCALE[i]
 		model.position = cart.seat()
 		drivers.append(cart)
 	camera = Chase.new()
@@ -166,9 +163,9 @@ func _show(dt: float, snap: bool = false) -> void:
 		var over: float = body.tilt * body.tilt * (1.35 if body.spilled > 0.0 else 0.35)
 		if over > 0.001:
 			turned = turned * Basis(Vector3.BACK, -over)
-			at.y += sin(over) * 0.55
-		cart.global_transform = Transform3D(turned * Basis.from_scale(Vector3.ONE * Sim.SIZE), at)
-		var bob := sin(body.distance * 7.3 + i) * 0.006 * minf(body.speed, 8.0) / 8.0 - (body.load - 1.0) * 0.05
+			at.y += sin(over) * 1.0
+		cart.global_transform = Transform3D(turned, at)
+		var bob := sin(body.distance * 7.3 + i) * 0.010 * minf(body.speed, 8.0) / 8.0 - (body.load - 1.0) * 0.05
 		cart.race_pose(-body.steer * 0.42, -body.roll, body.dive * 0.05, bob, body.speed, maxf(0.0, body.dive), dt, body.sail_set, body.sail_fill)
 		if Engine.get_physics_frames() % 12 == i:
 			for bit in body.stats.bits:

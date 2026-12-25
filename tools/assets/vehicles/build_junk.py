@@ -20,12 +20,12 @@ def two(name, seed, still, moving, node, at, **kw):
 
 
 def mast_sail(p):
-    p.twig(V(0, -.05, 0), V(.02, 1.0, .01), .052, .014, .82, 14)
+    p.twig(V(0, -.05, 0), V(.02, 1.16, .01), .060, .014, .82, 14)
     p.lash(V(0, .08, 0), V(1, 0, 0), V(0, 0, 1), .09, .09, 5, .018)
     q = Part(5)
-    J.sail_rig(q, .55)
+    J.sail_rig(q, .70, .06)
     for v, f, u, m, c in q.chunks:
-        p.chunks.append((v + V(0, .97, 0), f + p.n, u, m, c))
+        p.chunks.append((v + V(0, 1.12, 0), f + p.n, u, m, c))
     p.n += q.n
 
 
@@ -40,24 +40,19 @@ BUILD = {
                      simple("fit_tin_lid_f", 307, lambda p: J.fit_lid(p, -.86), None), simple("fit_tin_lid_r", 308, lambda p: J.fit_lid(p, .86), None), simple("fit_tin_lid_m", 309, lambda p: J.fit_lid(p, 0), None)],
     "tin_lid": lambda: simple("part_tin_lid", 310, J.tin_lid, None),
     "pencil": lambda: simple("part_pencil", 311, J.pencil_mast, None),
-    "wrap_sail": lambda: [two("part_wrap_sail", 312, J.sail_rig, J.sail_cloth, "sail", V(0, -.05, -.17), reach=.25, strength=.6),
-                          two("part_wrap_sail_mast", 314, mast_sail, lambda p: J.sail_cloth(p, .55, .72, .24, .20), "sail", V(0, .92, -.17), reach=.25, strength=.6)],
-    "band_drive": lambda: two("part_band_drive", 316, J.band_frame, J.band_stub, "spin_x", V(0, .40, .15), reach=.25),
+    "wrap_sail": lambda: [two("part_wrap_sail", 312, J.sail_rig, J.sail_cloth, "sail", V(0, -.15, -.31), reach=.25, strength=.6),
+                          two("part_wrap_sail_mast", 314, mast_sail, lambda p: J.sail_cloth(p, .70, .92, .32, .10), "sail", V(0, .97, -.12), reach=.25, strength=.6)],
+    "band_drive": lambda: two("part_band_drive", 316, lambda p: (J.band_frame(p), p.grow(1.3)), J.band_stub, "spin_x", V(0, .60, .20), reach=.25),
     "toy_wheel": lambda: simple("part_toy_wheel", 318, J.toy_wheel, None, reach=.12, strength=.8),
-    "coin": lambda: [simple("part_coin", 319, lambda p: (J.coin(p), J.coin_strap(p)), None, reach=.08, strength=.7), simple("pickup_coin", 319, _flat_coin, 0.0, reach=.08, strength=.7)],
-    "paperclip": lambda: [simple("part_paperclip", 321, J.clip_runner, None, reach=.15), simple("part_paperclip_side", 322, J.clip_outrigger, None, reach=.15)],
-    "feather": lambda: simple("part_feather", 323, J.feather, None, reach=.08, strength=.4),
-    "toy_brick": lambda: simple("part_toy_brick", 324, J.toy_block, None, reach=.2, strength=.6),
-    "windup_motor": lambda: two("part_windup_motor", 325, J.motor_body, J.motor_key, "spin_x", V(.24, .25, .13), reach=.25),
+    "coin": lambda: [simple("part_coin", 319, lambda p: (J.coin(p), J.coin_strap(p)), None, reach=.08, strength=.7)],
+    "paperclip": lambda: [simple("part_paperclip", 321, lambda p: (J.clip_runner(p), p.grow(1.3)), None, reach=.15), simple("part_paperclip_side", 322, J.clip_outrigger, None, reach=.15)],
+    "feather": lambda: simple("part_feather", 323, lambda p: (J.feather(p), p.grow(2.1)), None, reach=.08, strength=.4),
+    "toy_brick": lambda: simple("part_toy_brick", 324, lambda p: J.toy_block(p, (1.0, .44, .93)), None, reach=.2, strength=.6),
+    "windup_motor": lambda: two("part_windup_motor", 325, lambda p: (J.motor_body(p), p.grow(1.7)), lambda p: (J.motor_key(p), p.grow(2.0)), "spin_x", V(.42, .425, .22), reach=.25),
     "honey": lambda: [simple("part_honey_coat", 327, J.honey_coat, None, strength=0.0), simple("part_honey", 328, J.honey_dab, None, reach=.15, strength=.5)],
-    "burr": lambda: [simple("part_burr", 329, lambda p: J.burr(p), None, reach=.08), simple("part_burr_coat", 330, J.burr_coat, None, reach=.08)],
-    "rubber_band": lambda: simple("part_rubber_band", 331, J.rubber_band, 0.0),
+    "burr": lambda: [simple("part_burr", 329, lambda p: J.burr(p, r=.25), None, reach=.08)],
+    "rubber_band": lambda: simple("part_rubber_band", 331, lambda p: (J.rubber_band(p), p.grow(V(2.2, 1.3, 2.2))), 0.0),
 }
-
-
-def _flat_coin(p):
-    J.coin(p)
-    p.chunks = [(np.stack([v[:, 1], v[:, 0] + .035, -v[:, 2]], 1), f, u, m, c) for v, f, u, m, c in p.chunks]
 
 
 if __name__ == "__main__":

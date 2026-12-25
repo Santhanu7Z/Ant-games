@@ -6,8 +6,8 @@ const CENTER := Vector3(18, 0, -18)
 const RX := 12.0
 const RZ := 10.0
 const LENGTH := 69.25
-const HALF_WIDTH := 2.8      # driven surface; pebbles and moss beyond
-const WALL := 3.2            # the bank stops a cart here
+const HALF_WIDTH := 3.6      # driven surface; pebbles and moss beyond
+const WALL := 4.1            # the bank stops a cart here
 const TABLE := 720
 ## Gates every 9 m: nectar drops, except each third one which is gum.
 const GATE_SPACING := 9.0
@@ -16,7 +16,7 @@ const BUMP_START := 7.0
 const BUMP_END := 13.0
 const CREST := 34.6
 const CREST_HALF := 5.0
-const CREST_HEIGHT := 0.50
+const CREST_HEIGHT := 0.65
 const BASE := 0.05
 
 ## The wind blows one way across the yard, so the course turns through it:
@@ -92,7 +92,7 @@ static func bank_slope(distance: float) -> float:
 
 static func height(distance: float, lane: float) -> float:
 	var d := fposmod(distance, LENGTH)
-	var y := BASE + bank_slope(d) * clampf(lane + 0.6, 0.0, 3.8)
+	var y := BASE + bank_slope(d) * clampf(lane + 0.6, 0.0, 4.7)
 	# A molehill across the back stretch.
 	var c := absf(d - CREST)
 	if c < CREST_HALF:
@@ -100,7 +100,7 @@ static func height(distance: float, lane: float) -> float:
 	# Roots under the first stretch: three low ripples, staggered by lane.
 	var w := _window(d, BUMP_START, BUMP_END, 0.6)
 	if w > 0.0:
-		y += w * 0.055 * (0.5 + 0.5 * sin((d + lane * 0.22) * 3.1))
+		y += w * 0.075 * (0.5 + 0.5 * sin((d + lane * 0.22) * 3.1))
 	return y
 
 static func surface(distance: float, lane: float) -> int:
@@ -117,7 +117,7 @@ static func gate_distance(gate: int) -> float:
 	return gate * GATE_SPACING
 
 static func gate_lane(gate: int) -> float:
-	return sin(gate * 2.31) * 1.7
+	return sin(gate * 2.31) * 2.1
 
 static func gate_is_gum(gate: int) -> bool:
 	return gate % 3 == 0

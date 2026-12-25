@@ -5,9 +5,10 @@ const Build = preload("res://src/build_design.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Visual = preload("res://src/vehicles/cart_visual.gd")
 const Audio = preload("res://src/audio/audio.gd")
-const ROPE := 1.35           # slack length
-const WHEELBASE := 1.32
+const ROPE := 1.9           # slack length
+const WHEELBASE := 1.98
 const ROPE_BITS := 9
+const BED := 0.87             # top of the slats, above the ground
 
 var target: Node3D
 var follow_enabled: bool = true
@@ -18,9 +19,10 @@ var _visual: Visual
 var _cargo: Node3D
 var _rope: Array[MeshInstance3D] = []
 var _cargo_kinds: Array[String] = []
+var _pile: Dictionary = {}
 var _last_position: Vector3
 var _has_position: bool = false
-var _hitch := 1.02           # front of the bed, from the centre
+var _hitch := 1.55           # front of the bed, from the centre
 var _speed := 0.0
 var _steer := 0.0
 var _pitch := 0.0
@@ -81,9 +83,9 @@ func load_mass() -> float:
 	return 1.0 + 0.14 * _cargo_kinds.size()
 
 func _tow(dt: float) -> void:
-	if global_position.distance_to(target.global_position) > 9.0:
+	if global_position.distance_to(target.global_position) > 12.0:
 		var behind := target.global_transform.basis.z
-		global_position = target.global_position + Vector3(behind.x, 0, behind.z).normalized() * 2.4
+		global_position = target.global_position + Vector3(behind.x, 0, behind.z).normalized() * 4.2
 		_speed = 0.0
 	var forward := -global_transform.basis.z
 	forward.y = 0.0
@@ -116,8 +118,9 @@ func _tow(dt: float) -> void:
 	# Stay out of the puller.
 	var gap := global_position - target.global_position
 	gap.y = 0.0
-	if gap.length() < 1.45 and gap.length() > 0.01:
-		global_position += gap.normalized() * (1.45 - gap.length()) * minf(1.0, dt * 10.0)
+	var room := _hitch + 0.6
+	if gap.length() < room and gap.length() > 0.01:
+		global_position += gap.normalized() * (room - gap.length()) * minf(1.0, dt * 10.0)
 	_follow_ground(forward, dt)
 	_ride(turn, push, dt)
 
@@ -154,8 +157,8 @@ func _ride(turn: float, push: float, dt: float) -> void:
 func _draw_rope() -> void:
 	if _rope.is_empty():
 		var shape := CylinderMesh.new()
-		shape.top_radius = 0.022
-		shape.bottom_radius = 0.022
+		shape.top_radius = 0.03
+		shape.bottom_radius = 0.03
 		shape.height = 1.0
 		shape.radial_segments = 8
 		shape.rings = 1
@@ -180,7 +183,7 @@ func _draw_rope() -> void:
 		if d.length() > 0.001:
 			var bit := _rope[i]
 			bit.visible = is_visible_in_tree()
-			bit.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())) * Basis.from_scale(Vector3(1, d.length() * 1.04, 1)), (p + previous) * 0.5)
+			bit.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())) * Basis.from_scale(Vector3(1, d.length() * 1.04, 1)), (p + previous) * 0.5)   # scale-ok: length of rope
 		previous = p
 
 # -- racing -----------------------------------------------------------------
@@ -224,15 +227,41 @@ func set_design(value: Dictionary) -> void:
 		_visual.build(design)
 		_hitch = -_visual.hitch().z
 
+## Stacks finds on the bed at their real size, each where the pile is lowest.
 func _add_cargo_mesh(kind: String, index: int) -> void:
+	if index == 0:
+		_pile.clear()
 	var item := create_pickup(kind)
 	_cargo.add_child(item)
-	item.scale = Vector3.ONE * 0.56
-	var tier := floori(index / 6.0)
-	item.position = Vector3(-0.21 + 0.42 * (index % 2), 0.56 + tier * 0.22, -0.52 + 0.5 * (floori(index / 2.0) % 3))
-	item.rotation = Vector3(0.12 * sin(index * 2.1), index * 1.71, 0.14 * cos(index * 1.3))
+	var size: Vector3 = item.get_meta("size", Vector3.ONE)
+	var turned := size.x > size.z
+	var half := Vector2(size.z if turned else size.x, size.x if turned else size.z) * 0.5
+	var best := INF
+	var spot := Vector2.ZERO
+	for ix in range(-2, 3):
+		for iz in range(-4, 5):
+			var at := Vector2(ix * 0.24, iz * 0.28)
+			var spill := maxf(0.0, absf(at.x) + half.x - 0.72) + maxf(0.0, absf(at.y) + half.y - 1.35) * 0.7
+			var top := _top(at, half) + spill + at.length() * 0.02
+			if top < best:
+				best = top
+				spot = at
+	var y := _top(spot, half)
+	item.position = Vector3(spot.x, BED + y, spot.y)
+	item.rotation.y = (PI * 0.5 if turned else 0.0) + 0.10 * sin(index * 2.1)
+	for x in range(-6, 7):
+		for z in range(-10, 11):
+			if absf(x * 0.15 - spot.x) < half.x and absf(z * 0.15 - spot.y) < half.y:
+				_pile[Vector2i(x, z)] = y + size.y * 0.92
+
+func _top(at: Vector2, half: Vector2) -> float:
+	var high := 0.0
+	for cell: Vector2i in _pile:
+		if absf(cell.x * 0.15 - at.x) < half.x and absf(cell.y * 0.15 - at.y) < half.y:
+			high = maxf(high, _pile[cell])
+	return high
 
 ## A small standalone find with no collider, standing on y = 0. Takes a
 ## catalogue id, a lashing id or one of the old names.
 static func create_pickup(kind: String) -> Node3D:
-	return Kit.pickup(kind, Build.id_of(kind))
+	return Visual.lying(Build.id_of(kind))

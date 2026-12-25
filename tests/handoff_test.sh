@@ -8,7 +8,7 @@ ok() { echo "PASS: $1"; }
 no() { echo "FAIL: $1"; exit 1; }
 A=audio-composer
 git init -q --bare "$D/hub"; git init -q -b base "$D/c"; cd "$D/c"
-mkdir -p docs/handoff; echo '{}' > docs/handoff/claims.json; echo one > f; git add -A; git commit -qm one
+mkdir -p docs/handoff/areas; echo '{}' > docs/handoff/claims.json; echo log > docs/handoff/LOG.md; echo note > docs/handoff/areas/$A.md; echo one > f; git add -A; git commit -qm one
 git remote add origin "$D/hub"; git push -q origin base; git branch agent/$A
 git worktree add -q "$D/cw" agent/$A; git clone -q -b base "$D/hub" "$D/a"
 python3 "$TOOL" claim $A --as claude >/dev/null
@@ -25,7 +25,12 @@ echo three > "$D/aw/f"; git -C "$D/aw" commit -qam three; python3 "$TOOL" save -
 cd "$D/c"; echo stray > "$D/cw/f"
 python3 "$TOOL" save --as claude | grep -q 'held by astra' && ok "the old holder cannot overwrite the new one" || no overwrite
 [ "$(git show origin/agent/$A:f)" = three ] && ok "the new holder's work is on the remote" || no remote
-cd "$D/a"; python3 "$TOOL" release $A --as astra >/dev/null; cd "$D/c"
+cd "$D/a"
+python3 "$TOOL" release $A --as astra --note done >/dev/null 2>&1 && no "released with an old note" || ok "an area cannot be released with an outdated note"
+echo "new note" > "$D/aw/docs/handoff/areas/$A.md"; git -C "$D/aw" commit -qam note
+python3 "$TOOL" release $A --as astra --note done >/dev/null 2>&1 && no "released unpushed work" || ok "an area cannot be released with unpushed work"
+python3 "$TOOL" save --as astra >/dev/null; python3 "$TOOL" release $A --as astra --note "finished three" >/dev/null; cd "$D/c"
+git fetch -q; LOGGED="$(git show origin/base:docs/handoff/LOG.md)"; grep -q 'finished three' <<<"$LOGGED" && ok "the handover is written to the log" || no log
 python3 "$TOOL" claim $A --as claude >/dev/null && ok "a released area can be claimed" || no reclaim
 STATUS="$(python3 "$TOOL" status)"; grep -q 'claude, active' <<<"$STATUS" && ok "status shows the holder" || no status
 python3 "$TOOL" claim lead --as claude >/dev/null & (cd "$D/a"; python3 "$TOOL" claim combat-designer --as astra >/dev/null) & wait

@@ -1,5 +1,6 @@
 """Finds a person left in the yard, reworked by ants: set 1 shapes.
-Space: the mount the part sits on is the origin, y up, -Z forward."""
+Space: the mount the part sits on is the origin, y up, -Z forward. Drawn at
+1 unit = 1.5 cm (kit.UNIT); the finished models are true size."""
 import math
 import numpy as np
 from kit import V, lin, unit, frames, lengths
@@ -260,18 +261,18 @@ def ferrule(p, y, r, eraser=True):
 
 
 def pencil_mast(p):
-    r = .088
-    # Sharpened end stands in a cup of twigs; shavings of wood round the cone.
-    ring = lambda yy, rr, n=24: np.stack([rr * np.cos(np.arange(n) / n * TAU), np.full(n, yy), rr * np.sin(np.arange(n) / n * TAU)], 1)
-    solid(p, [ring(y, q) for y, q in ((.02, .012), (.05, .024), (.055, .026), (.12, .050), (.21, r * .93))], "matchwood", np.array([[lin("#2b2a2c")] * 24] * 2 + [[lin("#dcae74")] * 24] * 3))
-    hexrod(p, .205, 1.50, r, "#dd9a2b", [(1.02, .20), (1.12, .16), (.52, .10)])
-    ferrule(p, 1.49, r)
+    """Pencil stub, 7 mm thick and 3.3 cm long, stood on its point."""
+    r = .233
+    ring = lambda yy, rr, n=30: np.stack([rr * np.cos(np.arange(n) / n * TAU), np.full(n, yy), rr * np.sin(np.arange(n) / n * TAU)], 1)
+    solid(p, [ring(y, q) for y, q in ((-.06, .012), (-.02, .030), (.02, .044), (.025, .046), (.12, .090), (.30, .165), (.44, r * .95))], "matchwood", np.array([[lin("#2b2a2c")] * 30] * 3 + [[lin("#dcae74")] * 30] * 4))
+    hexrod(p, .43, 1.74, r, "#dd9a2b", [(1.30, .13), (1.42, .11), (.72, .08)], sides=42, step=.030)
+    ferrule(p, 1.73, r)
     for i in range(3):
         t = i / 3 * TAU + .5
         d = V(math.cos(t), 0, math.sin(t))
-        p.twig(d * .17 + V(0, -.03, 0), d * .098 + V(0, .40, 0), .034, .012, .8, 11)
-    p.lash(V(0, .30, 0), V(1, 0, 0), V(0, 0, 1), .20, .20, 5, .020)
-    p.lash(V(0, .10, 0), V(1, 0, 0), V(0, 0, 1), .24, .24, 4, .020, tail=False)
+        p.twig(d * .30 + V(0, -.04, 0), d * .245 + V(0, .66, 0), .045, .012, .8, 12)
+    p.lash(V(0, .53, 0), V(1, 0, 0), V(0, 0, 1), .33, .33, 5, .022)
+    p.lash(V(0, .16, 0), V(1, 0, 0), V(0, 0, 1), .34, .34, 4, .022, tail=False)
 
 
 # -- plastic wrap sail ------------------------------------------------------
@@ -293,7 +294,7 @@ def sail_point(u, v, w=.70, h=1.02, deep=.34, seed=0.0, fine=True):
     return V(x, y, z)
 
 
-def film(p, w=.70, h=1.02, deep=.34, nu=46, nv=38):
+def film(p, w=.95, h=1.40, deep=.46, nu=54, nv=46):
     U, W = np.linspace(-1, 1, nu), np.linspace(0, 1, nv)
     rows = np.array([[sail_point(u, v, w, h, deep) for u in U] for v in W])
     p.grid(rows, "wrap", (1, 1, 1), closed=False, uvscale=(1.35, 1.0))
@@ -313,12 +314,13 @@ def film(p, w=.70, h=1.02, deep=.34, nu=46, nv=38):
                 ring.append(f(cu + r * math.cos(a) / w, cv + r * math.sin(a) / h, .007))
             out.append(ring)
         p.grid(out, "cloth", lin(colour), closed=False, uvscale=(1, .4))
-    daub(0, .46, 0, .185, "#d8432a")
-    daub(0, .46, .225, .250, "#e9a52e", wob=.02)
+    R = w / .70
+    daub(0, .46, 0, .185 * R, "#d8432a")
+    daub(0, .46, .225 * R, .250 * R, "#e9a52e", wob=.02)
     for i in range(9):
         a = i / 9 * TAU + .1
-        c = V(.325 * math.cos(a), .325 * math.sin(a), 0)
-        daub(c[0] / w, .46 + c[1] / h, 0, .040, "#d8432a" if i % 2 else "#e9a52e", 14, .12, i)
+        c = V(.325 * math.cos(a), .325 * math.sin(a), 0) * R
+        daub(c[0] / w, .46 + c[1] / h, 0, .040 * R, "#d8432a" if i % 2 else "#e9a52e", 14, .12, i)
     # A mended tear: a square of leaf sewn over it.
     patch = [[f(.55 + a * .13 + b * .03, .74 + b * .085, -.012) for a in np.linspace(-1, 1, 6)] for b in np.linspace(-1, 1, 6)]
     p.grid(patch, "leaf", lin("#ffffff"), closed=False, uvscale=(.4, .4))
@@ -328,16 +330,16 @@ def film(p, w=.70, h=1.02, deep=.34, nu=46, nv=38):
             p.tube([g(q0), (g(q0) + g(q1)) / 2 - V(0, 0, .006), g(q1)], .0062, "thread", RUST * 1.2, 5)
 
 
-def sail_rig(p, w=.70):
+def sail_rig(p, w=.95, mast=.255):
     """Yard lashed across the mast head. Origin: top of the mast."""
-    p.twig(V(-w - .12, -.055, -.115), V(w + .14, -.035, -.125), .040, .022, .80, 13, 1, paint=[(.05, .09, "#f2e3c0"), (.90, .95, "#c4502f")])
+    p.twig(V(-w - .12, -.16, -mast - .04), V(w + .14, -.14, -mast - .05), .050, .026, .80, 14, 1, paint=[(.05, .09, "#f2e3c0"), (.90, .95, "#c4502f")])
     for d in (1, -1):
-        loop(p, V(0, -.05, -.055), V(d, .75, 0), V(0, 0, 1), .125, .100, .115, 2.4, .017, .034, 2.6, tail=d > 0)
+        loop(p, V(0, -.15, -mast * .5), V(d, .55, 0), V(0, 0, 1), mast + .03, mast * 1.5, mast * .5 + .10, 2.4, .020, .042, 3.4, tail=d > 0)
 
 
-def sail_cloth(p, w=.70, h=1.02, deep=.34, drop=.34):
+def sail_cloth(p, w=.95, h=1.40, deep=.46, drop=.30):
     film(p, w, h, deep)
-    for u in np.linspace(-.97, .97, 9):
+    for u in np.linspace(-.97, .97, 11):
         c = sail_point(u, 0, w, h, deep)
         t = np.linspace(0, TAU * 1.4, 26)
         q = c + np.stack([(t / TAU - .7) * .024, .018 + .056 * np.cos(t), .056 * np.sin(t)], 1)
@@ -395,19 +397,19 @@ def band_frame(p):
 def band_stub(p):
     """Turning part, axis X: pencil stub, wound band, matchstick crank."""
     q = type(p)(3)
-    hexrod(q, -.36, .33, .066, "#3f7fa6", [(-.28, .16), (.22, .10)])
-    ferrule(q, .32, .066, False)
+    hexrod(q, -.40, .36, .172, "#3f7fa6", [(-.30, .10), (.26, .08)], sides=42)
+    ferrule(q, .35, .172, False)
     for v, f, uv, m, c in q.chunks:
         p.chunks.append((np.stack([v[:, 1], -v[:, 0], v[:, 2]], 1), f + p.n, uv, m, c))
     p.n += q.n
     for lay, (off, w) in enumerate(((-.03, .16), (.02, .10))):
         t = np.linspace(0, 1, 150)
         a = t * TAU * (5.5 - lay * 2)
-        rr = .078 + lay * .018 + .004 * np.sin(a * 2.3)
+        rr = .186 + lay * .018 + .004 * np.sin(a * 2.3)
         path = np.stack([off + (t * 2 - 1) * w, rr * np.cos(a), rr * np.sin(a)], 1)
         ribbon(p, path, .022, .008, "rubber", BAND * (1.0 + .12 * lay), np.stack([path[:, 0], np.zeros(150), np.zeros(150)], 1))
-    P.match(p, V(.42, 0, 0), V(.43, .20, .02), .024)
-    p.lash(V(.415, 0, 0), V(0, 1, 0), V(0, 0, 1), .075, .075, 2, .012, tail=False)
+    P.match(p, V(.47, -.04, 0), V(.48, .52, .02), .050)
+    p.lash(V(.46, 0, 0), V(0, 1, 0), V(0, 0, 1), .10, .10, 2, .014, tail=False)
 
 
 # -- wheels, coin, clip -----------------------------------------------------
@@ -431,7 +433,7 @@ def toy_wheel(p, r=.27, w=.24):
     p.lash(V(h * .80, 0, 0), V(0, 1, 0), V(0, 0, 1), .055, .055, 2, .012, tail=False)
 
 
-def coin(p, r=.42, w=.07):
+def coin(p, r=.633, w=.10):
     h = w / 2
     prof = [(-h, .001), (-h * .80, r * .90), (-h * 1.05, r * .92), (-h * 1.05, r * .975), (-h * .7, r), (h * .7, r), (h * 1.05, r * .975), (h * 1.05, r * .92), (h * .78, r * .90), (h * .74, .001)]
     c = lin("#c77d4c")
@@ -455,11 +457,11 @@ def coin(p, r=.42, w=.07):
         p.chunks[[q[0] is v for q in p.chunks].index(True)] = (v, f, u, m, np.asarray(k) * (1 - t[:, None]) + lin("#5f9a86") * t[:, None])
 
 
-def coin_strap(p, r=.42):
+def coin_strap(p, r=.633):
     """Thread that ties the coin to its hub."""
     for a in (.4, .4 + math.pi / 2):
         d = V(0, math.cos(a), math.sin(a))
-        loop(p, V(.012, 0, 0), d, V(1, 0, 0), r, .058, .070, 2.0, .017, .036, 8.0, tail=a < 1)
+        loop(p, V(.012, 0, 0), d, V(1, 0, 0), r, .075, .085, 2.0, .019, .036, 8.0, tail=a < 1)
 
 
 def wire(p, pts, r=.020, n=60, mat="tin", color="#c9ced2"):
@@ -562,7 +564,7 @@ def fit_middle(p):
 
 
 # -- feather, brick, motor, coats -------------------------------------------
-def feather(p, length=1.0, lean=.42):
+def feather(p, length=1.0, lean=.30):
     """Blue barred wing feather, vane split in places."""
     shaft = lambda t: V(.05 * math.sin(t * 2.2), t * length, lean * t ** 1.7)
     p.tube([shaft(t) for t in np.linspace(-.02, 1, 22)], np.linspace(.017, .004, 22), "feather", lin("#efe2c4"), 7)
@@ -728,14 +730,6 @@ def burr(p, c=(0, 0, 0), r=.13, spines=95, keep=None):
         L = r * p.rng.uniform(.85, 1.05)
         q = [c + d * r * .6, c + d * (r * .6 + L * .5) + s * L * .05, c + d * (r * .6 + L * .85) + s * L * .12, c + d * (r * .6 + L * .92) + s * L * .28, c + d * (r * .6 + L * .80) + s * L * .36]
         p.tube(q, [r * .075, r * .06, r * .045, r * .035, r * .012], "samara", lin("#c39a4e") * p.rng.uniform(.8, 1.2), 5, ends=False)
-
-
-def burr_coat(p):
-    for i in range(7):
-        a = i / 7 * TAU
-        d = V(0, math.cos(a), math.sin(a))
-        burr(p, d * .335 + V(p.rng.uniform(-.02, .02), 0, 0), .070, 46, d)
-    p.lash(V(0, 0, 0), V(0, 1, 0), V(0, 0, 1), .36, .36, 1.2, .010, tail=False)
 
 
 def rubber_band(p):

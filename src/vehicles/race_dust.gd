@@ -65,11 +65,11 @@ func follow(who: int, at: Transform3D, way: Vector3, body) -> void:
 	while _trails.size() <= who:
 		var trail := _cloud(26, 1.15)
 		trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		trail.emission_box_extents = Vector3(0.5, 0.03, 0.12)
+		trail.emission_box_extents = Vector3(0.9, 0.04, 0.2)
 		trail.spread = 28.0
 		_trails.append(trail)
 	var p := _trails[who]
-	p.global_transform = Transform3D(at.basis.orthonormalized(), at.origin - way * 0.62 + Vector3.UP * 0.08)
+	p.global_transform = Transform3D(at.basis.orthonormalized(), at.origin - way * 1.3 + Vector3.UP * 0.08)
 	var work: float = clampf(body.speed / 8.0, 0.0, 1.0) * 0.45 + body.spin_up * 0.8 + (0.7 if body.sliding() else 0.0) + (0.5 if body.surface == Course.Surface.DUST else 0.0)
 	p.emitting = work > 0.12 and not body.airborne
 	var tint: Color = TINTS[body.surface]
@@ -78,7 +78,7 @@ func follow(who: int, at: Transform3D, way: Vector3, body) -> void:
 	p.direction = Vector3(0, 0.55, 1)
 	p.initial_velocity_min = 0.3 + work * 0.6
 	p.initial_velocity_max = 0.9 + work * 1.5
-	var size := 0.30 + 0.38 * minf(1.3, work)
+	var size := 0.42 + 0.55 * minf(1.3, work)
 	p.scale_amount_min = size * 0.6
 	p.scale_amount_max = size * 1.3
 

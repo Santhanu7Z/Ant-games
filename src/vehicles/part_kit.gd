@@ -113,17 +113,25 @@ static func part(id: String) -> Node3D:
 		_scenes[id] = scene
 	return _scenes[id].instantiate()
 
-## A find lying on the ground: its own pickup model if there is one, else the
-## part itself, set down on y = 0 and no more than about a metre across.
-static func pickup(old_name: String, id: String) -> Node3D:
-	for file in ["pickup_" + id, "pickup_" + old_name.to_lower()]:
-		if has(file):
-			return part(file)
+## How a find lies when it is put down: wheels flat, long things on their side.
+const LYING := {"pencil": Vector3.FORWARD, "feather": Vector3.FORWARD, "wrap_sail": Vector3.BACK}
+
+## A find lying on the ground: the same model that goes on the cart, at the
+## same size, set down on y = 0. Its extent is in the "size" meta value.
+static func pickup(id: String, model: Node3D, flat: bool) -> Node3D:
 	var holder := Node3D.new()
-	if not has("part_" + id):
-		return holder
-	var model := part("part_" + id)
 	holder.add_child(model)
+	if flat:
+		model.basis = Basis(Quaternion(Vector3.RIGHT, Vector3.UP))
+	elif LYING.has(id):
+		model.basis = Basis(Quaternion(Vector3.UP, LYING[id]))
+	var box := bounds(model)
+	model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	holder.set_meta("size", box.size)
+	return holder
+
+## Box round every mesh under a node, in the node's parent's space.
+static func bounds(model: Node3D) -> AABB:
 	var box := AABB()
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var at := Transform3D.IDENTITY
@@ -131,12 +139,9 @@ static func pickup(old_name: String, id: String) -> Node3D:
 		while node != model:
 			at = node.transform * at
 			node = node.get_parent()
-		var one: AABB = at * mi.mesh.get_aabb()
+		var one: AABB = model.transform * at * mi.mesh.get_aabb()
 		box = one if box.size == Vector3.ZERO else box.merge(one)
-	var fit := minf(1.0, 1.05 / maxf(0.01, box.get_longest_axis_size()))
-	model.scale = Vector3.ONE * fit
-	model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * fit
-	return holder
+	return box
 
 static func mesh(id: String, node_name: String = "") -> Mesh:
 	var probe := part(id)

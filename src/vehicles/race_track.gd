@@ -4,7 +4,7 @@ extends Node3D
 const Course = preload("res://src/vehicles/race_course.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Decor = preload("res://src/vehicles/track_decor.gd")
-const EDGE := 3.95
+const EDGE := 4.9
 const LANES := 26
 const STEPS := 360
 const TILE := 69.25 / 28.0
@@ -33,15 +33,15 @@ func _lay_earth() -> void:
 		var d := Course.LENGTH * i / STEPS
 		for j in range(LANES + 1):
 			var lane := lerpf(-EDGE, EDGE, float(j) / LANES)
-			var over := smoothstep(3.25, EDGE, absf(lane))
+			var over := smoothstep(4.15, EDGE, absf(lane))
 			var p := Course.flat_point(d, lane)
 			p.y = lerpf(Course.height(d, lane), -0.10, over * over) + 0.012 * sin(d * 5.3 + lane * 3.1) * sin(lane * 4.7 - d * 2.2)
 			# Two ruts worn along the usual line, wandering a little.
 			var line := -0.9 * Course.bend(d) + 0.35 * sin(d * 0.31)
-			var rut := maxf(_hump(lane - line - 0.58, 0.34), _hump(lane - line + 0.58, 0.34))
-			p.y -= rut * 0.022
-			var on := Course.surface(d, clampf(lane, -2.6, 2.6))
-			st.set_color(Color(1.0 if on == Course.Surface.MUD else 0.0, 1.0 if on == Course.Surface.DUST else 0.0, rut, smoothstep(2.2, 3.1, absf(lane))))
+			var rut := maxf(_hump(lane - line - 1.05, 0.42), _hump(lane - line + 1.05, 0.42))
+			p.y -= rut * 0.035
+			var on := Course.surface(d, clampf(lane, -3.4, 3.4))
+			st.set_color(Color(1.0 if on == Course.Surface.MUD else 0.0, 1.0 if on == Course.Surface.DUST else 0.0, rut, smoothstep(2.9, 4.0, absf(lane))))
 			st.set_uv(Vector2(lane / TILE, d / TILE))
 			st.add_vertex(p)
 	for i in range(STEPS):
@@ -84,7 +84,7 @@ func live(dt: float, sim) -> void:
 		var swell := smoothstep(0.55, 1.0, full)
 		prize.visible = swell > 0.02
 		var wobble := sin(_clock * 3.1 + gate * 2.0) * 0.035
-		prize.scale = Vector3(swell * (1.0 - wobble), swell * (1.0 + wobble), swell * (1.0 - wobble))
+		prize.scale = Vector3(swell * (1.0 - wobble), swell * (1.0 + wobble), swell * (1.0 - wobble))   # scale-ok: a drop swelling
 
 func rest() -> void:
 	for gate in _prizes:

@@ -3,9 +3,9 @@ extends RefCounted
 const Assembly = preload("res://src/vehicles/assembly.gd")
 const BUILDS := {
 	# A fortress: heavy, armoured, clockwork, hard to shift.
-	"onyx": {"base": "match_frame", "lashing": "twist_tie", "wheels": {"axle_fl": "bottle_cap", "axle_fr": "bottle_cap", "axle_rl": "bottle_cap", "axle_rr": "bottle_cap"},
-		"parts": [["toy_brick", "nose"], ["windup_motor", "deck_rear"], ["bottle_cap", "side_l"], ["bottle_cap", "side_r"]]},
-	# Low, stripped, fat tyres and a penny for a nose.
+	"onyx": {"base": "match_frame", "lashing": "twist_tie", "wheels": {"axle_fl": "tube_cap", "axle_fr": "tube_cap", "axle_rl": "tube_cap", "axle_rr": "tube_cap"},
+		"parts": [["bottle_cap", "nose"], ["windup_motor", "deck_rear"], ["coin", "side_l"], ["coin", "side_r"]]},
+	# Low, stripped, fat tyres and a pencil for a lance.
 	"ember": {"base": "tin_lid", "lashing": "thread", "wheels": {"axle_fl": "toy_wheel", "axle_fr": "toy_wheel", "axle_rl": "toy_wheel", "axle_rr": "toy_wheel"},
 		"parts": [["windup_motor", "deck_rear"], ["pencil", "nose"]]},
 	# Three wheels, one sheet of wrap, no plan.

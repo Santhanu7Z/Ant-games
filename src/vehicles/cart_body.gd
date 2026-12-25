@@ -17,10 +17,11 @@ const BRAKE := 9.0
 const BRAKED_PACE := 0.40    # brake and throttle together: a crawl
 const HIKE := 0.22           # g of cornering the driver saves by leaning out
 const SPILL_TIME := 1.5      # seconds to set it back on its wheels
-const WORK := 3.6            # how much faster knots work loose than wood breaks
+const WORK := 2.6            # how much faster knots work loose than wood breaks
 const NECTAR := 6.0          # extra push from a drop
 
 var design: Dictionary = {}
+var rider := "pip"
 var stats: Dictionary = {}
 var top := 8.0
 var handling := 2.5
@@ -61,9 +62,10 @@ var finished_at := -1.0
 var _loose := 0.0
 var _holds: Dictionary = {}
 
-func setup(value: Dictionary) -> void:
+func setup(value: Dictionary, who: String = "pip") -> void:
 	design = value
-	_read(Assembly.stats(design))
+	rider = who
+	_read(Assembly.stats(design, rider))
 	_holds.clear()
 	for bit in stats.bits:
 		_holds[bit.key] = bit.hold
@@ -293,7 +295,7 @@ func _shed(key: String) -> void:
 			holds[fresh[i]] = _holds[kept[i]]
 	design = rest
 	_holds = holds
-	_read(Assembly.stats(design))
+	_read(Assembly.stats(design, rider))
 
 ## Compass yaw for the model, including the angle it slides at.
 func yaw_offset() -> float:

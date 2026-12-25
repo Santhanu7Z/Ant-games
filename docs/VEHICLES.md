@@ -47,6 +47,7 @@ The catalogue is open-ended. This is a pool to draw from and add to, not a limit
 | Insects' leavings | Beetle wing case, cicada shell, spider silk, wasp paper, honey, beeswax, snail slime | Fairings, strong light lashings, glue, a slippery trail |
 
 A new find is welcome when it passes these tests:
+- It passes `docs/SCALE.md`: true size, 1 unit = 1 cm. If the real thing is too big, use a broken-off piece or find something smaller. **Never shrink it.**
 - A person could really have dropped it there, or it grew there, and it is at its true size beside an ant.
 - It does something no other part does, or does it with a clear trade-off. A second kind of the same wheel is a skin, not a part.
 - You can guess what it does by looking at it, and it can be used in more than one way (a coin is a wheel, a shield or ballast).
@@ -60,8 +61,8 @@ Set 1 is a starting choice, chosen to prove every kind of part. Swap in a better
 
 | Kind | Set 1 | Set 2 |
 |---|---|---|
-| Base | Plastic spoon (bowl is the seat), twig frame, sardine tin lid | Toy car shell, ice lolly sticks, half walnut shell, old toothbrush, matchbox |
-| Wheels | Buttons, bottle caps, toy car wheels | Metal washers, thread spools, acorn caps, marbles in wire cages, pen cap rollers |
+| Base | Snapped plastic taster spoon (bowl is the seat), twig frame, bottle cap hull | Toy car shell, ice lolly sticks, half walnut shell, old toothbrush, matchbox |
+| Wheels | Shirt buttons, toy car wheels, toothpaste tube caps, one bottle cap as a single huge wheel | Metal washers, thread spools, acorn caps, marbles in wire cages, pen cap rollers |
 | Skids | Paperclip runners | Split pea pod, broken comb |
 | Drive | Rubber band on a pencil stub, plastic wrap sail, wind-up toy motor | Winged-seed propeller, spring launcher, balloon scrap jet, toy windmill |
 | Structure | Pencil mast, toy brick | Drinking straw, hair grip, clothes-peg clamp |

@@ -34,7 +34,7 @@ func _scatter(id: String, node_name: String, spots: Array, tints: Array = []) ->
 func _at(d: float, lane: float, lift: float, turn: float, size: Vector3, lean: float = 0.0) -> Transform3D:
 	var ahead := Course.tangent(d)
 	var b := Basis(Vector3.UP, atan2(-ahead.x, -ahead.z) + turn) * Basis(Vector3.BACK, lean)
-	return Transform3D(b * Basis.from_scale(size), Course.point(d, lane) + Vector3.UP * lift)
+	return Transform3D(b * Basis.from_scale(size), Course.point(d, lane) + Vector3.UP * lift)   # scale-ok: pebbles vary, manufactured things pass 1
 
 ## Pebbles heeled into the bank, with runs of matchsticks at the tight bends
 ## where carts actually hit things.
@@ -47,16 +47,16 @@ func _kerbs() -> void:
 			var tight: bool = Course.bend(d) > 0.72 and side > 0.0
 			var gap: bool = d < 1.0 or d > Course.LENGTH - 1.0
 			if tight:
-				sticks.append(_at(d, side * _rng.randf_range(3.22, 3.36), _rng.randf_range(-0.10, 0.02), _rng.randf_range(-0.25, 0.25), Vector3.ONE * _rng.randf_range(0.85, 1.15), -side * _rng.randf_range(0.12, 0.42)))
-				d += _rng.randf_range(0.17, 0.24)
+				sticks.append(_at(d, side * _rng.randf_range(4.05, 4.25), _rng.randf_range(-0.10, 0.02), _rng.randf_range(-0.25, 0.25), Vector3.ONE, -side * _rng.randf_range(0.12, 0.42)))
+				d += _rng.randf_range(0.26, 0.40)
 			else:
 				if not gap:
-					var s := _rng.randf_range(0.15, 0.30) * (1.5 if _rng.randf() < 0.12 else 1.0)
-					stones[_rng.randi() % 4].append(_at(d, side * _rng.randf_range(3.12, 3.32), -s * 0.12, _rng.randf() * TAU, Vector3(s, s * _rng.randf_range(0.8, 1.1), s), _rng.randf_range(-0.2, 0.2)))
+					var s := _rng.randf_range(0.24, 0.46) * (1.5 if _rng.randf() < 0.12 else 1.0)
+					stones[_rng.randi() % 4].append(_at(d, side * _rng.randf_range(3.95, 4.20), -s * 0.12, _rng.randf() * TAU, Vector3(s, s * _rng.randf_range(0.8, 1.1), s), _rng.randf_range(-0.2, 0.2)))
 					if _rng.randf() < 0.6:
-						var t := _rng.randf_range(0.05, 0.11)
-						stones[_rng.randi() % 4].append(_at(d + 0.12, side * _rng.randf_range(2.80, 3.0), 0.0, _rng.randf() * TAU, Vector3(t, t * 0.8, t)))
-				d += _rng.randf_range(0.30, 0.46)
+						var t := _rng.randf_range(0.08, 0.17)
+						stones[_rng.randi() % 4].append(_at(d + 0.12, side * _rng.randf_range(3.60, 3.85), 0.0, _rng.randf() * TAU, Vector3(t, t * 0.8, t)))
+				d += _rng.randf_range(0.5, 0.8)
 	for i in range(4):
 		_scatter("track_pebbles", "pebble%d" % i, stones[i])
 	_scatter("track_kerb", "", sticks)
@@ -69,10 +69,10 @@ func _start_line() -> void:
 	var pale := []
 	var dark := []
 	for row in range(2):
-		for i in range(14):
-			var spot := _at(0.55 + row * 0.42, -2.6 + i * 0.40 + _rng.randf_range(-0.02, 0.02), 0.0, _rng.randf() * TAU, Vector3.ONE * 0.52)
+		for i in range(7):
+			var spot := _at(0.4 + row * 1.08, -3.24 + i * 1.08 + _rng.randf_range(-0.03, 0.03), 0.0, _rng.randf() * TAU, Vector3.ONE)
 			spot.basis = spot.basis * Basis(Vector3.BACK, PI * 0.5 + _rng.randf_range(-0.05, 0.05))
-			spot.origin.y -= 0.012
+			spot.origin.y -= 0.04
 			(pale if (i + row) % 2 == 0 else dark).append(spot)
 	_buttons(pale, Color("#f3e6c8"))
 	_buttons(dark, Color("#7c2f24"))
@@ -91,14 +91,14 @@ func _bunting() -> void:
 	var runs := [[4, 0], [0, 1], [1, 2], [2, 3], [5, 6], [6, 7], [7, 8], [9, 10], [0, 9]]
 	var tops := []
 	for i in range(poles.size()):
-		var lane: float = poles[i][1] * (4.35 + 0.25 * sin(i * 2.3))
+		var lane: float = poles[i][1] * (5.3 + 0.3 * sin(i * 2.3))
 		var pole := Kit.part("track_pole")
 		add_child(pole)
 		var spot := Course.flat_point(poles[i][0], lane)
 		spot.y = -0.05
 		pole.position = spot
 		pole.rotation = Vector3(0.05 * sin(i * 3.1), i * 1.3, 0.06 * cos(i * 1.7))
-		tops.append(pole.transform * Vector3(0, 2.75, 0))
+		tops.append(pole.transform * Vector3(0, 5.0, 0))
 	var pennant := Kit.mesh("track_pennant", "")
 	for r in range(runs.size()):
 		var a: Vector3 = tops[runs[r][0]]
@@ -108,7 +108,7 @@ func _bunting() -> void:
 func _string(a: Vector3, b: Vector3, index: int, pennant: Mesh) -> void:
 	var span := a.distance_to(b)
 	var sag := span * 0.10
-	var count := int(span / 0.42)
+	var count := int(span / 0.75)
 	var curve := func(t: float) -> Vector3: return a.lerp(b, t) - Vector3.UP * sin(t * PI) * sag
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -122,7 +122,7 @@ func _string(a: Vector3, b: Vector3, index: int, pennant: Mesh) -> void:
 			st.set_normal(n)
 			st.set_uv(Vector2(k / 5.0, i / 24.0 * span * 3.0))
 			st.set_color(Color.WHITE)
-			st.add_vertex(p + n * 0.016)
+			st.add_vertex(p + n * 0.025)
 	for i in range(24):
 		for k in range(5):
 			var q := i * 6 + k
@@ -145,7 +145,7 @@ func _string(a: Vector3, b: Vector3, index: int, pennant: Mesh) -> void:
 		var t := (i + 0.5) / count
 		var ahead: Vector3 = (b - a).normalized()
 		var basis := Basis(ahead, Vector3.UP, ahead.cross(Vector3.UP)).orthonormalized()
-		var spot := Transform3D(basis * Basis.from_scale(Vector3.ONE * _rng.randf_range(0.85, 1.12)), curve.call(t))
+		var spot := Transform3D(basis * Basis.from_scale(Vector3.ONE * _rng.randf_range(0.85, 1.12)), curve.call(t))   # scale-ok: hand-torn cloth
 		spots.append([spot, i * 0.9 + index * 2.0])
 		mm.set_instance_transform(i, spot)
 		mm.set_instance_color(i, FLAGS[(i * 3 + index + (1 if _rng.randf() < 0.15 else 0)) % FLAGS.size()])
