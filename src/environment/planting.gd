@@ -79,7 +79,7 @@ func _borders() -> void:
 		# Dandelion hill keeps a mown crown so the seed heads stand against the sky.
 		var crown := p.distance_to(Vector2(18, 7.5)) < 6.5 or Layout.vista(p)
 		if d < 1.9 or crown:
-			if n > (0.18 if crown else 0.02):
+			if n > (0.24 if crown else 0.02):
 				mid.add(_pick(["clover_mid_a", "clover_mid_b"]), _pose(p, rng.randf_range(0.55, 0.9) + (0.0 if crown else minf(d, 2.0) * 0.14), 0.15), _tint())
 		elif n < -0.22:
 			continue  # rests between the clusters: moss and light only
@@ -147,6 +147,9 @@ func _stones() -> void:
 		if d > -0.3 and d < 4.0:
 			rock.add(kit.mesh(&"rocks", ["leaf_dry_a", "leaf_dry_b", "twig_a", "twig_b", "acorn", "husk"][rng.randi() % 6]),
 				_pose(p, rng.randf_range(0.6, 1.1) * (0.5 if d < 0.4 else 1.0), 0.0, 0.15, 1.0), _tint(1.0))
+	# Fallen leaves placed by hand where the first path needs a shape to lead the eye.
+	for l in [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.8], ["leaf_dry_b", -1.9, -2.6, 0.6], ["leaf_dry_a", 1.6, -7.6, 0.7], ["leaf_dry_a", -2.3, 9.0, 0.9]]:
+		rock.add(kit.mesh(&"rocks", l[0]), _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0), Color.WHITE)
 	# Crushed leaf and twig trodden into the trails.
 	for i in int(1500 * density):
 		var p := _spot(Layout.HERO)

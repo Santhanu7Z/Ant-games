@@ -32,15 +32,17 @@ float track(vec2 p) {
 	float k = max(length(q), 0.01);
 	return abs(k - 1.0) * k / length(q / track_radii) - 3.05;
 }
-vec2 open_ground(vec2 p) {
-	float d = track(p), n = 1e6;
+vec3 open_ground(vec2 p) {
+	float d = track(p), n = 1e6, rut = 1e6;
 	for (int i = 0; i < trail_count; i++) {
-		float e = seg(p, trails[i]) - widths[i];
+		float c = seg(p, trails[i]);
+		rut = min(rut, abs(c - widths[i] * 0.42));
+		float e = c - widths[i];
 		d = min(d, e);
 		if (i >= neutral_from) n = min(n, e);
 	}
 	for (int i = 0; i < clearing_count; i++) d = min(d, length(p - clearings[i].xy) - clearings[i].z);
-	return vec2(d, n);
+	return vec3(d, n, rut);
 }
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -49,7 +51,7 @@ void fragment() {
 	vec2 p = world.xz;
 	vec3 broad = texture(noise_tex, p * 0.031).rgb;
 	vec3 near = texture(noise_tex, p * 0.17).rgb;
-	vec2 od = open_ground(p);
+	vec3 od = open_ground(p + (near.rb - 0.5) * 0.7);
 	float d = od.x + (near.g - 0.5) * 2.2 + (broad.r - 0.5) * 1.3;
 	float dist = length(world - CAMERA_POSITION_WORLD);
 	float away = smoothstep(18.0, 60.0, dist);
@@ -75,6 +77,9 @@ void fragment() {
 	vec3 dirt_col = mix(vec3(dot(a.rgb, vec3(0.3, 0.6, 0.1))), a.rgb, 0.62) * (0.46 + 0.40 * broad.r) * vec3(1.03, 0.94, 0.90);
 	// Trodden centre is paler and warmer, edges are damp.
 	dirt_col *= mix(0.72, 1.08, smoothstep(0.6, -1.8, od.x));
+	// Feet and wheels press two soft hollows along every trail.
+	float rut = smoothstep(0.42, 0.05, od.z) * smoothstep(0.75, 0.35, broad.b);
+	dirt_col *= (1.0 - 0.42 * rut) * mix(0.72, 1.18, smoothstep(0.30, 0.70, near.b));
 	float neutral = smoothstep(0.6, -0.8, od.y);
 	dirt_col = mix(dirt_col, dot(dirt_col, vec3(0.35, 0.5, 0.15)) * vec3(1.30, 1.20, 1.02), neutral * 0.7);
 	vec3 moss_col = b.rgb * mix(vec3(0.70, 0.82, 0.72), vec3(1.10, 1.0, 0.72), broad.r);
@@ -100,10 +105,10 @@ void fragment() {
 	vec3 mud = a.rgb * mix(vec3(0.55, 0.50, 0.42), vec3(0.16, 0.20, 0.15), smoothstep(1.0, 0.7, e));
 	col = mix(col, mud, wet);
 	ALBEDO = col * (0.72 + 0.45 * dot(w, vec3(a.a, b.a, c.a)));
-	NORMAL_MAP = (mix(vec4(0.5, 0.5, 1.0, 1.0), texture(dirt_n, p * 0.143), 0.75) * w.x + texture(moss_n, p * 0.27) * w.y + texture(litter_n, p * 0.13) * w.z).rgb;
+	NORMAL_MAP = (mix(vec4(0.5, 0.5, 1.0, 1.0), texture(dirt_n, p * 0.143) * 0.6 + texture(dirt_n, p.yx * 0.037 + 0.2) * 0.4, 0.95) * w.x + texture(moss_n, p * 0.27) * w.y + texture(litter_n, p * 0.13) * w.z).rgb;
 	NORMAL_MAP_DEPTH = 1.0 - away * 0.7;
 	// Damp hollows in the trodden earth catch the low sun.
-	float damp = w.x * smoothstep(0.50, 0.30, a.a * 0.6 + broad.b * 0.5) * (1.0 - neutral);
+	float damp = w.x * smoothstep(0.52, 0.30, a.a * 0.6 + broad.b * 0.5 - rut * 0.10) * (1.0 - neutral);
 	ALBEDO *= 1.0 - damp * 0.30;
 	ROUGHNESS = mix(mix(0.93, 0.48, damp), 0.35, wet * 0.8);
 	SPECULAR = mix(0.2, 0.5, max(wet, damp * 0.8));
