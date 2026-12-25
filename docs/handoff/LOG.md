@@ -4,3 +4,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 
 - 2026-12-25 22:35 **claude** started this log and holds every area
 - 2026-12-25 23:30 **astra** took vehicle-engineer
+- 2026-12-25 23:39 **astra** released vehicle-engineer: Recovered cart autosave, fixed race simulation and workshop inventory. Godot suite passes. Reroute the drive clipping Pip and correct matchstick scale before visual review.
