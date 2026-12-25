@@ -195,6 +195,11 @@ void fragment() {
 
 func _path_clear(x: float, z: float, margin: float = 0.0) -> bool:
 	var p := Vector2(x, z)
+	# Keep the pool, its banks and the approach to the ferry in view.
+	if Vector2((x+25.0)/6.6,(z+17.0)/8.2).length() < 1.0:
+		return true
+	if absf(x+19.5) < 5.0 and absf(z+13.0) < 6.0:
+		return true
 	for trail in TRAILS:
 		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(p, trail[0], trail[1])
 		if p.distance_to(nearest) < float(trail[2])+1.0+margin:

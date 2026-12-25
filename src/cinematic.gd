@@ -154,7 +154,7 @@ func _update_shot() -> void:
 	for board_index in range(boards.size()):
 		var plank = boards[board_index]
 		var drop = maxf(0.0,p-0.34-board_index*0.035)
-		plank.position = Vector3(-25+board_index*1.05,0.18,-17)
+		plank.position = Vector3(-30+board_index*1.05,0.18,-17)
 		plank.rotation.z = 0.0
 		if index == 3:
 			plank.position.z += drop*4.8

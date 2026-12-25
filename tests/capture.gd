@@ -113,6 +113,8 @@ func run() -> void:
 		return
 	world.cycle_slot(1)
 	await _capture("05-workshop.png")
+	world.trolley.rotate_y(PI*0.66)
+	await _capture("05b-workshop-reverse.png")
 	if not world.commit_build() or not world.start_race():
 		printerr("CAPTURE FAILED: could not enter race")
 		quit(1)

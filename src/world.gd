@@ -24,6 +24,7 @@ const PARTS = [
 ]
 var pip
 var trolley
+var workshop_label: Label3D
 var workshop_camera := Camera3D.new()
 var race
 var cinematic
@@ -149,7 +150,7 @@ func _create_bench() -> void:
 	for x in [-1.0,1.0]:
 		for z in [-0.55,0.55]:
 			_box(BENCH+Vector3(x,0.25,z),Vector3(0.18,0.5,0.18),Color("#5f432c"))
-	_tag(self,"CLOVER WORKSHOP",BENCH+Vector3.UP*1.65,Color("#ffdd93"))
+	workshop_label = _tag(self,"CLOVER WORKSHOP",BENCH+Vector3.UP*1.65,Color("#ffdd93"))
 
 func _spawn_parts() -> void:
 	for index in range(PARTS.size()):
@@ -267,6 +268,7 @@ func start_build() -> bool:
 	workshop_camera.position = trolley.position + Vector3(2.6,2.1,3.1)
 	workshop_camera.look_at(trolley.position + Vector3(0.64,0.49,-0.54))
 	workshop_camera.make_current()
+	workshop_label.hide()
 	pip.visible = false
 	message_time = 0
 	trolley.clear_cargo()
@@ -297,6 +299,7 @@ func cycle_slot(slot_index: int) -> void:
 	trolley.set_design(design)
 
 func _leave_workshop() -> void:
+	workshop_label.show()
 	building.hide()
 	pip.visible = true
 	pip.camera.make_current()
@@ -473,7 +476,9 @@ func _process(dt: float) -> void:
 		return
 	controls.text = "WASD move   •   Mouse look   •   Shift run   •   Space jump   •   E interact   •   Esc release mouse"
 	if state == "build":
-		controls.text = ""
+		var turn := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
+		trolley.rotate_y(turn*dt*2.1)
+		controls.text = "Hold A or D to rotate the cart"
 		objective.text = "FIRST EVENT / Assemble your cart"
 		prompt.text = "1–3 swap available parts   /   Enter assemble   /   Esc return"
 		var stats = Build.stats(design)
