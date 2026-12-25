@@ -128,6 +128,7 @@ func _emote(sk: Skeleton3D, delta: float) -> void:
 				goal = goal * 0.5 + (talk * 0.75 if shape == "open" else (0.35 * maxf(0.0, sin(_clock * 7.0)) if shape == "ooh" else 0.0))
 			_shape_now[shape] = lerpf(_shape_now[shape], goal, 1.0 - exp(-delta * (24.0 if talking else 12.0)))
 			mouth.set_blend_shape_value(_shape_id[shape], _shape_now[shape])
+		mouth.set_instance_shader_parameter(&"gape", maxf(maxf(_shape_now.open, _shape_now.ooh), _shape_now.grit * 0.6))
 
 ## Verlet springs in world space, so running, turning and stopping all drag the cloth.
 func _swing(sk: Skeleton3D, delta: float) -> void:

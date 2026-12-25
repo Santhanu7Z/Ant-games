@@ -6,7 +6,7 @@ from sculpt import vec
 TAU = 2 * np.pi
 
 STYLE = dict(stoop=0, lean=6, bob=1.0, sway=1.0, swing=1.0, tempo=1.0, width=0.03, toe=14, stride=1.0, energy=1.0,
-             head=0, chin=0, hold=None, low="hips", left="relaxed", idle_len=3.4, twitch=0.0, lift=1.0)
+             head=0, chin=0, hold=None, low="hips", left="relaxed", idle_len=3.4, twitch=0.0, lift=1.0, stand={})
 
 # How a character carries its right hand when it holds something.
 HOLD = {
@@ -49,7 +49,7 @@ class Clips:
         self.y = dict(STYLE, **style)
         self.prop = prop
 
-    def base(self, prop=None):
+    def base(self, prop=None, stand=True):
         y = self.y
         p = dict(NEUTRAL)
         p.update(LEFT[y["left"]])
@@ -69,6 +69,13 @@ class Clips:
         for s in ("_r", "_l"):
             p["foot" + s] = (w, 0, 0.0)
             p["foot" + s + "_a"] = (0, -y["toe"])
+        if stand:
+            # The lead's own resting stance.
+            for k, v in y["stand"].items():
+                if k.startswith("+"):
+                    add(p, k[1:], v)
+                else:
+                    p[k] = v
         return p
 
     # -- loops -----------------------------------------------------------
@@ -81,8 +88,9 @@ class Clips:
         add(p, "hips_r", (0.6 * b, 0, -1.8 * y["sway"]))
         add(p, "chest", (1.3 * b, 1.5 * slow * e, 2.0 * y["sway"]))
         add(p, "head", (-0.9 * b, 2.4 * slow * e, 1.4 * np.sin(u * TAU + 2) * e - 1.0))
-        p["foot_l"] = tuple(np.asarray(p["foot_l"]) + (0.018, 0, -0.012))
-        p["foot_l_a"] = (0, -y["toe"] * 1.4)
+        if not y["stand"]:
+            p["foot_l"] = tuple(np.asarray(p["foot_l"]) + (0.018, 0, -0.012))
+            p["foot_l_a"] = (0, -y["toe"] * 1.4)
         for s, k in (("_l", 1), ("_r", 0 if p.get("arm_r_c", 1) < 0.5 else 1)):
             add(p, "arm" + s, (0.02 * b * k, 0.012 * b * k, 0.012 * slow * k))
         for s in ("_l", "_r"):
@@ -97,7 +105,7 @@ class Clips:
         return p
 
     def _gait(self, u, L, duty, bob, lift, lean, swing, run):
-        y, p = self.y, self.base()
+        y, p = self.y, self.base(stand=False)
         L *= y["stride"]
         for s, off in (("_r", 0.0), ("_l", 0.5)):
             k = (u + off) % 1.0
@@ -164,7 +172,7 @@ class Clips:
         return self._gait(u, SPRINT_L, 0.29, 0.042, 0.22 * self.y["lift"], self.y["lean"] * 4.2, 1.25, 1.0)
 
     def jump(self, u):
-        p = self.base()
+        p = self.base(stand=False)
         b = np.sin(u * TAU)
         p.update(foot_r=(0.0, 0.20, -0.20), foot_l=(0.0, 0.10, 0.14), foot_r_a=(-18, 0), foot_l_a=(-42, 0), hips_r=(-8, 0, 0), chest=(4, 0, 0), head=(6, 0, 0),
                  arm_l=(0.85, 0.18 + 0.04 * b, -0.1), arm_l_f=(1, 0.2, -0.2), arm_l_n=(0, -1, -0.1), arm_l_p=(0.2, -0.3, 1), grip_l=0.15,
@@ -211,7 +219,7 @@ class Clips:
 
     def _seated(self, u, drive):
         """Origin is the seat surface: the abdomen rests on y = 0 with the legs out in front."""
-        p = self.base(False)
+        p = self.base(False, False)
         b = np.sin(u * TAU)
         drop = self.seat_drop
         p.update(hips=(0, drop + 0.003 * b, 0.02), hips_r=(12 if not drive else 9, 0, 0), chest=(-6 - 6 * drive + 1.2 * b, 0, 0), neck=(-2, 0, 0), head=(0.5 * b, 0, 0),

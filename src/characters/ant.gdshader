@@ -1,27 +1,36 @@
 shader_type spatial;
-// Shell, cloth, wood, metal, leaf and gloss in one pass, so a character is one draw call.
+// Every handmade material a character wears, in one pass, so a character is one draw call.
 // The mesh carries its rest pose: UV + UV2.x position, CUSTOM0.zw octahedral normal. Detail maps are
 // projected from there, so they need no unwrapping, have no seams and stick to the skin as it bends.
-// CUSTOM0.xy are surface coordinates along cloth. UV2.y is kind + wear. COLOR.a is baked occlusion.
+// CUSTOM0.xy are surface coordinates (cloth, yarn, leaf). UV2.y is kind + wear. COLOR.a is baked occlusion.
+// Detail maps: RG normal, B height, A roughness offset.
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform sampler2D shell_map : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D skin_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D weave_map : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D yarn_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bark_map : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float skin_scale = 2.0;
+uniform float skin_rough = 0.50;
+uniform float skin_bump = 1.0;
+uniform float skin_metal = 0.0;
+uniform float skin_cavity = 0.22;
+uniform float skin_coat = 0.0;
+uniform vec4 skin_sheen : source_color = vec4(0.36, 0.38, 0.62, 0.35); // edge colour and strength
 instance uniform vec4 flash : source_color = vec4(1.0, 0.2, 0.1, 0.0);
-uniform float rim_strength = 1.0;
 
 varying vec3 rest;
 varying vec3 rest_n;
 varying vec2 surf;
 varying float kind_wear;
 
-const float ROUGH[6] = float[](0.50, 0.86, 0.80, 0.34, 0.48, 0.27);
-const float BUMP[6] = float[](0.30, 0.85, 1.15, 0.30, 0.25, 0.22);
-const float RIMS[6] = float[](0.50, 0.55, 0.18, 0.15, 0.25, 0.60);
-const float SPEC[6] = float[](0.55, 0.22, 0.30, 0.60, 0.50, 0.65);
-const float SCALE[6] = float[](5.0, 9.0, 3.0, 6.0, 6.0, 5.0);
-const float CAVITY[6] = float[](0.22, 0.55, 0.85, 0.30, 0.20, 0.16);
+// shell, cloth, wood, metal, leaf, gloss, yarn, resin, husk, fuzz
+const float ROUGH[10] = float[](0.50, 0.88, 0.78, 0.36, 0.46, 0.25, 0.92, 0.10, 0.52, 0.95);
+const float BUMP[10] = float[](1.0, 1.0, 1.2, 0.35, 0.25, 0.25, 1.0, 0.15, 0.45, 0.0);
+const float RIMS[10] = float[](0.0, 0.40, 0.12, 0.10, 0.15, 0.30, 0.55, 0.0, 0.15, 0.6);
+const float SPEC[10] = float[](0.50, 0.20, 0.28, 0.60, 0.45, 0.60, 0.16, 0.90, 0.50, 0.1);
+const float SCALE[10] = float[](2.0, 7.0, 2.6, 4.0, 3.0, 3.0, 1.0, 2.0, 3.0, 1.0);
+const float CAVITY[10] = float[](0.22, 0.55, 0.80, 0.30, 0.12, 0.15, 0.75, 0.0, 0.25, 0.0);
 
 vec3 unpack_oct(vec2 e) {
 	vec3 v = vec3(e, 1.0 - abs(e.x) - abs(e.y));
@@ -39,28 +48,29 @@ void vertex() {
 }
 
 vec4 pick(int kind, vec2 uv) {
-	return kind == 2 ? texture(bark_map, uv) : texture(shell_map, uv);
+	return kind == 2 ? texture(bark_map, uv) : texture(skin_map, uv);
 }
 
 void fragment() {
-	int kind = clamp(int(kind_wear), 0, 5);
+	int kind = clamp(int(kind_wear), 0, 9);
 	float wear = clamp((fract(kind_wear) - 0.05) / 0.9, 0.0, 1.0);
-	float s = SCALE[kind];
-	vec3 dpx = dFdx(rest), dpy = dFdy(rest);
-	vec4 d;
-	vec3 bend;
-	if (kind == 1) {
+	float s = kind == 0 ? skin_scale : SCALE[kind];
+	vec4 d = vec4(0.5);
+	vec3 bend = vec3(0.0);
+	float near = 1.0;
+	vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
+	vec3 ca = cross(py, NORMAL), cb = cross(NORMAL, px);
+	if (kind == 1 || kind == 6) {
 		vec2 uv = surf * s;
-		d = texture(weave_map, uv);
+		d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv);
 		// Cotangent frame from derivatives: no tangents needed.
-		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
 		vec2 ux = dFdx(uv), uy = dFdy(uv);
-		vec3 a = cross(py, NORMAL), b = cross(NORMAL, px);
-		vec3 T = a * ux.x + b * uy.x, B = a * ux.y + b * uy.y;
-		float m = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
+		vec3 T = ca * ux.x + cb * uy.x, B = ca * ux.y + cb * uy.y;
+		float m = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-14));
 		vec2 n = d.xy * 2.0 - 1.0;
 		bend = (T * n.x - B * n.y) * m;
-	} else {
+		near = clamp(1.5 - length(fwidth(uv)) * 2.0, 0.0, 1.0);
+	} else if (kind != 9) {
 		// Triplanar in the rest pose; the slope is carried into view space by the surface's own motion.
 		vec3 n = normalize(rest_n);
 		vec3 w = pow(abs(n), vec3(5.0));
@@ -69,37 +79,63 @@ void fragment() {
 		d = tx * w.x + ty * w.y + tz * w.z;
 		vec2 nx = tx.xy * 2.0 - 1.0, ny = ty.xy * 2.0 - 1.0, nz = tz.xy * 2.0 - 1.0;
 		vec3 g = vec3(0.0, -nx.y, nx.x) * w.x + vec3(ny.x, 0.0, -ny.y) * w.y + vec3(nz.x, -nz.y, 0.0) * w.z;
-		// Rest-space gradient to view space through screen derivatives.
-		float gx = dot(g, dpx), gy = dot(g, dpy);
-		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
-		vec3 a = cross(py, NORMAL), b = cross(NORMAL, px);
-		float det = dot(px, a);
-		bend = (a * gx + b * gy) * (sign(det) / max(abs(det), 1e-9));
-		bend = clamp(bend, vec3(-1.0), vec3(1.0));
+		vec3 dpx = dFdx(rest), dpy = dFdy(rest);
+		float det = dot(px, ca);
+		bend = (ca * dot(g, dpx) + cb * dot(g, dpy)) * (sign(det) / max(abs(det), 1e-12));
+		bend = clamp(bend, vec3(-1.5), vec3(1.5));
+		near = clamp(1.6 - length(fwidth(rest)) * s * 60.0, 0.0, 1.0);
 	}
-	// Fade detail with distance so it never sparkles.
-	float near = clamp(1.6 - length(fwidth(rest)) * s * 90.0, 0.0, 1.0);
-	NORMAL = normalize(NORMAL + bend * BUMP[kind] * near);
+	NORMAL = normalize(NORMAL + bend * (kind == 0 ? skin_bump : BUMP[kind]) * near);
 
 	float ao = COLOR.a;
-	vec3 col = COLOR.rgb * mix(1.0, 0.45 + d.b * 1.05, CAVITY[kind]);
+	float vein = 0.0;
+	if (kind == 4) {
+		// Leaf veins drawn from (across, along): midrib, side ribs that curve to the tip, fine net between.
+		float across = abs(surf.x), along = surf.y;
+		float pitch = (along - across * 0.16 - across * across * 0.05) * 8.0;
+		float side = abs(fract(pitch) - 0.5);
+		float w = 0.045 * (1.15 - across) + fwidth(pitch) * 0.6;
+		float rib = smoothstep(w, w * 0.35, side) * smoothstep(1.02, 0.8, across);
+		float mid_w = 0.055 * (1.12 - along) + fwidth(across) * 0.6;
+		float mid = smoothstep(mid_w, mid_w * 0.4, across);
+		vec2 cell = vec2(across * 11.0 + along * 3.0, pitch * 5.0 + across * 6.0);
+		vec2 q = abs(fract(cell + 0.12 * sin(cell.yx * 2.3)) - 0.5);
+		float net = smoothstep(0.42, 0.5, max(q.x, q.y)) * clamp(1.2 - length(fwidth(cell)) * 1.6, 0.0, 1.0);
+		vein = clamp(max(mid, rib * 0.85) + net * 0.28, 0.0, 1.0);
+		NORMAL = normalize(NORMAL + (ca * dFdx(vein) + cb * dFdy(vein)) * inversesqrt(max(dot(ca, ca), 1e-14)) * 0.5 * float(FRONT_FACING ? 1 : -1));
+	}
+	float cavity = kind == 0 ? skin_cavity : CAVITY[kind];
+	vec3 col = COLOR.rgb * mix(1.0, 0.45 + d.b * 1.05, cavity * mix(0.4, 1.0, near));
 	if (kind == 1) {
 		col = mix(col, col * 1.25 + 0.03, wear * d.b);
 	}
 	// Occlusion deepens and warms rather than greys.
-	col = mix(col * vec3(0.50, 0.40, 0.42), col, smoothstep(0.1, 1.0, ao));
+	col = mix(col * vec3(0.50, 0.38, 0.40), col, smoothstep(0.1, 1.0, ao));
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float edge = pow(1.0 - facing, 3.0);
+	ROUGHNESS = clamp((kind == 0 ? skin_rough : ROUGH[kind]) + (d.a - 0.5) * 1.1 + wear * 0.1, 0.06, 1.0);
+	METALLIC = kind == 3 ? 0.85 : (kind == 0 ? skin_metal : 0.0);
+	SPECULAR = SPEC[kind] * mix(0.35, 1.0, ao);
+	RIM = RIMS[kind] * ao;
+	RIM_TINT = 0.6;
+	EMISSION = flash.rgb * flash.a * 0.6;
+	if (kind == 0) {
+		col = mix(col, skin_sheen.rgb, edge * skin_sheen.a * ao);
+		CLEARCOAT = skin_coat;
+		CLEARCOAT_ROUGHNESS = 0.25;
+	} else if (kind == 4) {
+		col = mix(col, col * vec3(2.1, 1.7, 1.5) + vec3(0.03, 0.035, 0.0), vein * 0.75);
+		BACKLIGHT = COLOR.rgb * vec3(1.5, 1.35, 0.7) * mix(1.0, 0.55, vein);
+	} else if (kind == 1 || kind == 6 || kind == 9) {
+		BACKLIGHT = COLOR.rgb * (kind == 9 ? 0.8 : 0.25);
+	} else if (kind == 7) {
+		// Resin: light gathers at the far side and the edges glow.
+		float depth = pow(facing, 1.5);
+		col = mix(COLOR.rgb * 1.25, COLOR.rgb * vec3(0.75, 0.42, 0.25), depth);
+		EMISSION += COLOR.rgb * mix(0.75, 0.30, depth);
+		BACKLIGHT = COLOR.rgb;
+	}
 	ALBEDO = mix(col, flash.rgb, flash.a);
 	AO = ao;
-	AO_LIGHT_AFFECT = 0.4;
-	ROUGHNESS = clamp(ROUGH[kind] + (d.a - 0.5) * 1.1 + wear * 0.1, 0.08, 1.0);
-	METALLIC = kind == 3 ? 0.8 : 0.0;
-	SPECULAR = SPEC[kind] * mix(0.4, 1.0, ao);
-	RIM = RIMS[kind] * rim_strength * ao;
-	RIM_TINT = 0.45;
-	if (kind == 4) {
-		BACKLIGHT = COLOR.rgb * 0.9;
-	} else if (kind == 1) {
-		BACKLIGHT = COLOR.rgb * 0.22;
-	}
-	EMISSION = flash.rgb * flash.a * 0.6;
+	AO_LIGHT_AFFECT = 0.45;
 }

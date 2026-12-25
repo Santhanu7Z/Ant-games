@@ -32,7 +32,7 @@ var skeleton: Skeleton3D
 var _blend: Blender
 var _life: Life
 var _prop: MeshInstance3D
-var _meshes: Array[MeshInstance3D] = []
+var _painted: Array[MeshInstance3D] = []
 var _hands: Dictionary = {}
 
 func _ready() -> void:
@@ -45,7 +45,6 @@ func _ready() -> void:
 	skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 	var mouth: MeshInstance3D
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-		_meshes.append(mesh)
 		match str(mesh.name):
 			"Eyes":
 				mesh.material_override = Library.material("ant_eye")
@@ -54,7 +53,8 @@ func _ready() -> void:
 				mesh.material_override = Library.material("ant_mouth")
 				mouth = mesh
 			_:
-				mesh.material_override = Library.material("ant")
+				mesh.material_override = Library.material("ant", info.skin)
+				_painted.append(mesh)
 		if mesh.name == "Prop":
 			_prop = mesh
 		# Skinned bounds come from the rest pose; widen them for raised arms, staffs and capes.
@@ -124,6 +124,5 @@ func hand(side: String = "r") -> BoneAttachment3D:
 
 ## Tints the whole character briefly, e.g. when struck. amount 0..1.
 func set_flash(amount: float, tint: Color = Color(1.0, 0.25, 0.12)) -> void:
-	for mesh in _meshes:
-		if mesh.material_override == Library.material("ant"):
-			mesh.set_instance_shader_parameter(&"flash", Color(tint, clampf(amount, 0.0, 1.0)))
+	for mesh in _painted:
+		mesh.set_instance_shader_parameter(&"flash", Color(tint, clampf(amount, 0.0, 1.0)))

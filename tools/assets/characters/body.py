@@ -265,7 +265,13 @@ class Body:
         pts, k = self._antenna_points(), s["ant_r"]
         for a, b, bone, rad in ((0, 1, "ant1_r", (0.0100, 0.0095, 0.0095)), (1, 2, "ant2_r", (0.0105, 0.0095, 0.0105)), (2, 3, "ant3_r", (0.0105, 0.0125, 0.0185))):
             p = [pts[a], pts[a] * 0.5 + pts[b] * 0.5, pts[b]]
-            self.both(sweep(p, [x * k for x in rad], self.shell * 0.8, self.kind, bone, sides=5 if rank else 8, caps=not rank or a == 2))
+            if a == 2 and not rank:
+                # The club is beaded, as on a real ant.
+                u = np.linspace(0, 1, 22)
+                bead = np.abs(np.sin(np.pi * np.clip(u * 5.2 + 0.5, 0, 5.7))) ** 0.35
+                p = [pts[a] + (pts[b] - pts[a]) * x for x in u]
+                rad = (0.0098 + 0.0088 * smooth(0.1, 0.85, u)) * (0.78 + 0.22 * bead)
+            self.both(sweep(p, [x * k for x in rad], self.shell * 0.9, self.kind, bone, sides=5 if rank else 9, caps=not rank or a == 2))
         if s["mandible"]:
             self._mandibles()
         if rank:
@@ -350,32 +356,64 @@ class Body:
         nu, nv = 25, 7
         S, T = [a.ravel() for a in np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv), indexing="ij")]
 
-        def shape(w=1.0, curve=1.0, up=0.0, dn=0.0, dy=0.0, skew=0.0):
-            arch = np.sqrt(np.clip(1 - S ** 2, 0, 1))
-            thick = 0.0042 * (1 - 0.75 * S ** 2) + 0.0002
-            # Dimples: the line hooks up a little at each corner.
-            y = m["y"] + dy + m["curve"] * curve * (np.abs(S) ** 2.2) + skew * S
-            y = y + np.where(T > 0, T * (thick + up * arch), T * (thick + dn * arch))
-            return self.on_head(S * m["w"] * w, y, 0.0022, f0)[0]
-        base = shape()
+        def shape(w=1.0, curve=1.0, up=0.0, dn=0.0, dy=0.0, skew=0.0, s=S, t=T, off=0.0022, grow=0.0):
+            arch = np.sqrt(np.clip(1 - s ** 2, 0, 1))
+            thick = 0.0036 * (1 - 0.75 * s ** 2) + 0.0002
+            # Dimples: the line hooks up a little at each corner. A resting smirk lifts one side.
+            y = m["y"] + dy + m["curve"] * curve * (np.abs(s) ** 2.2) + (skew + m.get("smirk", 0.0) * max(curve, 0.0)) * s
+            y = y + np.where(t > 0, t * (thick + grow + up * arch), t * (thick + grow + dn * arch))
+            return self.on_head(s * (m["w"] * w + grow), y, off, f0)[0]
         fs = []
         for i in range(nu - 1):
             for j in range(nv - 1):
                 a, b = i * nv + j, i * nv + j + 1
                 fs += [(a, b, a + nv), (b, b + nv, a + nv)]
         fs = np.array(fs)
-        n0 = grid_normals(base, fs)
-        if n0[:, 2].sum() > 0:
-            fs, n0 = fs[:, ::-1], -n0
-        inner = np.exp(-((T + 0.45) / 0.4) ** 2) * (1 - S ** 2)
-        col = mix(np.tile(srgb("#120a09"), (len(S), 1)), srgb("#a8453a"), inner * 0.85)
-        self.mouth = [Part(base, fs, n0, col, 0, "head")]
-        unit = n0 / np.linalg.norm(n0, axis=1, keepdims=True)
-        for name, kw in dict(smile=dict(w=1.14, curve=1.7, dn=0.006, dy=-0.004), frown=dict(w=0.86, curve=-0.75, dy=0.012),
-                             open=dict(w=0.92, curve=0.8, up=0.010, dn=0.040, dy=0.004), ooh=dict(w=0.42, curve=0.1, up=0.024, dn=0.028),
-                             grit=dict(w=0.95, curve=-0.35, up=0.007, dn=0.011, dy=0.006)).items():
-            t = shape(**kw)
-            self.morphs[name] = (t - base, np.zeros_like(unit))
+        # Lips: a rolled clay edge that follows the opening.
+        nl, nr = 36, 6
+        th = np.linspace(0, 2 * np.pi, nl + 1)
+        ls, lt = np.cos(th), np.where(np.sin(th) >= 0, 1.0, -1.0)
+        lr_ = m.get("lip", 0.0052)
+
+        def lips(**kw):
+            ring = shape(s=ls, t=lt, off=0.0005, grow=lr_ * 0.55, **kw)
+            ring[-1] = ring[0]
+            # Corners: collapse top and bottom rows together smoothly.
+            tan = np.roll(ring[:-1], -1, 0) - np.roll(ring[:-1], 1, 0)
+            tan = np.concatenate([tan, tan[:1]])
+            tan /= np.maximum(np.linalg.norm(tan, axis=1, keepdims=True), 1e-9)
+            nn = np.stack([ls * 0, ls * 0, -np.ones(nl + 1)], 1)
+            x = np.cross(tan, nn)
+            x /= np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-9)
+            a = np.linspace(0, 2 * np.pi, nr + 1)
+            rr = lr_ * (0.55 + 0.45 * np.sqrt(np.clip(1 - ls ** 2, 0, 1)))
+            return (ring[:, None] + (x[:, None] * np.cos(a)[None, :, None] + nn[:, None] * np.sin(a)[None, :, None] * 0.7) * rr[:, None, None]).reshape(-1, 3)
+        lf = []
+        for i in range(nl):
+            for j in range(nr):
+                a, b = i * (nr + 1) + j, i * (nr + 1) + j + 1
+                lf += [(a, b, a + nr + 1), (b, b + nr + 1, a + nr + 1)]
+        lf = np.array(lf)
+
+        def normals(v, f, flip):
+            n = grid_normals(v, f)
+            return -n if flip else n
+        base, lbase = shape(), lips()
+        flip = grid_normals(base, fs)[:, 2].sum() > 0
+        ln = grid_normals(lbase, lf)
+        lflip = ((lbase - np.repeat(lbase.reshape(nl + 1, nr + 1, 3)[:, :-1].mean(1), nr + 1, 0)) * ln).sum() < 0
+        p1 = Part(base, fs[:, ::-1] if flip else fs, normals(base, fs, flip), srgb("#120a09"), 0, "head")
+        p1.uv = np.stack([S, T], 1)
+        lipcol = m.get("lip_col")
+        p2 = Part(lbase, lf[:, ::-1] if lflip else lf, normals(lbase, lf, lflip), srgb(lipcol) if lipcol else self.face_col * 0.92, 1, "head")
+        self.mouth = [p1, p2]
+        unit = lambda n: n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+        n1, n2 = unit(normals(base, fs, flip)), unit(normals(lbase, lf, lflip))
+        for name, kw in dict(smile=dict(w=1.16, curve=1.8, dn=0.004, dy=-0.004), frown=dict(w=0.86, curve=-0.80, dy=0.012),
+                             open=dict(w=0.95, curve=0.7, up=0.012, dn=0.052, dy=0.004), ooh=dict(w=0.42, curve=0.1, up=0.026, dn=0.032),
+                             grit=dict(w=0.98, curve=-0.45, up=0.012, dn=0.015, dy=0.006)).items():
+            t, u = shape(**kw), lips(**kw)
+            self.morphs[name] = (np.concatenate([t - base, u - lbase]), np.concatenate([unit(normals(t, fs, flip)) - n1, unit(normals(u, lf, lflip)) - n2]))
 
     def _plain_face(self):
         """Rank and file: painted eyes and a stern brow, no moving lids."""

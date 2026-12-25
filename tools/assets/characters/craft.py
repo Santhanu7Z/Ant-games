@@ -128,7 +128,7 @@ def knit(path, across, out, half, thick, cols, yarn, colour, weigh, seed=0, skip
     stitches = strands(np.stack(pts, 1), np.array([0.60, 1.02, 1.0, 0.55]) * yarn, nor, col, weigh(vc), 5)
     side = (stitches.v.reshape(K, -1, 3) - np.stack(pts, 1).mean(1)[:, None])
     height = np.einsum("kij,kj->ki", side, nor) / yarn
-    stitches.c[:, 3] = np.clip(0.42 + 0.42 * height, 0.22, 1).ravel()
+    stitches.c[:, 3] = np.clip(0.22 + 0.62 * height, 0.12, 1).ravel()
     # Dark core so gaps read as depth.
     ring = 14
     th = np.linspace(0, 2 * np.pi, ring + 1)

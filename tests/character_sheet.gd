@@ -33,13 +33,19 @@ func run() -> void:
 			shots.append(shot)
 	var dims := str(glob.size).split("x")
 	var size := Vector2i(int(dims[0]), int(dims[1]))
-	root.size = size
+	var stage := SubViewport.new()
+	stage.size = size
+	stage.own_world_3d = true
+	stage.msaa_3d = Viewport.MSAA_4X
+	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(stage)
+	root.disable_3d = true
 	var cols := mini(int(glob.cols), shots.size())
 	var rows := ceili(float(shots.size()) / cols)
 	var sheet := Image.create(size.x * cols, size.y * rows, false, Image.FORMAT_RGB8)
 	var cam := Camera3D.new()
 	cam.near = 0.03
-	root.add_child(cam)
+	stage.add_child(cam)
 	for i in shots.size():
 		var s := shots[i]
 		var set := Studio.new()
@@ -51,7 +57,7 @@ func run() -> void:
 		set.prop = s.get("prop", "1") != "0"
 		set.black = s.get("ink", "0") == "1"
 		set.spacing = float(s.get("space", "1.5"))
-		root.add_child(set)
+		stage.add_child(set)
 		var view: Array = VIEWS.get(s.get("view", "q"), VIEWS.q)
 		var at: Vector3 = _v(s.cam) if s.has("cam") else view[0]
 		var look: Vector3 = _v(s.look) if s.has("look") else view[1]
@@ -65,7 +71,7 @@ func run() -> void:
 		for f in 3:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		var shot := root.get_texture().get_image()
+		var shot := stage.get_texture().get_image()
 		shot.convert(Image.FORMAT_RGB8)
 		sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, size), Vector2i(i % cols, i / cols) * size)
 		set.queue_free()

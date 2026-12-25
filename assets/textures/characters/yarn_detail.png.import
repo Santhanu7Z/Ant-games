@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://572fwy1a0ydt"
-path.bptc="res://.godot/imported/shell_detail.png-d46568e75cc995f60470a3b128fd4af9.bptc.ctex"
+uid="uid://bjhjmigiqx7k5"
+path.bptc="res://.godot/imported/yarn_detail.png-5b6a565e160725d65f68b82b7fcec42e.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/textures/characters/shell_detail.png"
-dest_files=["res://.godot/imported/shell_detail.png-d46568e75cc995f60470a3b128fd4af9.bptc.ctex"]
+source_file="res://assets/textures/characters/yarn_detail.png"
+dest_files=["res://.godot/imported/yarn_detail.png-5b6a565e160725d65f68b82b7fcec42e.bptc.ctex"]
 
 [params]
 

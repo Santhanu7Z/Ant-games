@@ -18,27 +18,30 @@ var ants: Array = []
 func _ready() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#5d6b45") if not black else Color.WHITE
+	env.background_color = Color("#2b3026") if not black else Color.WHITE
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#9fb8d0")
-	env.ambient_light_energy = 0.42
+	env.ambient_light_color = Color("#a9a4c0")
+	env.ambient_light_energy = 0.38
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_white = 5.0
+	env.tonemap_white = 6.0
 	env.ssao_enabled = true
-	env.ssao_radius = 0.25
-	env.ssao_intensity = 2.0
+	env.ssao_radius = 0.18
+	env.ssao_intensity = 2.5
+	env.ssao_light_affect = 0.15
 	env.glow_enabled = true
-	env.glow_intensity = 0.35
+	env.glow_intensity = 0.25
+	env.glow_hdr_threshold = 1.2
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
-	_sun(Vector3(-28, -150 + 0, 0), Color("#ffc98a"), 3.2, true)
-	_sun(Vector3(-35, 40, 0), Color("#ffdcb0"), 1.1, false)
+	# Low warm key from the front quarter, strong rim from behind, as on the garden path.
+	_sun(Vector3(-30, 142, 0), Color("#ffcf9c"), 1.25, true)
+	_sun(Vector3(-24, -38, 0), Color("#ffbd80"), 1.3, false)
 	var ground := MeshInstance3D.new()
 	ground.mesh = PlaneMesh.new()
 	ground.mesh.size = Vector2(60, 60)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#7f6a45") if not black else Color.WHITE
+	mat.albedo_color = Color("#4a3a28") if not black else Color.WHITE
 	mat.roughness = 1.0
 	if black:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

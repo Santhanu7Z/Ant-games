@@ -1,14 +1,11 @@
-"""Who is who: proportions, colours, costume and movement style for every role in the art bible."""
-from sculpt import *
-from body import Body, spec, lr
-import costume as K
+"""Registry of every role. Each lead is its own sculpt in leads/; they share only the skeleton and the tools."""
+import importlib
+
+LEADS = dict(pip="Pip")
 
 
-def pip():
-    b = Body(spec())
-    K.neckerchief(b, b.accent)
-    K.forked_staff(b)
-    return b, dict(hold="staff", left="hip", low="hips")
+def make(role):
+    return getattr(importlib.import_module("leads." + role), LEADS[role])()
 
 
-ROLES = dict(pip=pip)
+ROLES = list(LEADS)

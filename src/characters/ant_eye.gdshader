@@ -2,7 +2,7 @@ shader_type spatial;
 // Eyes are drawn in the shader: UV is the arc distance from the gaze axis, COLOR the iris colour.
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform vec4 white : source_color = vec4(0.93, 0.87, 0.76, 1.0);
+uniform vec4 white : source_color = vec4(0.86, 0.79, 0.67, 1.0);
 instance uniform float iris_size = 0.0405;
 uniform float pupil = 0.60;
 uniform bool angry_glow = false;

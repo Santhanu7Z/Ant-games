@@ -208,7 +208,9 @@ def leaf(root, along, across, length, width, colour, bone, vein=1.25, kind=LEAF,
         s, v = uv[:, 0] * 2 - 1, uv[:, 1]
         ribs = np.exp(-(s / 0.10) ** 2) + 0.4 * np.exp(-(np.sin((v * 5 - np.abs(s) * 0.8) * np.pi) / 0.25) ** 2)
         return np.tile(colour, (len(uv), 1)) * (0.85 + (vein - 0.85) * np.clip(ribs, 0, 1))[:, None]
-    return sheet(f, nu, nv, 0.004, paint, kind, bone)
+    part = sheet(f, nu, nv, 0.004, paint, kind, bone)
+    part.suv = part.suv / part.suv.max(0) * [2, 1] - [1, 0]
+    return part
 
 
 def in_hand(body, parts, side="_r", offset=(0.0, 0.0, 0.0)):
