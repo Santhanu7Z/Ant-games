@@ -53,8 +53,8 @@ class Pip(Body):
             eye=dict(x=0.094, y=0.016, a=0.079, up=0.053, dn=0.037, slant=0.24, iris="#e0780f", lid=0.10, scowl=0.10, cock=0.010),
             brow=dict(r=0.0125, len=0.064, y=0.080, drop=0.014, tilt=-0.010, col="#15100f"),
             mouth=dict(y=-0.082, w=0.074, curve=0.016, smirk=0.007),
-            antenna=(0.165, 0.175, 0.150), ant_dir=((0.34, 1, 0.10), (0.80, 0.95, 0.30), (0.95, -0.12, -0.25)), ant_r=0.95,
-            shell="#423836", face="#4e4441", dark="#15100f", accent="#f2ac12"))
+            antenna=(0.165, 0.175, 0.150), ant_dir=((0.34, 1, 0.10), (0.80, 0.95, 0.30), (0.95, -0.12, -0.25)), ant_r=1.22,
+            shell="#574a45", face="#5f524c", dark="#15100f", accent="#f2ac12"))
         self._scarf()
         self._cape()
         self._kit()
@@ -91,9 +91,9 @@ class Pip(Body):
             # Tapered abdomen: a teardrop of overlapping bands with a lifted tip.
             g = (p - gc) @ tilt
             g[:, 1] -= 1.0 * np.maximum(g[:, 2], 0) ** 2
-            front, back = 0.170, 0.365
+            front, back = 0.170, 0.315
             t = np.where(g[:, 2] < 0, -g[:, 2] / front, g[:, 2] / back)
-            prof = np.clip(1 - np.clip(t, 0, 1) ** 2.0, 0, 1) ** 0.92
+            prof = np.clip(1 - np.clip(t, 0, 1) ** 2.2, 0, 1) ** 0.66
             rad = np.hypot(g[:, 0] / 0.97, g[:, 1])
             tail_ = np.where(t < 1, (rad - 0.150 * prof) * 0.86, 9.0)
             tail_ = np.minimum(tail_, np.linalg.norm(g - [0, 0, back], axis=1))
@@ -102,7 +102,9 @@ class Pip(Body):
             e = union(e, tip, 0.02)
             saw = self.bands(g)
             shingle = np.where(saw < 0.15, 1 - saw / 0.15, (saw - 0.15) / 0.85)
-            e = e - 0.0085 * shingle * smooth(-0.04, 0.03, g[:, 2]) * smooth(0.33, 0.24, g[:, 2])
+            fade = smooth(-0.02, 0.03, g[:, 2]) * smooth(0.285, 0.24, g[:, 2])
+            e = e - 0.0045 * shingle * fade
+            e = e + 0.0060 * np.exp(-((saw - 0.02) / 0.075) ** 2) * fade + 0.0060 * np.exp(-((saw - 1.02) / 0.075) ** 2) * fade
             plate = np.hypot(g[:, 0] / 0.80, g[:, 1] - 0.045) - 0.085
             e = np.where(g[:, 2] < 0, groove(e, plate, 0.0045, 0.0045), e)
             # Two waist nodes, the mark of a leafcutter.
@@ -113,7 +115,7 @@ class Pip(Body):
     @staticmethod
     def bands(g):
         """Phase 0..1 within each overlapping plate of the abdomen."""
-        u = (g[:, 2] + 0.60 * (g[:, 0] ** 2 + g[:, 1] ** 2)) / 0.076 + 0.40
+        u = (g[:, 2] + 0.9 * np.minimum(g[:, 0] ** 2 + g[:, 1] ** 2, 0.02)) / 0.070 + 0.30
         return u - np.floor(u)
 
     def head_sdf(self, carve=True):
@@ -177,15 +179,15 @@ class Pip(Body):
             all_parts += knit(p, a, o, half * lump, thick * lump, 7, yarn, YELLOW, lambda v: [("chest", np.ones(len(v)))], seed=3 + i, skip=inner, fly=70)
         # Two long tails leave the wrap behind his right shoulder.
         for k, (pts, half, seed) in enumerate((
-                ([(-0.005, 1.105, 0.075), (0.008, 1.112, 0.130), (0.040, 1.055, 0.180), (0.080, 0.93, 0.215), (0.125, 0.78, 0.270), (0.160, 0.62, 0.300), (0.180, 0.44, 0.310)], 0.043, 11),
+                ([(-0.020, 1.105, 0.075), (-0.035, 1.112, 0.135), (-0.075, 1.050, 0.215), (-0.125, 0.93, 0.280), (-0.175, 0.79, 0.325), (-0.215, 0.63, 0.345), (-0.235, 0.45, 0.345)], 0.043, 11),
                 ([(0.075, 1.085, 0.060), (0.104, 1.080, 0.100), (0.140, 1.015, 0.136), (0.190, 0.91, 0.150), (0.250, 0.79, 0.170), (0.300, 0.67, 0.180)], 0.037, 12))):
-            p, a, o = path_frames(pts, (0.12 if k else 0, 0.05, 1))
+            p, a, o = path_frames(pts, (0.35 if k else -0.45, 0.05, 1))
             n = 5 if k == 0 else 4
             ts = np.linspace(0.18, 0.86, n)
             names = ["tail%d_%d" % (k + 1, i + 1) for i in range(n)]
             for i in range(n):
                 self.bone(names[i], names[i - 1] if i else "chest", p[int(ts[i] * 39)])
-            self.spring(names, p[-1], stiff=2.2, drag=2.2, weight=8.0, flutter=5.0)
+            self.spring(names, p[-1], stiff=5.5, drag=2.0, weight=5.0, flutter=7.0)
             weigh = chain_weights(["chest"] + names, np.concatenate([[0.0], ts]))
             v = np.linspace(0, 1, 40)
             wide = half * (0.82 + 0.25 * smooth(0.1, 0.6, v))
@@ -220,7 +222,7 @@ class Pip(Body):
         self.spring(names, mid[-1], stiff=5.0, drag=3.0, weight=7.0, flutter=1.6)
         ch = chain_weights(["chest"] + names, (0.0,) + tops)
         bites = ((1, 0.60, 0.060), (1, 0.71, 0.048), (-1, 0.50, 0.055), (-1, 0.83, 0.050), (1, 0.86, 0.040), (-1, 0.40, 0.035))
-        self.body.append(leaf_panel(place, 31, 36, 0.0065, srgb("#5c9c24"), lambda s, v: ch(v), veins=8, bites=bites, seed=2))
+        self.body.append(leaf_panel(place, 31, 36, 0.0065, srgb("#68a82c"), lambda s, v: ch(v), veins=8, bites=bites, seed=2))
         a = place(np.zeros(2), np.array([0.0, 0.08]))
         self.body.append(sweep([a[0] + [0.012, 0.030, 0.004], a[0] + [0.0, 0.014, 0.006], a[1]], [0.0085, 0.0095, 0.007], srgb("#9ab04a"), LEAF, "chest", sides=8))
 
@@ -309,14 +311,14 @@ class Pip(Body):
                 m /= np.linalg.norm(m)
                 d = -union(-d, -(q @ m - h), 0.007)
             return d
-        parts.append(sculpt(chip, a - 0.13, a + 0.13, 0.0065, 1100, srgb("#ff7d0a"), RESIN, "hand_r", ao=0))
+        parts.append(sculpt(chip, a - 0.13, a + 0.13, 0.0065, 1100, srgb("#ffa51c"), RESIN, "hand_r", ao=0))
         for h, tilt in ((-0.045, 0.35), (0.030, -0.40)):
             t = np.linspace(0, 2 * np.pi, 24)
             ring = np.stack([a[0] + np.cos(t) * 0.086, a[1] + h + np.sin(t + 1) * tilt * 0.06, np.sin(t) * 0.066], 1)
             parts.append(rope(ring, 0.0058, TWINE, "hand_r", step=0.012))
         parts += wrap(vec(-0.003, -0.11, 0.003), vec(0.004, 0.10, 0), 0.0335, 0.0325, 12, 0.0085, srgb("#8b7048"), "hand_r", seed=2, spill=False)
         parts += wrap(vec(-0.012, y1 - 0.115, 0.002), vec(-0.002, y1 - 0.030, 0), 0.0375, 0.0405, 5, 0.0090, TWINE, "hand_r", seed=3)
-        self.light = dict(bone="hand_r", color="#ffa544", energy=0.35, range=1.1, at=a)
+        self.light = dict(bone="hand_r", color="#ffa544", energy=0.10, range=1.0, at=a)
         parts += wrap(vec(0.010, -0.80, -0.004), vec(0.016, -0.745, -0.008), 0.0245, 0.0270, 4, 0.0075, TWINE, "hand_r", seed=5, spill=False)
         in_hand(self, parts)
 
