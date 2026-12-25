@@ -1,0 +1,148 @@
+extends Node3D
+## The leafcutter settlement: nest, workshop, huts, lanterns, bunting and salvage,
+## plus the clover canopy over the first steps and the branches that dapple the light.
+const Layout = preload("res://src/environment/layout.gd")
+const Atmosphere = preload("res://src/environment/atmosphere.gd")
+## model, x, z, yaw, scale
+const PIECES = [
+	["nest", -11.6, -3.4, -0.08, 1.0],
+	["workshop", 8.0, -5.0, 0.0, 1.0],
+	["hut_a", 7.0, 4.6, -1.25, 1.0],
+	["hut_b", -7.4, 10.2, 1.2, 1.0],
+	["rack", 6.4, 10.2, 1.45, 1.0],
+	["goods", -6.0, 5.6, 0.9, 1.0],
+	["seat", -4.6, 7.4, 1.5, 1.0],
+	["lamp", -3.9, -0.9, -0.5, 1.0],
+	["lamp", 4.3, -1.2, 2.7, 1.05],
+	["lamp", 4.1, -11.6, 2.9, 0.95],
+	["lamp", -4.2, -11.4, 0.2, 0.9],
+	["lamp", -4.0, 13.0, -0.2, 1.0],
+	["fence", -5.4, 2.6, 1.35, 1.0],
+	["fence", 4.7, 7.6, 1.68, 1.0],
+	["fence", -4.7, 16.6, 1.5, 1.0],
+	["fence", 11.6, -1.9, 0.25, 0.9],
+	["fence", 4.9, -20.6, 1.62, 1.0],
+]
+## Bunting spans: ends in world space.
+const LINES = [
+	[Vector3(-3.7, 2.9, -1.3), Vector3(4.5, 3.1, -1.6)],
+	[Vector3(4.9, 3.6, -3.4), Vector3(-8.4, 4.2, -3.9)],
+]
+## Canopy clover: model, x, z, yaw, scale
+const CANOPY = [
+	["clover_giant_a", -4.6, 2.2, 0.25, 1.0], ["clover_giant_c", -5.5, 0.6, -0.35, 0.92], ["clover_giant_b", -5.0, 4.4, -0.2, 0.95],
+	["clover_giant_a", 5.0, 2.6, 3.3, 0.98], ["clover_giant_b", 4.7, 0.3, 2.8, 0.85], ["clover_giant_c", 5.9, 1.3, 2.9, 0.9],
+	["clover_giant_c", -6.6, -7.8, 0.6, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
+]
+## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
+const GOBOS = [
+	[-1.5, -4.5, 9.0, 0.5, 1.0], [2.8, 4.8, 9.5, 2.2, 0.9], [-8.0, -1.0, 9.0, 1.4, 0.9], [7.5, -10.0, 10.0, 0.2, 1.0],
+	[0.5, -12.5, 10.0, 2.7, 1.1], [-14.0, -14.0, 9.0, 1.0, 1.0], [15.0, -8.0, 10.0, 1.9, 1.0], [-1.0, -20.5, 10.0, 0.4, 1.1],
+	[27.0, -13.0, 10.0, 0.9, 1.1], [1.0, 12.5, 9.0, 1.2, 1.0],
+]
+var kit
+
+func _ready() -> void:
+	name = "Settlement"
+	for p in PIECES:
+		kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
+		if p[0] == "lamp" and kit.quality > 0:
+			var b := Basis(Vector3.UP, p[3])
+			_light(Vector3(p[1], 0, p[2]) + b * Vector3(0.68, 1.5, 0.05) * p[4], Color("#ff9d3c"), 1.3, 4.0)
+	for l in LINES:
+		var along: Vector3 = l[1] - l[0]
+		var b := Basis(Quaternion(Vector3.RIGHT, along.normalized()))
+		kit.place(self, kit.mesh(&"settlement", &"bunting"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 7.5, 1, 1)), (l[0] + l[1]) * 0.5), 90.0)
+	for c in CANOPY:
+		kit.place(self, kit.mesh(&"foliage", c[0]), kit.at(c[1], c[2], c[3], c[4], kit.height(c[1], c[2])), 160.0)
+	_gobos()
+	_nest_light()
+	_light(Vector3(6.3, 2.1, -5.4), Color("#ffa044"), 1.6, 5.0)
+	_light(Vector3(9.65, 2.3, -5.9), Color("#ffa044"), 1.4, 4.5)
+	_light(Vector3(5.9, 1.3, 4.9), Color("#ff9438"), 1.2, 4.0)
+	_collision()
+
+func _gobos() -> void:
+	## Branches that only cast shadow. They hang on the line between the sun and the spot they shade.
+	if kit.quality == 0:
+		return
+	var toward: Vector3 = Atmosphere.SUN_TOWARD
+	for g in GOBOS:
+		var from: Vector3 = Vector3(g[0], 0, g[1]) + toward * (g[2] / toward.y)
+		var node: MeshInstance3D = kit.place(self, kit.mesh(&"foliage", &"gobo"), Transform3D(Basis(Vector3.UP, g[3]).scaled(Vector3.ONE * g[4]), from))
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+func _nest_light() -> void:
+	var m := Transform3D(Basis(Vector3.UP, -0.08), Vector3(-11.6, 0, -3.4))
+	var warm := _light(m * Vector3(0.9, 1.5, 0.2), Color("#ff9a3a"), 5.0, 6.5)
+	warm.shadow_enabled = kit.quality == 2
+	_light(m * Vector3(2.0, 0.7, -0.5), Color("#3fd8c4"), 1.6, 3.6)
+	_light(m * Vector3(3.3, 2.2, 0.75), Color("#ffa044"), 1.4, 4.0)
+	if kit.quality > 0:
+		_spores(m * Transform3D(Basis.IDENTITY, Vector3(1.2, 1.1, 0)))
+
+func _spores(at: Transform3D) -> void:
+	var p := GPUParticles3D.new()
+	p.amount = 90
+	p.lifetime = 9.0
+	p.preprocess = 9.0
+	p.transform = at
+	p.visibility_aabb = AABB(Vector3(-3, -2, -4), Vector3(9, 6, 8))
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(0.8, 0.9, 1.0)
+	process.direction = Vector3(1, 0.35, 0)
+	process.spread = 35.0
+	process.initial_velocity_min = 0.12
+	process.initial_velocity_max = 0.45
+	process.gravity = Vector3(0, 0.012, 0)
+	process.turbulence_enabled = true
+	process.turbulence_noise_strength = 0.4
+	process.turbulence_noise_scale = 3.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color("#ffc46a"))
+	ramp.set_color(1, Color("#6ff0dc"))
+	var ramp_tex := GradientTexture1D.new()
+	ramp_tex.gradient = ramp
+	process.color_initial_ramp = ramp_tex
+	p.process_material = process
+	var dot := SphereMesh.new()
+	dot.radius = 0.014
+	dot.height = 0.028
+	dot.radial_segments = 6
+	dot.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = Color(4, 4, 4)
+	dot.material = mat
+	p.draw_pass_1 = dot
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+
+func _light(at: Vector3, tint: Color, energy: float, reach: float) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.light_color = tint
+	l.light_energy = energy
+	l.omni_range = reach
+	l.omni_attenuation = 1.3
+	l.light_specular = 0.4
+	l.light_volumetric_fog_energy = 0.6
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 34.0
+	l.distance_fade_length = 8.0
+	add_child(l)
+	l.position = at
+	return l
+
+func _collision() -> void:
+	kit.pillar(self, -12.3, -3.4, 3.3, 6.0)
+	kit.pillar(self, -8.9, -1.0, 0.9, 4.0)
+	kit.pillar(self, -8.7, -6.0, 0.9, 4.0)
+	kit.pillar(self, 7.0, 4.6, 1.45, 4.0)
+	kit.pillar(self, -7.4, 10.2, 1.2, 3.5)
+	# Workbench, corner posts and the woven back wall.
+	kit.block(self, Vector3(3.2, 0.68, 1.8), Transform3D(Basis.IDENTITY, Vector3(8, 0.34, -5)))
+	kit.block(self, Vector3(5.4, 2.6, 0.25), Transform3D(Basis.IDENTITY, Vector3(7.9, 1.3, -7.15)))
+	for p in [Vector2(5.1, -3.25), Vector2(11.35, -3.8)]:
+		kit.pillar(self, p.x, p.y, 0.18, 3.5)
