@@ -24,7 +24,7 @@ func _ready() -> void:
 	node.material_override = mat
 	add_child(node)
 	# The lawn beyond is flat.
-	var h := Layout.YARD_HALF
+	var h := 1100.0  # out past the fence
 	var end := hero.end
 	for area in [Rect2(-h, -h, h * 2.0, hero.position.y + h), Rect2(-h, end.y, h * 2.0, h - end.y),
 			Rect2(-h, hero.position.y, hero.position.x + h, hero.size.y), Rect2(end.x, hero.position.y, h - end.x, hero.size.y)]:
@@ -46,7 +46,7 @@ func _relief_collision() -> CollisionShape3D:
 	var node := CollisionShape3D.new()
 	node.name = "Relief"
 	node.shape = shape
-	node.scale = Vector3.ONE * kit.STEP
+	node.scale = Vector3.ONE * kit.STEP  # scale-ok: grid cells to centimetres
 	var c := Layout.HERO.get_center()
 	node.position = Vector3(c.x, 0, c.y)
 	return node

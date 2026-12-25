@@ -56,34 +56,87 @@ def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb
     return m
 
 
-def clover_patch(seed, n, hmin, hmax, L, spread, na=6, nr=3):
+def clover_patch(seed, n, hmin, hmax, L, spread, na=6, nr=3, cols=("#5f8d34", "#97bb4c")):
     m = Mesh(seed)
     for i in range(n):
         a, r = m.rng.uniform(0, TAU), spread * math.sqrt(m.rng.random())
         h = m.rng.uniform(hmin, hmax)
-        m.add(clover(seed * 31 + i, h, L * m.rng.uniform(.65, 1.15), m.rng.uniform(.05, .35), na, nr, 4 if m.rng.random() < .06 else 3), (r * math.cos(a), 0, r * math.sin(a)), m.rng.uniform(0, TAU))
+        m.add(clover(seed * 31 + i, h, L * m.rng.uniform(.65, 1.15), m.rng.uniform(.05, .35), na, nr, 4 if m.rng.random() < .06 else 3, cols), (r * math.cos(a), 0, r * math.sin(a)), m.rng.uniform(0, TAU))
     return m
 
 
 def blade(m, origin, yaw, h, w, bend, col0="#4b6b20", col1="#a6c650", segs=6, twist=0.3, mat="plant", dry=0.0):
+    """Arching strap: folded on its midrib, widest at a third, rounded into the tip."""
     cy, sy = math.cos(yaw), math.sin(yaw)
+    n = 24
+    arc = [(0.0, 0.0)]
+    for i in range(n):  # integrate the lean so long blades really droop
+        th = .08 + bend * 1.75 * ((i + .5) / n) ** 1.5
+        arc.append((arc[-1][0] + h * math.cos(th) / n, arc[-1][1] + h * math.sin(th) / n))
 
     def pt(u, v):
-        wd = w * (1 - v ** 2.2) * (0.75 + 0.5 * v * (1 - v) * 2)
+        v = v ** .9
+        wd = w * (.55 + .45 * math.sin(math.pi * min(1, v * 1.5) * .5)) * max(0, 1 - v ** 3.2) ** .62
+        i = min(n - 1, int(v * n)); f = v * n - i
+        y, z = (arc[i][k] * (1 - f) + arc[i + 1][k] * f for k in (0, 1))
+        th = .08 + bend * 1.75 * v ** 1.5
         x = (u - .5) * wd * 2
-        a = bend * v
-        y = h * v * (1 - 0.22 * bend * v)
-        z = h * bend * 0.55 * v * v
-        fold = -abs(u - .5) * wd * 0.7
+        lift = abs(u - .5) * wd * 1.1
+        y, z = y + lift * math.sin(th), z - lift * math.cos(th)
         tw = twist * v
-        x, z = x * math.cos(tw) - fold * math.sin(tw), z - fold * math.cos(tw) + x * math.sin(tw)
+        x, z = x * math.cos(tw) + lift * math.sin(tw), z + x * math.sin(tw)
         return origin + v3(x * cy + z * sy, y, -x * sy + z * cy)
 
     def col(u, v):
-        c = mix(col0, col1, v ** .7)
+        c = mix(col0, col1, v ** .8) * (1.10 if u == .5 else .96)
         c = c * (0.5 + 0.5 * min(1, v * 3)) if v < .34 else c
         return np.append(mix(c, "#c9a95a", dry * max(0, v - .6) * 2.2), 0.75)
     m.sheet(pt, 3, segs, mat, col, lambda u, v: (0.5 + (0.12 + u * .76) * 0.5, v * .98 + .01))
+
+
+def rosette(seed, n, L, w, cols, rise=(.5, 1.1), ruffle=.03):
+    """Broad ribbed leaves from one crown, like plantain or lungwort."""
+    m = Mesh(seed)
+    g = m.rng
+    for i in range(n):
+        yaw = i * 2.39996 + g.uniform(-.2, .2)
+        cy, sy = math.cos(yaw), math.sin(yaw)
+        t0 = rise[1] + (rise[0] - rise[1]) * i / max(1, n - 1)
+        l, wd, k = L * g.uniform(.8, 1.12) * (1 - .3 * (1 - i / n)), w * g.uniform(.85, 1.15), g.random()
+        curl = g.uniform(1.0, 1.7)
+
+        def pt(u, v):
+            y = z = 0.0
+            for q in range(10):
+                th = t0 - curl * (v * (q + .5) / 10) ** 1.4
+                y += math.sin(th) * v / 10; z += math.cos(th) * v / 10
+            half = wd * L * (.10 + .90 * max(0, min(1, (v - .16) / .84)) ** .55 * max(0, 1 - max(0, (v - .5) / .5) ** 2.3) ** .55)
+            e = (u - .5) * 2
+            x = e * half
+            rib = .035 * L * abs(math.sin(e * math.pi * 1.5)) * math.sin(math.pi * v) * .5
+            y = y * l + abs(e) ** 1.6 * half * .42 + rib + ruffle * L * math.sin(v * 17 + k * 9) * abs(e) ** 3
+            return v3(x * cy + z * l * sy, y, -x * sy + z * l * cy)
+
+        def col(u, v):
+            e = abs(u - .5) * 2
+            c = mix(cols[0], cols[1], min(1, .15 + .75 * v + .2 * k))
+            c = mix(c, cols[2], .75 * (e < .05) + .30 * (e > .96))
+            return np.append(c * (.55 + .45 * min(1, v * 2.5)), .85)
+        m.sheet(pt, 9, 9, "plant", col, lambda u, v: (.5 + (.03 + u * .94) * .5, v * .96 + .02))
+    return m
+
+
+def mushroom_ring(seed, n, r, col, col2, hmin, hmax):
+    """A leaning family of caps in stepped sizes."""
+    m = Mesh(seed)
+    for i in range(n):
+        a, d = i * 2.39996, r * math.sqrt(i / n)
+        h = hmax + (hmin - hmax) * (i / max(1, n - 1)) ** .7
+        k = mushroom(seed + i, h, h * m.rng.uniform(.44, .60), col, col2)
+        lean = .16 * d / max(r, .01)
+        k.shift(lambda p: v3(p[0] + lean * p[1] * math.cos(a) * 1.6, p[1] - .05, p[2] - lean * p[1] * math.sin(a) * 1.6))
+        m.add(k, (d * math.cos(a), 0, -d * math.sin(a)))
+    return m
 
 
 def grass(seed, n, h, w, spread, segs=6):
@@ -96,7 +149,7 @@ def grass(seed, n, h, w, spread, segs=6):
     return m
 
 
-def moss_tufts(m, place, n, h, col=("#54701f", "#a9c04d")):
+def moss_tufts(m, place, n, h, col=("#4c661f", "#93aa48")):
     """Fine upright hairs; what makes moss look soft at Pip's eye level."""
     for _ in range(n):
         p, nrm = place()
@@ -127,7 +180,7 @@ def moss_patch(seed, radius, n, h):
     for i in range(int(radius * 9)):
         a, r = m.rng.uniform(0, TAU), radius * m.rng.random() ** .8
         b = Mesh(seed + i)
-        b.blob((0, 0, 0), (1, .5, 1), "moss", "#ffffff", "#ffffff", 7, 4, .1)
+        b.blob((0, 0, 0), (1, .34, 1), "moss", "#a8a8a8", "#8c8c8c", 7, 4, .25)
         m.add(b, (r * math.cos(a), -.02, r * math.sin(a)), 0, h * m.rng.uniform(1.0, 2.0))
     return m
 
@@ -382,12 +435,15 @@ def far_grass(seed, n, h, spread):
 if __name__ == "__main__":
     out = {
         "clover_a": clover(1, 3.4, 1.25, .28, 13, 6), "clover_b": clover(2, 2.4, .95, .4, 13, 6), "clover_c": clover(3, 4.4, 1.5, .16, 13, 6, 4),
-        "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1),
-        "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 6, 3), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 6, 3),
+        "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9, 8, 4), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1, 8, 3),
+        "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 6, 3, ("#41672b", "#7a9c44")), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 6, 3, ("#41672b", "#7a9c44")),
         "clover_far": clover_patch(8, 9, 1.4, 3.6, .95, 2.2, 4, 2),
         "clover_giant_a": clover(51, 6.2, 2.7, .42, 25, 12), "clover_giant_b": clover(52, 5.0, 2.3, .55, 25, 12, 4), "clover_giant_c": clover(53, 7.4, 2.9, .30, 25, 12),
         "gobo": gobo(61), "reed_a": reed(62, 3.6, False), "reed_b": reed(63, 3.9, True), "lily": lily(64, 1.5, False), "lily_flower": lily(65, 1.5, True),
-        "grass_a": grass(11, 9, 4.2, .17, .5), "grass_b": grass(12, 7, 3.0, .14, .4), "grass_c": grass(13, 12, 1.1, .05, .35, 4),
+        "grass_a": grass(11, 13, 4.4, .12, .45, 10), "grass_b": grass(12, 10, 3.1, .10, .35, 9), "grass_c": grass(13, 14, 1.1, .035, .35, 5),
+        "broad_a": rosette(71, 9, 2.3, .25, ("#3f6a35", "#86ad4c", "#cfe08c")), "broad_b": rosette(72, 7, 1.5, .30, ("#4c7a34", "#a4c257", "#e0e8a0")),
+        "plum_a": rosette(73, 8, 1.9, .22, ("#4a2f4c", "#96567a", "#e2a0a8"), (.6, 1.2), .05), "plum_b": rosette(74, 7, 1.1, .26, ("#52344e", "#a8627c", "#f0b4a8"), (.5, 1.0), .05),
+        "shrooms_a": mushroom_ring(75, 6, 1.1, "#a8482a", "#e08a4c", .6, 2.3), "shrooms_b": mushroom_ring(80, 8, .8, "#b07a3a", "#ecc67c", .3, 1.2),
         "grass_far": far_grass(14, 16, 5.0, 1.9),
         "moss_a": moss_patch(21, .5, 170, .075), "moss_b": moss_patch(22, .8, 330, .10),
         "mound_a": moss_mound(23, 1.5, 1.5, 1500), "mound_b": moss_mound(24, 2.3, 2.4, 2300), "mound_c": moss_mound(25, .8, .6, 700),

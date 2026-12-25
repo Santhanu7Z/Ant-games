@@ -44,7 +44,7 @@ func _pose(p: Vector2, size: float, squash: float = 0.0, tilt: float = 0.06, hug
 		up = Vector3(kit.height(p.x - e, p.y) - kit.height(p.x + e, p.y), e * 2.0, kit.height(p.x, p.y - e) - kit.height(p.x, p.y + e)).normalized()
 		up = Vector3.UP.lerp(up, hug).normalized()
 	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-tilt, tilt))
-	return Transform3D(b * Basis.from_scale(Vector3(size, size * (1.0 + rng.randf_range(-squash, squash)), size)), Vector3(p.x, kit.height(p.x, p.y), p.y))
+	return Transform3D(b * Basis.from_scale(Vector3(size, size * (1.0 + rng.randf_range(-squash, squash)), size)), Vector3(p.x, kit.height(p.x, p.y), p.y))  # scale-ok: plants and stones vary
 
 func _carpet() -> void:
 	## Ankle-high cover, dense but only drawn nearby.
@@ -79,7 +79,7 @@ func _borders() -> void:
 		# Dandelion hill keeps a mown crown so the seed heads stand against the sky.
 		var crown := p.distance_to(Vector2(18, 7.5)) < 6.5 or Layout.vista(p)
 		if d < 1.9 or crown:
-			if n > (0.18 if crown else 0.02):
+			if n > (0.24 if crown else 0.02):
 				mid.add(_pick(["clover_mid_a", "clover_mid_b"]), _pose(p, rng.randf_range(0.55, 0.9) + (0.0 if crown else minf(d, 2.0) * 0.14), 0.15), _tint())
 		elif n < -0.22:
 			continue  # rests between the clusters: moss and light only
@@ -91,6 +91,21 @@ func _borders() -> void:
 		else:
 			var size := rng.randf_range(0.6, 0.95) + minf(d - 1.9, 6.0) * 0.08
 			tall.add(_pick(["grass_a", "grass_b"]), _pose(p, size, 0.15, 0.1), _tint(1.0))
+	# Broad leaves break up the clover; plum rosettes and fungi gather in their own drifts.
+	for i in int(520 * density):
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		var open := Layout.vista(p)
+		if d < 0.5 or d > 7.0:
+			continue
+		var kind := patches.get_noise_2d(p.x * 0.8 + 500.0, p.y * 0.8)
+		var size := rng.randf_range(0.65, 1.0) * (0.55 if open else 0.7 + minf(d, 3.0) * 0.12)
+		if kind > 0.16:
+			mid.add(_pick(["plum_a", "plum_b", "plum_b"]), _pose(p, size, 0.1), Color.WHITE)
+		elif kind < -0.20 and rng.randf() < 0.45:
+			mid.add(_pick(["shrooms_a", "shrooms_b", "shrooms_b"]), _pose(p, size * 0.9, 0.1), Color.WHITE)
+		elif rng.randf() < 0.55:
+			mid.add(_pick(["broad_a", "broad_b"]), _pose(p, size, 0.1), _tint())
 	instances += mid.flush(self) + tall.flush(self)
 
 func _specimens() -> void:
@@ -132,6 +147,16 @@ func _stones() -> void:
 		if d > -0.3 and d < 4.0:
 			rock.add(kit.mesh(&"rocks", ["leaf_dry_a", "leaf_dry_b", "twig_a", "twig_b", "acorn", "husk"][rng.randi() % 6]),
 				_pose(p, rng.randf_range(0.6, 1.1) * (0.5 if d < 0.4 else 1.0), 0.0, 0.15, 1.0), _tint(1.0))
+	# Fallen leaves placed by hand where the first path needs a shape to lead the eye.
+	for l in [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.8], ["leaf_dry_b", -1.9, -2.6, 0.6], ["leaf_dry_a", 1.6, -7.6, 0.7], ["leaf_dry_a", -2.3, 9.0, 0.9]]:
+		rock.add(kit.mesh(&"rocks", l[0]), _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0), Color.WHITE)
+	# Crushed leaf and twig trodden into the trails.
+	for i in int(1500 * density):
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		if d > 0.1 or Layout.track_distance(p) < 0.2 or Layout.pond_distance(p) < 0.3 or rng.randf() > exp(d * 0.55):
+			continue
+		grit.add(kit.mesh(&"rocks", ["leaf_dry_a", "leaf_dry_b", "twig_b"][rng.randi() % 3]), _pose(p, rng.randf_range(0.10, 0.28), 0.0, 0.2, 1.0), _tint(1.0))
 	instances += grit.flush(self) + rock.flush(self)
 
 func _stone_tint() -> Color:
@@ -155,11 +180,17 @@ func _lawn() -> void:
 			far.add(_m("clover_far"), _pose(p, size, 0.2), _tint())
 		else:
 			far.add(_m("grass_far"), _pose(p, size, 0.3), _tint(1.0))
+	# Past the brick edging the lawn thins out into the haze.
+	for i in int(4200 * density):
+		var p := _spot(Rect2(-250, -95, 500, 345))
+		if Rect2(-116, -110, 232, 226).has_point(p):
+			continue
+		far.add(_m("clover_far" if patches.get_noise_2d(p.x * 0.45, p.y * 0.45) > 0.12 else "grass_far"), _pose(p, rng.randf_range(1.0, 1.3), 0.2), _tint(1.0))
 	for i in int(420 * density):
 		var p := _spot(yard)
 		if Layout.HERO.has_point(p) or Layout.clearance(p) < 2.0:
 			continue
 		var n := patches.get_noise_2d(p.x + 300.0, p.y)
 		if n > 0.0 or rng.randf() < 0.3:
-			accents.add(_pick(["daisy_b", "dandelion", "dandelion", "dandelion_puff"]), _pose(p, rng.randf_range(0.9, 1.4)), Color.WHITE)
+			accents.add(_pick(["daisy_b", "dandelion", "dandelion", "dandelion_puff"]), _pose(p, rng.randf_range(0.8, 1.3)), Color.WHITE)
 	instances += far.flush(self) + accents.flush(self)

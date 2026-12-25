@@ -1,55 +1,93 @@
 extends Node3D
-## The edge of the world: picket fence, house and garage, and the trees beyond.
+## The edge of play: brick edging, patio and garage step. Beyond it, at true size and
+## distance, stand the fence, the house and the trees. 1 unit is 1 cm.
+const Scatter = preload("res://src/environment/scatter.gd")
+const EDGE := 112.0
+const FENCE := 450.0
+const HOUSE_Z := -1030.0
 var kit
 var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	name = "Boundary"
 	rng.seed = 11
-	_fence()
-	kit.place(self, kit.mesh(&"backdrop", &"house"), kit.at(-29, -105.6), 0.0, false)
-	kit.block(self, Vector3(116, 42, 13), Transform3D(Basis.IDENTITY, Vector3(0, 21, -112)))
-	_trees()
-	for node in find_children("*", "GeometryInstance3D", true, false):
-		node.layers = 3
+	_edging()
+	_patio()
+	var far := Node3D.new()
+	far.name = "Backdrop"
+	add_child(far)
+	_fence(far)
+	_house_and_trees(far)
+	for node in far.find_children("*", "GeometryInstance3D", true, false):
+		node.layers = 2  # the backdrop fill lights this layer only
 
-func _fence() -> void:
-	const Scatter = preload("res://src/environment/scatter.gd")
-	var pickets := Scatter.new(60.0, 0.0, false)
+func _process(_delta: float) -> void:
+	# The house stands ten metres away; cameras made for the yard would clip it.
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.far < 3000.0:
+		cam.far = 3000.0
+
+func _vary(low: float, high: float) -> Vector3:
+	return Vector3.ONE * rng.randf_range(low, high)
+
+func _edging() -> void:
+	var bricks := Scatter.new(60.0, 0.0, false)
+	var names := [&"brick_a", &"brick_b", &"brick_c"]
+	for side in 3:
+		var turn := Basis(Vector3.UP, [PI / 2, 0.0, -PI / 2][side])
+		var middle: Vector3 = [Vector3(-EDGE, 0, 0), Vector3(0, 0, EDGE), Vector3(EDGE, 0, 0)][side]
+		for i in 11:
+			var p: Vector3 = middle + turn * Vector3((i - 5) * 21.9, rng.randf_range(-0.5, 0.4), rng.randf_range(-0.5, 0.5))
+			var v := rng.randf_range(0.8, 1.1)
+			bricks.add(kit.mesh(&"edging", names[rng.randi() % 3]), Transform3D(turn * Basis(Vector3.UP, rng.randf_range(-0.03, 0.03)) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05)), p), Color(v, v, v))
+		kit.block(self, Vector3(EDGE * 2.0, 40, 10), Transform3D(turn, middle + Vector3.UP * 20.0))
+	bricks.flush(self)
+
+func _patio() -> void:
+	## Where an ant meets the house: paving to the west, the garage step to the east.
+	var front := -105.0
+	for row in 2:
+		for i in range(-3, 0):
+			var stone: StringName = &"paver_a" if (i + row) % 2 == 0 else &"paver_b"
+			kit.place(self, kit.mesh(&"edging", stone), kit.at((i + 0.5) * 45.2 - 0.4, front - row * 45.2), 0.0, row == 0)
+	for i in 2:
+		kit.place(self, kit.mesh(&"edging", &"step"), kit.at(31.0 + i * 60.6, front - 3.0))
+	var slab := PlaneMesh.new()
+	slab.size = Vector2(420, 860)
+	slab.material = kit.material("stone")
+	kit.place(self, slab, Transform3D(Basis.IDENTITY, Vector3(0, 8.6, front - 60.0 - 430.0)), 0.0, false)
+	kit.block(self, Vector3(EDGE * 2.0, 40, 12), Transform3D(Basis.IDENTITY, Vector3(0, 20, front - 6.0)))
+
+func _fence(far: Node3D) -> void:
+	var pickets := Scatter.new(400.0, 0.0, false)
 	var names := [&"picket_a", &"picket_b", &"picket_c"]
-	var runs := [[Vector3(-112, 0, -112), Vector3(-112, 0, 112)], [Vector3(-112, 0, 112), Vector3(112, 0, 112)], [Vector3(112, 0, 112), Vector3(112, 0, -112)],
-		[Vector3(-112, 0, -112), Vector3(-58, 0, -112)], [Vector3(58, 0, -112), Vector3(112, 0, -112)]]
-	for run: Array in runs:
+	for run: Array in [[Vector3(-FENCE, 0, -960), Vector3(-FENCE, 0, FENCE)], [Vector3(-FENCE, 0, FENCE), Vector3(FENCE, 0, FENCE)], [Vector3(FENCE, 0, FENCE), Vector3(FENCE, 0, -960)]]:
 		var a: Vector3 = run[0]
 		var b: Vector3 = run[1]
 		var along := (b - a).normalized()
 		var inward := Vector3.UP.cross(along)
 		if inward.dot(-(a + b)) < 0.0:
 			inward = -inward
-		var face := Basis(inward.cross(Vector3.UP) * -1.0, Vector3.UP, inward)
-		var count := int(a.distance_to(b) / 7.0)
+		var face := Basis(Vector3.UP.cross(inward), Vector3.UP, inward)
+		var count := int(a.distance_to(b) / 14.0)
 		for i in count:
-			var p := a + along * ((i + 0.5) * a.distance_to(b) / count)
-			var lean := Basis(inward, rng.randf_range(-0.025, 0.025)) * Basis(along, rng.randf_range(-0.02, 0.02))
-			var size := Vector3(rng.randf_range(0.95, 1.04), rng.randf_range(0.94, 1.05), 1.0)
+			var lean := Basis(inward, rng.randf_range(-0.02, 0.02))
 			var v := rng.randf_range(0.78, 1.12)
-			pickets.add(kit.mesh(&"backdrop", names[rng.randi() % 3]), Transform3D(lean * face * Basis.from_scale(size), p), Color(v * 1.02, v * 0.98, v))
-		for level: float in [5.4, 13.2]:
-			var pieces := ceili(a.distance_to(b) / 19.6)
+			pickets.add(kit.mesh(&"backdrop", names[rng.randi() % 3]), Transform3D(lean * face, a + along * ((i + 0.5) * a.distance_to(b) / count)), Color(v * 1.02, v * 0.98, v))
+		for level: float in [24.0, 70.0]:
+			var pieces := ceili(a.distance_to(b) / 118.0)
 			for i in pieces:
-				var p := a + along * ((i + 0.5) * a.distance_to(b) / pieces) - inward * 1.1 + Vector3.UP * level
-				pickets.add(kit.mesh(&"backdrop", &"rail"), Transform3D(face, p))
-		var size := Vector3(absf(b.x - a.x) + 1.3, 40.0, absf(b.z - a.z) + 1.3)
-		kit.block(self, size, Transform3D(Basis.IDENTITY, (a + b) * 0.5 + Vector3.UP * 20.0))
-	pickets.flush(self)
+				pickets.add(kit.mesh(&"backdrop", &"rail"), Transform3D(face, a + along * ((i + 0.5) * a.distance_to(b) / pieces) - inward * 2.6 + Vector3.UP * level))
+	pickets.flush(far)
 
-func _trees() -> void:
-	## Leaves the sun's gap open to the north-east.
-	for t in [["tree_green", -140, -128, 1.25], ["tree_gold", -146, -60, 1.1], ["tree_green", -150, 10, 1.3], ["tree_red", -138, 70, 1.0], ["tree_green", -100, 150, 1.2],
-			["tree_gold", -30, 152, 1.15], ["tree_green", 45, 150, 1.3], ["tree_red", 115, 142, 1.1], ["tree_green", 152, 60, 1.25], ["tree_gold", 146, -8, 0.95],
-			["tree_green", 148, -62, 0.8], ["tree_red", 70, -166, 1.0], ["tree_green", 168, -150, 0.85], ["tree_gold", -78, -150, 1.1], ["tree_green", 20, -170, 1.35]]:
-		kit.place(self, kit.mesh(&"backdrop", t[0]), kit.at(t[1], t[2], rng.randf() * TAU, t[3]), 0.0, false)
-	for s in [["shrub", -100, -98, 1.0], ["shrub_mauve", -84, -101, 1.1], ["shrub", -66, -98, 0.9], ["shrub", 70, -100, 1.0], ["shrub_mauve", 84, -101, 1.0], ["shrub", 100, -92, 1.2],
-			["shrub_mauve", 103, -40, 1.1], ["shrub", 102, 20, 1.2], ["shrub", 100, 66, 1.1], ["shrub_mauve", 60, 101, 1.2], ["shrub", 10, 102, 1.1], ["shrub", -56, 101, 1.3],
-			["shrub_mauve", -102, 52, 1.2], ["shrub", -101, -36, 1.2], ["shrub", 3, -100, 0.8], ["shrub_mauve", -12, -100.5, 0.7]]:
-		kit.place(self, kit.mesh(&"backdrop", s[0]), kit.at(s[1], s[2], rng.randf() * TAU, s[3]), 0.0, false)
+func _house_and_trees(far: Node3D) -> void:
+	kit.place(far, kit.mesh(&"backdrop", &"house"), kit.at(-270, HOUSE_Z), 0.0, false)
+	# The sun's gap to the north-east stays open.
+	for t in [["tree_green", -1260, -1150, 1.15], ["tree_gold", -1310, -540, 1.1], ["tree_green", -1350, 90, 1.2], ["tree_red", -1240, 630, 1.0], ["tree_green", -900, 1350, 1.15],
+			["tree_gold", -270, 1370, 1.15], ["tree_green", 405, 1350, 1.2], ["tree_red", 1035, 1280, 1.1], ["tree_green", 1370, 540, 1.2], ["tree_gold", 1315, -70, 0.95],
+			["tree_green", 1420, -560, 0.8], ["tree_red", 700, -1560, 1.0], ["tree_green", 1510, -1350, 0.85], ["tree_gold", -800, -1450, 1.1]]:
+		kit.place(far, kit.mesh(&"backdrop", t[0]), kit.at(t[1], t[2], rng.randf() * TAU, t[3]), 0.0, false)
+	for s in [["shrub", -410, -520, 1.0], ["shrub_mauve", -405, -400, 1.1], ["shrub", -412, -190, 0.9], ["shrub_mauve", -410, 190, 1.1], ["shrub", -405, -20, 1.0],
+			["shrub", 410, -60, 0.9], ["shrub_mauve", 408, 90, 1.0], ["shrub", 405, 270, 1.1], ["shrub_mauve", 240, 410, 1.1], ["shrub", 40, 412, 1.0], ["shrub", -230, 408, 1.2],
+			["shrub", -330, -800, 1.0], ["shrub_mauve", -250, -860, 0.9]]:
+		kit.place(far, kit.mesh(&"backdrop", s[0]), kit.at(s[1], s[2], rng.randf() * TAU, s[3]), 0.0, false)

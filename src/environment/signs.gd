@@ -60,5 +60,5 @@ func _road_stones() -> void:
 					continue
 				var s := rng.randf_range(0.3, 0.5)
 				stones.add(kit.mesh(&"rocks", ["stone_a", "stone_c", "stone_d"][rng.randi() % 3]),
-					Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, kit.height(p.x, p.y), p.y)), Color(1.35, 1.28, 1.15))
+					Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, kit.height(p.x, p.y), p.y)), Color(1.35, 1.28, 1.15))  # scale-ok: stones vary
 	stones.flush(self)

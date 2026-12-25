@@ -9,11 +9,21 @@ var environment: Environment
 func _ready() -> void:
 	name = "Atmosphere"
 	var q: int = kit.quality
+	_smooth_edges(q)
 	_make_sun(q)
 	_make_backdrop_fill()
 	_make_environment(q)
 	if q > 0:
 		_add_motes()
+
+func _smooth_edges(q: int) -> void:
+	## MSAA leaves shaders an empty depth buffer in our renderer, which kills pond
+	## reflections and blurs depth of field. Supersampling plus FXAA replaces it.
+	var view := get_viewport()
+	view.msaa_3d = Viewport.MSAA_DISABLED
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = [0.85, 1.0, 1.3][q]
 
 func _make_sun(q: int) -> void:
 	sun = DirectionalLight3D.new()
@@ -45,7 +55,7 @@ func _make_backdrop_fill() -> void:
 	var fill := DirectionalLight3D.new()
 	fill.name = "BackdropFill"
 	fill.basis = Basis.looking_at(Vector3(0.55, -0.45, -0.7))
-	fill.light_color = Color("#f2a98c")
+	fill.light_color = Color("#ffb27a")
 	fill.light_energy = 0.95
 	fill.light_specular = 0.2
 	fill.light_cull_mask = 2
@@ -71,8 +81,8 @@ func _make_environment(q: int) -> void:
 	env.tonemap_exposure = 0.72
 	env.tonemap_white = 7.0
 	env.fog_enabled = true
-	env.fog_light_color = Color("#b7a9cf")
-	env.fog_light_energy = 0.66
+	env.fog_light_color = Color("#a99ad6")
+	env.fog_light_energy = 0.56
 	env.fog_sun_scatter = 0.14
 	env.fog_density = 0.0052
 	env.fog_aerial_perspective = 0.15
@@ -90,8 +100,8 @@ func _make_environment(q: int) -> void:
 	for level in [[0, 0.0], [1, 0.5], [2, 0.6], [3, 0.8], [4, 0.8], [5, 0.8], [6, 0.6]]:
 		env.set_glow_level(level[0], level[1])
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.24
+	env.adjustment_contrast = 1.07
 	if q > 0:
 		env.ssao_enabled = true
 		env.ssao_radius = 0.8

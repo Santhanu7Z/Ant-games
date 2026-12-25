@@ -135,6 +135,7 @@ const SPECIMENS = [
 	["dandelion", 22.5, 2.0, 1.0], ["dandelion", -13.5, 12.0, 1.0], ["dandelion", 6.6, -34.4, 0.9], ["dandelion", 19.2, -15.0, 0.45],
 	["dandelion_puff", 17.5, 7.0, 1.15], ["dandelion_puff", 20.2, 5.0, 0.9], ["dandelion_puff", 14.8, 8.8, 0.95], ["dandelion_puff", 21.0, 9.6, 1.05], ["dandelion", 16.0, 4.4, 0.9], ["dandelion", 13.0, 6.0, 0.8],
 	["dandelion_puff", -20.0, -3.4, 1.0], ["dandelion_puff", 24.5, -34.5, 1.0], ["dandelion_puff", 34.5, -5.6, 1.0],
+	["shrooms_a", -4.6, -7.6, 0.62], ["plum_a", -3.6, -12.9, 0.7], ["plum_a", 4.9, -13.6, 0.8], ["shrooms_a", 5.6, 3.4, 0.7], ["broad_a", -5.4, 1.2, 0.8], ["plum_a", -5.2, 8.0, 0.8],
 	["fern", -9.4, -21.2, 0.8], ["fern", 21.6, 14.0, 0.9], ["fern", -15.4, -32.2, 0.9], ["fern", -17.5, 7.0, 1.2], ["fern", 27, -28, 1.0], ["fern", 6.6, 20.0, 1.0],
 	["mushroom_a", -6.5, -12.9, 0.9], ["mushroom_b", -7.6, -12.6, 1.0], ["mushroom_a", 10.8, 1.9, 1.1], ["mushroom_b", 11.7, 1.4, 1.2],
 	["mushroom_a", -13.2, -21.2, 1.0], ["mushroom_b", -12.6, -22.0, 1.0], ["mushroom_b", 4.4, 14.0, 1.1], ["mushroom_a", 37.0, -9.0, 1.4], ["mushroom_a", 7.2, -30.0, 1.0], ["mushroom_b", 6.4, -29.4, 1.0]
