@@ -1,0 +1,306 @@
+"""Garden centipede: wet blue-black plates banded in orange, a glowing red head,
+yellow legs that ripple in waves, and venom claws folded under the jaw.
+The origin is under the first segment; the body trails behind it."""
+import math
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from creature_lib import *
+from creature_lib import _hash
+
+BACK, SHEEN, BAND = rgb("#10222b"), rgb("#1f5a5c"), rgb("#e0611a")
+HEAD, LEG, TIP = rgb("#c22d12"), rgb("#f0a21e"), rgb("#7a1610")
+SKIN_C, BLACK = rgb("#b98a62"), rgb("#080505")
+IRIS = lambda u, a, p: eye_paint(u, a, BLACK * .5, rgb("#1a0606"), rgb("#e8b020"))
+rng = np.random.default_rng(23)
+s, rig = Sculpt(), Rig()
+COUNT, STEP, HIGH = 17, .335, .40
+
+
+def bump(x, at, width):
+    return math.exp(-((x - at) / width) ** 2)
+
+
+def marble(p, scale, lo, hi):
+    n = .65 * noise(p * scale + 3.0) + .35 * noise(p * scale * 2.3 + 8.0)
+    return smooth((n - lo) / (hi - lo))
+
+
+def girth(i):
+    k = i / (COUNT - 1)
+    return .47 * (.86 + .22 * math.sin(math.pi * min(1, k * 1.15)) - .22 * k ** 3)
+
+
+rig.bone("root", None, (0, HIGH, .05), (0, HIGH, -.2))
+for i in range(COUNT):
+    z = i * STEP
+    rig.bone("seg%d" % i, "root" if i == 0 else "seg%d" % (i - 1), (0, HIGH, z), (0, HIGH, z + STEP))
+
+
+def plate(i):
+    def paint(u, a, p):
+        top, x = max(0.0, math.sin(a)), abs(math.cos(a))
+        c = lerp(BACK, SHEEN, .75 * marble(p, 5, .42, .66) * top)
+        band = smooth((u - .70) / .07) * smooth((.985 - u) / .03)
+        edge = smooth((x - .80) / .09) * smooth((math.sin(a) + .45) / .3)
+        c = lerp(c, BAND, min(1, band + edge) * (1 - .55 * marble(p, 11, .5, .62)))
+        return lerp(c, SKIN_C * .7, smooth((-.35 - math.sin(a)) / .3))
+    return paint
+
+
+for i in range(COUNT):
+    z, w = i * STEP, girth(i)
+    h = w * .46
+    bone = "seg%d" % i
+    long = STEP * (1.0 if i % 2 else 1.08)
+
+    def ridged(u, a, i=i):
+        top, ca = max(0.0, math.sin(a)), math.cos(a)
+        k = 1 + .045 * bump(u, .92, .05) - .03 * bump(u, .80, .05)
+        k -= .07 * bump(abs(ca), .34, .035) * top * smooth((u - .1) / .1)   # twin furrows
+        k += .05 * bump(abs(ca), .93, .06) * smooth((.6 - abs(math.sin(a))) / .4)  # rolled side margin
+        return k + .010 * math.sin(a * 17 + i * 2) * bump(u, .5, .4)
+    s.blob(V(0, HIGH - .01, z + STEP * .98), (w * .80, h * .82, STEP * .42), bone, SKIN_C * .55, sides=22, n=8, mask=SKIN)
+    s.tube([(0, HIGH - .022, z - .075), (0, HIGH + .004, z + STEP * .45), (0, HIGH + .022, z + long)],
+           [(w * .86, h * .86), (w * 1.0, h), (w * .97, h * 1.05)], bone, plate(i), n=13, sides=38, cap=.14, power=2.5, warp=ridged, mask=(.05, .30, .95))
+    s.tube([(0, HIGH - h * .72, z - .02), (0, HIGH - h * .80, z + STEP * .5), (0, HIGH - h * .72, z + STEP * .95)],
+           [(w * .55, .05), (w * .62, .065), (w * .55, .05)], bone, BAND * .55, n=7, sides=18, mask=LIMB)
+    for side in (-1, 1):  # breathing pores
+        s.bead(V(side * w * .955, HIGH - .045, z + STEP * .5), V(side, -.1, 0), .030, bone, TIP, mask=HORN)
+
+# Legs: one pair to a segment; the last pair trails as long hooked feelers.
+for i in range(COUNT):
+    z, w, bone = i * STEP + STEP * .45, girth(i), "seg%d" % i
+    last = i == COUNT - 1
+    for side, tag in ((-1, "L"), (1, "R")):
+        k = i / (COUNT - 1)
+        reach = .66 + .12 * math.sin(math.pi * k) + .10 * k
+        hip = V(side * w * .80, HIGH - .06, z)
+        foot = V(side * (w + reach * (.94 + .12 * _hash(i, side, 3))), 0, z - .16 + .50 * k + .12 * (_hash(i, side, 7) - .5))
+        if last:
+            foot = V(side * .50, .03, z + 1.35)
+        knee = lerp(hip, foot, .42) * V(1, 0, 1) + V(0, .60 if not last else .52, 0)
+        ankle = lerp(hip, foot, .80) * V(1, 0, 1) + V(0, .20, 0)
+        name = "leg%s%d" % (tag, i)
+        # Waves run forward along the body; the two sides are half a step apart.
+        rig.leg(name, bone, hip, knee, ankle, foot, (i * .145 + (.5 if side > 0 else 0)) % 1.0)
+        fat = 1.35 if last else 1.0
+
+        def paint(u, an, p, last=last):
+            c = lerp(LEG, BAND, .55 * max(0, math.sin(an)) + .25 * marble(p, 9, .45, .6))
+            return lerp(c, TIP, max(smooth((u - .80) / .12), .8 * bump(u, .06, .06)) if not last else smooth((u - .3) / .5))
+        s.blob(hip, (.085, .08, .085), bone, TIP * .8, sides=12, n=7, mask=SKIN)
+        s.segment([hip, lerp(hip, knee, .5) + V(0, .02, 0), knee], [.070 * fat, .080 * fat, .062 * fat], name + "a", paint, skin=TIP, sides=11, n=3, small=True, lip=.10, mask=(.45, .2, .85))
+        s.segment([knee, lerp(knee, ankle, .4), ankle], [.058 * fat, .060 * fat, .042 * fat], name + "b", paint, skin=TIP, sides=10, n=3, small=True, lip=.10, mask=(.45, .2, .85))
+        s.tube([ankle, lerp(ankle, foot, .55) + V(side * .02, .02, 0), foot + V(0, .01, 0)], [.040 * fat, .028 * fat, .007], name + "c", lambda u, an, p: lerp(TIP, BLACK * 2, u), n=9, sides=9, cap=1, mask=(.3, .1, .95))
+        d = unit(knee - hip)
+        for q, b in ((knee, "b"), (ankle, "c")):
+            s.spike(q + V(0, -.02, 0), q + V(side * .05, -.12, .02), .013, name + b, TIP, sides=5)
+
+# Head: a broad glossy shield, wide-set eye clusters, beaded feelers, venom claws.
+NECK = V(0, HIGH + .01, -.04)
+rig.bone("head", "seg0", NECK, NECK + V(0, 0, -.6))
+
+
+def skull(u, a):
+    top, ca = max(0.0, math.sin(a)), math.cos(a)
+    k = 1 - .10 * bump(ca, 0, .08) * top * smooth((.75 - u) / .3)
+    k += .10 * bump(abs(ca), .62, .14) * bump(u, .30, .16) * top     # brows
+    k -= .06 * bump(u, .62 + .1 * abs(ca), .04) * top
+    return k + .05 * bump(u, .95, .04)
+
+
+def head_paint(u, a, p):
+    top = max(0.0, math.sin(a))
+    c = lerp(HEAD, TIP, .7 * marble(p, 6, .46, .62) * top)
+    c = lerp(c, BAND, .8 * bump(u, .95, .05) + .55 * bump(abs(math.cos(a)), 1, .16))
+    return lerp(c, BLACK * 2, .55 * bump(abs(math.cos(a)), 0, .07) * top)
+
+
+s.blob(NECK + V(0, -.01, -.02), (.33, .16, .20), "head", SKIN_C * .5, sides=22, n=10, mask=SKIN)
+s.tube([(0, HIGH + .01, -.80), (0, HIGH + .045, -.62), (0, HIGH + .06, -.36), (0, HIGH + .045, -.08)],
+       [(.20, .095), (.375, .165), (.44, .205), (.37, .185)], "head", head_paint, n=26, sides=46, cap=.45, power=2.4, warp=skull, mask=(.12, .22, 1.0))
+s.tube([(0, HIGH - .11, -.70), (0, HIGH - .13, -.40), (0, HIGH - .12, -.10)], [(.20, .06), (.30, .09), (.30, .09)], "head", BAND * .7, n=10, sides=22, mask=LIMB)
+
+for side, tag in ((-1, "L"), (1, "R")):
+    look_at = unit(V(side * .85, .42, -.75))
+    e = V(side * .335, HIGH + .150, -.565)
+    s.blob(e - look_at * .035, (.118, .112, .09), "head", TIP * .7, axis=look_at, sides=22, n=12, mask=(0, .1, .9))
+    s.blob(e + look_at * .010, (.096, .096, .092), "head", IRIS, axis=look_at, sides=30, n=24, mat=EYE)
+    s.tube([e + V(-side * .11, .055, -.075), e + V(-side * .01, .105, -.03), e + V(side * .06, .085, .09)], [.024, .044, .024], "head", HEAD * .55, n=14, sides=12, mask=HORN)
+    for k, (dx, dy, dz) in enumerate(((.035, -.055, -.135), (.075, -.080, -.055), (.080, -.045, .055))):
+        q = e + V(side * dx, dy, dz)
+        s.blob(q, (.036, .036, .036), "head", BLACK * .6, sides=14, n=10, mat=EYE)
+    # Feelers: eleven beads tapering in a long forward sweep, on three bones.
+    path = [V(side * .155, HIGH + .06, -.76), V(side * .34, HIGH + .42, -1.12), V(side * .62, HIGH + .60, -1.62), V(side * .92, HIGH + .40, -2.15), V(side * 1.12, HIGH + .10, -2.60)]
+    marks = [0, .30, .62, 1.0]
+    for j in range(3):
+        rig.bone("feel%s%d" % (tag, j), "head" if j == 0 else "feel%s%d" % (tag, j - 1), catmull(path, marks[j]), catmull(path, marks[j + 1]))
+    for k in range(16):
+        u0, u1 = k / 16, (k + 1) / 16
+        j = 0 if u0 < .30 else 1 if u0 < .62 else 2
+        r = .066 * (1 - .72 * u0)
+        s.segment([catmull(path, u0), catmull(path, (u0 + u1) / 2), catmull(path, u1)], [r * .8, r, r * 1.05], "feel%s%d" % (tag, j),
+                  lerp(BAND, TIP, .85 if k % 4 == 3 else .15 + .4 * u0), skin=TIP, sides=10, n=2, small=True, lip=.12, mask=(.4, .1, .85))
+        a, b = catmull(path, u0), catmull(path, u1)
+        s.hairs(lambda g: (lerp(a, b, g.uniform()) , unit(g.normal(size=3))), 5, .07, "feel%s%d" % (tag, j), BAND, rng, lean=(0, 0, 0))
+    # Venom claws: swollen root, long black hook closing under the mouth.
+    root, tip = V(side * .27, HIGH - .13, -.34), V(side * .08, HIGH - .19, -1.02)
+    rig.bone("claw" + tag, "head", root, tip)
+    s.tube([root, V(side * .40, HIGH - .13, -.58), V(side * .37, HIGH - .15, -.82), V(side * .22, HIGH - .18, -.97), V(side * .05, HIGH - .20, -1.04)],
+           [(.13, .11), (.145, .12), (.095, .085), (.052, .050), (.010, .010)], "claw" + tag,
+           lambda u, an, p: lerp(lerp(HEAD, BAND, .4 * bump(u, .3, .15)), BLACK * 1.5, smooth((u - .42) / .2)), n=26, sides=22, cap=.8, mask=(.25, .1, 1.0))
+
+
+# --- animation ---
+SEGS = ["seg%d" % i for i in range(COUNT)]
+
+
+def ripple(p, t, amount, waves=1.6):
+    """Side-to-side swim of the body. Yaw is relative, so each joint takes a share."""
+    w = math.tau * t
+    for i, b in enumerate(SEGS):
+        p.turn(b, y=amount * (math.sin(w - i * waves * math.tau / COUNT) - (math.sin(w - (i - 1) * waves * math.tau / COUNT) if i else 0)))
+
+
+def head_pose(p, t, claws=0.0, feel=0.0, x=0.0, sweep=1.0):
+    w = math.tau * t
+    p.turn("head", x=x, y=.05 * math.sin(w) * sweep)
+    for side, tag in ((-1, "L"), (1, "R")):
+        p.turn("claw" + tag, y=-side * (claws * .75))
+        p.turn("feel%s0" % tag, x=feel + .10 * math.sin(w + side) * sweep, y=.16 * math.sin(w * 1.0 + side * 1.3) * sweep)
+        p.turn("feel%s1" % tag, x=.12 * math.sin(w * 2 + side) * sweep, y=.10 * math.sin(w * 2 + side) * sweep)
+        p.turn("feel%s2" % tag, x=.16 * math.sin(w * 2 + side - .9) * sweep)
+
+
+def rear(p, heights):
+    """Lift the front of the body: heights[i] is the pitch (radians) of segment i,
+    pivoting at its back edge so the ground line stays put. Children of the root
+    are chained tailward, so the pose is set in world space."""
+    joint = len(heights)
+    m = Matrix.Identity(4)
+    base = p.delta("root")
+    out = {}
+    for i in range(joint - 1, -1, -1):
+        pivot = V(0, HIGH, (i + 1) * STEP)
+        step = heights[i] - (heights[i + 1] if i + 1 < joint else 0)
+        m = m @ translate(pivot) @ rotate(x=step) @ translate(-pivot)
+        out[i] = m.copy()
+    return out
+
+
+def lift_front(p, heights, slide=0.0):
+    """Apply rear() and leave the rest of the body where it was."""
+    lifted = rear(p, heights)
+    base = translate((0, 0, slide)) @ p.delta("root")
+    for i in range(COUNT):
+        own = p.local.get("seg%d" % i, (np.zeros(3), np.zeros(3)))[0]
+        yaw = translate(V(0, HIGH, i * STEP)) @ rotate(*own) @ translate(V(0, -HIGH, -i * STEP))
+        p.world["seg%d" % i] = base @ (lifted.get(i, Matrix.Identity(4))) @ yaw
+    for leg in rig.legs:  # raised legs hang and reach forward
+        i = int(leg["name"][4:])
+        if i < len(heights):
+            d = p.world["seg%d" % i]
+            free = np.array(d @ Vector(leg["joints"][3] * V(.82, 1, 1) + V(0, -.02, -.16)))
+            k = min(1.0, heights[0] * 3 * (1 - i / len(heights)) + .0)
+            p.feet[leg["name"]] = lerp(p.feet.get(leg["name"], leg["joints"][3] + V(0, 0, slide)), free, smooth(k))
+        elif slide:
+            p.feet[leg["name"]] = leg["joints"][3] + V(0, 0, slide * .6)
+
+
+def idle(p, t):
+    w = math.tau * t
+    p.turn("root", move=(0, .012 * math.sin(w), 0))
+    ripple(p, t, .05)
+    head_pose(p, t, claws=.10 + .06 * math.sin(2 * w))
+    for leg in rig.legs:  # a few feet shuffle in turn
+        i = int(leg["name"][4:])
+        k = max(0, math.sin(w - i * .8 + (2 if leg["name"][3] == "L" else 0)) - .8) * 5
+        p.feet[leg["name"]] = leg["joints"][3] + V(0, .06 * k, -.03 * k)
+
+
+def walk(stride, lift, duty, sway, claws):
+    def f(p, t):
+        gait(rig, p, t, stride, lift, duty, lateral=.25)
+        w = math.tau * t
+        p.turn("root", move=(0, .012 * math.sin(2 * w), 0))
+        ripple(p, t, sway)
+        head_pose(p, t, claws=claws, feel=-.05)
+    return f
+
+
+RISE = (.95, .90, .74, .55, .36, .20, .08)
+COIL = (1.22, 1.10, .86, .58, .32, .12, .02)
+THROW = (-.10, .06, .12, .12, .08, .04, .01)
+
+
+def threat(p, t):
+    w = math.tau * t
+    ripple(p, t, .045)
+    lift_front(p, [h * (1 + .05 * math.sin(w)) for h in RISE])
+    head_pose(p, t, claws=.95 + .2 * math.sin(3 * w), feel=.25, x=-.72)
+
+
+def windup(p, t):
+    k = smooth(t / .55)
+    shake = .03 * math.sin(t * 70) * smooth((t - .5) / .3)
+    lift_front(p, [lerp(a, b, k) + shake for a, b in zip(RISE, COIL)], slide=.30 * k)
+    head_pose(p, t, claws=.95 + .45 * k, feel=.25 + .5 * k, x=-.72 - .22 * k, sweep=1 - k)
+
+
+def strike(p, t):
+    hit = keys(t, (0, 0), (.24, 1), (.55, 1), (1, .8))
+    lift_front(p, [max(0, lerp(a, b, hit)) for a, b in zip(COIL, THROW)], slide=lerp(.30, -.55, hit))
+    head_pose(p, t, claws=keys(t, (0, 1.4), (.16, 1.4), (.30, -.25), (1, -.1)), feel=lerp(.75, .95, hit), x=lerp(-.94, .10, hit), sweep=0)
+
+
+def recover(p, t):
+    k = 1 - smooth(t)
+    sag = math.sin(math.pi * t)
+    ripple(p, t, .06 * sag)
+    lift_front(p, [max(0, h * k) for h in THROW], slide=-.37 * k)
+    head_pose(p, t, claws=.35 * sag, feel=.80 * k - .15 * sag, x=.08 * k - .14 * sag, sweep=1 - k)
+
+
+def hurt(p, t):
+    k = keys(t, (0, 0), (.2, 1), (1, 0))
+    for i in range(5):
+        p.turn("seg%d" % i, y=(.16 if i % 2 else -.16) * k)
+    lift_front(p, [h * .55 * k for h in RISE], slide=.35 * k)
+    head_pose(p, t, claws=1.1 * k, feel=.6 * k, x=-.25 * k)
+
+
+def stagger(p, t):
+    k = keys(t, (0, 0), (.1, 1), (.8, .8), (1, 0))
+    p.turn("root", move=(0, -.14 * k, 0), z=.10 * k * math.sin(t * 20))
+    ripple(p, t * 2, .14 * k)
+    head_pose(p, t, claws=.7 * k, feel=-.25 * k, x=-.12 * k)
+
+
+def death(p, t):
+    """Coils on its side, legs folding in a wave from the head back."""
+    k = smooth(t / .75)
+    p.turn("root", move=(.1 * k, .10 * math.sin(math.pi * min(1, t / .4)), 0))
+    coil = p.delta("root")
+    for i in range(COUNT):  # curl flat on the ground while every plate rolls onto its side
+        at = V(0, HIGH, i * STEP)
+        coil = coil @ translate(at) @ rotate(y=(.10 + .013 * i) * smooth((t - i * .018) / .6)) @ translate(-at)
+        roll = 1.75 * smooth((t - i * .02) / .5)
+        p.world["seg%d" % i] = coil @ translate(at + V(0, -.05 * smooth(t), 0)) @ rotate(z=roll) @ translate(-at)
+    head_pose(p, t, claws=.8 * (1 - k), feel=-.3 * k, x=-.3 * k, sweep=1 - k)
+    for leg in rig.legs:
+        i, x = int(leg["name"][4:]), 1 if leg["name"][3] == "R" else -1
+        f = smooth((t - .25 - i * .02) / .3)
+        d = p.delta("seg%d" % i)
+        hip = leg["joints"][0]
+        rigid = np.array(d @ Vector(leg["joints"][3]))
+        curl = np.array(d @ Vector(V(x * .16, hip[1] - .34, hip[2] + .12)))
+        live = lerp(leg["joints"][3], rigid, k)
+        p.feet[leg["name"]] = lerp(live, curl, f)
+
+
+build("centipede", s, rig, {
+    "idle": (3.0, 1, idle), "walk": (.80, 1, walk(.44, .13, .60, .13, .15)), "run": (.36, 1, walk(.62, .16, .56, .20, .5)),
+    "threat": (1.6, 1, threat), "windup": (.7, 0, windup), "strike": (.5, 0, strike), "recover": (1.1, 0, recover),
+    "hurt": (.4, 0, hurt), "stagger": (1.3, 0, stagger), "death": (1.6, 0, death)},
+      look=dict(granule=30.0, relief=.006, dark=(.006, .008, .012, 1), warm=(.75, .22, .04, 1), edge=.25, dust=.03))
