@@ -1,0 +1,11 @@
+"""Registry of every role. Each lead is its own sculpt in leads/; they share only the skeleton and the tools."""
+import importlib
+
+LEADS = dict(pip="Pip")
+
+
+def make(role):
+    return getattr(importlib.import_module("leads." + role), LEADS[role])()
+
+
+ROLES = list(LEADS)

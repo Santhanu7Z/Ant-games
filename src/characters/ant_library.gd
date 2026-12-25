@@ -1,0 +1,46 @@
+extends RefCounted
+## Loads and caches character scenes, their metadata and the shared materials.
+
+const FOLDER := "res://assets/models/characters/"
+const FALLBACK := "worker_leafcutter"
+const ALIASES := {"thistle": "elder"}
+
+## How each lead's base material takes the light. Maps are made by tools/assets/characters/textures.py.
+const SKINS := {
+	"clay": {"skin_scale": 2.0, "skin_rough": 0.60, "skin_bump": 0.55, "skin_cavity": 0.16, "skin_coat": 0.0, "skin_sheen": Color(0.30, 0.31, 0.55, 0.45)},
+}
+
+static var _cast: Dictionary = {}
+static var _materials: Dictionary = {}
+
+static func table() -> Dictionary:
+	if _cast.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "cast.json"))
+		_cast = parsed if parsed is Dictionary else {}
+	return _cast
+
+## The role that will actually be shown for a requested one.
+static func resolve(role: String) -> String:
+	var name: String = ALIASES.get(role, role)
+	return name if table().has(name) else FALLBACK
+
+static func scene(role: String) -> PackedScene:
+	return load(FOLDER + role + ".glb")
+
+static func material(kind: String, skin: String = "") -> ShaderMaterial:
+	var key := kind + skin
+	if not _materials.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://src/characters/%s.gdshader" % kind)
+		if kind == "ant":
+			for map in ["weave", "yarn", "bark"]:
+				mat.set_shader_parameter(map + "_map", _detail(map))
+			mat.set_shader_parameter("skin_map", _detail(skin))
+			var look: Dictionary = SKINS.get(skin, {})
+			for param in look:
+				mat.set_shader_parameter(param, look[param])
+		_materials[key] = mat
+	return _materials[key]
+
+static func _detail(map: String) -> Texture2D:
+	return load("res://assets/textures/characters/%s_detail.png" % map)

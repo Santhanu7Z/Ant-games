@@ -1,0 +1,305 @@
+"""Pip: satin charcoal clay, knitted yellow scarf, leaf half-cape, amber-headed staff."""
+import numpy as np
+from sculpt import *
+from body import Body, spec
+from craft import *
+
+YELLOW, TWINE, BONE = srgb("#d08a08"), srgb("#a88f5e"), srgb("#cfbd94")
+
+
+def path_frames(points, out):
+    """Resample a polyline and give each sample (position, across, outward)."""
+    pts = np.asarray(points, float)
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+    t = np.linspace(0, s[-1], 40)
+    p = np.stack([np.interp(t, s, pts[:, k]) for k in range(3)], 1)
+    for _ in range(12):
+        p[1:-1] = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4
+    tan = np.gradient(p, axis=0)
+    o = np.tile(np.asarray(out, float), (40, 1)) if np.ndim(out) == 1 else out(p)
+    a = np.cross(o, tan)
+    a /= np.linalg.norm(a, axis=1, keepdims=True)
+    o = np.cross(tan, a)
+    return p, a, o / np.linalg.norm(o, axis=1, keepdims=True)
+
+
+def chain_weights(names, ts):
+    def f(v):
+        rest, out = np.ones(len(v)), []
+        for i in range(len(names) - 1, 0, -1):
+            half = (ts[i] - ts[i - 1]) * 0.5
+            w = smooth(ts[i] - half, ts[i] + half, v) * rest
+            out.append((names[i], w))
+            rest = rest - w
+        return out + [(names[0], rest)]
+    return f
+
+
+class Pip(Body):
+    skin = "clay"
+    style = dict(hold="staff", left="hip", low="hips", idle_len=3.6, lean=8, energy=0.8, stride=1.0,
+                 stand={"+hips": (0.006, -0.040, 0.030), "+hips_r": (0, -16, 0), "+chest": (-3, 9, 0), "+neck": (1, 4, 0), "+head": (-4, 5, 0),
+                        "foot_r": (0.075, 0, 0.085), "foot_r_a": (0, -34), "foot_l": (0.055, 0, -0.105), "foot_l_a": (0, -4)})
+
+    def __init__(self):
+        super().__init__(spec(detail=0.74,
+            head_y=1.300, head_r=(0.218, 0.172, 0.208), muzzle=(0.0, -0.072, -0.045, 0.160, 0.104, 0.168),
+            thorax_y=0.970, thorax_r=(0.140, 0.150, 0.108), waist=0.036, shoulder=(0.126, 1.040, 0.004), shoulder2=(0.100, 0.925, -0.004),
+            gaster_c=(0.0, 0.715, 0.085), gaster_r=(0.132, 0.138, 0.200), gaster_tilt=0.10,
+            hip=(0.080, 0.735, -0.015), leg=(0.330, 0.335), arm=(0.190, 0.182), hand=0.96, foot=1.0, leg_r=0.98, arm_r=0.98,
+            eye=dict(x=0.094, y=0.016, a=0.079, up=0.053, dn=0.037, slant=0.24, iris="#e0780f", lid=0.10, scowl=0.10, cock=0.010),
+            brow=dict(r=0.0125, len=0.064, y=0.080, drop=0.014, tilt=-0.010, col="#15100f"),
+            mouth=dict(y=-0.082, w=0.074, curve=0.016, smirk=0.007),
+            antenna=(0.165, 0.175, 0.150), ant_dir=((0.34, 1, 0.10), (0.80, 0.95, 0.30), (0.95, -0.12, -0.25)), ant_r=0.95,
+            shell="#423836", face="#4e4441", dark="#15100f", accent="#f2ac12"))
+        self._scarf()
+        self._cape()
+        self._kit()
+        self._staff()
+
+    # -- sculpt ----------------------------------------------------------
+    def torso_sdf(self):
+        s = self.s
+        gc, tilt = vec(*s["gaster_c"]), rot((1, 0, 0), s["gaster_tilt"])
+        ny, wy = self.neck_y, self.waist_y
+        head = self.pos("head")
+
+        def f(p):
+            q = p.copy()
+            q[:, 0] = np.abs(q[:, 0])
+            chest = ellipsoid(q, vec(0, 1.010, 0.002), vec(0.142, 0.098, 0.106))
+            chest = union(chest, ellipsoid(q, vec(0.108, 1.036, 0.004), vec(0.046, 0.044, 0.050)), 0.03)
+            core = ellipsoid(q, vec(0, 0.900, 0.006), vec(0.084, 0.100, 0.074))
+            # The chest plate overlaps the waist like a cuirass.
+            line = q[:, 1] - (0.945 - 0.22 * q[:, 0] + 0.10 * p[:, 2])
+            d = union(chest, core, 0.045) - 0.0065 * smooth(-0.003, 0.004, line)
+            d = groove(d, line, 0.0045, 0.004)
+            d = groove(d, np.where(p[:, 2] < 0, q[:, 0], 1), 0.004, 0.0045)
+            d = groove(d, np.where(p[:, 2] > 0, q[:, 0], 1), 0.005, 0.0055)
+            d = groove(d, q[:, 1] - 0.875 - 0.25 * p[:, 2], 0.004, 0.0030)
+            # Shoulder sockets.
+            sh = np.linalg.norm(q - vec(*s["shoulder"]) - [0.012, 0, 0], axis=1)
+            d = groove(d, sh - 0.034, 0.004, 0.004)
+            d = union(d, capsule(p, vec(0, ny - 0.05, 0), head + [0, 0.02, 0], 0.044, 0.040), 0.03)
+            # Tapered abdomen: a teardrop of overlapping bands with a lifted tip.
+            g = (p - gc) @ tilt
+            g[:, 1] -= 1.0 * np.maximum(g[:, 2], 0) ** 2
+            front, back = 0.165, 0.300
+            t = np.where(g[:, 2] < 0, -g[:, 2] / front, g[:, 2] / back)
+            prof = np.where(g[:, 2] < 0, np.sqrt(np.clip(1 - t * t, 0, 1)), np.clip(1 - np.clip(t, 0, 1) ** 1.9, 0, 1) ** 0.95)
+            rad = np.hypot(g[:, 0] / 0.95, g[:, 1])
+            k = np.sqrt(rad ** 2 + 1e-6)
+            inside = np.where(t < 1, (k - 0.138 * prof) * np.where(g[:, 2] < 0, 0.72, 0.86), 1.0)
+            tip = np.linalg.norm(g - [0, 0, back - 0.018], axis=1) - 0.012
+            e = np.where(g[:, 2] < 0, ellipsoid(g, vec(0, 0, 0), vec(0.131, 0.138, front)), np.minimum(np.where(t < 1, inside, 9.0), np.linalg.norm(g - [0, 0, back], axis=1)))
+            e = union(e, tip, 0.02)
+            along = (g[:, 2] + 0.55 * (g[:, 0] ** 2 + g[:, 1] ** 2)) / 0.062 + 0.35
+            saw = along - np.floor(along)
+            shingle = np.where(saw < 0.10, 1 - saw / 0.10, (saw - 0.10) / 0.90)
+            e = e - 0.0090 * shingle * smooth(-0.02, 0.05, g[:, 2]) * smooth(0.27, 0.17, g[:, 2])
+            plate = np.hypot(g[:, 0] / 0.80, g[:, 1] - 0.045) - 0.085
+            e = np.where(g[:, 2] < 0, groove(e, plate, 0.0045, 0.0045), e)
+            w = ellipsoid(p, vec(0, 0.846, 0.022), vec(0.046, 0.030, 0.044))
+            d = union(d, w, 0.012)
+            return union(d, e, 0.012) + 0.0016 * noise(p, 10, 4)
+        return f
+
+    def head_sdf(self, carve=True):
+        base = super().head_sdf(carve)
+        c = self.head_c
+
+        def f(p):
+            q = p - c
+            a = q.copy()
+            a[:, 0] = np.abs(a[:, 0])
+            d = base(p)
+            # Cranium sweeps back; brow ridge and jaw plates sharpen the front.
+            d = union(d, ellipsoid(a, vec(0, 0.030, 0.085), vec(0.158, 0.132, 0.160)), 0.07)
+            ridge = capsule(a, vec(0.030, 0.066, -0.196), vec(0.165, 0.092, -0.105), 0.010, 0.006)
+            d = union(d, ridge, 0.030)
+            jaw = ellipsoid((a - vec(0.088, -0.112, -0.092)) @ rot((0, 1, 0), 0.62) @ rot((1, 0, 0), -0.12), vec(0, 0, 0), vec(0.030, 0.040, 0.088))
+            d = union(d, jaw, 0.010)
+            # Seam over the crown and healed cuts across his left cheek and right temple.
+            d = groove(d, np.where((q[:, 1] > 0.05) | (q[:, 2] > 0.02), q[:, 0], 1), 0.0045, 0.0045)
+            # Pressed by hand: nothing is perfectly round.
+            d = d + 0.0022 * noise(p, 8, 2)
+            for u, v, w in SCARS:
+                d = d + w * np.exp(-(capsule(q, u, v, 0.0) / 0.0042) ** 2)
+            return d
+        return f
+
+    def paint(self, base, top=1.18, bottom=0.72):
+        g = super().paint(base, 1.16, 0.78)
+        c = self.head_c
+
+        def f(p, n):
+            col = g(p, n)
+            worn = smooth(0.35, 0.8, noise(p, 9, 7)) * 0.16
+            col = mix(col, col * 1.0 + 0.012, worn)
+            for u, v, w in SCARS:
+                col = mix(col, srgb("#6d5c56"), np.exp(-(capsule(p - c, u, v, 0.0) / 0.0050) ** 2) * 0.75)
+            return col
+        return f
+
+    # -- costume ---------------------------------------------------------
+    def _scarf(self):
+        yarn = 0.0112
+        th = np.linspace(0, 2 * np.pi, 64)
+        inner = lambda a, v: np.sin(a) < -0.35
+        all_parts = []
+        for i, (cy, rx, rz, half, thick, dip, tw) in enumerate(((1.108, 0.092, 0.086, 0.036, 0.026, 0.020, 0.3), (1.062, 0.120, 0.112, 0.040, 0.029, 0.034, -0.4))):
+            # Starts and ends at the back; lower in front, a little askew.
+            x, z = np.sin(th), np.cos(th)
+            p = np.stack([x * rx, cy + dip * z * 0.6 + 0.012 * x * (1 if i else -1) + 0.004 * np.sin(th * 3), z * rz - 0.004], 1)
+            o = np.stack([x, np.full(64, 0.25 if i else 0.05), z], 1)
+            o /= np.linalg.norm(o, axis=1, keepdims=True)
+            tan = np.gradient(p, axis=0)
+            a = np.cross(tan, o)
+            a /= np.linalg.norm(a, axis=1, keepdims=True)
+            lump = 1 + 0.10 * np.sin(th * 2 + i) + 0.07 * np.sin(th * 5 + 2 * i)
+            all_parts += knit(p, a, o, half * lump, thick * lump, 7, yarn, YELLOW, lambda v: [("chest", np.ones(len(v)))], seed=3 + i, skip=inner, fly=70)
+        # Two long tails leave the wrap behind his right shoulder.
+        for k, (pts, half, seed) in enumerate((
+                ([(-0.005, 1.105, 0.075), (0.008, 1.112, 0.130), (0.034, 1.050, 0.172), (0.052, 0.93, 0.180), (0.066, 0.78, 0.236), (0.074, 0.62, 0.270), (0.080, 0.45, 0.280)], 0.043, 11),
+                ([(0.075, 1.085, 0.060), (0.104, 1.080, 0.100), (0.128, 1.010, 0.132), (0.150, 0.90, 0.138), (0.172, 0.76, 0.156), (0.188, 0.64, 0.170)], 0.037, 12))):
+            p, a, o = path_frames(pts, (0.12 if k else 0, 0.05, 1))
+            n = 5 if k == 0 else 4
+            ts = np.linspace(0.18, 0.86, n)
+            names = ["tail%d_%d" % (k + 1, i + 1) for i in range(n)]
+            for i in range(n):
+                self.bone(names[i], names[i - 1] if i else "chest", p[int(ts[i] * 39)])
+            self.spring(names, p[-1], stiff=2.2, drag=2.2, weight=8.0, flutter=5.0)
+            weigh = chain_weights(["chest"] + names, np.concatenate([[0.0], ts]))
+            v = np.linspace(0, 1, 40)
+            wide = half * (0.82 + 0.25 * smooth(0.1, 0.6, v))
+            parts = knit(p, a, o, wide, np.full(40, 0.0120), 5 if k else 6, yarn, YELLOW, weigh, seed=seed, fly=70, ragged=0.45)
+            rng = np.random.default_rng(seed)
+            m = 16
+            root = p[-1] + a[-1] * (np.linspace(-1, 1, m) * wide[-1] * 0.9)[:, None] - (p[-1] - p[-2]) * rng.uniform(0, 1.5, m)[:, None]
+            parts.append(tassel(root, p[-1] - p[-4], m, 0.070, yarn * 0.62, YELLOW * 1.05, [(names[-1], np.ones(m))], seed))
+            all_parts += parts
+        self.body += all_parts
+
+    def _cape(self):
+        """Half-cape: a real leaf over the left shoulder, nibbled to shape. Nothing pinned on or near it."""
+        n = 4
+        tops = (0.16, 0.38, 0.60, 0.80)
+
+        def place(s, v):
+            y = 1.092 - 0.060 * v ** 0.7 - 0.500 * v ** 1.25
+            r = 0.112 + 0.105 * smooth(0.0, 0.35, v) + 0.085 * v
+            w = 0.285 * np.sin(np.pi * np.clip(v * 0.93 + 0.055, 0, 1) ** 0.62) ** 0.85 + 0.004
+            az = 0.86 - 0.16 * v
+            ang = az + s * w / np.maximum(r, 0.1)
+            # Long curling waves and a lifted hem.
+            wave = 0.016 * np.sin(s * 4.2 + v * 3.0) * smooth(0.15, 0.7, v) + 0.030 * np.abs(s) ** 3 * v
+            rr = r + wave + 0.018 * smooth(0.82, 1.0, v)
+            x, z = -rr * np.sin(ang), rr * np.cos(ang)
+            return np.stack([x, y - 0.045 * s ** 2 * (1 - v) + 0.015 * s, z * 0.92 + 0.004], 1)
+        mid = place(np.zeros(5), np.array(tops + (1.0,)))
+        names = ["cape%d" % (i + 1) for i in range(n)]
+        for i in range(n):
+            self.bone(names[i], names[i - 1] if i else "chest", mid[i])
+        self.spring(names, mid[-1], stiff=5.0, drag=3.0, weight=7.0, flutter=1.6)
+        ch = chain_weights(["chest"] + names, (0.0,) + tops)
+        bites = ((1, 0.60, 0.060), (1, 0.71, 0.048), (-1, 0.50, 0.055), (-1, 0.83, 0.050), (1, 0.86, 0.040), (-1, 0.40, 0.035))
+        self.body.append(leaf_panel(place, 31, 36, 0.0065, srgb("#4c8a1c"), lambda s, v: ch(v), veins=8, bites=bites, seed=2))
+        a = place(np.zeros(2), np.array([0.0, 0.08]))
+        self.body.append(sweep([a[0] + [0.012, 0.030, 0.004], a[0] + [0.0, 0.014, 0.006], a[1]], [0.0085, 0.0095, 0.007], srgb("#9ab04a"), LEAF, "chest", sides=8))
+
+    def on_torso(self, phi, y, off):
+        f = self.torso_sdf()
+        d = np.stack([np.sin(phi), np.zeros(len(phi)), -np.cos(phi)], 1)
+        r = np.full(len(phi), 0.32)
+        o = np.stack([np.zeros(len(phi)), y, np.zeros(len(phi))], 1)
+        for _ in range(60):
+            r -= np.clip(f(o + d * r[:, None]) - off, -0.02, 0.02) * 0.8
+        return o + d * r[:, None], d
+
+    def _kit(self):
+        # Crossbody cord, left shoulder to right hip, with a carved bone toggle.
+        phi = np.linspace(0, 2 * np.pi, 60)
+        y = 0.930 - 0.130 * np.sin(phi) - 0.012 * np.cos(phi)
+        p, _ = self.on_torso(phi, y, 0.0085)
+        self.body.append(rope(p, 0.0088, srgb("#8d6a3f"), "chest", seed=1))
+        t, d = self.on_torso(np.array([-0.30]), np.array([0.940]), 0.020)
+        ax = vec(0.78, 0.55, -0.12)
+        ax /= np.linalg.norm(ax)
+        c = t[0]
+        k = np.linspace(-1, 1, 13)
+        prof = 0.0115 * (1 - 0.35 * np.abs(k) ** 3) * (1 - 0.22 * np.exp(-(k / 0.10) ** 2) - 0.13 * np.exp(-((np.abs(k) - 0.55) / 0.06) ** 2))
+        self.body.append(sweep([c + ax * x * 0.044 for x in k], list(prof), BONE, HUSK, "chest", sides=12))
+        self.body += wrap(c - ax * 0.007, c + ax * 0.007, 0.0095, 0.0095, 2.5, 0.0035, srgb("#8d6a3f"), "chest", spill=False)
+        # Pouch at the right hip.
+        w, _ = self.on_torso(np.array([1.75]), np.array([0.800]), 0.020)
+        o = w[0] + vec(0.012, -0.020, 0)
+        fr = rot((0, 1, 0), -0.18) @ rot((0, 0, 1), 0.10)
+
+        def bag(q):
+            a = np.abs(q) - vec(0.012, 0.030, 0.030) * (1 + 0.25 * np.clip(-q[:, 1:2] / 0.04, 0, 1))
+            d = np.linalg.norm(np.maximum(a, 0), axis=1) + np.minimum(a.max(1), 0) - 0.014
+            return d + 0.0022 * np.sin(q[:, 2] * 90 + q[:, 1] * 30) * smooth(0.03, -0.02, q[:, 1])
+        body = sculpt(bag, vec(-0.05, -0.07, -0.07), vec(0.05, 0.06, 0.07), 0.0055, 900, srgb("#a98a57"), CLOTH, "hips", ao=0.02)
+        body.suv = body.rest[:, [2, 1]] + body.rest[:, [0, 0]]
+        self.body.append(body.move(fr, o))
+        flap = sheet(lambda u, v: np.stack([0.028 * np.sin(np.pi * np.minimum(v * 1.15, 1.0) * 0.55) * 1.02 + 0.002, 0.050 - 0.072 * v ** 1.4 + 0.012 * (1 - np.abs(u * 2 - 1)) * -v, (u * 2 - 1) * (0.049 - 0.010 * v)], 1),
+                     9, 9, 0.006, srgb("#7d5a35"), CLOTH, "hips")
+        self.body.append(flap.move(fr, o))
+        z = np.linspace(-0.034, 0.034, 6)
+        q = np.stack([np.full(6, 0.0315), np.full(6, -0.004), z], 1)
+        st = stitches(q, np.tile([1.0, 0.15, 0], (6, 1)), np.tile([0.0, 0.25, 1.0], (6, 1)), 0.0115, 0.0024, TWINE, [("hips", np.ones(6))])
+        self.body.append(st.move(fr, o))
+        # Thorn needle slung across the small of the back, bound to the cord.
+        n0, n1 = vec(0.150, 0.905, 0.075), vec(-0.055, 0.800, 0.150)
+        self.body.append(sweep([n0 + (n1 - n0) * x for x in (0, 0.08, 0.3, 0.7, 1.05, 1.35)], [0.013, 0.0125, 0.0115, 0.0085, 0.0050, 0.0012], srgb("#7a2d1c"), GLOSS, "chest", sides=10))
+        self.body += wrap(n0 + (n1 - n0) * 0.05, n0 + (n1 - n0) * 0.30, 0.0125, 0.0115, 5, 0.0042, YELLOW, "chest", seed=4)
+        # Three lapped seed husks guard the staff arm, like a leaf-roller's roof tiles.
+        sh, el = self.pos("arm1_r"), self.pos("arm2_r")
+        cream, dark = srgb("#c4ae7e"), srgb("#2b2320")
+        self.body.append(husk(sh + vec(0.012, 0.004, 0.0), (0.062, 0.050, 0.074), frame(vec(0.55, 0.84, 0), (0.80, -0.55, 0)), cream, dark, "chest", ridges=8, point=0.10, tris=2000))
+        for i, (t, k) in enumerate(((0.34, 0.80), (0.62, 0.66))):
+            c = sh + (el - sh) * t + vec(0.004, 0, 0)
+            self.body.append(husk(c, vec(0.058, 0.046, 0.066) * k, frame(vec(0.94, 0.34, 0), (0.10, -1.0, 0)), cream, dark, "arm1_r", ridges=8, point=0.12, tris=1300))
+        self.body += wrap(sh + (el - sh) * 0.70, sh + (el - sh) * 0.80, 0.0235, 0.0235, 3, 0.0050, TWINE, "arm1_r", seed=9)
+        # Thread-bound forearms and ankles.
+        for side, sx in (("_r", 1), ("_l", -1)):
+            a, b = self.pos("arm2" + side), self.pos("hand" + side)
+            self.body += wrap(a + (b - a) * 0.28, a + (b - a) * 0.90, 0.0195, 0.0175, 10 if sx > 0 else 8, 0.0058, TWINE, "arm2" + side, seed=6 + sx)
+            a, b = self.pos("leg2" + side), self.pos("foot" + side)
+            self.body += wrap(a + (b - a) * 0.70, a + (b - a) * 0.93, 0.0232, 0.0215, 5, 0.0060, TWINE, "leg2" + side, seed=8 + sx, spill=sx > 0)
+
+    def _staff(self):
+        from costume import stick, in_hand
+        light, dark = srgb("#9c6a45"), srgb("#3f2415")
+        y0, y1 = -1.10, 0.62
+        trunk = [(-0.012, y0, 0.004), (0.020, y0 + 0.42, -0.012), (-0.010, -0.22, 0.008), (0.004, 0.06, 0), (-0.016, 0.36, 0.006), (0.0, y1, 0)]
+        rad = [0.012, 0.030, 0.034, 0.031, 0.034, 0.042]
+        fork = vec(0, y1, 0)
+        branches = [([fork, fork + vec(-0.075, 0.070, 0.01), fork + vec(-0.098, 0.190, 0.012), fork + vec(-0.066, 0.290, 0.0)], (0.034, 0.029, 0.024, 0.017)),
+                    ([fork, fork + vec(0.078, 0.080, -0.01), fork + vec(0.112, 0.215, -0.02), fork + vec(0.090, 0.370, -0.03)], (0.034, 0.028, 0.023, 0.016)),
+                    ([vec(-0.012, 0.30, 0.0), vec(0.050, 0.350, 0.028), vec(0.078, 0.408, 0.040)], (0.022, 0.016, 0.012))]
+        knots = [((0.026, -0.42, 0.0), 0.022), ((-0.030, -0.66, 0.01), 0.018), ((0.022, 0.20, -0.02), 0.019), ((-0.03, y1 - 0.06, 0.0), 0.020)]
+        parts = [stick(trunk, rad, 7000, light, dark, "hand_r", branches, knots=knots, seed=4, step=0.0068)]
+        # Amber: a rough lump caught in the fork, cradled by thread.
+        a = fork + vec(0.004, 0.135, 0)
+
+        def chip(p):
+            q = p - a
+            d = ellipsoid(q, vec(0, 0, 0), vec(0.056, 0.082, 0.046))
+            for n, h in (((1, 0.4, 0.5), 0.052), ((-0.8, 0.7, 0.4), 0.055), ((0.3, -0.5, -1), 0.043), ((-0.6, -0.3, 0.9), 0.045), ((0.5, 1, -0.6), 0.062), ((0.9, -0.6, 0.1), 0.054), ((-0.9, -0.5, -0.5), 0.052)):
+                m = np.array(n, float)
+                m /= np.linalg.norm(m)
+                d = -union(-d, -(q @ m - h), 0.007)
+            return d
+        parts.append(sculpt(chip, a - 0.1, a + 0.1, 0.0055, 900, srgb("#ff9a1a"), RESIN, "hand_r", ao=0))
+        for h, tilt in ((-0.030, 0.35), (0.022, -0.40)):
+            t = np.linspace(0, 2 * np.pi, 24)
+            ring = np.stack([a[0] + np.cos(t) * 0.066, a[1] + h + np.sin(t + 1) * tilt * 0.06, np.sin(t) * 0.052], 1)
+            parts.append(rope(ring, 0.0058, YELLOW, "hand_r", step=0.012))
+        parts += wrap(vec(-0.003, -0.11, 0.003), vec(0.004, 0.10, 0), 0.0335, 0.0325, 12, 0.0085, srgb("#b9863c"), "hand_r", seed=2, spill=False)
+        parts += wrap(vec(-0.012, y1 - 0.115, 0.002), vec(-0.002, y1 - 0.030, 0), 0.0375, 0.0405, 5, 0.0090, YELLOW, "hand_r", seed=3)
+        parts += wrap(vec(0.010, -0.80, -0.004), vec(0.016, -0.745, -0.008), 0.0245, 0.0270, 4, 0.0075, YELLOW, "hand_r", seed=5, spill=False)
+        in_hand(self, parts)
+
+
+SCARS = [(vec(-0.150, 0.036, -0.160), vec(-0.118, -0.050, -0.180), 0.0040), (vec(-0.128, 0.026, -0.172), vec(-0.098, -0.044, -0.186), 0.0030), (vec(0.105, 0.128, -0.110), vec(0.150, 0.075, -0.120), 0.0035)]

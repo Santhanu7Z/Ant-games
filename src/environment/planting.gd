@@ -1,0 +1,161 @@
+extends Node3D
+## Plants, stones and litter. Height steps up from bare trail to moss, low clover,
+## then tall clover and grass, which keeps routes open and frames them.
+const Layout = preload("res://src/environment/layout.gd")
+const Scatter = preload("res://src/environment/scatter.gd")
+const SEED := 17345
+var kit
+var rng := RandomNumberGenerator.new()
+var patches := FastNoiseLite.new()
+var density: float = 1.0
+var instances: int = 0
+
+func _ready() -> void:
+	name = "Planting"
+	rng.seed = SEED
+	patches.seed = SEED
+	patches.frequency = 0.075
+	density = [0.45, 0.75, 1.0][kit.quality]
+	_carpet()
+	_borders()
+	_specimens()
+	_stones()
+	_lawn()
+
+func _m(name: String) -> Mesh:
+	return kit.mesh(&"foliage", name)
+
+func _pick(names: Array) -> Mesh:
+	return _m(names[rng.randi() % names.size()])
+
+func _spot(area: Rect2) -> Vector2:
+	return Vector2(rng.randf_range(area.position.x, area.end.x), rng.randf_range(area.position.y, area.end.y))
+
+func _tint(warm: float = 0.5) -> Color:
+	var v := rng.randf_range(0.86, 1.06)
+	var w := rng.randf() * warm
+	return Color(v * lerpf(0.90, 1.08, w), v, v * lerpf(1.0, 0.82, w))
+
+func _pose(p: Vector2, size: float, squash: float = 0.0, tilt: float = 0.06, hug: float = 0.0) -> Transform3D:
+	## Stands a plant on the terrain; hug leans flat things onto the slope.
+	var up := Vector3.UP
+	if hug > 0.0:
+		var e := 0.4
+		up = Vector3(kit.height(p.x - e, p.y) - kit.height(p.x + e, p.y), e * 2.0, kit.height(p.x, p.y - e) - kit.height(p.x, p.y + e)).normalized()
+		up = Vector3.UP.lerp(up, hug).normalized()
+	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-tilt, tilt))
+	return Transform3D(b * Basis.from_scale(Vector3(size, size * (1.0 + rng.randf_range(-squash, squash)), size)), Vector3(p.x, kit.height(p.x, p.y), p.y))
+
+func _carpet() -> void:
+	## Ankle-high cover, dense but only drawn nearby.
+	var low := Scatter.new(9.0, 26.0 if kit.quality > 0 else 15.0, false)
+	for i in int(11000 * density):
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		if d < -1.4 or Layout.pond_distance(p) < 0.3 or Layout.track_distance(p) < 0.15:
+			continue
+		var n := patches.get_noise_2d(p.x * 3.0, p.y * 3.0)
+		# Stray cushions reach into the edge of the dirt.
+		if d < 0.0 and (n < 0.12 or rng.randf() < 0.45):
+			continue
+		var roll := rng.randf()
+		if roll < 0.62 or d < 0.0:
+			low.add(_pick(["moss_a", "moss_b"]), _pose(p, rng.randf_range(0.7, 1.5) * (0.75 if d < 0.0 else 1.0), 0.3, 0.05, 1.0), _tint(0.9))
+		elif roll < 0.84:
+			low.add(_pick(["clover_low_a", "clover_low_b"]), _pose(p, rng.randf_range(0.8, 1.9), 0.2, 0.1, 0.5), _tint())
+		else:
+			low.add(_m("grass_c"), _pose(p, rng.randf_range(0.5, 1.2), 0.3), _tint(1.0))
+	instances += low.flush(self)
+
+func _borders() -> void:
+	var mid := Scatter.new(12.0, 60.0, true)
+	var tall := Scatter.new(16.0, 130.0, true)
+	for i in int(2600 * density):
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		if d < 0.35:
+			continue
+		var n := patches.get_noise_2d(p.x, p.y)
+		# Dandelion hill keeps a mown crown so the seed heads stand against the sky.
+		var crown := p.distance_to(Vector2(18, 7.5)) < 6.5
+		if d < 1.9 or crown:
+			if n > -0.25:
+				mid.add(_pick(["clover_mid_a", "clover_mid_b"]), _pose(p, rng.randf_range(0.55, 0.9) + minf(d, 2.0) * 0.14, 0.15), _tint())
+		elif rng.randf() < 0.60 + n * 0.8:
+			var size := rng.randf_range(0.62, 0.95) + minf(d - 1.9, 5.0) * 0.07
+			tall.add(_pick(["clover_a", "clover_b", "clover_a", "clover_c"]), _pose(p, size, 0.15, 0.12), _tint())
+		else:
+			var size := rng.randf_range(0.6, 0.95) + minf(d - 1.9, 6.0) * 0.08
+			tall.add(_pick(["grass_a", "grass_b"]), _pose(p, size, 0.15, 0.1), _tint(1.0))
+	instances += mid.flush(self) + tall.flush(self)
+
+func _specimens() -> void:
+	var feature := Scatter.new(30.0, 0.0, true)
+	for f in Layout.SPECIMENS:
+		feature.add(_m(f[0]), _pose(Vector2(f[1], f[2]), f[3], 0.05), _tint())
+	instances += feature.flush(self)
+	var small := Scatter.new(12.0, 55.0, false)
+	for i in int(130 * density):
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		if d > 0.5 and d < 3.0:
+			small.add(_pick(["violet", "violet", "mushroom_b"]), _pose(p, rng.randf_range(0.6, 1.0)), Color.WHITE)
+	instances += small.flush(self)
+
+func _stones() -> void:
+	var grit := Scatter.new(12.0, 34.0, false)
+	var rock := Scatter.new(20.0, 90.0, true)
+	var names := ["stone_a", "stone_b", "stone_c", "stone_d"]
+	for i in int(2600 * density):
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		if Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.1:
+			continue
+		# Feet and wheels push pebbles to the sides of a trail.
+		var edge := exp(-pow((d + 0.35) / 0.9, 2.0))
+		if rng.randf() > 0.13 + edge * 0.8:
+			continue
+		var s := rng.randf_range(0.05, 0.14) if d < -0.7 else rng.randf_range(0.07, 0.30)
+		grit.add(kit.mesh(&"rocks", names[rng.randi() % 4]), _pose(p, s, 0.25, 0.3), _stone_tint())
+	for i in 260:
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		if d > -0.15 and d < 1.4 and rng.randf() < 0.55:
+			rock.add(kit.mesh(&"rocks", names[rng.randi() % 4]), _pose(p, rng.randf_range(0.32, 0.85) * (0.6 if d < 0.25 else 1.0), 0.2, 0.2, 0.7), _stone_tint())
+	for i in int(230 * density):
+		var p := _spot(Layout.HERO)
+		var d := Layout.clearance(p)
+		if d > -0.3 and d < 4.0:
+			rock.add(kit.mesh(&"rocks", ["leaf_dry_a", "leaf_dry_b", "twig_a", "twig_b", "acorn", "husk"][rng.randi() % 6]),
+				_pose(p, rng.randf_range(0.6, 1.1) * (0.5 if d < 0.4 else 1.0), 0.0, 0.15, 1.0), _tint(1.0))
+	instances += grit.flush(self) + rock.flush(self)
+
+func _stone_tint() -> Color:
+	var v := rng.randf_range(0.72, 1.08)
+	return Color(v * rng.randf_range(0.97, 1.06), v, v * rng.randf_range(0.9, 1.02))
+
+func _lawn() -> void:
+	var far := Scatter.new(30.0, 0.0, false)
+	var accents := Scatter.new(40.0, 190.0, false)
+	var yard := Rect2(-110, -103, 220, 213)
+	for i in int(9000 * density):
+		var p := _spot(yard)
+		if Layout.HERO.grow(-2.0).has_point(p):
+			continue
+		var d := Layout.clearance(p)
+		if d < 0.8:
+			continue
+		var n := patches.get_noise_2d(p.x * 0.45, p.y * 0.45)
+		var size := rng.randf_range(0.7, 1.25) * (1.0 + n * 0.5) * clampf(0.45 + d * 0.12, 0.45, 1.0)
+		if n > 0.10 and rng.randf() < 0.72:
+			far.add(_m("clover_far"), _pose(p, size, 0.2), _tint())
+		else:
+			far.add(_m("grass_far"), _pose(p, size, 0.3), _tint(1.0))
+	for i in int(420 * density):
+		var p := _spot(yard)
+		if Layout.HERO.has_point(p) or Layout.clearance(p) < 2.0:
+			continue
+		var n := patches.get_noise_2d(p.x + 300.0, p.y)
+		if n > 0.0 or rng.randf() < 0.3:
+			accents.add(_pick(["daisy_b", "dandelion", "dandelion", "dandelion_puff"]), _pose(p, rng.randf_range(0.9, 1.4)), Color.WHITE)
+	instances += far.flush(self) + accents.flush(self)

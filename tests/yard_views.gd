@@ -1,0 +1,54 @@
+extends SceneTree
+## Renders several yard viewpoints in one run and reports draw calls and triangles.
+## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script tests/yard_views.gd -- --ant-game-test [views=home,wide] [size=960x540] [world=1]
+const VIEWS = {
+	"home": [Vector3(0,1.9,6), Vector3(0,1.6,-10), 68.0],
+	"nest": [Vector3(-3.6,1.2,-2.6), Vector3(-11,1.6,-5.0), 60.0],
+	"workshop": [Vector3(11.5,1.7,-1.5), Vector3(8,1.2,-5.5), 50.0],
+	"hill": [Vector3(8.6,1.6,14.6), Vector3(18,5.4,6.5), 60.0],
+	"pond": [Vector3(-19,1,-10.5), Vector3(-26,0.6,-20), 55.0],
+	"icecream": [Vector3(-17,1.2,-25), Vector3(-25,3.2,-34), 55.0],
+	"race": [Vector3(25,1.1,-6.6), Vector3(14,1.2,-9.5), 55.0],
+	"ground": [Vector3(3,0.35,1), Vector3(0.5,0.4,-4), 45.0],
+	"back": [Vector3(0,1,-8), Vector3(-8,3,2), 60.0],
+	"wide": [Vector3(0,45,70), Vector3(0,0,-25), 55.0],
+	"path": [Vector3(4.2,2.0,-0.6), Vector3(8.5,1.0,-6), 68.0],
+	"east": [Vector3(30,1.9,-13.5), Vector3(48,2.6,-16), 60.0],
+	"south": [Vector3(0,1.9,-3), Vector3(0,1.6,12), 68.0],
+	"north": [Vector3(0,1.9,-22), Vector3(-3,3,-50), 68.0],
+}
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func run() -> void:
+	var opts := {}
+	for arg in OS.get_cmdline_user_args():
+		if "=" in arg:
+			opts[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
+	var dims := str(opts.get("size", "960x540")).split("x")
+	root.size = Vector2i(int(dims[0]), int(dims[1]))
+	var began := Time.get_ticks_msec()
+	var subject: Node = load("res://world.tscn").instantiate() if opts.has("world") else load("res://src/yard.gd").new()
+	root.add_child(subject)
+	print("LOAD ms ", Time.get_ticks_msec() - began)
+	await process_frame
+	if subject.has_method("_set_hud_visible"):
+		subject._set_hud_visible(false)
+	var cam := Camera3D.new()
+	cam.near = 0.05
+	cam.far = 600.0
+	root.add_child(cam)
+	cam.make_current()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build"))
+	for view in str(opts.get("views", ",".join(VIEWS.keys()))).split(","):
+		var v: Array = VIEWS[view]
+		cam.fov = v[2]
+		cam.look_at_from_position(v[0], v[1])
+		for i in int(opts.get("wait", "5")):
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://build/v_%s.png" % view)
+		print("VIEW %s: %d draw calls, %d objects, %d triangles" % [view, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	quit()

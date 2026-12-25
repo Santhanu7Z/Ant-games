@@ -1,0 +1,91 @@
+#!/usr/bin/env python
+"""Builds the cast: python tools/assets/characters/build.py [role ...]
+
+Writes assets/models/characters/<role>.glb and refreshes cast.json, which AntModel reads
+for eyelid angles and stride lengths.
+"""
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+import cast
+import clips as C
+from glb import Glb
+from pose import Solver, bake
+
+OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../assets/models/characters"))
+ARM = ["arm1_r", "arm2_r", "hand_r", "fing1_r", "fing2_r", "thumb_r"]
+
+
+def build(role):
+    t0 = time.time()
+    body = cast.make(role)
+    style = body.style
+    s = body.s
+    k = s["scale"]
+    g = Glb()
+    mats = {n: g.material(n) for n in ("ant", "eye", "mouth")}
+    solver = Solver(body)
+    tris = {}
+    bones = [(n, p, x * k) for n, p, x in body.bones]
+    g.skeleton(bones)
+    for name, parts, mat in (("Body", body.body, "ant"), ("Eyes", body.eyes, "eye"), ("Mouth", body.mouth, "mouth"), ("Prop", body.prop, "ant")):
+        if not parts:
+            continue
+        for p in parts:
+            p.v = p.v * k
+        morphs = {n: (d * k, e) for n, (d, e) in body.morphs.items()} if name == "Mouth" else None
+        tris[name] = g.mesh(name, parts, mats[mat], morphs)
+
+    def lib(prop):
+        c = C.Clips(style, prop)
+        lk = sum(s["leg"]) / 0.597
+        gc, gr = s["gaster_c"], s["gaster_r"]
+        c.seat_drop = -(gc[1] - gr[1] * 0.97 - 0.0) / lk
+        c.ground_lie = -(s["hip"][1] + 0.02 - max(gr[0], 0.16) * 0.96) / lk
+        return c
+    main = lib(True)
+    fps = 20 if s["rank"] else 30
+    length = {}
+    for name, sec in C.LOOPS.items():
+        sec = sec or main.y["idle_len"]
+        length[name] = sec
+        solver.overreach = 0
+        t, r, h = bake(solver, getattr(main, name), sec, fps if sec < 2 else 15)
+        if solver.overreach > 0.012 and name in ("idle", "walk", "run", "sprint", "celebrate"):
+            print(f"  note: {role}/{name} leg overreach {solver.overreach:.3f}")
+        g.clip(name + "-loop", t, r, {b: v * k for b, v in h.items()})
+    for name, sec in C.SHOTS.items():
+        length[name] = sec
+        t, r, h = bake(solver, main.keyed(getattr(main, name)(), sec), sec, fps)
+        g.clip(name, t, r, {b: v * k for b, v in h.items()})
+    if style.get("hold"):
+        free = lib(False)
+        only = [b for b in ARM if b in solver.names]
+        for name in ("idle", "walk", "run"):
+            sec = length[name]
+            t, r, h = bake(solver, getattr(free, name), sec, 15, only)
+            g.clip("free_" + name + "-loop", t, r, h)
+    g.save(os.path.join(OUT, role + ".glb"))
+    leg = sum(s["leg"]) / 0.597 * k * main.y["stride"]
+    info = dict(height=round(float((s["head_y"] + s["head_r"][1]) * k), 3), tris=int(sum(tris.values())), rank=s["rank"], skin=body.skin, hold=style.get("hold"),
+                stride=[round(leg * x, 4) for x in (C.WALK_L, C.RUN_L, C.SPRINT_L)], tempo=main.y["tempo"], iris=round(s["eye"].get("iris_size", 0.0405), 4))
+    info["chains"] = [dict(c, tip=[round(float(x) * k, 4) for x in c["tip"]]) for c in body.chains]
+    info["balls"] = [dict(bone=b, at=[round(float(x) * k, 4) for x in at], r=round(r * k, 4)) for b, at, r in body.balls]
+    if not s["rank"]:
+        info["eye_height"] = round(float(body.eye_c[1] - body.pos("head")[1]) * k, 4)
+        info.update(eye_yaw=round(float(body.eye_yaw), 4), eye_pitch=round(float(body.eye_pitch), 4), slant=s["eye"].get("scowl", 0.0), cock=s["eye"].get("cock", 0.0), lid_travel=round(float(body.lid_up - body.lid_dn), 4), lid=s["eye"]["lid"])
+    print(f"{role}: {info['tris']} tris {tris}, {os.path.getsize(os.path.join(OUT, role + '.glb')) // 1024} KB, {time.time() - t0:.1f}s")
+    return info
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, "cast.json")
+    table = json.load(open(path)) if os.path.exists(path) else {}
+    for role in sys.argv[1:] or list(cast.ROLES):
+        table[role] = build(role)
+    json.dump(table, open(path, "w"), indent=1, sort_keys=True)
