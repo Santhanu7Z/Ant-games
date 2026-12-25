@@ -9,11 +9,21 @@ var environment: Environment
 func _ready() -> void:
 	name = "Atmosphere"
 	var q: int = kit.quality
+	_smooth_edges(q)
 	_make_sun(q)
 	_make_backdrop_fill()
 	_make_environment(q)
 	if q > 0:
 		_add_motes()
+
+func _smooth_edges(q: int) -> void:
+	## MSAA leaves shaders an empty depth buffer in our renderer, which kills pond
+	## reflections and blurs depth of field. Supersampling plus FXAA replaces it.
+	var view := get_viewport()
+	view.msaa_3d = Viewport.MSAA_DISABLED
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = [0.85, 1.0, 1.3][q]
 
 func _make_sun(q: int) -> void:
 	sun = DirectionalLight3D.new()

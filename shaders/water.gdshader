@@ -54,7 +54,7 @@ void fragment() {
 	vec3 ray = reflect(-VIEW, up);
 	vec4 seen = mirror(VERTEX, ray, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 	// Lift the mirror slightly above physics so the pond reads as water from Pip's height.
-	fres = clamp(fres * 1.25 + 0.05, 0.0, 1.0);
+	fres = clamp(fres * 1.3 + 0.08, 0.0, 1.0);
 	EMISSION = mix(EMISSION, seen.rgb * fres + EMISSION * (1.0 - fres), seen.a);
 	ALBEDO = vec3(0.0);
 	NORMAL_MAP = vec3(n.rg, 1.0);
