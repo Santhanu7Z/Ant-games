@@ -38,7 +38,7 @@ const LINES := [
 	[90.4, 6.8, "I was carrying people back until it got dark. The next morning I couldn't close my hands."],
 	[98.4, 12.6, "Nobody had enough soldiers left to do it again. So Thistle got the leaders to sit down together, and they agreed to race for land instead."],
 	[112.6, 8.0, "The first race is today. If we lose it, we lose land we can't really spare. Our driver's Pip."],
-	[120.8, 3.6, "He's my best friend. He's also about half the size he should be."],
+	[120.8, 3.9, "He's my best friend. He's also about half the size he should be."],
 	[124.8, 6.2, "That's Onyx, from the carpenters. Vale's a weaver, and Mint's with the trap-jaws."],
 	[131.4, 2.4, "And that's Ember."],
 	[135.8, 6.4, "I told Pip I'd build him something that could keep up with them. I haven't started yet."],
