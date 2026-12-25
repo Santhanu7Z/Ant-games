@@ -180,7 +180,7 @@ def moss_patch(seed, radius, n, h):
     for i in range(int(radius * 9)):
         a, r = m.rng.uniform(0, TAU), radius * m.rng.random() ** .8
         b = Mesh(seed + i)
-        b.blob((0, 0, 0), (1, .5, 1), "moss", "#ffffff", "#ffffff", 7, 4, .1)
+        b.blob((0, 0, 0), (1, .34, 1), "moss", "#a8a8a8", "#8c8c8c", 7, 4, .25)
         m.add(b, (r * math.cos(a), -.02, r * math.sin(a)), 0, h * m.rng.uniform(1.0, 2.0))
     return m
 

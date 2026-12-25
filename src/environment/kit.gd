@@ -95,10 +95,10 @@ func _create(name: String) -> Material:
 			grain = "wood"
 			p.merge({"roughness": 0.9, "normal_strength": 0.7, "uv_scale": 0.35, "moss_amount": 0.1})
 		"thread":
-			grain = "bark"
-			p.merge({"roughness": 0.7, "normal_strength": 0.3, "contrast": 0.3, "uv_scale": 3.0})
+			grain = "thread"
+			p.merge({"roughness": 0.78, "normal_strength": 0.9, "contrast": 1.15, "uv_scale": 2.0, "subsurface": 0.15})
 		"soil":
-			p.merge({"roughness": 0.97, "normal_strength": 1.0, "triplanar": true, "uv_scale": 0.55, "contrast": 1.3, "moss_amount": 0.47})
+			p.merge({"roughness": 0.97, "normal_strength": 1.0, "triplanar": true, "uv_scale": 1.05, "contrast": 1.5, "moss_amount": 0.47})
 		"stone":
 			p.merge({"roughness": 0.85, "normal_strength": 0.7, "triplanar": true, "uv_scale": 0.5, "moss_amount": 0.42})
 		"clay":

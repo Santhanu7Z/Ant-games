@@ -32,7 +32,7 @@ const LINES = [
 const CANOPY = [
 	["clover_giant_a", -4.6, 2.2, 0.25, 1.0], ["clover_giant_c", -5.5, 0.6, -0.35, 0.92], ["clover_giant_b", -5.0, 4.4, -0.2, 0.95],
 	["clover_giant_a", 5.0, 2.6, 3.3, 0.98], ["clover_giant_b", 4.7, 0.3, 2.8, 0.85], ["clover_giant_c", 5.9, 1.3, 2.9, 0.9],
-	["clover_giant_c", -6.6, -7.8, 0.6, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
+	["clover_giant_c", -16.4, 0.6, 0.9, 0.95], ["clover_giant_c", -6.6, -7.8, 0.6, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
 const GOBOS = [
@@ -74,9 +74,9 @@ func _gobos() -> void:
 
 func _nest_light() -> void:
 	var m := Transform3D(Basis(Vector3.UP, -0.08), Vector3(-11.6, 0, -3.4))
-	var warm := _light(m * Vector3(0.9, 1.5, 0.2), Color("#ff9a3a"), 5.0, 6.5)
+	var warm := _light(m * Vector3(0.9, 1.5, 0.2), Color("#ff9a3a"), 3.4, 6.0)
 	warm.shadow_enabled = kit.quality == 2
-	_light(m * Vector3(2.0, 0.7, -0.5), Color("#3fd8c4"), 1.6, 3.6)
+	_light(m * Vector3(2.0, 0.7, -0.5), Color("#3fd8c4"), 3.0, 4.2)
 	_light(m * Vector3(3.3, 2.2, 0.75), Color("#ffa044"), 1.4, 4.0)
 	if kit.quality > 0:
 		_spores(m * Transform3D(Basis.IDENTITY, Vector3(1.2, 1.1, 0)))

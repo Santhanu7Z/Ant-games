@@ -22,6 +22,7 @@ void vertex() {
 	// Moss hairs take the light of the cushion they stand on.
 	if (abs(COLOR.a - 0.8) < 0.012 && UV.x > 0.97) NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.65));
 	shade = mix(0.42, 1.0, smoothstep(-0.05, 1.5, world.y));
+	if (COLOR.a > 0.61 && COLOR.a < 0.66) shade = 1.0;  // loose shavings are not in the plants' own shade
 }
 
 void fragment() {
