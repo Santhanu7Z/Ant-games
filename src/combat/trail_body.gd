@@ -34,6 +34,10 @@ func _process_modification() -> void:
 		_trail.resize(64)
 	var skeleton := get_skeleton()
 	var to_local := here.affine_inverse()
+	# Read every segment before moving any: they are chained.
+	var poses: Array[Transform3D] = []
+	for bone in _bones:
+		poses.append(skeleton.get_bone_global_pose(bone))
 	for i in range(_bones.size()):
 		var back := _behind[i]
 		if back <= 0.0:
@@ -44,15 +48,11 @@ func _process_modification() -> void:
 		if dir.length_squared() < 0.0001:
 			continue
 		var yaw := atan2(-dir.x, -dir.z) * strength
-		var pose := skeleton.get_bone_global_pose(_bones[i])
 		# Swing the segment about its rest position, keeping its own animation.
 		var pivot := Vector3(0, 0, back)
 		var place := pivot.lerp(Vector3(point.x, 0, point.z), strength)
 		var bend := Transform3D(Basis(Vector3.UP, yaw), place) * Transform3D(Basis.IDENTITY, -pivot)
-		skeleton.set_bone_global_pose(_bones[i], bend * _unbent(pose, i))
-
-func _unbent(pose: Transform3D, _index: int) -> Transform3D:
-	return pose
+		skeleton.set_bone_global_pose(_bones[i], bend * poses[i])
 
 func _along(front: Vector3, distance: float) -> Vector3:
 	if distance <= 0.0:
