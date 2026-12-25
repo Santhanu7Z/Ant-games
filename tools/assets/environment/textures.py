@@ -57,6 +57,12 @@ def ramp(t, *cols):
     return out
 
 
+def soften(h, r):
+    f = np.fft.fftfreq(h.shape[0]) * h.shape[0]
+    fx, fy = np.meshgrid(f, f)
+    return np.fft.ifft2(np.fft.fft2(h) * np.exp(-2 * (np.pi * r / h.shape[0]) ** 2 * (fx ** 2 + fy ** 2))).real
+
+
 def normal(h, strength):
     dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength
     dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength
@@ -113,7 +119,7 @@ def leaf(a, w):
 def ground():
     n = 1024
     # Worn dirt: soft lumps, crumbs and scattered grit.
-    big, mid, fine = noise(n, 2, 9), noise(n, 8, 40, 0.7), noise(n, 60, 340, 0.3)
+    big, mid, fine = noise(n, 2, 9), noise(n, 6, 40, 1.1), noise(n, 60, 340, 0.3)
     h = 0.30 * big + 0.42 * mid + 0.28 * fine
     col = ramp((h - 0.25) * 2.0, "#6d4a2c", "#94683f", "#ad8252", "#c39a68")
     col *= (0.86 + 0.28 * fine)[..., None]
@@ -125,7 +131,7 @@ def ground():
         r = 7 + 17 * rng.random() ** 3
         stamp(h, col, *rng.uniform(0, n, 2), r, pebble(rng.uniform(0, 6), rng.uniform(.6, 1), rng.uniform(0, 6)),
               rgb(rng.choice(["#9c8a74", "#8b7a68", "#b3a088", "#a88f72"])), 0.45)
-    save("dirt_n", normal(h, 7), True)
+    save("dirt_n", normal(soften(h - 0.28 * fine * 0.8, 1.6), 9), True)
     save("dirt", np.dstack([col, h]))
 
     # Moss: thousands of tiny overlapping rosettes.

@@ -72,7 +72,7 @@ void fragment() {
 	vec3 w = max(hgt - max(hgt.x, max(hgt.y, hgt.z)) + 0.28, 0.0);
 	w /= w.x + w.y + w.z;
 
-	vec3 dirt_col = a.rgb * (0.30 + 0.34 * broad.r) * vec3(1.06, 0.95, 0.88);
+	vec3 dirt_col = mix(vec3(dot(a.rgb, vec3(0.3, 0.6, 0.1))), a.rgb, 0.62) * (0.34 + 0.34 * broad.r) * vec3(1.03, 0.94, 0.90);
 	// Trodden centre is paler and warmer, edges are damp.
 	dirt_col *= mix(0.72, 1.08, smoothstep(0.6, -1.8, od.x));
 	float neutral = smoothstep(0.6, -0.8, od.y);
@@ -86,10 +86,13 @@ void fragment() {
 		float k = smoothstep(0.0, 0.35, r + (near.g - 0.5) * 0.5);
 		if (k > 0.0) {
 			int kind = int(soils[i].w);
-			vec3 t = kind == 1 ? vec3(0.42, 0.13, 0.055) : kind == 2 ? vec3(0.66, 0.44, 0.23) : kind == 3 ? vec3(0.10, 0.07, 0.045) : vec3(0.47, 0.30, 0.165);
-			vec3 s = kind == 3 ? c.rgb * 0.8 : t * (0.35 + 1.5 * a.a);
+			vec3 t = vec3(0.47, 0.30, 0.165);
+			if (kind == 1) t = vec3(0.42, 0.13, 0.055);
+			if (kind == 2) t = vec3(0.66, 0.44, 0.23);
+			if (kind == 3) t = vec3(0.10, 0.07, 0.045);
+			vec3 s = (kind == 3) ? c.rgb * 0.8 : t * (0.35 + 1.5 * a.a);
 			col = mix(col, s, k);
-			w = mix(w, kind == 3 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), k);
+			w = mix(w, (kind == 3) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), k);
 		}
 	}
 	float e = length((p - pond_center) / pond_radii) + (near.g - 0.5) * 0.12;
@@ -97,7 +100,7 @@ void fragment() {
 	vec3 mud = a.rgb * mix(vec3(0.55, 0.50, 0.42), vec3(0.16, 0.20, 0.15), smoothstep(1.0, 0.7, e));
 	col = mix(col, mud, wet);
 	ALBEDO = col * (0.72 + 0.45 * dot(w, vec3(a.a, b.a, c.a)));
-	NORMAL_MAP = (texture(dirt_n, p * 0.143) * w.x + texture(moss_n, p * 0.27) * w.y + texture(litter_n, p * 0.13) * w.z).rgb;
+	NORMAL_MAP = (mix(vec4(0.5, 0.5, 1.0, 1.0), texture(dirt_n, p * 0.143), 0.75) * w.x + texture(moss_n, p * 0.27) * w.y + texture(litter_n, p * 0.13) * w.z).rgb;
 	NORMAL_MAP_DEPTH = 1.0 - away * 0.7;
 	ROUGHNESS = mix(0.93, 0.35, wet * 0.8);
 	SPECULAR = mix(0.2, 0.5, wet);

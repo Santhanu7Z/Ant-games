@@ -18,8 +18,8 @@ func _make_sun(q: int) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.basis = Basis.looking_at(-SUN_TOWARD.normalized())
-	sun.light_color = Color("#ffb763")
-	sun.light_energy = 3.6
+	sun.light_color = Color("#ffcb86")
+	sun.light_energy = 3.3
 	sun.light_specular = 0.9
 	sun.light_angular_distance = 0.5 if q == 2 else 0.0
 	sun.shadow_enabled = true
@@ -48,22 +48,22 @@ func _make_environment(q: int) -> void:
 	env.sky = sky
 	# Cool blue-violet fill against the warm key.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_color = Color("#6f8fd0")
+	env.ambient_light_color = Color("#9a86b4")
 	env.ambient_light_sky_contribution = 0.4
 	env.ambient_light_energy = 0.42
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.9
+	env.tonemap_exposure = 0.72
 	env.tonemap_white = 7.0
 	env.fog_enabled = true
 	env.fog_light_color = Color("#a79bc4")
 	env.fog_light_energy = 0.55
-	env.fog_sun_scatter = 0.12
+	env.fog_sun_scatter = 0.03
 	env.fog_density = 0.0048
 	env.fog_aerial_perspective = 0.35
 	env.fog_sky_affect = 0.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.55
+	env.glow_intensity = 0.38
 	env.glow_strength = 1.05
 	env.glow_bloom = 0.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
@@ -86,9 +86,9 @@ func _make_environment(q: int) -> void:
 		env.ssil_intensity = 0.8
 		# Shafts between leaves and pickets.
 		env.volumetric_fog_enabled = true
-		env.volumetric_fog_density = 0.0022
+		env.volumetric_fog_density = 0.0016
 		env.volumetric_fog_albedo = Color("#ffdcae")
-		env.volumetric_fog_anisotropy = 0.7
+		env.volumetric_fog_anisotropy = 0.45
 		env.volumetric_fog_length = 80.0
 		env.volumetric_fog_ambient_inject = 0.0
 		env.volumetric_fog_sky_affect = 0.0

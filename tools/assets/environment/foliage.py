@@ -18,10 +18,10 @@ def stem(m, pts, r0, r1, sides=5, segs=6, col=STEM, col2=STEM_DARK):
         m.uv[i] = [NEUTRAL] * 4
     h = max(p[1] for p in m.v[base:]) + 1e-6
     for i in range(base, len(m.v)):
-        m.c[i][:3] *= 0.55 + 0.45 * min(1, m.v[i][1] / h)
+        m.c[i][:3] *= 0.75 + 0.25 * min(1, m.v[i][1] / h)
 
 
-def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0.18, twist=0.0):
+def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0.30, twist=0.0):
     """One clover leaflet: rounded heart, folded on the midrib, drooping at the rim."""
     cy, sy = math.cos(yaw), math.sin(yaw)
     base_c, tip_c = cols
@@ -51,7 +51,7 @@ def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb
     y0 = g.uniform(0, TAU)
     for i in range(leaves):
         k = g.uniform(0, 1)
-        leaflet(m, top, y0 + i * TAU / leaves + g.uniform(-.12, .12), L * g.uniform(.9, 1.08), g.uniform(.02, .34), g.uniform(.12, .3),
+        leaflet(m, top, y0 + i * TAU / leaves + g.uniform(-.12, .12), L * g.uniform(.86, 1.10), g.uniform(-.25, .55), g.uniform(.22, .50),
                 (mix(cols[0], "#5d8a34", k), mix(cols[1], "#93ba49", k)), na, nr, twist=k)
     return m
 
@@ -309,6 +309,25 @@ def fern(seed, n, L):
     return m
 
 
+def gobo(seed):
+    """Leafy branch used only as an off-screen shadow caster."""
+    m = Mesh(seed)
+    main = curve([v3(-5.5, 0, 0), v3(-2, .4, .6), v3(2, 0, -.4), v3(5.5, .3, .5)], 24)
+    m.tube(main, [.16, .05], "plant", "#5a4030", None, 6, 24)
+    for i in range(2, 24):
+        for sd in (-1, 1):
+            if m.rng.random() < .2:
+                continue
+            L = m.rng.uniform(1.0, 1.9)
+            tip = main[i] + v3(m.rng.uniform(.2, .9), m.rng.uniform(-.3, .3), sd * m.rng.uniform(.7, 2.4))
+            m.tube([main[i], tip], [.04, .02], "plant", "#5a4030", None, 4, 3)
+            y = m.rng.uniform(0, TAU)
+            d, s = v3(math.cos(y), .1, math.sin(y)), v3(-math.sin(y), .05, math.cos(y))
+            m.sheet(lambda u, v: tip + d * (v - .1) * L + s * (u - .5) * L * .62 * math.sin(math.pi * min(1, v * .9 + .06)) ** .8, 5, 8, "plant", lambda u, v: v3(.3, .5, .2), flat_uv)
+    fix_neutral(m)
+    return m
+
+
 def far_grass(seed, n, h, spread):
     """Three-triangle blades for the lawn beyond the play space."""
     m = Mesh(seed)
@@ -334,6 +353,8 @@ if __name__ == "__main__":
         "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1),
         "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 6, 3), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 6, 3),
         "clover_far": clover_patch(8, 9, 1.4, 3.6, .95, 2.2, 4, 2),
+        "clover_giant_a": clover(51, 6.2, 2.7, .42, 25, 12), "clover_giant_b": clover(52, 5.0, 2.3, .55, 25, 12, 4), "clover_giant_c": clover(53, 7.4, 2.9, .30, 25, 12),
+        "gobo": gobo(61),
         "grass_a": grass(11, 9, 4.2, .17, .5), "grass_b": grass(12, 7, 3.0, .14, .4), "grass_c": grass(13, 12, 1.1, .05, .35, 4),
         "grass_far": far_grass(14, 16, 5.0, 1.9),
         "moss_a": moss_patch(21, .5, 170, .075), "moss_b": moss_patch(22, .8, 330, .10),

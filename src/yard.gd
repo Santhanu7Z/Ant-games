@@ -6,6 +6,8 @@ const Layout = preload("res://src/environment/layout.gd")
 const PARTS = ["atmosphere", "ground", "planting", "settlement", "pond", "landmarks", "boundary", "colonies", "signs"]
 ## 0 low, 1 medium, 2 high. Set before adding to the tree; -1 chooses from the graphics card.
 @export_range(-1, 2) var quality: int = -1
+## True because the settlement supplies the workbench at (8, -5), top surface y 0.68.
+var workshop: bool = true
 var kit
 var parts: Dictionary = {}
 
