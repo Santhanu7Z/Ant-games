@@ -1,0 +1,345 @@
+"""Clover, grass, moss, flowers, mushrooms, ferns. Run: /opt/anttools/venv/bin/python tools/assets/environment/foliage.py"""
+import sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from kit import *
+
+STEM, STEM_DARK = "#7fa03c", "#4c6a22"
+NEUTRAL = (0.985, 0.02)  # spot in leaf.png with no veins
+
+
+def flat_uv(*_):
+    return NEUTRAL
+
+
+def stem(m, pts, r0, r1, sides=5, segs=6, col=STEM, col2=STEM_DARK):
+    base = len(m.v)
+    m.tube(pts, [r0, r1], "plant", col, col2, sides=sides, segs=segs, caps=False, alpha=0.25)
+    for i in range(len(m.uv) - (segs - 1) * sides, len(m.uv)):
+        m.uv[i] = [NEUTRAL] * 4
+    h = max(p[1] for p in m.v[base:]) + 1e-6
+    for i in range(base, len(m.v)):
+        m.c[i][:3] *= 0.55 + 0.45 * min(1, m.v[i][1] / h)
+
+
+def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0.18, twist=0.0):
+    """One clover leaflet: rounded heart, folded on the midrib, drooping at the rim."""
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    base_c, tip_c = cols
+
+    def pt(u, v):
+        th = (0.5 - u) * 2 * math.radians(84)
+        r = L * math.cos(th) ** 0.42 * (1 - notch * math.exp(-(th / 0.20) ** 2)) * v
+        x, z = r * math.sin(th), r * math.cos(th)
+        rr = r / L
+        y = abs(x) * fold - droop * L * rr ** 2.4 + 0.035 * L * math.sin(th * 7 + twist * 9) * rr ** 2
+        y, z = y * math.cos(tilt) + z * math.sin(tilt), z * math.cos(tilt) - y * math.sin(tilt)
+        return origin + v3(x * cy + z * sy, y, -x * sy + z * cy)
+
+    def uv(u, v):
+        th = (0.5 - u) * 2 * math.radians(84)
+        r = math.cos(th) ** 0.42 * (1 - notch * math.exp(-(th / 0.20) ** 2)) * v
+        return ((0.5 + r * math.sin(th) * 0.55) * 0.5, 0.02 + r * 0.95)
+
+    m.sheet(pt, na, nr, "plant", lambda u, v: np.append(mix(base_c, tip_c, 0.15 + 0.85 * v), 1.0), uv)
+
+
+def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb56")):
+    m = Mesh(seed)
+    g = m.rng
+    top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
+    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, 0), top], 0.03 * L + 0.018, 0.022 * L + .012, 6, 7)
+    y0 = g.uniform(0, TAU)
+    for i in range(leaves):
+        k = g.uniform(0, 1)
+        leaflet(m, top, y0 + i * TAU / leaves + g.uniform(-.12, .12), L * g.uniform(.9, 1.08), g.uniform(.02, .34), g.uniform(.12, .3),
+                (mix(cols[0], "#5d8a34", k), mix(cols[1], "#93ba49", k)), na, nr, twist=k)
+    return m
+
+
+def clover_patch(seed, n, hmin, hmax, L, spread, na=6, nr=3):
+    m = Mesh(seed)
+    for i in range(n):
+        a, r = m.rng.uniform(0, TAU), spread * math.sqrt(m.rng.random())
+        h = m.rng.uniform(hmin, hmax)
+        m.add(clover(seed * 31 + i, h, L * m.rng.uniform(.65, 1.15), m.rng.uniform(.05, .35), na, nr, 4 if m.rng.random() < .06 else 3), (r * math.cos(a), 0, r * math.sin(a)), m.rng.uniform(0, TAU))
+    return m
+
+
+def blade(m, origin, yaw, h, w, bend, col0="#4b6b20", col1="#a6c650", segs=6, twist=0.3, mat="plant", dry=0.0):
+    cy, sy = math.cos(yaw), math.sin(yaw)
+
+    def pt(u, v):
+        wd = w * (1 - v ** 2.2) * (0.75 + 0.5 * v * (1 - v) * 2)
+        x = (u - .5) * wd * 2
+        a = bend * v
+        y = h * v * (1 - 0.22 * bend * v)
+        z = h * bend * 0.55 * v * v
+        fold = -abs(u - .5) * wd * 0.7
+        tw = twist * v
+        x, z = x * math.cos(tw) - fold * math.sin(tw), z - fold * math.cos(tw) + x * math.sin(tw)
+        return origin + v3(x * cy + z * sy, y, -x * sy + z * cy)
+
+    def col(u, v):
+        c = mix(col0, col1, v ** .7)
+        c = c * (0.5 + 0.5 * min(1, v * 3)) if v < .34 else c
+        return np.append(mix(c, "#c9a95a", dry * max(0, v - .6) * 2.2), 0.75)
+    m.sheet(pt, 3, segs, mat, col, lambda u, v: (0.5 + (0.12 + u * .76) * 0.5, v * .98 + .01))
+
+
+def grass(seed, n, h, w, spread, segs=6):
+    m = Mesh(seed)
+    for _ in range(n):
+        a, r = m.rng.uniform(0, TAU), spread * math.sqrt(m.rng.random())
+        k = m.rng.random()
+        blade(m, v3(r * math.cos(a), -.05, r * math.sin(a)), m.rng.uniform(0, TAU), h * m.rng.uniform(.5, 1.05), w * m.rng.uniform(.7, 1.2),
+              m.rng.uniform(.25, 1.0), mix("#48661d", "#5c7a28", k), mix("#9fc04a", "#b9d25f", k), segs, m.rng.uniform(-.8, .8), dry=1.0 if m.rng.random() < .18 else 0)
+    return m
+
+
+def moss_tufts(m, place, n, h, col=("#54701f", "#a9c04d")):
+    """Fine upright hairs; what makes moss look soft at Pip's eye level."""
+    for _ in range(n):
+        p, nrm = place()
+        t = m.rng.uniform(0, TAU)
+        s = unit(np.cross(nrm, v3(math.cos(t), .1, math.sin(t))))
+        hh = h * m.rng.uniform(.55, 1.25)
+        k = m.rng.random()
+        lean = m.rng.normal(size=3) * .42
+        w = hh * .17
+        tip = p + (nrm + lean) * hh
+        mid = p + (nrm + lean * .4) * hh * .55
+        b = len(m.v)
+        m.v += [p - s * w * .7, p + s * w * .7, mid + s * w, mid - s * w, tip]
+        c0, c1 = mix(col[0], "#3f5718", k), mix(col[1], "#c3cf66", k)
+        m.c += [np.append(c, .8) for c in (c0, c0, mix(c0, c1, .6), mix(c0, c1, .6), c1)]
+        for f in ((b, b + 1, b + 2, b + 3), (b + 3, b + 2, b + 4)):
+            m.f.append(f); m.uv.append([NEUTRAL] * len(f)); m.m.append("plant"); m.s.append(True)
+
+
+def moss_patch(seed, radius, n, h):
+    m = Mesh(seed)
+
+    def place():
+        a, r = m.rng.uniform(0, TAU), radius * m.rng.random() ** .62
+        r *= 1 + .25 * math.sin(a * 3 + seed)
+        return v3(r * math.cos(a), -.015, r * math.sin(a)), UP
+    moss_tufts(m, place, n, h)
+    for i in range(int(radius * 9)):
+        a, r = m.rng.uniform(0, TAU), radius * m.rng.random() ** .8
+        b = Mesh(seed + i)
+        b.blob((0, 0, 0), (1, .5, 1), "moss", "#ffffff", "#ffffff", 7, 4, .1)
+        m.add(b, (r * math.cos(a), -.02, r * math.sin(a)), 0, h * m.rng.uniform(1.0, 2.0))
+    return m
+
+
+def moss_mound(seed, r, h, hairs):
+    """Cushion of lobes with a fuzz of hairs, as beside Pip in the concept."""
+    base = Mesh(seed)
+    g = base.rng
+    base.blob((0, h * .15, 0), (r * .8, h * .8, r * .72), "moss", seg=20, rings=12, rough=.3)
+    for _ in range(9):
+        a, d = g.uniform(0, TAU), g.uniform(.3, .72) * r
+        s = g.uniform(.28, .5) * r
+        base.blob((d * math.cos(a), h * .12, d * math.sin(a)), (s, h * g.uniform(.35, .75), s), "moss", seg=14, rings=8, rough=.25)
+    m = remeshed(base, max(r, h) * .055, 3, "moss")
+    keep = [i for i, f in enumerate(m.f) if max(m.v[k][1] for k in f) > -.05]
+    m.f, m.uv, m.m, m.s = ([x[i] for i in keep] for x in (m.f, m.uv, m.m, m.s))
+    used = sorted({k for f in m.f for k in f})
+    remap = {k: i for i, k in enumerate(used)}
+    m.v, m.c, m.f = [m.v[k] for k in used], [m.c[k] for k in used], [tuple(remap[k] for k in f) for f in m.f]
+    m.shift(lambda p: p * (1 + .10 * fbm(p, 2.2 / r, 3, seed)))
+    m.bake_ao(.8, r * .6, 16)
+    faces = list(m.f)
+    pts, cols = list(m.v), list(m.c)
+
+    def place():
+        f = faces[m.rng.integers(len(faces))]
+        w = m.rng.random(3); w /= w.sum()
+        a, b, c = (pts[f[i]] for i in range(3))
+        return a * w[0] + b * w[1] + c * w[2], unit(unit(np.cross(b - a, c - a)) + UP * .35)
+    moss_tufts(m, place, hairs, .085 + .02 * r)
+    return m
+
+
+def petals(m, c, n, L, w, tilt, col0, col1, lift=0.0, nu=4, nv=5, cup=.2, normal=None):
+    for i in range(n):
+        yaw = i * TAU / n + m.rng.uniform(-.08, .08)
+        t = tilt + m.rng.uniform(-.12, .12)
+        cy, sy = math.cos(yaw), math.sin(yaw)
+        l = L * m.rng.uniform(.9, 1.06)
+
+        def pt(u, v):
+            x = (u - .5) * 2 * w * (math.sin(min(1, v * 1.02 + .08) * math.pi * .86) ** .55)
+            z = l * v
+            y = cup * abs(x) * 1.2 - .22 * l * v * v + lift
+            y, z = y * math.cos(t) + z * math.sin(t), z * math.cos(t) - y * math.sin(t)
+            return c + v3(x * cy + z * sy, y, -x * sy + z * cy)
+        m.sheet(pt, nu, nv, "plant", lambda u, v: np.append(mix(col0, col1, v ** .6) * (1 - .07 * abs(u - .5) * 2), .7), flat_uv)
+
+
+def daisy(seed, h):
+    m = Mesh(seed)
+    top = v3(h * .1, h, 0)
+    stem(m, [v3(0, 0, 0), v3(-.05 * h, h * .5, .02 * h), top], .11, .075, 7, 9)
+    petals(m, top, 17, 1.5, .24, .16, "#e9dfbd", "#fffaf0", 0, 4, 6)
+    petals(m, top + v3(0, .04, 0), 14, 1.3, .22, .34, "#efe6c6", "#fffdf5", 0, 4, 6)
+    for i in range(110):
+        r = .42 * math.sqrt(i / 110)
+        a = i * 2.39996
+        m.blob(top + v3(r * math.cos(a), .14 + .2 * math.sqrt(max(0, 1 - (r / .46) ** 2)), r * math.sin(a)), .052, "plant", mix("#e09a1c", "#f7cf45", 1 - r / .42), None, 5, 3, 0)
+    fix_neutral(m)
+    for i in range(5):
+        blade(m, v3(0, 0, 0), i * 1.3, h * .33, .34, 1.4, "#44641f", "#7fa03c", 7)
+    return m
+
+
+def fix_neutral(m):
+    m.uv = [[NEUTRAL] * len(u) for u in m.uv]
+
+
+def dandelion_leaves(m, n, L):
+    for i in range(n):
+        yaw, ll, b = i * TAU / n + m.rng.uniform(-.2, .2), L * m.rng.uniform(.75, 1.1), m.rng.uniform(.55, 1.1)
+        cy, sy = math.cos(yaw), math.sin(yaw)
+
+        def pt(u, v):
+            tooth = .55 + .45 * abs(math.sin(v * math.pi * 4.5)) ** .7
+            w = ll * .15 * (0.25 + v * 1.3) * (1 - v ** 5) * (tooth if u in (0, 1) else 1)
+            x = (u - .5) * 2 * w
+            y = ll * (math.sin(v * 1.9) * .38 * b) + abs(x) * .4
+            z = ll * v * .9
+            return v3(x * cy + z * sy, y, -x * sy + z * cy)
+        m.sheet(pt, 5, 19, "plant", lambda u, v: np.append(mix("#4c6e22", "#8db045", v), .8), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .98))
+
+
+def dandelion(seed, h, puff):
+    m = Mesh(seed)
+    top = v3(.08 * h, h, .05 * h)
+    stem(m, [v3(0, 0, 0), v3(-.06 * h, h * .5, 0), top], .10, .08, 7, 9, "#a9b45a", "#8a7a45")
+    if puff:
+        m.blob(top, .19, "plant", "#c9b68a", "#8f7a50", 10, 7, .1)
+        n = 150
+        for i in range(n):
+            y = 1 - 2 * (i + .5) / n
+            a = i * 2.39996
+            r = math.sqrt(1 - y * y)
+            d = v3(r * math.cos(a), y, r * math.sin(a))
+            R = 1.05 * m.rng.uniform(.94, 1.04)
+            s = unit(np.cross(d, v3(.2, .9, .3)))
+            t = np.cross(d, s)
+            p = top + d * R * .82
+            b = len(m.v)
+            m.v += [top + d * .17 - s * .008, top + d * .17 + s * .008, p]
+            m.c += [np.append(rgb(c), .9) for c in ("#b9a87c", "#b9a87c", "#efe8d2")]
+            m.f.append((b, b + 1, b + 2))
+            for k in range(7):
+                q = k / 7 * TAU
+                e = s * math.cos(q) + t * math.sin(q)
+                sd = np.cross(d, e) * .013
+                b = len(m.v)
+                m.v += [p - sd, p + sd, p + e * .20 + d * R * .17]
+                m.c += [np.append(rgb("#fffaf0"), .9)] * 3
+                m.f.append((b, b + 1, b + 2))
+        added = len(m.f) - len(m.uv)
+        m.uv += [[NEUTRAL] * 3] * added; m.m += ["plant"] * added; m.s += [False] * added
+    else:
+        m.blob(top - v3(0, .1, 0), (.24, .24, .24), "plant", "#6f8f35", None, 10, 7, .1)
+        for k, (n, L, t) in enumerate(((26, .92, .10), (24, .82, .42), (20, .66, .75), (14, .46, 1.1))):
+            petals(m, top + v3(0, .05, 0), n, L, .075, t, "#dc9716", "#ffd63c", 0, 2, 3, .1)
+    fix_neutral(m)
+    dandelion_leaves(m, 7, 2.6)
+    return m
+
+
+def violet(seed):
+    """Low purple wildflowers for colour accents."""
+    m = Mesh(seed)
+    for i in range(4):
+        a, h = i * 1.7, m.rng.uniform(.9, 1.7)
+        o = v3(math.cos(a) * .3, 0, math.sin(a) * .3)
+        top = o * 1.8 + v3(0, h, 0)
+        stem(m, [o * .4, o + v3(0, h * .6, 0), top], .035, .025, 5, 6)
+        petals(m, top, 5, .42, .19, .35, "#f0d9f4", "#8a63b8", 0, 4, 4)
+        m.blob(top + v3(0, .06, 0), .07, "plant", "#f2c43c", None, 6, 4, 0)
+    fix_neutral(m)
+    for i in range(6):
+        k = clover(seed + i, m.rng.uniform(.3, .7), .5, .3, 7, 3, 1, ("#40662a", "#76a045"))
+        m.add(k, (0, 0, 0), i * 1.05)
+    return m
+
+
+def mushroom(seed, h, cap, col, col2):
+    m = Mesh(seed)
+    r = cap
+    m.lathe([(h * .16, -.1), (h * .13, h * .2), (h * .10, h * .6), (h * .11, h * .82)], "plant", "#e8dcc0", 14, rough=.03 * h, seed=seed)
+    prof = [(h * .1, h * .80), (r * .55, h * .77), (r * .97, h * .74), (r, h * .78), (r * .93, h * .87), (r * .72, h * .97), (r * .4, h * 1.05), (r * .12, h * 1.08), (.001, h * 1.085)]
+
+    def cf(a, y, rr, n):
+        if y < h * .775 and rr < r * .98:
+            return mix("#cbb892", "#f0e4c8", .5 + .5 * math.sin(a * 24))
+        return mix(col, col2, min(max((y / h - .78) * 3 + n * .3, 0), 1))
+    m.lathe(prof, "plant", col, 24, rough=.02, seed=seed, col_fn=cf)
+    fix_neutral(m)
+    for c in m.c:
+        c[3] = .3
+    m.bake_ao(.6, h, 14)
+    return m
+
+
+def fern(seed, n, L):
+    m = Mesh(seed)
+    for i in range(n):
+        yaw = i * TAU / n + m.rng.uniform(-.25, .25)
+        d, s = v3(math.sin(yaw), 0, math.cos(yaw)), v3(math.cos(yaw), 0, -math.sin(yaw))
+        l = L * m.rng.uniform(.75, 1.1)
+        pts = [v3(0, 0, 0), d * l * .28 + UP * l * .55, d * l * .66 + UP * l * .72, d * l + UP * l * .42]
+        rib = curve(pts, 17)
+        stem(m, pts, .05, .015, 4, 9)
+        for k in range(2, 17):
+            t = k / 16
+            size = l * .27 * math.sin(math.pi * min(1, t * .9 + .1)) ** .7
+            fwd = unit(rib[min(k + 1, 16)] - rib[k - 1])
+            for sd in (-1, 1):
+                o, dr = rib[k], unit(s * sd + fwd * .5 - UP * .15)
+
+                def pt(u, v):
+                    wd = l * .035 * math.sin(math.pi * min(1, v * .85 + .15)) * (1.15 if u in (0, 1) else 1)
+                    return o + dr * size * v + fwd * (u - .5) * 2 * wd * sd * -1 - UP * size * .25 * v * v
+                m.sheet(pt, 3, 4, "plant", lambda u, v: np.append(mix("#4f7626", "#93b84a", t * .6 + v * .4), .85), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .98))
+    return m
+
+
+def far_grass(seed, n, h, spread):
+    """Three-triangle blades for the lawn beyond the play space."""
+    m = Mesh(seed)
+    for _ in range(n):
+        a, r = m.rng.uniform(0, TAU), spread * math.sqrt(m.rng.random())
+        o = v3(r * math.cos(a), 0, r * math.sin(a))
+        y = m.rng.uniform(0, TAU)
+        s, d = v3(math.cos(y), 0, -math.sin(y)), v3(math.sin(y), 0, math.cos(y))
+        hh, w, b = h * m.rng.uniform(.55, 1.1), m.rng.uniform(.14, .24), m.rng.uniform(.1, .5)
+        k = len(m.v)
+        mid = o + UP * hh * .55 + d * hh * b * .25
+        m.v += [o - s * w, o + s * w, mid + s * w * .8, mid - s * w * .8, o + UP * hh + d * hh * b]
+        q = m.rng.random()
+        m.c += [np.append(c, .75) for c in (rgb("#4a641f"), rgb("#4a641f"), mix("#7d9c39", "#8cab44", q), mix("#7d9c39", "#8cab44", q), mix("#b5cb60", "#c7c469", q))]
+        for f in ((k, k + 1, k + 2, k + 3), (k + 3, k + 2, k + 4)):
+            m.f.append(f); m.uv.append([NEUTRAL] * len(f)); m.m.append("plant"); m.s.append(True)
+    return m
+
+
+if __name__ == "__main__":
+    out = {
+        "clover_a": clover(1, 3.4, 1.25, .28, 13, 6), "clover_b": clover(2, 2.4, .95, .4, 13, 6), "clover_c": clover(3, 4.4, 1.5, .16, 13, 6, 4),
+        "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1),
+        "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 6, 3), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 6, 3),
+        "clover_far": clover_patch(8, 9, 1.4, 3.6, .95, 2.2, 4, 2),
+        "grass_a": grass(11, 9, 4.2, .17, .5), "grass_b": grass(12, 7, 3.0, .14, .4), "grass_c": grass(13, 12, 1.1, .05, .35, 4),
+        "grass_far": far_grass(14, 16, 5.0, 1.9),
+        "moss_a": moss_patch(21, .5, 170, .075), "moss_b": moss_patch(22, .8, 330, .10),
+        "mound_a": moss_mound(23, 1.5, 1.5, 1500), "mound_b": moss_mound(24, 2.3, 2.4, 2300), "mound_c": moss_mound(25, .8, .6, 700),
+        "daisy_a": daisy(31, 6.5), "daisy_b": daisy(32, 4.6), "dandelion": dandelion(33, 5.6, False), "dandelion_puff": dandelion(34, 6.4, True),
+        "violet": violet(35), "fern": fern(36, 8, 4.2),
+        "mushroom_a": mushroom(41, 1.5, .8, "#a8552c", "#d98a4a"), "mushroom_b": mushroom(42, .8, .42, "#b98a4a", "#e6c07c"),
+    }
+    export("foliage", out)
