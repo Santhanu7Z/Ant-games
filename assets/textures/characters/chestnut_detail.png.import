@@ -2,7 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path.bptc="res://.godot/imported/chestnut_detail.png.bptc.ctex"
+uid="uid://qx05r5erlm5b"
+path.bptc="res://.godot/imported/chestnut_detail.png-c2e6483c16a1695d9e4c05e8bd84d745.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/textures/characters/chestnut_detail.png"
-dest_files=["res://.godot/imported/chestnut_detail.png.bptc.ctex"]
+dest_files=["res://.godot/imported/chestnut_detail.png-c2e6483c16a1695d9e4c05e8bd84d745.bptc.ctex"]
 
 [params]
 

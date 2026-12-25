@@ -1,4 +1,99 @@
 {
+ "juniper": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.0713,
+     0.1749
+    ],
+    "bone": "hips",
+    "r": 0.1597
+   },
+   {
+    "at": [
+     0.0,
+     -0.0383,
+     0.3172
+    ],
+    "bone": "hips",
+    "r": 0.1446
+   },
+   {
+    "at": [
+     0.0,
+     0.0171,
+     0.4406
+    ],
+    "bone": "hips",
+    "r": 0.0994
+   },
+   {
+    "at": [
+     0.0,
+     0.234,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.1243
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "sash1_1",
+     "sash1_2",
+     "sash1_3"
+    ],
+    "drag": 2.4,
+    "flutter": 4.0,
+    "solid": true,
+    "stiff": 4.0,
+    "tip": [
+     -0.0488,
+     -0.2741,
+     0.0206
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "sash2_1",
+     "sash2_2",
+     "sash2_3"
+    ],
+    "drag": 2.4,
+    "flutter": 4.0,
+    "solid": true,
+    "stiff": 4.0,
+    "tip": [
+     0.0591,
+     -0.2238,
+     0.0206
+    ],
+    "weight": 7.0
+   }
+  ],
+  "cock": 0.012,
+  "eye_height": 0.1893,
+  "eye_pitch": 0.0167,
+  "eye_yaw": 0.4186,
+  "height": 1.981,
+  "hold": "tool",
+  "iris": 0.0405,
+  "lid": 0.02,
+  "lid_travel": 0.712,
+  "rank": false,
+  "skin": "chestnut",
+  "slant": 0.0,
+  "stride": [
+   1.4307,
+   2.7008,
+   3.4308
+  ],
+  "tempo": 1.1,
+  "tris": 62454
+ },
  "pip": {
   "balls": [
    {
