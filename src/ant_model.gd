@@ -33,6 +33,7 @@ var _blend: Blender
 var _life: Life
 var _prop: MeshInstance3D
 var _painted: Array[MeshInstance3D] = []
+var _glow: OmniLight3D ## light carried in the prop, such as Pip's amber
 var _hands: Dictionary = {}
 
 func _ready() -> void:
@@ -63,6 +64,16 @@ func _ready() -> void:
 	_blend.setup(body.find_children("*", "AnimationPlayer", true, false)[0], skeleton, info)
 	_blend.finished.connect(func(action: StringName) -> void: action_finished.emit(action))
 	_blend.tree.active = animate
+	if info.has("light"):
+		_glow = OmniLight3D.new()
+		_glow.light_color = Color(info.light.color)
+		_glow.light_energy = info.light.energy
+		_glow.omni_range = info.light.range
+		_glow.omni_attenuation = 1.6
+		_glow.light_specular = 0.6
+		_glow.shadow_enabled = false
+		_glow.position = Vector3(info.light.at[0], info.light.at[1], info.light.at[2])
+		hand("r").add_child(_glow)
 	_life = Life.new()
 	_life.name = "Life"
 	_life.prepare(skeleton, info, mouth)
@@ -109,6 +120,8 @@ func set_prop_visible(shown: bool) -> void:
 	if _prop:
 		_prop.visible = shown
 		_blend.free_arm = not shown
+		if _glow:
+			_glow.visible = shown
 
 func has_prop() -> bool:
 	return _prop != null

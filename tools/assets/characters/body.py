@@ -15,6 +15,9 @@ BASE = dict(
     brow=dict(r=0.0125, len=0.066, y=0.088, drop=0.020, col="#17110f"),
     mouth=dict(y=-0.062, w=0.098, curve=0.026), mandible=0.0, spines=0,
     antenna=(0.150, 0.150, 0.170), ant_r=1.0,
+    # Limb thickness at 0, 12, 50, 86 and 100 % of each segment.
+    limbs=dict(arm1=(0.021, 0.0215, 0.022, 0.0235, 0.0225), arm2=(0.0205, 0.0205, 0.0195, 0.0185, 0.0175),
+               leg1=(0.024, 0.0265, 0.030, 0.0335, 0.0300), leg2=(0.0225, 0.0245, 0.0250, 0.0235, 0.0220)),
     shell="#3b2f2b", face=None, dark="#1d1614", accent="#e8ae2c")
 
 
@@ -457,8 +460,10 @@ class Body:
     def seg(self, a, b, r, bone, shade=1.0):
         """One hard-shelled limb segment, swelling and rounded where it meets the next."""
         rank = self.s["rank"]
-        t = (0, 0.12, 0.5, 0.86, 1) if not rank else (0, 0.5, 1)
-        r = r if not rank else (r[0], r[2], r[4])
+        t = np.array((0, 0.06, 0.14, 0.26, 0.40, 0.56, 0.72, 0.86, 1)) if not rank else np.array((0, 0.5, 1))
+        r = np.interp(t, (0, 0.12, 0.5, 0.86, 1), r) if not rank else (r[0], r[2], r[4])
+        if not rank:
+            r[1:-1] = (r[:-2] + 2 * r[1:-1] + r[2:]) / 4
         pts = [a + (b - a) * x for x in t]
         c = self.shell * shade
         part = sweep(pts, r, c, self.kind, bone, sides=6 if rank else 12)
@@ -473,14 +478,14 @@ class Body:
             k *= s["arm_r"]
             a = vec(*s[sh])
             b, c = a - [0, s[ln][0], 0], a - [0, sum(s[ln]), 0]
-            self.seg(a, b, np.array((0.021, 0.0215, 0.022, 0.0235, 0.0225)) * k, pre + "1_r")
-            self.seg(b, c + [0, 0.004, 0], np.array((0.0205, 0.0205, 0.0195, 0.0185, 0.0175)) * k, pre + "2_r")
+            self.seg(a, b, np.array(s["limbs"]["arm1"]) * k, pre + "1_r")
+            self.seg(b, c + [0, 0.004, 0], np.array(s["limbs"]["arm2"]) * k, pre + "2_r")
             self._hand(c, hand, k ** 0.5 * s["hand"] * (1.0 if pre == "arm" else 0.80))
         hp = vec(*s["hip"])
         kn, an = hp - [0, s["leg"][0], 0], hp - [0, sum(s["leg"]), 0]
         k = s["leg_r"]
-        self.seg(hp, kn + [0, 0.016, 0], np.array((0.024, 0.0265, 0.030, 0.0335, 0.0300)) * k, "leg1_r")
-        self.seg(kn - [0, 0.004, 0], an, np.array((0.0225, 0.0245, 0.0250, 0.0235, 0.0220)) * k, "leg2_r")
+        self.seg(hp, kn + [0, 0.016, 0], np.array(s["limbs"]["leg1"]) * k, "leg1_r")
+        self.seg(kn - [0, 0.004, 0], an, np.array(s["limbs"]["leg2"]) * k, "leg2_r")
         fk = s["foot"]
         r = vec(0.046, 0.044, 0.094) * fk
         ankle = s["ankle"]

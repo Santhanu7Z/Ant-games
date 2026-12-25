@@ -22,7 +22,9 @@ static func table() -> Dictionary:
 ## The role that will actually be shown for a requested one.
 static func resolve(role: String) -> String:
 	var name: String = ALIASES.get(role, role)
-	return name if table().has(name) else FALLBACK
+	if table().has(name):
+		return name
+	return FALLBACK if table().has(FALLBACK) else str(table().keys()[0])
 
 static func scene(role: String) -> PackedScene:
 	return load(FOLDER + role + ".glb")
