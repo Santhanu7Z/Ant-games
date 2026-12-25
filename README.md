@@ -16,6 +16,8 @@ WASD / arrows move, mouse rotates camera, Shift runs, Space jumps, E interacts. 
 
 ## Development
 
+AI assistants and new contributors: start with [AGENTS.md](AGENTS.md).
+
 `src/world.gd` owns the mission state, `player.gd` handles traversal, `ant_model.gd` builds characters, `yard.gd` generates the world, `cart.gd` builds the physical trolley and racing carts, `build_design.gd` defines component choices, `race.gd` runs the loop, `progress.gd` persists colony results, `hazard.gd` handles predator behaviour and `cinematic.gd` stages the opening narrative. No map/menu is required to move between mission areas. This is an early 3D vertical slice using procedural assets; final sculpted characters, authored environments, voice acting and cinematic animation are future work.
 
 ## Validation
