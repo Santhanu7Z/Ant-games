@@ -31,7 +31,7 @@ const SCENES := {
 			{"say": "Too dear. I'll find another drive.", "to": "leave"}]},
 		{"id": "options", "who": "lisle", "say": "One broad leaf, if you had been west. Otherwise a secret, or a favour. Secrets are cheaper. Favours are only cheaper today.", "to": "prices"},
 		{"id": "leaf", "who": "lisle", "say": "A leaf for a line. Clean, dull and honest. I have lost my bet.", "give": "Thread", "note": "Paid the weavers a leaf for a reel of thread. Lisle seemed disappointed.", "to": "end"},
-		{"id": "secret", "who": "lisle", "say": "A cart, then. Three parts, and spares on the bench. Vale will be so pleased. He does enjoy knowing how a thing comes apart.", "give": "Thread", "note": "Told the weavers what Juniper is building, for a reel of thread. She doesn't know yet.", "to": "end"},
+		{"id": "secret", "who": "lisle", "say": "A cart, then. Three parts, and spares on the bench. Vale will give it a thread of its own. He is so pleased when the map grows.", "give": "Thread", "note": "Told the weavers what Juniper is building, for a reel of thread. She doesn't know yet.", "to": "end"},
 		{"id": "favour", "who": "lisle", "say": "You didn't ask what it was. No, don't ask now. It spoils the ledger.", "give": "Thread", "note": "Owe Vale one favour, unspecified, for a reel of thread.", "to": "end"},
 		{"id": "leave", "who": "lisle", "say": "The price will be the same tomorrow. You will not be.", "to": "end"},
 		{"id": "again", "who": "lisle", "say": "Your account is noted. We never close an account. We find it upsets people.", "to": "end"},
