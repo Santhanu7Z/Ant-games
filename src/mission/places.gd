@@ -7,19 +7,39 @@ const GRID := Vector3(18, 0, -8)
 ## Where Pip stands to face the rivals, before and after a race.
 const GRID_SIDE := Vector3(14.9, 0, -7.0)
 
-## scene: a conversation decides who gets the part, until `settled` holds.
-## land: plots needed first.
+## id: a find in the vehicle catalogue. count: how many lie together as one load.
+## scene: a conversation decides who gets it, until `settled` holds.
+## land: plots needed first. trouble: extra paces the guide counts for danger.
 ## find: what Pip says on picking it up.
+## Three bases, four things that roll and three that pull lie in different
+## directions, so two players come to the grid with different carts.
 const PARTS := [
-	{"kind": "Twig", "at": Vector3(-9, 0, -14), "scene": "tansy", "settled": "tansy", "find": "That's straight enough for a frame."},
-	{"kind": "Button", "at": Vector3(11, 0, -14), "scene": "mint", "settled": "mint_met", "find": "Four buttons. They'll roll."},
-	{"kind": "Thread", "at": Vector3(-3, 0, -26), "scene": "lisle", "settled": "thread_price", "find": "That's strong. It'll turn an axle."},
-	{"kind": "Leaf", "at": Vector3(-15, 0, -26), "find": "It's bigger than I thought."},
-	{"kind": "Cap", "at": Vector3(4.2, 0, -28), "scene": "rue", "settled": "rue=home", "find": "Juniper can use these."},
-	{"kind": "Matchstick", "at": Vector3(-1.2, 0, -32.6), "scene": "match", "settled": "match", "find": "That's heavy."},
-	{"kind": "Washer", "at": Vector3(18.5, 0, -30.6), "find": "Got them. I should go before she comes back."},
-	{"kind": "Spring", "at": Vector3(35.4, 0, -15.4), "find": "Got it. Where's the scorpion?"},
-	{"kind": "Seed", "at": Vector3(42, 0, -15), "land": 4, "find": "Winged seeds. I'll have to hold them down."},
+	# Tansy's place, under the clover
+	{"id": "twig_frame", "at": Vector3(-9, 0, -14), "scene": "tansy", "settled": "tansy", "find": "That's straight enough for a frame."},
+	{"id": "feather", "at": Vector3(-2.4, 0, -20.5), "find": "A feather. It's bigger than I am."},
+	# Along the track
+	{"id": "button", "count": 4, "at": Vector3(11, 0, -14), "scene": "mint", "settled": "mint_met", "find": "Four buttons. They'll roll."},
+	{"id": "rubber_band", "at": Vector3(9.4, 0, -10.2), "find": "It's stretchy. Juniper can tie things on with it."},
+	{"id": "band_drive", "at": Vector3(3.6, 0, -17.4), "find": "It twists up and then it lets go."},
+	# The weavers' stall and the old crossing
+	{"id": "wrap_sail", "at": Vector3(-3, 0, -26), "scene": "lisle", "settled": "thread_price", "find": "I can see right through it."},
+	{"id": "match_frame", "at": Vector3(-1.2, 0, -32.6), "scene": "match", "settled": "match", "find": "That's heavy."},
+	{"id": "paperclip", "count": 2, "at": Vector3(1.4, 0, -29.6), "find": "It bends, if I stand on it."},
+	{"id": "bottle_cap", "count": 4, "at": Vector3(4.2, 0, -28), "scene": "rue", "settled": "rue=home", "find": "Juniper can use these."},
+	# The picnic spot, behind the carpenters' patrol
+	{"id": "spoon", "at": Vector3(-15, 0, -26), "trouble": 25.0, "find": "I could sit in this."},
+	# Lost toys, where the spider hunts
+	{"id": "toy_wheel", "count": 4, "at": Vector3(18.5, 0, -30.6), "trouble": 25.0, "find": "Got them. I should go before she comes back."},
+	{"id": "toy_brick", "at": Vector3(13.6, 0, -31.4), "find": "It's hollow underneath."},
+	{"id": "burr", "at": Vector3(9.6, 0, -29.8), "find": "Ow."},
+	# By the pond and the flowerpot
+	{"id": "pencil", "at": Vector3(-6.4, 0, 2.6), "find": "That's tall. It'd hold something up."},
+	{"id": "coin", "count": 2, "at": Vector3(-13.4, 0, 6.2), "find": "These weigh a lot."},
+	{"id": "tin_lid", "at": Vector3(-20.0, 0, 6.6), "trouble": 12.0, "find": "It's flat. I'll have to drag it."},
+	# East, past the grid
+	{"id": "honey", "count": 2, "at": Vector3(25.4, 0, -6.2), "find": "It's on my hands now."},
+	{"id": "windup_motor", "at": Vector3(35.4, 0, -15.4), "trouble": 30.0, "find": "Got it. Where's the scorpion?"},
+	{"id": "seed_propeller", "at": Vector3(42, 0, -15), "land": 4, "find": "Winged seeds. I'll have to hold them down."},
 ]
 
 ## when: conditions for being here at all.
@@ -85,8 +105,8 @@ const LINKS := [
 	[10, 11], [2, 12], [10, 12], [11, 13], [13, 14], [14, 15], [9, 16], [0, 17], [17, 18], [11, 12]
 ]
 
-static func part(kind: String) -> Dictionary:
+static func part(id: String) -> Dictionary:
 	for entry in PARTS:
-		if entry.kind == kind:
+		if entry.id == id:
 			return entry
 	return {}

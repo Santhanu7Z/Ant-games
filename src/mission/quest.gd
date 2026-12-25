@@ -1,144 +1,208 @@
 extends Node3D
-## The mission in hand: parts in the world, what the trolley and the bench
-## hold, the design, and which part Pip should look for next.
+## The mission in hand: finds in the world, what the trolley and the bench
+## hold, the design, and which find Pip should look for next.
 const Places = preload("res://src/mission/places.gd")
+const Finds = preload("res://src/mission/finds.gd")
+const Juniper = preload("res://src/mission/juniper_builds.gd")
 const Build = preload("res://src/build_design.gd")
+const Assembly = Build.Assembly
 const Cart = preload("res://src/cart.gd")
-const CAPACITY: int = 4
+const CAPACITY: int = 6
 signal changed
 
 var campaign
 var started: bool = false
 var built: bool = false
+## {id: how many}. One entry per single button.
 var inventory: Dictionary = {}
-## Parts still on the trolley. Everything else in the inventory is at the bench.
+## Loads still on the trolley. Everything else in the inventory is at the bench.
 var cargo: Array = []
-var design: Dictionary = Build.defaults()
+var design: Dictionary = {}
 var pickups: Array[Node3D] = []
-
-static func slot_of(kind: String) -> String:
-	for slot in Build.SLOTS:
-		if kind in Build.options(slot):
-			return slot
-	return ""
 
 func setup(saved_campaign) -> void:
 	campaign = saved_campaign
-	var saved: Dictionary = campaign.mission
+	var saved: Dictionary = modernise(campaign.mission)
 	started = bool(saved.get("started", false))
 	built = bool(saved.get("built", false))
-	var owned: Variant = saved.get("inventory", {})
-	if owned is Dictionary:
-		for kind in owned:
-			if slot_of(str(kind)) != "" and Build.count_part(owned, str(kind)) > 0:
-				inventory[str(kind)] = Build.count_part(owned, str(kind))
-	var carried: Variant = saved.get("cargo", [])
-	if carried is Array:
-		for kind in carried:
-			if has(str(kind)):
-				cargo.append(str(kind))
-	var plan: Variant = saved.get("design", {})
-	if plan is Dictionary and Build.validate(plan, inventory):
-		design = plan.duplicate()
-	elif built:
+	inventory = saved.get("inventory", {})
+	cargo = saved.get("cargo", [])
+	design = saved.get("design", {})
+	if not Build.validate(design, inventory):
 		built = false
+		fit_design()
 	restock()
 
-func store() -> void:
-	campaign.mission = {"started": started, "built": built, "inventory": inventory.duplicate(), "cargo": cargo.duplicate(), "design": design.duplicate()}
+## Any saved mission in the current shape. Saves from the three-slot workshop
+## named their parts differently and counted four wheels as one.
+static func modernise(source: Dictionary) -> Dictionary:
+	var out := {"started": bool(source.get("started", false)), "built": bool(source.get("built", false)), "inventory": {}, "cargo": [], "design": {}}
+	var owned: Variant = source.get("inventory", {})
+	if owned is Dictionary:
+		for kind in owned:
+			var id := Build.id_of(str(kind))
+			var count := Build.count_part(owned, str(kind)) * (4 if str(kind) in Build.STOCK.wheels else 1)
+			if Finds.known(id) and count > 0:
+				out.inventory[id] = int(out.inventory.get(id, 0)) + count
+	var carried: Variant = source.get("cargo", [])
+	if carried is Array:
+		for kind in carried:
+			if out.inventory.has(Build.id_of(str(kind))):
+				out.cargo.append(Build.id_of(str(kind)))
+	var plan: Variant = source.get("design", {})
+	if plan is Dictionary and not plan.is_empty():
+		out.design = Build.modern(plan).duplicate(true)
+		# Numbers come back from JSON as floats.
+		for entry in out.design.get("parts", []):
+			entry.slide = int(entry.get("slide", 0))
+			entry.turn = int(entry.get("turn", 0))
+	return out
 
-## Put out every part Pip does not own. Kinds the workshop cannot use yet are skipped.
+func store() -> void:
+	campaign.mission = {"started": started, "built": built, "inventory": inventory.duplicate(), "cargo": cargo.duplicate(), "design": design.duplicate(true)}
+
+## Put out every find Pip does not own.
 func restock() -> void:
 	for entry in Places.PARTS:
-		if slot_of(entry.kind) != "" and not has(entry.kind) and pickup(entry.kind) == null:
-			place(entry.kind, entry.at)
+		if Finds.known(entry.id) and not has(entry.id) and pickup(entry.id) == null:
+			place(entry.id, entry.at)
 
-func place(kind: String, at: Vector3) -> Node3D:
-	var item: Node3D = Cart.create_pickup(kind)
+func place(id: String, at: Vector3) -> Node3D:
+	var item: Node3D = Cart.create_pickup(id)
 	add_child(item)
 	item.position = at
 	item.rotation.y = fmod(at.x * 1.7, TAU)
-	item.set_meta("part", kind)
-	item.set_meta("land_required", int(Places.part(kind).get("land", 1)))
+	item.set_meta("part", id)
+	item.set_meta("land_required", int(Places.part(id).get("land", 1)))
 	pickups.append(item)
 	return item
 
-func pickup(kind: String) -> Node3D:
+func pickup(id: String) -> Node3D:
 	for item in pickups:
-		if item.get_meta("part") == kind:
+		if item.get_meta("part") == id:
 			return item
 	return null
 
-func has(kind: String) -> bool:
-	return Build.count_part(inventory, kind) > 0
+static func load_size(id: String) -> int:
+	return int(Places.part(id).get("count", 1))
 
-func add(kind: String) -> void:
-	inventory[kind] = Build.count_part(inventory, kind) + 1
-	cargo.append(kind)
+func has(id: String) -> bool:
+	return Build.count_part(inventory, id) > 0
+
+func add(id: String) -> void:
+	inventory[id] = Build.count_part(inventory, id) + load_size(id)
+	cargo.append(id)
 	changed.emit()
 
-func remove(kind: String) -> void:
-	inventory.erase(kind)
-	cargo.erase(kind)
-	if design.values().has(kind):
+func remove(id: String) -> void:
+	inventory.erase(id)
+	cargo.erase(id)
+	if built and not Build.validate(design, inventory):
 		built = false
+	changed.emit()
+
+## Everything the cart is not using goes.
+func lose_spares() -> void:
+	var used := Assembly.bill(design)
+	used[str(design.get("lashing", "thread"))] = 1
+	for id in inventory.keys():
+		inventory[id] = mini(int(inventory[id]), int(used.get(id, 0)))
+		if inventory[id] == 0:
+			inventory.erase(id)
+	cargo.clear()
+	restock()
 	changed.emit()
 
 func unload() -> void:
 	cargo.clear()
 	changed.emit()
 
+## How many of this find are not on the cart being built.
+func left(id: String) -> int:
+	if Finds.is_lashing(id):
+		return 1 if id == "thread" or has(id) else 0
+	return Build.count_part(inventory, id) - int(Assembly.bill(design).get(id, 0))
+
+## What is still missing before anything at all can be built.
+func gaps() -> Array:
+	var count := {"base": 0, "rolls": 0, "goes": 0}
+	for id in inventory:
+		for group in Finds.groups_of(id):
+			if count.has(group):
+				count[group] += int(inventory[id])
+	var out: Array = []
+	if count.base < 1:
+		out.append("base")
+	if count.rolls < 3:
+		out.append("rolls")
+	if count.goes < 1:
+		out.append("goes")
+	return out
+
 func can_build() -> bool:
-	return missing_slots().is_empty()
+	return gaps().is_empty()
 
-func missing_slots() -> Array:
-	return Build.SLOTS.filter(func(slot): return not Build.options(slot).any(has))
-
-## Parts Pip can give away without making a cart impossible.
+## Loads Pip can give away without making a cart impossible.
 func spares() -> Array:
-	var result: Array = []
-	for kind in inventory:
-		if not has(kind) or (built and design.values().has(kind)):
+	var out: Array = []
+	var used := Assembly.bill(design) if built else {}
+	for id in inventory:
+		if used.has(id) or (built and design.get("lashing", "") == id):
 			continue
-		for other in Build.options(slot_of(kind)):
-			if other == kind:
-				continue
-			var item := pickup(str(other))
-			if has(str(other)) or (item != null and campaign.region_open(int(item.get_meta("land_required")))):
-				result.append(kind)
-				break
-	return result
+		var others := inventory.keys().filter(func(other): return other != id)
+		var groups := Finds.groups_of(id)
+		if "extra" in groups or "holds" in groups or "ties" in groups or others.any(func(o): return groups.any(func(g): return g in Finds.groups_of(o))):
+			out.append(id)
+	return out
 
-## Fill any slot whose chosen part is not here with one that is.
+## Make the design something the inventory can cover: drop what is not here.
 func fit_design() -> void:
-	for slot in Build.SLOTS:
-		if not has(str(design[slot])):
-			for option in Build.options(slot):
-				if has(str(option)):
-					design[slot] = option
-					break
+	if not has(str(design.get("base", ""))):
+		var bases := inventory.keys().filter(Finds.is_base)
+		design = {} if bases.is_empty() else with_base(design, bases[0])
+	if design.is_empty():
+		return
+	if design.lashing != "thread" and not has(design.lashing):
+		design.lashing = "thread"
+	var short := Build.missing(design, inventory)
+	while not short.is_empty():
+		var id: String = short.keys()[0]
+		var key := ""
+		for i in range(design.parts.size()):
+			if design.parts[i].id == id:
+				key = Assembly.keys(design)[i]
+		if key == "":
+			break
+		design = Assembly.detach(design, key)
+		short = Build.missing(design, inventory)
 
-func cycle(slot_index: int, direction: int = 1) -> bool:
-	var slot: String = Build.SLOTS[slot_index]
-	var options: Array = Build.options(slot)
-	var index := options.find(design[slot])
-	for n in range(1, options.size()):
-		var option = options[posmod(index + n * direction, options.size())]
-		if has(str(option)):
-			design[slot] = option
-			return true
-	return false
+## Move everything that will go onto another base.
+static func with_base(old: Dictionary, base: String) -> Dictionary:
+	var out := Assembly.empty(base, str(old.get("lashing", "thread")))
+	for entry in old.get("parts", []):
+		var where := str(entry.mount)
+		if not Assembly.can_attach(out, entry.id, where):
+			var free := Assembly.places_for(out, entry.id).filter(func(m): return m.get_slice("_", 0) == where.get_slice("_", 0))
+			if free.is_empty():
+				continue
+			where = free[0]
+		out = Assembly.attach(out, entry.id, where, entry.slide, entry.turn)
+	return out
 
-## Nearest reachable part that fills a gap; the guarded ones count as farther.
+## Juniper's own idea of a cart from what is here. Used by "Ask Juniper".
+func suggestion() -> Dictionary:
+	return Juniper.lay_out(inventory)
+
+## Nearest reachable find that fills a gap; the guarded ones count as farther.
 func next_part(from: Vector3) -> Node3D:
 	var best: Node3D = null
 	var best_cost := INF
-	var gaps := missing_slots()
+	var wanted := gaps()
 	for item in pickups:
-		var kind := str(item.get_meta("part"))
-		if slot_of(kind) not in gaps or not campaign.region_open(int(item.get_meta("land_required"))):
+		var id := str(item.get_meta("part"))
+		if not Finds.groups_of(id).any(func(g): return g in wanted) or not campaign.region_open(int(item.get_meta("land_required"))):
 			continue
-		var cost := from.distance_to(item.position) + (25.0 if kind in ["Spring", "Washer", "Leaf"] else 0.0)
+		var cost := from.distance_to(item.position) + float(Places.part(id).get("trouble", 0.0))
 		if cost < best_cost:
 			best_cost = cost
 			best = item

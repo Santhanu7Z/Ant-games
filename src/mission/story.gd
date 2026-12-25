@@ -98,7 +98,7 @@ func query(name: String) -> Variant:
 		"tansy_line":
 			if not campaign.flags.has("first_race"):
 				return "Is it on the cart yet? I want to come and see."
-			return "I could see it from here, both laps. Thank you." if campaign.flags.get("last_place", 0) == 1 else "I saw it go past. Tell Juniper it didn't bend."
+			return "I could see it from here, all the way round. Thank you." if campaign.flags.get("last_place", 0) == 1 else "I saw it go past. Tell Juniper it didn't bend."
 	return campaign.flags.get(name, "")
 
 func effect(kind: String, value: Variant) -> void:

@@ -13,7 +13,7 @@ const SCENES := {
 			{"say": "What do you need?", "to": "need"},
 			{"say": "What happens if we lose?", "to": "bad"},
 			{"say": "Can I race without a cart?", "to": "foot"}]},
-		{"id": "foot", "who": "juniper", "say": "You'd be running two laps with four carts behind you, and Onyx's is mostly a log.", "to": "need"},
+		{"id": "foot", "who": "juniper", "say": "You'd be on foot with four carts behind you, and Onyx's is mostly a log.", "to": "need"},
 		{"id": "bad", "who": "juniper", "say": "We lose a plot, and we've only got three. I counted the stores last night as well, and there's about nine days of leaves left.", "mood": "sad", "set": {"knows_nine_days": true}},
 		{"who": "pip", "say": "Does Thistle know that?"},
 		{"who": "juniper", "say": "He knows. He didn't want you thinking about it while you're driving. Sorry.", "mood": "neutral"},

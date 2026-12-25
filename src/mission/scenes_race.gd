@@ -55,13 +55,13 @@ const SCENES := {
 		{"id": "bridge", "who": "onyx", "say": "And if you lose?", "mood": "neutral"},
 		{"who": "pip", "say": "I don't know. What do you want?"},
 		{"who": "onyx", "say": "Nothing. Come first and I'll open it.", "mood": "surprised", "note": "Onyx says he'll open the west trail if I come first.", "to": "line_up"},
-		{"id": "line_up", "who": "thistle", "say": "It's two laps, and anybody who bites is out. Get to your carts.", "set": {"confronted": true}},
+		{"id": "line_up", "who": "thistle", "say": "Anybody who bites is out. Get to your carts.", "set": {"confronted": true}},
 		{"who": "pip", "ask": [
 			{"say": "[Take your place on the grid]", "call": "start_race", "to": "end"},
 			{"say": "[Give me a moment]", "to": "end"}]},
 	],
 	"rematch": [
-		{"who": "thistle", "say": "Two laps, same as before. Get in place."},
+		{"who": "thistle", "say": "Same rules as before. Get in place."},
 		{"if": ["last_place=1"], "who": "ember", "say": "I've watched how you take the corners. You won't get past me there again."},
 		{"if": ["last_place>1"], "who": "ember", "say": "You haven't got much land left to lose, have you?"},
 		{"who": "pip", "ask": [
