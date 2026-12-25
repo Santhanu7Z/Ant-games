@@ -14,6 +14,7 @@ class Morning extends Stage:
 class Descent extends Stage:
 	var column: Node3D
 	var lines: Array = []
+	var burden: Node3D
 
 	func build() -> void:
 		put(Fx.motes(Vector3(5, 2, 8), Color(1, 0.93, 0.72, 0.6), 60, 0.05, 0.04), Vector3(0, 2, -3))
@@ -45,15 +46,23 @@ class Descent extends Stage:
 		# Pip carries a leaf far too large for him, and stops to look up at us.
 		var pip = cast("pip")
 		pip.walk([[4.0, -0.35, -11.5], [11.4, -0.55, -2.3]]).turn(11.4, Vector3(1.2, 0, 2.2))
-		pip.hold(Props.leaf_load(1.35, Color("#9cc24b")), Vector3(-0.05, 1.68, 0.12), Vector3(-0.55, 0.1, -0.2))
+		burden = pip.hold(Props.leaf_load(1.35, Color("#9cc24b")), Vector3(-0.05, 1.68, 0.12), Vector3(-0.55, 0.1, -0.2))
 		act(4.0, pip, &"carry")
 		mood(4.0, pip, &"determined")
 		gaze(11.3, pip, Vector3(1.35, 1.3, 1.9))
-		mood(12.0, pip, &"happy")
+		# The leaf flops over his face. He shoves it back up and carries on.
+		sound(12.15, &"land", null, -10.0)
+		mood(12.2, pip, &"surprised")
+		mood(12.95, pip, &"determined")
+		act(12.8, pip, &"cheer")
 		focus(9.0, pip)
 		sound(9.0, &"footstep", Vector3(0, 0, -2), -8.0)
 
 	func update(t: float, _dt: float) -> void:
+		if burden != null:
+			var flop := ramp(t, 12.0, 12.2) * (1.0 - ramp(t, 12.8, 13.0))
+			var spring := exp(-maxf(0.0, t - 13.0) * 4.0) * sin(maxf(0.0, t - 13.0) * 18.0) * 0.25
+			burden.rotation = Vector3(lerpf(-0.55, -1.95, flop) + spring + 0.05 * sin(t * 7.0), 0.1, -0.2)
 		column.position = Vector3(0, 0, -26.0 + t * 1.25)
 		for line in lines:
 			line.drive(t, 0.62)

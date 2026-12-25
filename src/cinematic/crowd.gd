@@ -86,7 +86,7 @@ static func soldier(colony: String) -> ArrayMesh:
 	var tall := Vector2(1.0, -1.0)
 	s.tube([Vector3(x, 0.25, -0.24), Vector3(x, 1.95, -0.24)], [0.022, 0.02], Color("#8a6844"), 4, [tall, tall])
 	s.tube([Vector3(x, 1.92, -0.24), Vector3(x, 2.02, -0.24), Vector3(x, 2.32, -0.24)], [0.02, 0.055, 0.003], Color("#d6c9a4") if colony != "fire" else Color("#2a1410"), 4, [tall, tall, tall])
-	_meshes[colony] = s.mesh()
+	_meshes[colony] = s.plain()
 	return _meshes[colony]
 
 ## A block of columns x ranks. `loose` scatters them; `lying` drops that fraction.

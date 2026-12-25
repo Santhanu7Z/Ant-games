@@ -117,9 +117,9 @@ class Vale extends Stage:
 	var vale
 
 	func build() -> void:
-		var s := Props.Sculpt.new()
+		var s := Props.Sculpt.new(&"plant")
 		s.leaf(5.4, 1.15, -0.16, Color("#7f9f3c"), Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, -PI * 0.5 + 0.12), Vector3(-15.6, 5.6, -16.9)))
-		put(s.done(&"leaf"), Vector3.ZERO)
+		put(s.done(), Vector3.ZERO)
 		thread = Props.twig(Vector3.ZERO, Vector3(0, 9, 0), 0.012, Color("#f3e3b8"), 0.0)
 		put(thread, Vector3.ZERO)
 		put(Fx.motes(Vector3(3, 2, 3), Color(1, 0.92, 0.7, 0.8), 50, 0.04, 0.03), Vector3(-14, 3.6, -17))
@@ -196,7 +196,9 @@ class Ember extends Stage:
 		wheel.rotation = Vector3(0, 0.6, 0)
 		ranks.drive(t, 0.0, 0.0, ramp(t, 2.0, 2.4) * 0.8)
 
+## The first wheel goes on beautifully. For about two seconds.
 class Workshop extends Stage:
+	const HUB := Vector3(8.35, 0.0, -3.0)
 	var cart
 	var wheel: Node3D
 	var pip
@@ -204,52 +206,64 @@ class Workshop extends Stage:
 	func build() -> void:
 		cart = Cart.new()
 		cart.follow_enabled = false
-		put(cart, Vector3(0.5, 0, -5.4), 1.15)
-		wheel = put(Cart.create_pickup("Button"), Vector3.ZERO)
-		var kinds := ["Leaf", "Cap", "Thread", "Twig", "Twig", "Seed"]
-		for i in range(kinds.size()):
-			put(Cart.create_pickup(kinds[i]), Vector3(-2.2 + i * 0.95, 0, -7.6 + 0.35 * sin(i * 2.0)), i * 1.3)
-		put(Fx.motes(Vector3(4, 1.5, 4), Color(1, 0.92, 0.7, 0.9), 80, 0.04, 0.05), Vector3(0, 1.6, -4.5))
+		put(cart, Vector3(9.4, 0, -3.3), 1.2)
+		wheel = Node3D.new()
+		var button := Cart.create_pickup("Button")
+		wheel.add_child(button)
+		put(wheel, Vector3.ZERO)
+		put(Fx.motes(Vector3(4, 1.5, 4), Color(1, 0.92, 0.7, 0.9), 80, 0.04, 0.05), Vector3(8, 1.6, -3))
 
 	func staging() -> void:
 		pip = cast("pip")
-		pip.walk([[0.0, -3.6, -4.1], [3.0, -1.15, -4.55]]).turn(3.0, Vector3(0.5, 0, -5.4))
+		pip.walk([[0.0, 4.6, -1.2], [2.8, 7.5, -2.5]]).turn(2.8, HUB)
 		mood(0.0, pip, &"determined")
 		act(0.0, pip, &"carry")
-		act(3.1, pip, &"attack")
-		act(4.8, pip, &"celebrate")
-		mood(4.6, pip, &"happy")
+		act(2.9, pip, &"attack")
+		act(3.7, pip, &"cheer")
+		mood(3.6, pip, &"happy")
 		var juniper = cast("juniper")
-		juniper.at(1.9, -4.3, Vector3(0.7, 0, -5.2))
+		juniper.at(9.9, -1.75, Vector3(9.2, 0, -3.2))
 		act(0.2, juniper, &"attack")
 		act(1.4, juniper, &"attack")
-		act(2.8, juniper, &"point")
-		gaze(2.4, juniper, pip)
-		act(4.9, juniper, &"cheer")
+		act(2.6, juniper, &"point")
+		act(3.8, juniper, &"cheer")
+		mood(3.6, juniper, &"happy")
 		var moss = cast("moss")
-		moss.walk([[0.0, 3.4, -7.4], [2.2, 1.5, -6.9]]).turn(2.2, Vector3(0.5, 0, -5.4))
-		moss.hold(Props.twig(Vector3(-0.8, 1.7, 0), Vector3(0.8, 1.72, 0), 0.07), Vector3.ZERO)
-		act(0.0, moss, &"carry")
-		gaze(2.4, moss, pip)
-		mood(3.0, moss, &"happy")
-		var elder = cast("elder")
-		elder.at(-1.2, -8.4, Vector3(0.4, 0, -5.4))
-		gaze(0.0, elder, pip)
-		mood(2.0, elder, &"happy")
-		act(5.2, elder, &"wave")
-		for t in [0.5, 1.7, 3.3]:
-			sound(t, &"craft", Vector3(1, 0.6, -5), -2.0)
-		sound(0.0, &"cart_roll", Vector3(-3, 0, -4), -10.0)
+		moss.at(7.2, -4.3, HUB)
+		mood(0.0, moss, &"neutral")
+		act(3.9, moss, &"wave")
+		# It falls off. Nobody says anything.
+		var fallen := HUB + Vector3(-0.35, 0.05, 0.75)
+		for one in [pip, juniper, moss]:
+			gaze(0.4, one, HUB + Vector3.UP * 0.4)
+			act(4.75, one, &"idle")
+			mood(4.8, one, &"surprised")
+			gaze(4.7, one, fallen)
+		gaze(5.7, juniper, pip)
+		gaze(5.9, moss, pip)
+		mood(5.8, juniper, &"neutral")
+		gaze(6.3, pip, juniper)
+		mood(6.3, pip, &"happy")
+		sound(0.5, &"craft", HUB, -2.0)
+		sound(1.7, &"craft", HUB, -2.0)
+		sound(3.2, &"craft", HUB, 0.0)
+		sound(4.95, &"land", HUB, 0.0)
 		focus(0.0, pip)
+		focus(4.6, fallen)
 
 	func update(t: float, _dt: float) -> void:
 		if pip == null:
 			return
-		var at: Vector3 = pip.place(minf(t, 3.0))
-		wheel.position = at + Vector3(0.62, 0, -0.12)
-		wheel.rotation = Vector3(0, PI * 0.5, 0)
-		if wheel.get_child_count() > 0:
-			wheel.get_child(0).rotation.x = -at.x / 0.34
+		var hand: Vector3 = pip.place(minf(t, 2.8)) + Vector3(0.55, 0, 0.1)
+		var on := ramp(t, 2.8, 3.2)
+		var drop := clampf((t - 4.55) / 0.4, 0.0, 1.0)
+		wheel.position = hand.lerp(HUB + Vector3(0, 0.06, 0), on) + Vector3(-0.35, 0, 0.75) * drop
+		# Rolls along on its rim, then tips and rattles flat like a dropped coin.
+		var wobble := exp(-maxf(0.0, t - 4.95) * 2.6)
+		var phase := pow(maxf(0.0, t - 4.55), 1.5) * 24.0
+		var tip := lerpf(0.0, PI * 0.5 - 0.42 * wobble, drop * drop)
+		wheel.rotation = Vector3(0, lerpf(0.4, 1.57, on) + (phase * 0.5 if drop >= 1.0 else 0.0), tip)
+		wheel.get_child(0).rotation.x = -hand.x / 0.34 if t < 2.8 else 0.0
 
 ## The real cast, on their real marks: when the camera settles behind Pip the
 ## player already has the game, and nothing on screen changes.

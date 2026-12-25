@@ -29,8 +29,8 @@ void fragment() {
 }
 """
 
-static func twig(from: Vector3, to: Vector3, radius: float, colour: Color = BARK, bend: float = 0.05) -> MeshInstance3D:
-	var s := Sculpt.new()
+static func twig(from: Vector3, to: Vector3, radius: float, colour: Color = BARK, bend: float = 0.05, surface: StringName = &"bark") -> MeshInstance3D:
+	var s := Sculpt.new(surface)
 	add_twig(s, from, to, radius, colour, bend)
 	return s.done()
 
@@ -44,18 +44,23 @@ static func add_twig(s, from: Vector3, to: Vector3, radius: float, colour: Color
 		radii.append(radius * (1.0 - 0.22 * u) * (1.18 if i in [0, 3] else 1.0))
 	s.tube(points, radii, colour, 8, [], 0.10)
 
+## Five sunk turns of plied thread around a joint, with a knot and two loose ends.
 static func add_lash(s, at: Vector3, axis: Vector3, radius: float, colour: Color = THREAD) -> void:
-	for k in range(4):
-		var c := at + axis.normalized() * (k - 1.5) * 0.045
-		var side := axis.cross(Vector3.UP if absf(axis.normalized().y) < 0.9 else Vector3.RIGHT).normalized()
-		var up := side.cross(axis.normalized())
-		var points: Array = []
-		var radii: Array = []
-		for i in range(11):
-			var a := TAU * i / 10.0
-			points.append(c + (side * cos(a) + up * sin(a)) * radius)
-			radii.append(0.022)
-		s.tube(points, radii, colour, 4)
+	var before: StringName = s.current
+	s.use(&"thread")
+	axis = axis.normalized()
+	var side := axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT).normalized()
+	var up := side.cross(axis)
+	var points: Array = []
+	for i in range(61):
+		var a := TAU * i / 12.0
+		points.append(at + axis * ((i / 60.0 - 0.5) * 0.24 + 0.012 * sin(i * 1.9)) + (side * cos(a) + up * sin(a)) * radius)
+	s.rope(points, 0.027, colour, 34.0)
+	var knot := at + side * (radius + 0.02)
+	s.ball(knot, Vector3(0.055, 0.045, 0.05), colour, 8, 6)
+	for end in [-1.0, 1.0]:
+		s.rope([knot, knot + side * 0.08 + axis * 0.08 * end, knot + side * 0.09 + axis * 0.17 * end + Vector3.DOWN * 0.07], 0.018, colour, 4.0)
+	s.use(before)
 
 static func banner(colony: String, height: float = 3.4, wind: float = 1.0) -> Node3D:
 	var root := Node3D.new()
@@ -86,13 +91,13 @@ static func _shader(key: String, code: String) -> Shader:
 	return _shaders[key]
 
 static func leaf_load(size: float = 1.0, colour: Color = Color("#7fa83a")) -> MeshInstance3D:
-	var s := Sculpt.new()
+	var s := Sculpt.new(&"plant")
 	s.leaf(1.5 * size, 0.55 * size, 0.18, colour, Transform3D(Basis(Vector3.RIGHT, 0.25), Vector3(0, -0.1, 0)))
 	s.tube([Vector3(0, -0.45 * size, 0.05), Vector3(0, -0.05, 0)], [0.03, 0.022], colour.darkened(0.2), 5)
-	return s.done(&"leaf")
+	return s.done()
 
 static func sack(colour: Color = Color("#a68a5c")) -> MeshInstance3D:
-	var s := Sculpt.new()
+	var s := Sculpt.new(&"silk")
 	s.lathe([Vector2(0.02, 0), Vector2(0.30, 0.03), Vector2(0.39, 0.22), Vector2(0.33, 0.48), Vector2(0.12, 0.60), Vector2(0.17, 0.72), Vector2(0.02, 0.70)], colour, 14, 0.07)
 	add_lash(s, Vector3(0, 0.61, 0), Vector3.UP, 0.14, Color("#5b3b22"))
 	return s.done()
@@ -100,7 +105,7 @@ static func sack(colour: Color = Color("#a68a5c")) -> MeshInstance3D:
 ## An acorn cup, open side up, floating at the origin.
 static func acorn_boat() -> Node3D:
 	var root := Node3D.new()
-	var s := Sculpt.new()
+	var s := Sculpt.new(&"clay")
 	var outer := Color("#8a6238")
 	s.lathe([Vector2(0.02, -0.42), Vector2(0.55, -0.34), Vector2(0.98, -0.08), Vector2(1.18, 0.24), Vector2(1.14, 0.36), Vector2(1.02, 0.33), Vector2(0.95, 0.18), Vector2(0.75, -0.02), Vector2(0.02, -0.10)], outer, 30, 0.015, 1.0,
 		[outer, outer, outer, outer.lightened(0.12), outer.lightened(0.25), Color("#c79a62"), Color("#b98a54"), Color("#a67946"), Color("#a67946")])
@@ -116,7 +121,7 @@ static func acorn_boat() -> Node3D:
 
 static func scoop() -> Node3D:
 	var root := Node3D.new()
-	var s := Sculpt.new()
+	var s := Sculpt.new(&"cream")
 	var pink := Color("#ec9db3")
 	s.ball(Vector3(0, 2.7, 0), Vector3(3.1, 2.9, 3.0), pink, 40, 26, Basis.IDENTITY, 0.028)
 	for i in range(17):
@@ -124,6 +129,7 @@ static func scoop() -> Node3D:
 		var r := 2.75 + 0.35 * sin(i * 2.4)
 		s.ball(Vector3(cos(a) * r, 0.42 + 0.12 * sin(i * 1.7), sin(a) * r), Vector3(0.85, 0.52, 0.75), pink.lightened(0.05), 14, 8, Basis(Vector3.UP, -a), 0.03)
 	var bits := [Color("#e8ae2c"), Color("#69a9b4"), Color("#f7eed8"), Color("#c24a3c")]
+	s.use(&"paint")
 	for i in range(46):
 		var a := i * 2.399
 		var h := 0.25 + 0.72 * float(i) / 46.0
@@ -131,16 +137,16 @@ static func scoop() -> Node3D:
 		var c := Vector3(0, 2.7, 0) + n * Vector3(3.13, 2.93, 3.03)
 		var along := n.cross(Vector3(sin(i), cos(i * 3.0), 0.4)).normalized() * 0.17
 		s.tube([c - along, c, c + along], [0.055, 0.06, 0.055], bits[i % 4], 6)
-	root.add_child(s.done(&"cream"))
+	root.add_child(s.done())
 	return root
 
 static func puddle(radius: float, colour: Color) -> MeshInstance3D:
-	var s := Sculpt.new()
+	var s := Sculpt.new(&"cream")
 	s.lathe([Vector2(radius, 0.0), Vector2(radius * 0.96, 0.09), Vector2(radius * 0.85, 0.12), Vector2(0.02, 0.13)], colour, 40, 0.09)
-	return s.done(&"wet" if colour.r < 0.7 else &"cream")
+	return s.done()
 
 static func mound(radius: float, height: float) -> MeshInstance3D:
-	var s := Sculpt.new()
+	var s := Sculpt.new(&"soil")
 	var profile: Array = []
 	var shades: Array = []
 	for i in range(13):
@@ -157,40 +163,39 @@ static func mound(radius: float, height: float) -> MeshInstance3D:
 	return s.done()
 
 static func rock(size: Vector3, colour: Color = Color("#8f8472")) -> MeshInstance3D:
-	var s := Sculpt.new()
+	var s := Sculpt.new(&"stone")
 	s.ball(Vector3(0, size.y * 0.75, 0), size, colour, 18, 12, Basis.IDENTITY, 0.07)
 	return s.done()
 
 static func petal(size: float = 1.0) -> MeshInstance3D:
-	var s := Sculpt.new()
+	var s := Sculpt.new(&"plant")
 	s.leaf(size, size * 0.34, 0.22, Color("#fff6e2"), Transform3D(Basis.IDENTITY, Vector3(0, -size * 0.5, 0)), 1.25)
-	return s.done(&"leaf")
+	return s.done()
 
 ## A dandelion parachute.
 static func seed() -> MeshInstance3D:
-	var s := Sculpt.new()
+	var s := Sculpt.new(&"silk")
 	s.tube([Vector3(0, -0.42, 0), Vector3(0, -0.30, 0)], [0.012, 0.022], Color("#8a6a3c"), 5)
 	s.tube([Vector3(0, -0.30, 0), Vector3(0, 0, 0)], [0.006, 0.006], Color("#efe6c8"), 4)
 	for i in range(18):
 		var a := TAU * i / 18.0
 		var out := Vector3(cos(a), 0.55 + 0.2 * (i % 2), sin(a)).normalized() * 0.24
 		s.tube([Vector3.ZERO, out * 0.6, out + Vector3(0, 0.02, 0)], [0.005, 0.004, 0.002], Color("#fffaf0"), 3)
-	return s.done(&"leaf")
+	return s.done()
 
 static func rope(from: Vector3, to: Vector3, sag: float = 0.25, colour: Color = Color("#c9ab74")) -> MeshInstance3D:
-	var s := Sculpt.new()
+	var s := Sculpt.new(&"thread")
 	var points: Array = []
-	var radii: Array = []
 	for i in range(9):
 		var u := i / 8.0
 		points.append(from.lerp(to, u) + Vector3.DOWN * sag * sin(u * PI))
-		radii.append(0.024)
-	s.tube(points, radii, colour, 5)
+	s.rope(points, 0.03, colour)
 	return s.done()
 
 static func stretcher() -> MeshInstance3D:
 	var s := Sculpt.new()
 	for x in [-0.32, 0.32]:
 		add_twig(s, Vector3(x, 0, -1.25), Vector3(x, 0, 1.25), 0.04)
+	s.use(&"plant")
 	s.leaf(1.9, 0.42, 0.0, Color("#75863a"), Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.03, 0.95)))
 	return s.done()
