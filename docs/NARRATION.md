@@ -22,7 +22,7 @@ Voice files are optional: `assets/audio/voice/opening_<n>.ogg` (mono, no music u
 | 14 | 101.6 | 5.0 | “Look behind you,” he said. “Who is left to win it for?” |
 | 15 | 107.2 | 4.8 | So we made a law. No more armies. Land is won in the games. |
 | 16 | 113.0 | 5.6 | This is Pip. The smallest worker we have, and the first to raise his hand. |
-| 17 | 119.2 | 5.2 | Juniper can build anything that rolls. Moss knows every trail, and never runs on one. |
+| 17 | 118.9 | 5.9 | Juniper can build anything that rolls. Moss knows every trail, and never runs on one. |
 | 18 | 125.0 | 5.6 | Onyx is stronger. Vale is cleverer. Mint is faster. |
 | 19 | 131.2 | 2.7 | And Ember does not intend to play. |
 | 20 | 135.0 | 5.2 | We cannot outrun them. So we will build something that can. |

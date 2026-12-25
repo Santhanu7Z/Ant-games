@@ -44,7 +44,7 @@ const LINES := [
 	[101.6, 5.0, "“Look behind you,” he said. “Who is left to win it for?”"],
 	[107.2, 4.8, "So we made a law. No more armies. Land is won in the games."],
 	[113.0, 5.6, "This is Pip. The smallest worker we have, and the first to raise his hand."],
-	[119.2, 5.2, "Juniper can build anything that rolls. Moss knows every trail, and never runs on one."],
+	[118.9, 5.9, "Juniper can build anything that rolls. Moss knows every trail, and never runs on one."],
 	[125.0, 5.6, "Onyx is stronger. Vale is cleverer. Mint is faster."],
 	[131.2, 2.7, "And Ember does not intend to play."],
 	[135.0, 5.2, "We cannot outrun them. So we will build something that can."],
