@@ -135,7 +135,7 @@ class Part:
         u, w = frame(axis)
         ang = rng.random() * TAU
         side = u * math.cos(ang) + w * math.sin(ang)
-        n = max(7, int(length / max(.024, r * .42)) + 2)
+        n = max(7, int(length / max(.030, r * .55)) + 2)
         t = np.linspace(0, 1, n)
         path = a + np.outer(t, b - a) + np.outer(np.sin(t * math.pi) * bend, side)
         path += np.outer(np.sin(t * math.pi * 3 + rng.random() * 6) * bend * 0.4, np.cross(axis, side))
@@ -151,7 +151,7 @@ class Part:
             dark *= 1 - .55 * np.exp(-(dist / .34) ** 2)
         off = rng.random(2)
         us, vs = max(1, round(r * 11)), 1 / .72
-        lump += sample(BARK, np.broadcast_to(th / TAU * us + off[0], (n, sides)), np.broadcast_to((L * vs + off[1])[:, None], (n, sides))) * .62 * relief
+        lump += sample(BARK, np.broadcast_to(th / TAU * us + off[0], (n, sides)), np.broadcast_to((L * vs + off[1])[:, None], (n, sides))) * .40 * relief
         rad = r * (1 - (1 - taper) * t) * (1 + .05 * np.sin(L * 7 + p1))
         if tint is None:
             k = rng.uniform(.80, 1.22)
@@ -177,7 +177,7 @@ class Part:
         """Beaver-cut end: facets left by mandibles, leaving a blunt point."""
         rng = self.rng
         S = len(ring)
-        fine = max(S * 2, 28)
+        fine = max(S, 20)
         c = ring.mean(0)
         idx = np.arange(fine) / fine * S
         i0 = idx.astype(int) % S
@@ -186,20 +186,20 @@ class Part:
         bites = 5 + int(rng.integers(0, 3))
         ph = rng.random(4) * TAU
         rows, cols = [base], [np.full((fine, 3), .55) * tint]
-        depth = rng.uniform(.55, .85)
+        depth = rng.uniform(.30, .52)
         tip = c + out * r * depth + (frame(out)[0] * rng.normal(0, .16) + frame(out)[1] * rng.normal(0, .16)) * r
-        K = 9
+        K = 8
         for j in range(1, K + 1):
             s = j / K
-            shrink = 1 - s ** 1.25
+            shrink = 1 - s ** 1.7
             tier = (s * 2.6 + .22 * np.sin(th * bites + ph[0])) % 1.0     # overlapping rows of bites
             scallop = np.abs(np.sin(th * bites * .5 * (2 if s < .55 else 1) + ph[1] + math.floor(s * 2.6) * 1.3))
             rise = depth * r * (1 - shrink ** 1.5)
-            q = (base - c) * (shrink * (.985 - .10 * scallop * (1 - s)))[:, None] if False else (base - c) * shrink * (.98 - .12 * (1 - scallop) * (1 - s))[:, None]
+            q = (base - c) * shrink * (.98 - .12 * (1 - scallop) * (1 - s))[:, None]
             q = c + q + (tip - c) * (1 - shrink ** 1.5) + np.outer(r * (.10 * scallop - .10 * tier) * (1 - .6 * s) * min(1, j / 2), out)
             rows.append(q)
-            shade = (.70 + .42 * scallop - .30 * (tier < .16)) * rng.uniform(.94, 1.06)
-            cols.append(np.outer(shade, V(1.12, 1.0, .84)) * (.7 + .3 * np.asarray(tint, float)))
+            shade = (.80 + .34 * scallop - .26 * (tier < .16)) * rng.uniform(.94, 1.06)
+            cols.append(np.outer(shade, V(1.42, 1.24, 1.02)))
         rows, cols = np.array(rows), np.array(cols)
         uv = np.zeros((K + 1, fine + 1, 2))
         for j in range(K + 1):
@@ -230,13 +230,13 @@ class Part:
         self.grid(body, "paint", col, uvscale=(1, 1 / .4), vlen=L, uvoffset=rng.random(2))
 
     # -- twine ----------------------------------------------------------------
-    def cord(self, P, r, color=(1, 1, 1), fuzz=30, sides=12, step=None, taper=None):
+    def cord(self, P, r, color=(1, 1, 1), fuzz=22, sides=9, step=None, taper=None):
         """Three-ply twisted twine. The plies are modelled, not painted: the
         section is a trefoil that turns along the length. fuzz: hairs / unit."""
         P = np.asarray(P, float)
         L = lengths(P)
         pitch = r * 6.4
-        n = max(4, int(L[-1] / (step or pitch / 7.5)) + 1)
+        n = max(4, int(L[-1] / (step or pitch / 6.0)) + 1)
         s = np.linspace(0, L[-1], n)
         path = np.stack([np.interp(s, L, P[:, k]) for k in range(3)], 1)
         a = np.arange(sides) / sides * TAU
@@ -277,7 +277,7 @@ class Part:
             q = np.array([P[i] + o * r * .8 + (o * .55 + lay) * L * k + curl * k * k - V(0, L * .25 * k * k, 0) for k in (0, .3, .65, 1)])
             self.tube(q, np.array([.10, .085, .065, .02]) * r, "fuzz", lin("#ffd36a") * np.asarray(color) * rng.uniform(.7, 1.1), 3, ends=False)
 
-    def fray(self, end, d, r, color=(1, 1, 1), strands=16, length=5.0):
+    def fray(self, end, d, r, color=(1, 1, 1), strands=11, length=5.0):
         """Unravelled end: three plies part, then split into fibres."""
         rng = self.rng
         d = unit(d)
@@ -288,23 +288,50 @@ class Part:
             L = r * length * rng.uniform(.6, 1.2)
             sp = rng.uniform(.25, .75)
             q = np.array([end + o * r * .45 * (1 - k * .2) + (d + o * sp * k) * L * k - V(0, .30 * L * k * k, 0) + np.cross(d, o) * math.sin(k * 3 + i) * L * .12 for k in np.linspace(0, 1, 6)])
-            self.tube(q, np.array([.24, .20, .17, .13, .09, .03]) * r, "fuzz", lin("#ffcf62") * np.asarray(color) * rng.uniform(.65, 1.1), 4, ends=False)
+            self.tube(q, np.array([.24, .20, .17, .13, .09, .03]) * r, "fuzz", lin("#ffcf62") * np.asarray(color) * rng.uniform(.65, 1.1), 3, ends=False)
 
-    def lash(self, center, n1, n2, h1, h2, turns=4, r=0.021, spread=None, color=(1, 1, 1), seg=26, tail=True, fuzz=30, slack=.03):
-        """Twine wound round a joint in the plane (n1, n2) with half sizes h1
-        and h2, creeping along the third axis."""
+    def _hull(self, center, n1, n2, ax, h1, h2, at, slab):
+        """Taut outline of everything already built that crosses this plane:
+        radius from the centre for each of 72 directions."""
+        th = np.arange(72) / 72 * TAU
+        d = np.stack([np.cos(th), np.sin(th)], 1)
+        pts = np.concatenate([c[0] for c in self.chunks if c[3] != "fuzz"]) - center
+        q = pts @ ax
+        pts = pts[np.abs(q - at) < slab]
+        xy = np.stack([pts @ n1, pts @ n2], 1)
+        xy = xy[(np.abs(xy[:, 0]) < h1) & (np.abs(xy[:, 1]) < h2)]
+        if len(xy) < 3:
+            return np.full(72, min(h1, h2) * .7)
+        support = (xy @ d.T).max(0)                       # convex support function
+        ang = (d @ d.T)                                   # radius = min over supporting lines
+        with np.errstate(divide="ignore"):
+            rad = np.where(ang > .02, np.maximum(support, .004)[None] / np.maximum(ang, .02), 9.0).min(1)
+        return rad
+
+    def lash(self, center, n1, n2, h1, h2, turns=4, r=0.021, spread=None, color=(1, 1, 1), seg=36, tail=True, fuzz=22, slack=.012):
+        """Twine wound tight round whatever has been built at a joint. The loop
+        lies in the plane (n1, n2) and creeps along the third axis; h1 and h2
+        bound the sticks it takes in."""
         n1, n2 = unit(np.asarray(n1, float)), unit(np.asarray(n2, float))
         ax = np.cross(n1, n2)
         rng = self.rng
         center = np.asarray(center, float)
         spread = r * 1.86 if spread is None else spread
+        whole = int(math.ceil(turns)) + 1
+        offs = (np.arange(whole + 1) - turns / 2) * spread
+        hulls = np.array([self._hull(center, n1, n2, ax, h1, h2, o, r * 1.3) for o in offs])
         cnt = max(8, int(turns * seg))
-        a = np.linspace(0, turns * TAU, cnt) + rng.random() * .8
-        cx, sx = np.cos(a), np.sin(a)
-        pw = .66   # squared-off loop hugging the sticks
-        wob = 1 + slack * np.sin(a * .31 + rng.random() * 6) + slack * .6 * np.sin(a * .77 + rng.random() * 6)
-        P = center + np.outer(np.sign(cx) * np.abs(cx) ** pw * h1 * wob, n1) + np.outer(np.sign(sx) * np.abs(sx) ** pw * h2 * wob, n2)
-        P += np.outer(np.linspace(-.5, .5, cnt) * spread * (turns - 1) + r * .5 * np.sin(a * .43 + rng.random() * 6), ax)
+        a = np.linspace(0, turns * TAU, cnt)
+        k = a / TAU
+        i = np.minimum(k.astype(int), whole - 1)
+        f = k - i
+        j = (k % 1) * 72
+        j0 = j.astype(int) % 72
+        jf = j - np.floor(j)
+        at = lambda h: hulls[h, j0] * (1 - jf) + hulls[h, (j0 + 1) % 72] * jf
+        rad = at(i) * (1 - f) + at(np.minimum(i + 1, whole)) * f
+        rad = rad + r * (.80 + slack * 8 * np.sin(a * .77 + rng.random() * 6))
+        P = center + np.outer(rad * np.cos(a), n1) + np.outer(rad * np.sin(a), n2) + np.outer((k - turns / 2) * spread + r * .35 * np.sin(a * .43 + rng.random() * 6), ax)
         self.cord(P, r, color, fuzz)
         if tail:
             self.knot(P[-1], unit(P[-1] - center), ax, r, color)
@@ -318,12 +345,12 @@ class Part:
         for s in (1, -1):
             t = np.linspace(0, TAU * .92, 20)
             q = c + np.outer(np.cos(t) * r * 1.75, ax * .8 + up * .6 * s) + np.outer(np.sin(t) * r * 1.35, out) + np.outer(np.sin(t * .5) * r * .9, up * s)
-            self.cord(q, r * .95, color, 60)
+            self.cord(q, r * .95, color, 40)
         for s in (-1, 1):
             L = length * rng.uniform(.75, 1.2)
             d = unit(out * .75 + ax * s * .8 + V(0, -.15, 0))
             q = np.array([c + d * L * k + V(0, -.75 * L * k * k, 0) + ax * .10 * L * math.sin(k * 5 + s) for k in np.linspace(0, 1, 14)])
-            self.cord(q, r * .92, color, 70)
+            self.cord(q, r * .92, color, 50)
             self.fray(q[-1], q[-1] - q[-2], r, color)
 
     def cross_lash(self, center, out, along, up, h_out, h, r=0.021, turns=3, color=(1, 1, 1), tail=True):

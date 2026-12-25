@@ -2,7 +2,7 @@ extends Node3D
 ## The cart you see: a frame, four wheels and a drive, chosen by the design.
 ## Set the pose with roll/pitch/heave/steer; wheels turn through roll_wheels().
 const Kit = preload("res://src/vehicles/part_kit.gd")
-const BUTTONS := [Color("#3a6f9c"), Color("#efe0bd"), Color("#d9983a"), Color("#b23a2c")]
+const BUTTONS := [Color("#5b8fb0"), Color("#f3e6c8"), Color("#e2b04e"), Color("#c0503c")]
 const RADIUS := {"Button": 0.34, "Cap": 0.36, "Washer": 0.35}
 const HUB_X := 0.775
 const AXLE_Z := 0.66

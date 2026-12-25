@@ -103,17 +103,17 @@ _yy, _xx = np.mgrid[0:N, 0:N] / N
 
 
 def bark_height():
-    """Overlapping plates of bark, long in v, with split fissures."""
+    """Long plates of bark parted by clean fissures. Big shapes first; the
+    fine fibre is kept low so the wood reads smooth and carved, not crumpled."""
     x, y = _xx, _yy
-    wx = (noise(5, 3, 1) - .5) * .16 + (noise(18, 9, 41, 3) - .5) * .030
-    wy = (noise(6, 5, 42) - .5) * .16
-    edge, who = voronoi(9, 4, 43, x + wx, y + wy, (1.0, .62))
-    edge2, who2 = voronoi(24, 9, 44, x + wx * 1.3, y + wy, (1.0, .5))
-    plate = smooth(edge, .015, .30) * (.55 + .45 * who)
-    small = smooth(edge2, .01, .22) * (.5 + .5 * who2)
-    fibre = sample(noise(80, 6, 3, 3), x + wx * 1.5, y)
-    grit = noise(110, 110, 45, 2)
-    return plate * .55 + small * .24 + fibre * .22 + grit * .05, who, plate, fibre
+    wx = (noise(4, 2, 1, 2) - .5) * .13 + (noise(12, 5, 41, 2) - .5) * .018
+    wy = (noise(5, 3, 42, 2) - .5) * .12
+    edge, who = voronoi(8, 3, 43, x + wx, y + wy, (1.0, .42))
+    edge2, who2 = voronoi(17, 5, 44, x + wx * 1.2, y + wy, (1.0, .38))
+    plate = smooth(edge, .01, .26) * (.6 + .4 * who)
+    small = smooth(edge2, .0, .16) * (.7 + .3 * who2)
+    fibre = sample(noise(64, 4, 3, 3), x + wx * 1.4, y)
+    return plate * .62 + small * .16 + fibre * .10 + noise(90, 60, 45, 2) * .03, who, plate, fibre
 
 
 def rust_mask(seed, amount):
@@ -139,13 +139,13 @@ def scratches(seed, count, length=.35):
 def main():
     x, y = _xx, _yy
     h, who, plate, fibre = bark_height()
-    tone = .30 + plate * .34 + (who - .5) * .22 + (fibre - .5) * .55 + (noise(4, 4, 46) - .5) * .5
+    tone = .34 + plate * .30 + (who - .5) * .20 + (fibre - .5) * .34 + (noise(4, 4, 46) - .5) * .45
     col = ramp(tone, [(0, "#2c170d"), (.25, "#5a3420"), (.48, "#8a5836"), (.7, "#b27c50"), (.88, "#cf9f6e"), (1, "#e3bf90")])
     raw = smooth(noise(5, 4, 47, 5) + who * .12, .66, .70)[..., None]      # bark rubbed through to pale wood
     col = col * (1 - raw * .75) + ramp(.5 + (fibre - .5) * 1.1, [(0, "#a8713f"), (.5, "#d6a267"), (1, "#eccb93")]) * raw * .75
     lichen = smooth(noise(9, 8, 5, 6, .6), .60, .68)[..., None] * smooth(noise(3, 3, 48), .45, .6)[..., None]
     col = col * (1 - lichen * .7) + ramp(noise(70, 70, 49, 2), [(0, "#5d6b34"), (1, "#aeb878")]) * lichen * .7
-    save("bark", col, h * (1 - raw[..., 0] * .45), 2.6, .96 - raw[..., 0] * .22 - plate * .06)
+    save("bark", col, h * (1 - raw[..., 0] * .45), 2.2, .94 - raw[..., 0] * .22 - plate * .06)
 
     r = np.hypot(x - .5, y - .5) * 2 + (noise(5, 5, 7) - .5) * .13
     ring = .5 + .5 * np.sin(r * 58 + noise(4, 4, 50) * 3)

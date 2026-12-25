@@ -35,10 +35,10 @@ func _cart(value: Dictionary, x: float, yaw: float) -> void:
 func _stage() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#1d1712")
+	env.background_color = Color("#2b2620")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#8c7a92")
-	env.ambient_light_energy = 0.42
+	env.ambient_light_energy = 0.75
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 5.0
 	env.ssao_enabled = true
@@ -54,8 +54,8 @@ func _stage() -> void:
 	add_child(holder)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-30, 128, 0)
-	sun.light_color = Color("#ffc988")
-	sun.light_energy = 3.4
+	sun.light_color = Color("#ffdcae")
+	sun.light_energy = 2.9
 	sun.light_angular_distance = 0.8
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.2
@@ -65,7 +65,7 @@ func _stage() -> void:
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-18, -70, 0)
 	rim.light_color = Color("#b9a4d8")
-	rim.light_energy = 0.5
+	rim.light_energy = 0.9
 	add_child(rim)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
