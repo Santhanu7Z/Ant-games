@@ -9,6 +9,6 @@ The hero area is the leafcutter settlement and starter trail, roughly x -25..32,
 
 Light for golden hour with sun shadows, SSAO, volumetric or depth fog, glow and filmic tonemapping. Target 60 fps on a mid-range GPU at 1080p; budget draw calls and overdraw. Keep trails, sightlines and the race track clear.
 
-Start by reading `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/ART_BIBLE.md` and, for anything visual, the image `docs/approved-pip.webp`. Edit only the files your area owns; if you need a change elsewhere, say so in your report. Keep every contract working. Commit in small steps on the branch you were given; do not push or merge.
+Start by reading `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/STYLE_GUIDE.md`, `docs/ART_BIBLE.md` and, for anything visual, the image `docs/approved-pip.webp`. Edit only the files your area owns; if you need a change elsewhere, say so in your report. Keep every contract working. Commit in small steps on the branch you were given; do not push or merge.
 
 Finish with the test run passing and a short report: what works, what you checked and how, what is weak or missing, and what other areas need to do. Report weaknesses plainly.

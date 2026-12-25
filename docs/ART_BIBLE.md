@@ -1,14 +1,20 @@
 # Art bible
 
+**Read `docs/STYLE_GUIDE.md` first. The target is the handcrafted look of It Takes Two, in our own world; where documents disagree on style, that guide wins.**
+
 Target: the approved concept, `docs/approved-pip.webp`. Stylised, hand-crafted, early-2010s Nintendo quality. Stylised shapes, but with rich, physically convincing materials and light. Every asset is judged against that image.
 
 ## The visual bar
-The world must stand beside current bug-scale games, not beside hobby projects. Two references were chosen by the project owner (kept out of the repository because they are other studios' work); this is what they establish:
+The world must stand beside current bug-scale games, not beside hobby projects. Three references were chosen by the project owner (kept out of the repository because they are other studios' work); this is what they establish:
 
 - **Bug's-eye daylight.** Sun in frame, blooming through a gap. Dandelions and leaves lit from behind and glowing. Knotted roots and bark with deep sculpted relief. Weathered stone underfoot with loose chips and dappled shade. Layered armour and cloth with stitching, wear and sheen. Dense dark foliage behind a bright subject.
 - **Backyard sunset.** Huge low sun behind a tiny silhouette. Gold light against violet and blue sky. Thick, glossy, curved grass with highlights and translucent edges. Human objects looming, out of focus, with real scale. A sculpted foreground surface with fine wear.
+- **Stylised garden path.** The closest to our target style, and seen from a real gameplay camera, so this is the everyday standard and not just a showpiece. A huge sculpted root arches over the view and frames it. Big, simple, exaggerated shapes carry rich painted surface detail. Sunlit yellow-green moss on one side plays against mauve and blue shade on the other. Three clear layers of haze separate near, middle and far. The path is dark, damp, uneven earth with litter and wheel-soft edges, and it leads the eye. Ferns, fungi, shells and human objects sit in deliberate clusters with open space between. Leaf shadows dapple every sunlit wall. Small characters in saturated colour read instantly against quieter ground.
 
 In practice:
+- Shape first, detail second: large bold forms, then medium, then fine. Not uniform noise.
+- Split the palette by light: warm yellow-green sun against mauve-blue shade, in every view.
+- Keep the ground and foliage calmer in colour than the characters, so Pip's yellow scarf is always the brightest, clearest accent.
 - One dominant warm key and cool fill, with a wide range from bright rims to deep, still-readable shade. Contact shadows under everything.
 - Leaves and petals transmit light, have veins, thickness, curl and gloss. No flat triangular blades.
 - Albedo, normal and roughness detail on every surface seen near the camera, at a texture density that survives close-up. Baked or procedural maps are both fine.
