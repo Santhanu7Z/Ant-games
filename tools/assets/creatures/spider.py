@@ -64,10 +64,10 @@ def carapace(u, a):
 
 
 s.tube([(0, .80, .06), (0, .84, -.15), (0, .88, -.50), (0, .92, -.82), (0, .88, -1.06)],
-       [(.25, .22), (.40, .29), (.47, .33), (.44, .32), (.30, .23)], "front", head_col, n=34, sides=48, power=2.3, warp=carapace, mask=FURRY)
+       [(.25, .22), (.40, .29), (.47, .33), (.44, .32), (.30, .23)], "front", head_col, n=28, sides=40, power=2.3, warp=carapace, mask=FURRY)
 s.tube([(0, .60, -.02), (0, .58, -.4), (0, .60, -.85)], [(.20, .10), (.27, .12), (.17, .10)], "front", SKIN_C, n=16, sides=24)
 AC, AR = V(0, .95, .90), (.66, .58, .88)
-s.blob(AC, AR, "abdomen", abdo_col, n=46, sides=56, axis=unit(V(0, .10, 1)), mask=VELVET,
+s.blob(AC, AR, "abdomen", abdo_col, n=34, sides=44, axis=unit(V(0, .10, 1)), mask=VELVET,
        warp=lambda u, a: 1.0 + .16 * (u - .45) + .012 * math.sin(u * 40) * smooth((.2 - math.sin(a)) / .6) + .02 * noise(V(u * 9, math.cos(a) * 3, math.sin(a) * 3)))
 s.tube([(0, .80, -.05), (0, .82, .22)], [.13, .15], "abdomen", SKIN_C, n=8, sides=18, mask=SKIN)
 for x in (-.08, .08):  # spinnerets
@@ -167,16 +167,16 @@ for i in range(4):
         out = unit((foot - hip) * V(1, 0, 1))
         s.tube([V(side * .14, .60, hips[i]), V(side * .28, .64, hips[i]), hip + out * .06 + V(0, .03, 0)], [.14, .16, .125], "front", lerp(FUR, DARK, .4), n=12, sides=20, mask=FURRY)
         k1, k2, k3 = lerp(hip, knee, .82), lerp(knee, ankle, .52), lerp(ankle, foot, .55)
-        s.segment([hip, lerp(hip, k1, .45) + V(0, .05, 0), k1], [.118, .165, .118], name + "a", leg_paint, skin=SKIN_C, sides=22, n=12, lip=.0, start=.86, mask=FURRY)
-        s.segment([k1 - unit(k1 - hip) * .02, lerp(k1, knee, .6) + V(0, .02, 0), knee], [.112, .125, .10], name + "a", lerp(FUR, DARK, .5), skin=SKIN_C, sides=20, n=6, lip=.0, start=.86, mask=FURRY)
-        s.segment([knee, lerp(knee, k2, .5) + out * .02, k2], [.100, .118, .092], name + "b", leg_paint, skin=SKIN_C, sides=20, n=12, lip=.0, start=.86, mask=FURRY)
-        s.segment([k2, lerp(k2, ankle, .5), ankle], [.086, .082, .068], name + "b", leg_paint, skin=SKIN_C, sides=18, n=12, lip=.0, start=.86, mask=FURRY)
+        s.segment([hip, lerp(hip, k1, .45) + V(0, .05, 0), k1], [.118, .165, .118], name + "a", leg_paint, skin=SKIN_C, sides=16, n=9, lip=.0, start=.86, mask=FURRY)
+        s.segment([k1 - unit(k1 - hip) * .02, lerp(k1, knee, .6) + V(0, .02, 0), knee], [.112, .125, .10], name + "a", lerp(FUR, DARK, .5), skin=SKIN_C, sides=15, n=6, lip=.0, start=.86, mask=FURRY)
+        s.segment([knee, lerp(knee, k2, .5) + out * .02, k2], [.100, .118, .092], name + "b", leg_paint, skin=SKIN_C, sides=15, n=9, lip=.0, start=.86, mask=FURRY)
+        s.segment([k2, lerp(k2, ankle, .5), ankle], [.086, .082, .068], name + "b", leg_paint, skin=SKIN_C, sides=14, n=9, lip=.0, start=.86, mask=FURRY)
         s.segment([ankle, lerp(ankle, k3, .5), k3], [.064, .056, .048], name + "c", leg_paint, skin=SKIN_C, sides=16, n=8, lip=.0, start=.84, mask=FURRY)
         s.segment([k3, foot + V(0, .05, 0)], [.046, .036], name + "c", DARK * 1.3, skin=SKIN_C, sides=14, n=6, lip=.0, start=.84, mask=TRIM)
         across = np.cross(out, V(0, 1, 0))
         for c in (-1, 1):
             q = foot + V(0, .05, 0)
-            s.tube([q, q + out * .06 + across * c * .03 + V(0, .015, 0), q + out * .12 + across * c * .045 + V(0, -.045, 0)], [.020, .016, .005], name + "c", BLACK * 2, n=10, sides=8, cap=1, mask=HORN)
+            s.tube([q, q + out * .06 + across * c * .03 + V(0, .015, 0), q + out * .12 + across * c * .045 + V(0, -.045, 0)], [.020, .016, .005], name + "c", BLACK * 2, n=6, sides=6, cap=1, mask=HORN)
         for q0, q1, r0, bone, count, size in ((hip, k1, .135, "a", 16, .19), (k1, knee, .105, "a", 7, .18), (knee, k2, .10, "b", 14, .20), (k2, ankle, .075, "b", 16, .20), (ankle, k3, .053, "c", 12, .15), (k3, foot, .036, "c", 10, .09)):
             fur(around(q0, q1, r0), count, size, name + bone,
                 lambda p, n, q0=q0, L=np.linalg.norm(q1 - q0): leg_paint(np.linalg.norm(p - q0) / L, math.pi / 2, p) * 1.3,

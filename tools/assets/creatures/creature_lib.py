@@ -209,10 +209,10 @@ class Sculpt:
             rows = [(catmull([p - n * 0.01, mid, tip], k), r * (1 - k * 0.8), r * (1 - k * 0.8)) for k in (0, .55)] + [(tip, 0, 0)]
             self.rings(rows, bone, tint, sides=sides, mat=HAIR, wobble=0, shade=0)
 
-    def bead(self, p, n, r, bone, colour, mask=PLATE, sides=8):
+    def bead(self, p, n, r, bone, colour, mask=PLATE, sides=6):
         """Low rounded tubercle sitting on a surface."""
         n = unit(n)
-        rows = [(p - n * r * .5, r * 1.5, r * 1.5), (p - n * r * .1, r * 1.1, r * 1.1), (p + n * r * .3, r * .62, r * .62), (p + n * r * .45, 0, 0)]
+        rows = [(p - n * r * .5, r * 1.5, r * 1.5), (p + n * r * .12, r * .9, r * .9), (p + n * r * .45, 0, 0)]
         self.rings(rows, bone, colour, sides=sides, mask=mask, wobble=0, shade=.1, up=V(.3, .9, .2))
 
     def segment(self, path, radii, bone, colour, n=10, skin=None, ridges=(), ridge=0.07, start=0.60, lip=0.12, mask=LIMB, **kw):
@@ -364,7 +364,7 @@ def build(name, sculpt, rig, clips, look=None):
     flat = [uv for f in sculpt.uvs for uv in f]
     mesh.uv_layers[0].data.foreach_set("uv", [c for uv in flat for c in uv])
     att = mesh.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT')
-    att.data.foreach_set("color", [c for col, m in zip(sculpt.cols, sculpt.masks) for c in (*col, m[3] if len(m) > 3 else 0.0)])
+    att.data.foreach_set("color", [c for col in sculpt.cols for c in (*col, 1.0)])
     att2 = mesh.color_attributes.new("Mask", 'FLOAT_COLOR', 'POINT')
     att2.data.foreach_set("color", [c for m in sculpt.masks for c in (*m[:3], 1.0)])
     for label, rough in (("shell", 0.5), ("eye", 0.08), ("hair", 0.6)):
@@ -384,6 +384,15 @@ def build(name, sculpt, rig, clips, look=None):
     chitin.pack(body)
     if "--nobake" not in sys.argv:
         chitin.bake(body, name, os.path.abspath(OUT), look or {})
+    # The shell is textured now, so its vertex colour can carry fur length (red) instead.
+    shell = [False] * len(sculpt.verts)
+    for f, m in zip(sculpt.faces, sculpt.mats):
+        if m == SHELL:
+            for i in f:
+                shell[i] = True
+    mesh.color_attributes["Col"].data.foreach_set("color", [c for i, col in enumerate(sculpt.cols) for c in (
+        (sculpt.masks[i][3] if len(sculpt.masks[i]) > 3 else 0.0, 0.0, 0.0, 1.0) if shell[i] else (*col, 1.0))])
+    mesh.color_attributes.remove(mesh.color_attributes["Mask"])
     groups = {}
     for i, b in enumerate(sculpt.bones):
         groups.setdefault(b, []).append(i)

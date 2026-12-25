@@ -60,7 +60,7 @@ def shield(u, a):
 
 
 s.tube([(0, .60, -1.34), (0, .665, -1.02), (0, .71, -.55), (0, .715, -.10)],
-       [(.25, .13), (.44, .25), (.575, .30), (.60, .30)], "front", dome, n=34, sides=56, warp=shield, power=2.6, cap=.35)
+       [(.25, .13), (.44, .25), (.575, .30), (.60, .30)], "front", dome, n=28, sides=48, warp=shield, power=2.6, cap=.35)
 
 # Seven overlapping back plates with rolled lips and three beaded keels.
 widths = [.60, .655, .685, .675, .63, .55, .44]
@@ -72,14 +72,14 @@ for i, w in enumerate(widths):
         return (1 + .035 * bump(u, .93, .05) - .02 * bump(u, .84, .04) + .045 * bump(ca, 0, .07) * top
                 + .03 * bump(abs(ca), .52, .06) * top * smooth((u - .3) / .3) + .012 * math.sin(a * 23 + i) * bump(u, .95, .05))
     s.tube([(0, y - .035, z - .07), (0, y - .005, z + .08), (0, y + .02, z + .245)],
-           [(w * .90, h * .88), (w * .985, h * .98), (w * 1.01, h * 1.05)], "belly", dome, n=14, sides=44, cap=.10, power=2.4, warp=lipped)
+           [(w * .90, h * .88), (w * .985, h * .98), (w * 1.01, h * 1.05)], "belly", dome, n=11, sides=38, cap=.10, power=2.4, warp=lipped)
     for k in range(5):  # keel beads
         for x in (-.52, 0, .52):
             u = .30 + k * .15
             a = math.acos(x * .98)
             kk = (abs(x) ** 2.4 + math.sin(a) ** 2.4) ** (-1 / 2.4)
             yy = lerp(y - .02, y + .02, u) + h * (.95 + .10 * u) * math.sin(a) * kk
-            s.bead(V(x * w * kk * (.93 + .08 * u), yy + .012, z - .07 + u * .315), V(x * .5, 1, .2), .012 + .009 * u, "belly", lerp(DEEP, EDGE, .30 + .2 * u), sides=7)
+            s.bead(V(x * w * kk * (.93 + .08 * u), yy + .012, z - .07 + u * .315), V(x * .5, 1, .2), .012 + .009 * u, "belly", lerp(DEEP, EDGE, .30 + .2 * u), sides=5)
     for side in (-1, 1):  # saw-toothed plate corners
         q = V(side * w * .985, y - .03, z + .22)
         s.spike(q - V(side * .05, 0, .05), q + V(side * .055, -.02, .075), .045, "belly", EDGE * .7, sides=8)
@@ -93,7 +93,7 @@ for _ in range(150):
     kk = (abs(math.cos(a)) ** 2.6 + math.sin(a) ** 2.6) ** (-1 / 2.6)
     u = (z + 1.40) / 1.33
     hh = lerp(.25, .30, (z + 1.05) / .9)
-    s.bead(V(x * kk, lerp(.655, .715, (z + 1.05) / .9) + hh * math.sin(a) * kk * shield(u, a) + .004, z), V(x * .8, 1, 0), rng.uniform(.007, .017), "front", lerp(DEEP, EDGE, rng.uniform(.15, .5)), sides=6)
+    s.bead(V(x * kk, lerp(.655, .715, (z + 1.05) / .9) + hh * math.sin(a) * kk * shield(u, a) + .004, z), V(x * .8, 1, 0), rng.uniform(.007, .017), "front", lerp(DEEP, EDGE, rng.uniform(.15, .5)), sides=5)
 
 
 def around(a, b, r0, low=-1.0):
@@ -125,14 +125,14 @@ for i in range(5):
         return lerp(c, EDGE, min(1, band) * (1 - .7 * marble(p, 8.0, .45, .60)))
     s.blob(b + d * .01, (r * .74, r * .74, r * .55), bone, SKIN_C * .75, axis=d, sides=26, n=14, mask=SKIN, warp=lambda u, an: 1 + .025 * math.sin(u * 60))
     s.segment([a - d * .03, lerp(a, b, .35) + up * r * .05, lerp(a, b, .7) + up * r * .06, b + d * .015], [r * .82, r * .90, r * 1.03, r * .98],
-              bone, link, skin=SKIN_C * .45, n=12, sides=32, power=2.7, up=up, ridges=KEELS, ridge=.10, start=.72, lip=.07, mask=PLATE)
+              bone, link, skin=SKIN_C * .45, n=9, sides=26, power=2.7, up=up, ridges=KEELS, ridge=.10, start=.72, lip=.07, mask=PLATE)
     side_v = V(1, 0, 0)
     for g in KEELS[:4]:
         for k in range(8):
             u = .20 + k * .092
             q = lerp(a, b, u) + up * r * .05
             n = side_v * math.cos(g) + up * math.sin(g)
-            s.bead(q + n * r * (1.10 + .05 * u) * 1.0, n + d * .4, .015 + .017 * u, bone, lerp(DEEP, EDGE, .25 + .3 * u), sides=7)
+            s.bead(q + n * r * (1.10 + .05 * u) * 1.0, n + d * .4, .015 + .017 * u, bone, lerp(DEEP, EDGE, .25 + .3 * u), sides=5)
         q = lerp(a, b, .93) + n * r * 1.10
         s.spike(q - d * .05, q + n * .07 + d * .085, .035, bone, DEEP * 1.5, sides=8)
     s.hairs(around(a, b, r), 34, .19, bone, HAIR_C, rng, lean=(0, 0, 0))
@@ -153,9 +153,9 @@ for side, tag in ((-1, "L"), (1, "R")):
     rig.bone("claw" + tag, "fore" + tag, wr, V(side * .74, .56, -3.0))
     arm_c = lambda u, an, p: lerp(lerp(CLAW, EDGE, .3 + .4 * max(0, -math.sin(an))), SPOT, max(.85 * marble(p, 6.0, .48, .58), .8 * bump(u, 1, .12)))
     s.blob(sh, (.15, .15, .15), "arm" + tag, SKIN_C * .8, sides=20, n=12, mask=SKIN)
-    s.segment([sh, lerp(sh, el, .5) + V(0, .05, 0), el], [.145, .165, .175], "arm" + tag, arm_c, skin=CLAW * .35, sides=30, power=2.8, ridges=(.8, 2.3, -.7), ridge=.17, mask=PLATE)
+    s.segment([sh, lerp(sh, el, .5) + V(0, .05, 0), el], [.145, .165, .175], "arm" + tag, arm_c, skin=CLAW * .35, sides=24, power=2.8, ridges=(.8, 2.3, -.7), ridge=.17, mask=PLATE)
     s.blob(el, (.145, .145, .145), "arm" + tag, SKIN_C * .75, sides=20, n=12, mask=SKIN)
-    s.segment([el, lerp(el, wr, .45) + V(side * .06, .04, 0), wr], [.16, .205, .15], "fore" + tag, arm_c, skin=CLAW * .35, sides=30, power=2.6, ridges=(.8, 2.3, -.7), ridge=.17, mask=PLATE)
+    s.segment([el, lerp(el, wr, .45) + V(side * .06, .04, 0), wr], [.16, .205, .15], "fore" + tag, arm_c, skin=CLAW * .35, sides=24, power=2.6, ridges=(.8, 2.3, -.7), ridge=.17, mask=PLATE)
     s.blob(wr, (.12, .12, .12), "fore" + tag, SKIN_C * .75, sides=20, n=12, mask=SKIN)
 
     PALM = [wr + V(0, 0, -.01), V(side * 1.01, .635, -2.13), V(side * 1.02, .64, -2.42), V(side * .97, .62, -2.70)]
@@ -176,7 +176,7 @@ for side, tag in ((-1, "L"), (1, "R")):
             rr = catmull([V(.13, .12), V(.27, .205), V(.30, .225), V(.23, .165)], u)
             n = V(-math.cos(g), math.sin(g), 0)
             kk = (abs(n[0]) ** 2.25 + abs(n[1]) ** 2.25) ** (-1 / 2.25)
-            s.bead(c + n * V(rr[0], rr[1], 0) * kk * 1.065, n, rng.uniform(.012, .021), "claw" + tag, lerp(CLAW, SPOT, .5), sides=6)
+            s.bead(c + n * V(rr[0], rr[1], 0) * kk * 1.065, n, rng.uniform(.012, .021), "claw" + tag, lerp(CLAW, SPOT, .5), sides=5)
     finger = lambda u, an, p: lerp(lerp(CLAW, SPOT, .6 * marble(p, 6.0, .47, .57)), BLACK * 1.5, smooth((u - .08) / .35))
     fluted = lambda u, an: 1 + .07 * (bump(math.remainder(an - .6, math.tau), 0, .2) + bump(math.remainder(an - 2.5, math.tau), 0, .2)) * (1 - u)
     fo = [V(side * 1.10, .62, -2.52), V(side * 1.21, .605, -2.88), V(side * 1.12, .585, -3.22), V(side * .88, .57, -3.42)]
@@ -191,7 +191,7 @@ for side, tag in ((-1, "L"), (1, "R")):
             u = .22 + k * .08
             q, r = catmull(curve, u), float(catmull([V(.155), V(.115), V(.078), V(.022)] if curve is fo else [V(.135), V(.095), V(.066), V(.02)], u)[0])
             big = 1.5 if k in (1, 4) else 1.0
-            s.bead(q + V(dx * r * .9, 0, 0), V(dx, 0, -.2), .019 * big, bone, BLACK * 3, mask=HORN, sides=8)
+            s.bead(q + V(dx * r * .9, 0, 0), V(dx, 0, -.2), .019 * big, bone, BLACK * 3, mask=HORN, sides=5)
     s.hairs(around(wr, V(side * .97, .62, -2.6), .27), 60, .20, "claw" + tag, HAIR_C, rng, lean=(0, 0, -.2))
     s.hairs(around(V(side * 1.16, .6, -2.7), fo[2], .10), 24, .15, "claw" + tag, HAIR_C, rng, lean=(0, 0, -.2))
     s.hairs(around(el, wr, .19), 26, .16, "fore" + tag, HAIR_C, rng, lean=(0, 0, -.2))
@@ -230,21 +230,21 @@ for i, (hz, fz) in enumerate(hips):
         body = "front" if i < 2 else "root"
         s.tube([V(side * .18, .46, hz + .02), lerp(V(side * .18, .46, hz), hip, .6) + V(0, -.03, 0), hip + V(side * .03, .02, 0)], [.13, .15, .10], body, lerp(HONEY, BACK, .5), n=18, sides=22, mask=LIMB)
         k1 = lerp(hip, knee, .20)
-        s.segment([hip - (knee - hip) * .02, k1], [.095, .105], name + "a", shin, skin=HONEY * .4, n=6, sides=18, lip=.10)
-        s.segment([k1, lerp(hip, knee, .62) + V(0, .035, 0), knee], [(.088, .115), (.098, .135), (.092, .105)], name + "a", shin, skin=HONEY * .4, sides=20, power=2.4, ridges=(1.0, 2.1, -1.57), ridge=.10)
-        s.blob(knee, (.062, .062, .062), name + "a", HONEY * .35, sides=18, n=12, mask=SKIN)
+        s.segment([hip - (knee - hip) * .02, k1], [.095, .105], name + "a", shin, skin=HONEY * .4, n=4, sides=14, lip=.10)
+        s.segment([k1, lerp(hip, knee, .62) + V(0, .035, 0), knee], [(.088, .115), (.098, .135), (.092, .105)], name + "a", shin, skin=HONEY * .4, sides=15, power=2.4, ridges=(1.0, 2.1, -1.57), ridge=.10)
+        s.blob(knee, (.062, .062, .062), name + "a", HONEY * .35, sides=10, n=8, mask=SKIN)
         k2 = lerp(knee, ankle, .40)
-        s.segment([knee, lerp(knee, k2, .5) + V(side * .012, .015, 0), k2], [(.085, .098), (.088, .105), (.078, .085)], name + "b", shin, skin=HONEY * .4, sides=18, power=2.3, ridges=(1.0, 2.1), ridge=.09)
-        s.segment([k2 - unit(k2 - knee) * .01, lerp(k2, ankle, .5), ankle], [.070, .066, .058], name + "b", shin, skin=HONEY * .4, sides=16)
-        s.blob(ankle, (.036, .036, .036), name + "b", HONEY * .35, sides=14, n=10, mask=SKIN)
+        s.segment([knee, lerp(knee, k2, .5) + V(side * .012, .015, 0), k2], [(.085, .098), (.088, .105), (.078, .085)], name + "b", shin, skin=HONEY * .4, sides=14, power=2.3, ridges=(1.0, 2.1), ridge=.09)
+        s.segment([k2 - unit(k2 - knee) * .01, lerp(k2, ankle, .5), ankle], [.070, .066, .058], name + "b", shin, skin=HONEY * .4, sides=12)
+        s.blob(ankle, (.036, .036, .036), name + "b", HONEY * .35, sides=10, n=8, mask=SKIN)
         toe = lerp(ankle, foot, .55)
-        s.segment([ankle, toe], [.050, .043], name + "c", shin, skin=HONEY * .4, n=6, sides=14)
-        s.segment([toe, foot + V(0, .045, 0)], [.040, .033], name + "c", lambda u, an, p: lerp(HONEY, DEEP, .4 + .4 * u), skin=HONEY * .4, n=6, sides=12)
+        s.segment([ankle, toe], [.050, .043], name + "c", shin, skin=HONEY * .4, n=4, sides=10)
+        s.segment([toe, foot + V(0, .045, 0)], [.040, .033], name + "c", lambda u, an, p: lerp(HONEY, DEEP, .4 + .4 * u), skin=HONEY * .4, n=4, sides=9)
         out = unit((foot - hip) * V(1, 0, 1))
         across = np.cross(out, V(0, 1, 0))
         for c in (-1, 1):  # paired feet claws
             q = foot + V(0, .05, 0)
-            s.tube([q, q + out * .07 + across * c * .03 + V(0, .012, 0), q + out * .125 + across * c * .05 + V(0, -.045, 0)], [.021, .017, .005], name + "c", BLACK * 2, n=12, sides=10, cap=1, mask=HORN)
+            s.tube([q, q + out * .07 + across * c * .03 + V(0, .012, 0), q + out * .125 + across * c * .05 + V(0, -.045, 0)], [.021, .017, .005], name + "c", BLACK * 2, n=6, sides=6, cap=1, mask=HORN)
         for q0, q1, r, bone, count, size in ((k1, knee, .11, name + "a", 16, .13), (knee, k2, .09, name + "b", 14, .13), (k2, ankle, .06, name + "b", 18, .14), (ankle, foot, .042, name + "c", 22, .09)):
             s.hairs(around(q0, q1, r), count, size, bone, HAIR_C, rng, lean=out * .3)
         for q in (k2, ankle):  # stout spurs at the joints

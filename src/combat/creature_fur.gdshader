@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_back, shadows_disabled;
 // One layer of a stacked coat. Each strand is a small disc that narrows with
-// height; colour comes from the painted skin below. COLOR.a sets fur length.
+// height; colour comes from the painted skin below. COLOR.r sets fur length.
 uniform sampler2D albedo_map : source_color, filter_linear_mipmap;
 uniform float layer = 0.5;       // 0 at the skin, 1 at the tips
 uniform float fur_length = 0.055;    // game units
@@ -12,19 +12,19 @@ varying float amount;
 vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 
 void vertex() {
-	amount = COLOR.a;
+	amount = COLOR.r;
 	vec3 lie = normalize(NORMAL + vec3(0.0, -0.45, 0.55) * layer);  // combed back and down
 	VERTEX += lie * fur_length * layer * amount;
 }
 
 void fragment() {
 	if (amount < 0.05) discard;
-	vec2 g = UV * density;
+	vec2 g = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82)) * UV * density;
 	vec2 cell = floor(g);
 	vec2 rnd = hash2(cell);
 	vec2 clump = hash2(floor(g / 7.0) + 31.0);
 	float tall = 0.45 + 0.55 * rnd.x * (0.6 + 0.4 * clump.x);
-	float gap = length(g - cell - 0.5 - (rnd - 0.5) * 0.35 - (clump - 0.5) * 0.5 * layer);
+	float gap = length(g - cell - 0.5 - (rnd - 0.5) * 0.7 - (clump - 0.5) * 0.9 * layer);
 	float width = 0.62 * (1.0 - layer / tall);
 	if (gap > width) discard;
 	vec3 paint = texture(albedo_map, UV).rgb;
