@@ -85,8 +85,13 @@ A design is plain data that saves to JSON:
   {"id": "pencil", "mount": "mast", "slide": 1, "turn": 0},
   {"id": "wrap_sail", "mount": "pencil/top", "slide": 0, "turn": 2}]}
 ```
-- `src/vehicles/catalogue/` holds one entry per part: name, kind, mass, size, the mounts it fits, the mounts it adds, drag, grip, strength, drive curve. Adding a part means one entry and one model, no other code.
-- `src/vehicles/assembly.gd`: `mounts(design)`, `can_attach(design, id, mount)`, `attach`, `detach`, `problems(design) -> Array[String]`, `stats(design)`. No scene or interface code.
+- `src/vehicles/catalogue/` holds one entry per find: name, set, place it is found, mass, strength, note, and `as`: what it does on each type of mount (role, drag, grip, drive curve, sail, armour, mounts it adds). `REACTIONS` lists pairs that do something together, `LASHINGS` the ties. Adding a find means one entry and one model `part_<id>.glb`, no other code.
+- Mount types: `axle deck seat mast top nose tail side coat`. `coat` is a wheel or runner with something smeared on it (honey, burrs).
+- `src/vehicles/assembly.gd`: rules. Functions never change the design passed in.
+  - `empty(base, lashing)`, `keys(design)`, `mounts(design)`, `layout(design)`
+  - `can_attach`, `why_not` (reason in plain words), `places_for(design, id)`, `attach(design, id, mount, slide, turn)`, `detach(design, key)` (takes what stands on it too), `with_children`, `adjust(design, key, slide, turn)`, `slide_limit`
+  - `problems(design)` stops it racing; `warnings(design)` does not; `reactions(design)`; `bill(design)` parts used; `stats(design)`; `random(seed, up_to_set, owned)`
+- `src/vehicles/assembly_stats.gd`: the sums. How it stands on its feet, where its weight is, what that does.
 - `Build` in `src/build_design.gd` stays as the public face. `stats()` keeps its current keys and adds `drag`, `sail_area`, `balance` (x, y, z), `ground_points` and `pull`. It accepts old three-slot designs and converts them, so the mission keeps working and old saves still load.
 
 ## Who does what
