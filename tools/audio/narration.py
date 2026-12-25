@@ -19,10 +19,11 @@ RATE = 24000
 FINAL = "heart"
 # voice: (engine, stock voice, default setting, {line: setting}). The setting is the pace
 # for Kokoro and the random seed (which take) for Pocket TTS.
+PACES = {2: .98, 3: 1.0, 7: .9, 8: .92, 11: .98, 12: .9, 13: .96}
 VOICES = {
-	"heart": ("kokoro", "af_heart", 1.0, {}),
-	"bella": ("kokoro", "af_bella", 1.0, {}),
-	"sarah": ("kokoro", "af_sarah", 1.0, {}),
+	"heart": ("kokoro", "af_heart", .95, PACES),
+	"bella": ("kokoro", "af_bella", .97, {n: p + .02 for n, p in PACES.items()}),
+	"sarah": ("kokoro", "af_sarah", .95, PACES),
 	"linked": ("pocket", "af_heart", 1, {}),
 }
 # Lines spoken more quietly, in dB
@@ -83,6 +84,9 @@ def record(models, name):
 	reader = {"kokoro": Kokoro, "pocket": Pocket}[engine](models, stock)
 	for n, cue, window, text in script():
 		x = polish(trim(reader.say(text, settings.get(n, default))), QUIET.get(n, 0))
+		takes = os.path.join(m.ROOT, "build/audio/takes")
+		os.makedirs(takes, exist_ok=True)
+		sf.write(os.path.join(takes, "%s_%d.wav" % (name, n)), x, m.SR)
 		if len(x) / m.SR > window:
 			print("line %d runs %.2f s in a %.1f s window: move the cue" % (n, len(x) / m.SR, window))
 		yield n, cue, x
