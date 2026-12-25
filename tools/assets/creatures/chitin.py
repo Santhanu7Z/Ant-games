@@ -31,6 +31,14 @@ def pack(obj):
     bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=0.0022, shape_method='AABB')
     bpy.ops.object.mode_set(mode='OBJECT')
     obj.select_set(False)
+    # How many atlas units one game unit covers; the fur shader needs it.
+    ratios = []
+    for poly in mesh.polygons:
+        if poly.material_index == 0 and poly.area > 1e-5 and len(ratios) < 4000:
+            pts = [uv[li].uv for li in poly.loop_indices]
+            flat = abs(sum(a.x * b.y - b.x * a.y for a, b in zip(pts, pts[1:] + pts[:1]))) / 2
+            ratios.append((flat / poly.area) ** .5)
+    print("BUILT atlas scale %.4f" % float(np.median(ratios)))
 
 
 class Nodes:

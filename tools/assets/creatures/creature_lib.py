@@ -94,7 +94,7 @@ def eye_paint(u, a, pupil, dark, bright):
 
 
 SHELL, EYE, HAIR = 0, 1, 2
-# Surface mask: (membrane/translucency, granulation, polish)
+# Surface mask: (membrane/translucency, granulation, polish[, fur length 0..1])
 PLATE, LIMB, SKIN, HORN = (0.0, 1.0, 0.45), (0.30, 0.35, 0.55), (1.0, 0.0, 0.25), (0.05, 0.05, 1.0)
 
 
@@ -364,9 +364,9 @@ def build(name, sculpt, rig, clips, look=None):
     flat = [uv for f in sculpt.uvs for uv in f]
     mesh.uv_layers[0].data.foreach_set("uv", [c for uv in flat for c in uv])
     att = mesh.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT')
-    att.data.foreach_set("color", [c for col in sculpt.cols for c in (*col, 1.0)])
+    att.data.foreach_set("color", [c for col, m in zip(sculpt.cols, sculpt.masks) for c in (*col, m[3] if len(m) > 3 else 0.0)])
     att2 = mesh.color_attributes.new("Mask", 'FLOAT_COLOR', 'POINT')
-    att2.data.foreach_set("color", [c for m in sculpt.masks for c in (*m, 1.0)])
+    att2.data.foreach_set("color", [c for m in sculpt.masks for c in (*m[:3], 1.0)])
     for label, rough in (("shell", 0.5), ("eye", 0.08), ("hair", 0.6)):
         m = bpy.data.materials.new(label)
         m.use_nodes = True
