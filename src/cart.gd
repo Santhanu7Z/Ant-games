@@ -27,7 +27,8 @@ var _pitch := 0.0
 var _bounce := 0.0
 var _bounce_velocity := 0.0
 var _roll := 0.0
-var _rumble := 0.0
+var _rolling: AudioStreamPlayer3D
+var _heard_speed := 0.0
 
 func _ready() -> void:
 	_visual = Visual.new()
@@ -61,8 +62,18 @@ func _process(delta: float) -> void:
 			_visual.roll_wheels(rolled)
 			if not racing:
 				_visual.run_drive(minf(absf(rolled) / maxf(delta, 0.001), 9.0), 0.2, delta)
+		_sound(travel.length() / maxf(delta, 0.001) if travel.length() < 3.0 else 0.0, delta)
 	_last_position = global_position
 	_has_position = true
+
+func _sound(speed: float, delta: float) -> void:
+	_heard_speed = lerpf(_heard_speed, speed, minf(1.0, delta * 8.0))
+	if _rolling == null and _heard_speed > 0.4:
+		_rolling = Audio.loop_on(self, &"cart_roll", -60.0)
+	if _rolling:
+		var pace := clampf(_heard_speed / 9.0, 0.0, 1.2)
+		_rolling.volume_db = lerpf(-22.0, -3.0, sqrt(pace)) if _heard_speed > 0.15 else -80.0
+		_rolling.pitch_scale = lerpf(0.75, 1.35, pace) / sqrt(load_mass())
 
 # -- towing -----------------------------------------------------------------
 func load_mass() -> float:
@@ -108,10 +119,6 @@ func _tow(dt: float) -> void:
 		global_position += gap.normalized() * (1.45 - gap.length()) * minf(1.0, dt * 10.0)
 	_follow_ground(forward, dt)
 	_ride(turn, push, dt)
-	_rumble += _speed * dt
-	if _rumble > 3.2:
-		_rumble = 0.0
-		Audio.sfx(&"cart_roll", global_position, -6.0)
 
 func _target_speed(direction: Vector3) -> float:
 	if target is CharacterBody3D:
@@ -172,7 +179,7 @@ func _draw_rope() -> void:
 		if d.length() > 0.001:
 			var bit := _rope[i]
 			bit.visible = is_visible_in_tree()
-			bit.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())).scaled_local(Vector3(1, d.length() * 1.04, 1)), (p + previous) * 0.5)
+			bit.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())) * Basis.from_scale(Vector3(1, d.length() * 1.04, 1)), (p + previous) * 0.5)
 		previous = p
 
 # -- racing -----------------------------------------------------------------

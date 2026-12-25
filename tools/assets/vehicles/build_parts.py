@@ -46,9 +46,9 @@ def place(objs, loc, rotation=(0, 0, 0)):
 
 
 def wheels():
-    finish("wheel_button", button("button"), reach=.12, strength=.7)
-    simple("wheel_cap", 7, P.cap_wheel, None, reach=.12, strength=.7)
-    simple("wheel_washer", 8, P.washer_wheel, None, reach=.12, strength=.7)
+    finish("wheel_button", button("button"), reach=.12, strength=.8)
+    simple("wheel_cap", 7, P.cap_wheel, None, reach=.12, strength=.8)
+    simple("wheel_washer", 8, P.washer_wheel, None, reach=.12, strength=.8)
 
 
 def drives():
@@ -163,8 +163,11 @@ def pickups():
 
 def main(which):
     reset()
-    if "chassis" in which:
+    if "chassis" in which or "twig" in which:
         simple("chassis_twig", 101, P.twig_chassis)
+    if "wheel_button" in which:
+        finish("wheel_button", button("button"), reach=.12, strength=.8)
+    if "chassis" in which:
         simple("chassis_leaf", 102, P.leaf_chassis)
         simple("chassis_matchstick", 103, P.match_chassis)
     if "wheels" in which:
@@ -175,4 +178,5 @@ def main(which):
         pickups()
 
 
-main(sys.argv[1:] or ["chassis", "wheels", "drives", "pickups"])
+if __name__ == "__main__":
+    main(sys.argv[1:] or ["chassis", "wheels", "drives", "pickups"])

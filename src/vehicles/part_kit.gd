@@ -8,6 +8,7 @@ const MATERIALS := {
 	"bark": ["bark", 1.0, 0.0, 1.0],
 	"cutwood": ["cutwood", 1.0, 0.0, 0.8],
 	"thread": ["thread", 1.0, 0.0, 1.0],
+	"paint": ["paint", 1.0, 0.0, 0.6],
 	"fuzz": ["", 0.9, 0.0, 0.0, "leaf"],
 	"leaf": ["leaf", 1.0, 0.0, 0.8, "leaf"],
 	"leafvein": ["", 0.5, 0.0, 0.0, "leaf"],
@@ -17,6 +18,7 @@ const MATERIALS := {
 	"cappaint": ["cappaint", 0.9, 0.0, 0.8],
 	"steel": ["steel", 1.0, 1.0, 0.7],
 	"samara": ["samara", 1.0, 0.0, 0.8, "leaf"],
+	"earth": ["earth", 1.0, 0.0, 1.0],
 	"stone": ["stone", 1.0, 0.0, 1.0],
 	"cloth": ["painted", 0.95, 0.0, 0.3, "leaf"],
 	"dew": ["", 0.05, 0.0, 0.0, "glass:#dff2f0:0.35"],
@@ -71,6 +73,9 @@ static func material(kind: String) -> StandardMaterial3D:
 
 ## A fresh instance of `assets/models/vehicles/<id>.glb`.
 static func part(id: String) -> Node3D:
+	if not ResourceLoader.exists(DIR + id + ".glb"):
+		push_warning("Vehicle part missing: " + id)
+		return Node3D.new()
 	if not _scenes.has(id):
 		var scene: PackedScene = load(DIR + id + ".glb")
 		var probe: Node = scene.instantiate()

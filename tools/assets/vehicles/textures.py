@@ -80,6 +80,11 @@ def voronoi(cx, cy, seed, x, y, stretch=(1, 1)):
 
 
 def save(name, rgb, height, strength=3.0, rough=0.8, metal=0.0):
+    np.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), f".cache_{name}.npy"), height.astype(np.float32))
+    _save(name, rgb, height, strength, rough, metal)
+
+
+def _save(name, rgb, height, strength, rough, metal):
     """Cavity shading is folded into the albedo so relief reads in flat light."""
     cav = np.clip((blur(height, 9) - height) * 1.5, 0, .5) + np.clip((blur(height, 3) - height) * 1.6, 0, .35)
     rgb = rgb * (1 - cav[..., None] * np.array([.85, 1.0, 1.1]))
@@ -152,11 +157,17 @@ def main():
     save("cutwood", ramp(.66 - ring * .26 + (saw - .5) * .5 + (noise(40, 40, 9) - .5) * .3 - crack * .75 - smooth(r, .84, 1.0) * .8,
                          [(0, "#3f2413"), (.4, "#a87443"), (.7, "#d8a869"), (1, "#f0d09a")]), ring * .18 + saw * .15 - crack * .8, 1.4, .82)
 
-    # Thread: a three-ply twist of fine fibres.
-    ph = x * 1 + y * 7
-    ply = np.abs(np.sin(ph * np.pi)) ** .55
-    hair = sample(noise(9, 110, 11, 3), x - y * 1.0, ph)
-    save("thread", ramp(ply * .62 + (hair - .5) * .75 + .12, [(0, "#7d470a"), (.3, "#c67f14"), (.62, "#efb02c"), (.85, "#ffce5c"), (1, "#ffe79c")]), ply * .55 + hair * .35, 1.5, .86)
+    # Twine fibre: one ply of combed wool, fibres along v. Plies are geometry.
+    f1 = sample(noise(26, 2, 11, 4), x + .10 * np.sin(y * 6.283), y)
+    f2 = sample(noise(70, 3, 12, 3), x - .06 * np.sin(y * 6.283 + 1), y)
+    fh = f1 * .6 + f2 * .5
+    gap = smooth(.47 - f1, 0, .12)
+    save("thread", ramp(.50 + (fh - .55) * 1.5 - gap * .35, [(0, "#9a5a0c"), (.3, "#d98f1c"), (.6, "#f7b935"), (.85, "#ffd669"), (1, "#fff0b8")]), fh, 1.9, .94)
+
+    # Milk paint, brushed on: streaky and thin, bark ghosting through.
+    br = sample(noise(4, 46, 16, 4), x, y + (noise(3, 3, 18) - .5) * .05)
+    thin = smooth(noise(9, 7, 19, 5) * .7 + br * .4, .60, .72)[..., None]
+    save("paint", (np.clip(.86 + (br - .5) * .5, 0, 1)[..., None] * np.array([1, .98, .95])) * (1 - thin * .55) + np.array([.42, .28, .18]) * thin * .55, br * .5 - thin[..., 0] * .15, 1.0, .74)
 
     e1, w1 = voronoi(30, 30, 52, x + (noise(8, 8, 53) - .5) * .05, y)
     e2, _ = voronoi(9, 9, 54, x + (noise(9, 9, 55) - .5) * .07, y + (noise(9, 9, 56) - .5) * .07)
