@@ -1,0 +1,242 @@
+extends Node3D
+## Plays a list of shots in the live world. Reusable: subclass it, fill `shots`
+## and `lines`, then call begin(). See opening.gd for the data format.
+##
+## Everything is evaluated from `elapsed`, so seek() can show any moment.
+const Stage = preload("res://src/cinematic/stage.gd")
+const Actor = preload("res://src/cinematic/actor.gd")
+const Rig = preload("res://src/cinematic/camera_rig.gd")
+const Overlay = preload("res://src/cinematic/overlay.gd")
+const Grade = preload("res://src/cinematic/grade.gd")
+const Guard = preload("res://src/cinematic/scene_guard.gd")
+const Audio = preload("res://src/audio/audio.gd")
+
+signal completed
+
+## Shot: {id, len, stage, cam, [grade, grade_to, sun, clear, cut, handheld, dof, depth, reveal, handover]}
+var shots: Array = []
+## Narration: [cue, window, text]
+var lines: Array = []
+## Voice files are "<voice_prefix><n>.ogg", n from 1; missing files are fine.
+var voice_prefix: String = ""
+var music: StringName = &""
+
+var elapsed: float = 0.0
+var running: bool = false
+var camera: Camera3D
+var index: int = -1
+var duration: float = 0.0
+
+var overlay
+var grade
+var guard
+var rig
+var stages: Array = []
+var silent: bool = false
+var _starts: Array[float] = []
+var _pool: Dictionary = {}
+var _taken: Dictionary = {}
+var _voice: AudioStreamPlayer
+var _line: int = -1
+var _handover: Camera3D
+var _settle: int = 0
+
+func _ready() -> void:
+	rig = Rig.new()
+	add_child(rig)
+	camera = rig.camera
+	overlay = Overlay.new()
+	add_child(overlay)
+	_voice = AudioStreamPlayer.new()
+	add_child(_voice)
+
+func begin() -> void:
+	if running:
+		return
+	running = true
+	elapsed = 0.0
+	index = -1
+	_line = -1
+	_settle = 3
+	_starts.clear()
+	duration = 0.0
+	for shot in shots:
+		_starts.append(duration)
+		duration += float(shot.len)
+	var current := get_viewport().get_camera_3d()
+	_handover = current if current != camera else null
+	guard = Guard.new()
+	guard.take(get_parent(), self, _handover)
+	guard.survey(shots)
+	grade = Grade.new()
+	grade.capture(get_parent())
+	rig.adopt(_handover, grade.attributes())
+	# Build every set and cast every part now, so no shot stalls on loading.
+	silent = true
+	for shot in shots:
+		var stage: Node3D = shot.stage.new()
+		stage.seq = self
+		stage.length = float(shot.len)
+		stage.visible = false
+		stage.process_mode = Node.PROCESS_MODE_DISABLED
+		add_child(stage)
+		stage.build()
+		stage.enter()
+		stages.append(stage)
+		release_cast()
+	silent = false
+	camera.make_current()
+	overlay.start()
+	if music != &"":
+		Audio.music(music, 0.0)
+	_evaluate(0.0, true)
+
+## Show the moment `t`. Sounds between here and there are not played.
+func seek(t: float) -> void:
+	if not running:
+		return
+	elapsed = clampf(t, 0.0, duration - 0.001)
+	index = -1
+	silent = true
+	_evaluate(0.0, true)
+	silent = false
+
+func skip() -> void:
+	if not running:
+		return
+	running = false
+	_voice.stop()
+	overlay.finish()
+	for stage in stages:
+		stage.queue_free()
+	stages.clear()
+	for role in _pool:
+		for actor in _pool[role]:
+			actor.queue_free()
+	_pool.clear()
+	_taken.clear()
+	grade.restore()
+	guard.restore()
+	if is_instance_valid(_handover):
+		_handover.make_current()
+	completed.emit()
+
+func shot_at(t: float) -> int:
+	for i in range(shots.size() - 1, -1, -1):
+		if t >= _starts[i]:
+			return i
+	return 0
+
+func shot_start(i: int) -> float:
+	return _starts[i]
+
+func _exit_tree() -> void:
+	# The environment resource may outlive this scene; never leave it graded.
+	if running and grade != null:
+		grade.restore()
+
+func _process(dt: float) -> void:
+	if not running:
+		return
+	# The first frames after loading report the loading time as their length.
+	if _settle > 0:
+		_settle -= 1
+		dt = minf(dt, 0.05)
+	elapsed += dt
+	if elapsed >= duration:
+		skip()
+		return
+	_evaluate(dt, false)
+
+func _evaluate(dt: float, snap: bool) -> void:
+	var i := shot_at(elapsed)
+	if i != index:
+		_cut(i, snap)
+		snap = true
+	var shot: Dictionary = shots[index]
+	var t := elapsed - _starts[index]
+	var stage = stages[index]
+	stage.advance(t, dt, snap)
+	grade.blend(shot.get("grade", &"none"), shot.get("grade_to", shot.get("grade", &"none")), t / float(shot.len))
+	rig.frame(shot, stage, t, elapsed, dt, snap, _handover)
+	overlay.frame(t, float(shot.len), shot)
+	_narrate()
+
+func _cut(i: int, snap: bool) -> void:
+	var shot: Dictionary = shots[i]
+	if index >= 0:
+		stages[index].leave()
+		if not snap and shot.has("dissolve"):
+			overlay.hold_picture(get_viewport(), float(shot.dissolve))
+	release_cast()
+	for n in range(stages.size()):
+		stages[n].visible = n == i
+		stages[n].process_mode = Node.PROCESS_MODE_INHERIT if n == i else Node.PROCESS_MODE_DISABLED
+	guard.clear_for(i)
+	if shot.get("reveal", false):
+		guard.reveal()
+	else:
+		guard.conceal()
+	grade.aim_sun(shot.get("sun", []), shot.cam[0][2] - shot.cam[0][1])
+	index = i
+	stages[i].enter()
+
+# ---- cast -------------------------------------------------------------------
+func cast(role: String) -> Node3D:
+	if not _pool.has(role):
+		_pool[role] = []
+		_taken[role] = 0
+	var n: int = _taken[role]
+	if n >= _pool[role].size():
+		var actor = Actor.new()
+		actor.setup(role)
+		add_child(actor)
+		_pool[role].append(actor)
+	_taken[role] = n + 1
+	var chosen = _pool[role][n]
+	chosen.reset()
+	return chosen
+
+func release_cast() -> void:
+	for role in _pool:
+		_taken[role] = 0
+		for actor in _pool[role]:
+			actor.retire()
+
+# ---- sound ------------------------------------------------------------------
+func sfx(id: StringName, at: Variant = null, volume_db: float = 0.0) -> void:
+	if not silent:
+		Audio.sfx(id, at, volume_db)
+
+func ambience(id: StringName, fade: float = 2.0) -> void:
+	if not silent:
+		Audio.ambience(id, fade)
+
+func _narrate() -> void:
+	var now := -1
+	for n in range(lines.size()):
+		if elapsed >= lines[n][0] and elapsed < lines[n][0] + lines[n][1]:
+			now = n
+	if now == _line:
+		return
+	_line = now
+	if now < 0:
+		overlay.say("")
+		return
+	overlay.say(lines[now][2])
+	var path := "%s%d.ogg" % [voice_prefix, now + 1]
+	if not silent and voice_prefix != "" and ResourceLoader.exists(path):
+		_voice.stream = load(path)
+		_voice.play()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not running:
+		return
+	var wants := false
+	if event is InputEventKey and event.pressed and not event.echo:
+		wants = event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+	elif event is InputEventJoypadButton and event.pressed:
+		wants = event.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]
+	if wants:
+		get_viewport().set_input_as_handled()
+		skip()
