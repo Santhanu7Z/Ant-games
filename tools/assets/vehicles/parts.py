@@ -38,24 +38,24 @@ def twig_chassis(p):
         p.twig(V(x + rng.uniform(-.02, .02), .505 + rng.uniform(-.008, .008), .93 + e), V(x + rng.uniform(-.02, .02), .505, -.93 + f), r, .010, .88, 16)
     post = {(-1, -1): (1.10, .094, -.035), (1, -1): (1.02, .088, .045), (-1, 1): (1.04, .086, .03), (1, 1): (1.13, .092, -.03)}
     for (sx, sz), (top, r, lean) in post.items():
-        p.twig(V(sx * .485, .36, sz * .80), V(sx * (.52 + lean * .4), top, sz * .83 + lean), r, .014, .88, 24, 0, None, 1.15,
+        p.twig(V(sx * .485, .36, sz * .80), V(sx * (.52 + lean * .4), top, sz * .83 + lean), r, .014, .88, 18, 0, None, 1.15,
                paint=[(.80, .855, CREAM_PAINT), (.875, .93, TEAL_PAINT)] if sz < 0 else [(.82, .88, CREAM_PAINT)])
     for sx in (-1, 1):
         k = 1 if sx > 0 else 0
         p.twig(V(sx * .48, .42, .03), V(sx * .51, 1.0, -.03), .060, .018, .86, 16)
         # Rails run past the posts and cross the level at different angles.
-        p.twig(V(sx * .628, .655 - .03 * k, 1.03), V(sx * .632, .600 + .03 * k, -1.06), .079, .030, .84, 24, 1 - k)
-        p.twig(V(sx * .640, .925 + .02 * k, -1.09), V(sx * .632, .855 + .05 * k, 1.07), .076, .034, .84, 24, k,
+        p.twig(V(sx * .628, .655 - .03 * k, 1.03), V(sx * .632, .600 + .03 * k, -1.06), .079, .030, .84, 18, 1 - k)
+        p.twig(V(sx * .640, .925 + .02 * k, -1.09), V(sx * .632, .855 + .05 * k, 1.07), .076, .034, .84, 18, k,
                paint=[(.44, .465, TEAL_PAINT), (.475, .53, CREAM_PAINT), (.54, .565, TEAL_PAINT)])
         for sz in (-1, 1):
-            p.cross_lash(V(sx * .575, .895 + (.02 if sz < 0 else -.01), sz * .825), V(1, 0, 0), V(0, 0, 1), V(0, 1, 0), .172, .150, .0215, 3)
-            p.lash(V(sx * .565, .625, sz * .82), V(1, 0, 0), V(0, 1, 0), .168, .112, 3, .020, tail=False)
+            p.cross_lash(V(sx * .575, .895 + (.02 if sz < 0 else -.01), sz * .825), V(1, 0, 0), V(0, 0, 1), V(0, 1, 0), .158, .118, .0215, 3)
+            p.lash(V(sx * .565, .625, sz * .82), V(1, 0, 0), V(0, 1, 0), .160, .098, 3, .020, tail=False)
         p.lash(V(sx * .588, .765, .0), V(1, 0, 0), V(0, 1, 0), .142, .262, 4, .0205)
     for sz in (-1, 1):
-        p.twig(V(-.73, .745, sz * .935), V(.71, .715 + .02 * sz, sz * .945), .073, .024, .86, 22)
-        p.twig(V(.72, 1.005, sz * .94), V(-.70, .965, sz * .935), .066, .028, .86, 20)
+        p.twig(V(-.73, .745, sz * .935), V(.71, .715 + .02 * sz, sz * .945), .073, .024, .86, 17)
+        p.twig(V(.72, 1.005, sz * .94), V(-.70, .965, sz * .935), .066, .028, .86, 16)
         for sx in (-1, 1):
-            p.lash(V(sx * .525, .985, sz * .885), V(0, 0, 1), unit(V(1, 1, 0)), .160, .130, 3, .020, tail=sx * sz > 0)
+            p.lash(V(sx * .525, .985, sz * .885), V(0, 0, 1), unit(V(1, 1, 0)), .140, .100, 3, .020, tail=sx * sz > 0)
 
 
 def leaf_surface(p, L, W, height, tone=1.0, thick=.018, nu=22, nv=36, curl=.26, ragged=True):
@@ -100,17 +100,17 @@ def leaf_chassis(p):
     for s in (-.52, .04, .57):
         rib = np.array([pt(s, t) - V(0, .045, 0) + V(np.sign(t) * .03 * abs(t), 0, 0) for t in np.linspace(-1.06, 1.06, 15)])
         p.tube(rib, .032 + .004 * np.sin(np.arange(15) * 1.7), "bark", lin("#e2d8cc"), 8, (3, 1.5))
-        p.lash(V(0, .505, -s * 1.16), V(1, 0, 0), V(0, 1, 0), .085, .10, 4, .013, tail=False)
+        p.lash(V(0, .505, -s * 1.16), V(1, 0, 0), V(0, 1, 0), .11, .13, 4, .017, tail=False)
         for sd in (-1, 1):
             c = pt(s, sd * .93) - V(0, .02, 0)
-            p.lash(c, V(1, 0, 0), V(0, 1, 0), .062, .085, 3, .013, .03)
+            p.lash(c, V(1, 0, 0), V(0, 1, 0), .085, .11, 3, .017, tail=sd > 0)
     # Whip-stitched gunwale.
     for sd in (-1, 1):
         rail = np.array([pt(s, sd * .985) + V(sd * .012, .012, 0) for s in np.linspace(-.84, .84, 22)])
         p.tube(rail, .024 + .003 * np.sin(np.arange(22) * 1.3), "bark", lin("#f0e2cc"), 7, (2, 1.5))
         for s in np.linspace(-.76, .76, 11):
             if min(abs(s - k) for k in (-.52, .04, .57)) > .09:
-                p.lash(pt(s, sd * .965), V(1, 0, 0), V(0, 1, 0), .042, .05, 1.2, .010, .03, tail=False, seg=14)
+                p.lash(pt(s, sd * .965), V(1, 0, 0), V(0, 1, 0), .05, .06, 1.3, .013, .03, tail=False, seg=14)
 
 
 def match(p, a, b, r=.052, burnt=False, tint=None, head=lin("#c23a26")):
@@ -151,8 +151,8 @@ def match_chassis(p):
     match(p, V(.60, .56, .93), V(-.60, .56, .93), .045)
     for s in (-1, 1):
         for z, y in ((-.74, .68), (.71, .68)):
-            p.cross_lash(V(s * .545, y, z), V(0, 1, 0), V(1, 0, 0), V(0, 0, 1), .21, .105, .0155, 3)
-        p.lash(V(s * .55, .68, 0), V(1, 0, 0), V(0, 1, 0), .085, .20, 4, .015)
+            p.cross_lash(V(s * .545, y, z), V(0, 1, 0), V(1, 0, 0), V(0, 0, 1), .24, .125, .021, 3)
+        p.lash(V(s * .55, .68, 0), V(1, 0, 0), V(0, 1, 0), .11, .24, 4, .021)
         # little prop between tiers
         match(p, V(s * .55, .58, .10), V(s * .55, .76, .10), .045, head=lin("#e7c78c"))
 
@@ -162,7 +162,8 @@ def button_wheel(p, r=.34):
     """Moulded button: fat worn rim, dished well, chipped edges."""
     prof = [(-.050, .001), (-.050, r * .50), (-.052, r * .76), (-.060, r * .82), (-.062, r * .90), (-.054, r * .955), (-.040, r * .985), (-.020, r), (.018, r),
             (.040, r * .985), (.058, r * .955), (.070, r * .915), (.073, r * .87), (.068, r * .825), (.054, r * .785), (.040, r * .755), (.033, r * .70), (.031, r * .55), (.030, r * .30), (.034, .001)]
-    p.lathe(prof, "button", sides=120, chips=(13, .085), chipcolor=(1.5, 1.42, 1.3), tile=.62)
+    p.lathe(prof, "button", sides=96, chips=(13, .085), chipcolor=(1.5, 1.42, 1.3), tile=.62)
+    p.soil((0, 0, 0), r * .90, r * 1.02)
 
 
 def cut_holes(ob, r=.34, at=.155, radius=.062):
@@ -219,6 +220,7 @@ def cap_wheel(p, r=.36):
     inner = [np.stack([np.full(N, x), rr * (1 + am * np.cos(21 * a)) * np.cos(a), rr * (1 + am * np.cos(21 * a)) * np.sin(a)], 1)
              for x, rr, am in ((-.084, r * .955, .058), (-.02, r * .90, .03), (.04, r * .84, 0), (.055, r * .70, 0), (.055, .001, 0))]
     p.grid(inner, "cappaint", lin("#c9b99a"), uvscale=(3, 1), flip=True)
+    p.soil((0, 0, 0), r * .93, r * 1.08)
     # Raised cream ring and daisy on the face.
     p.lathe([(.090, r * .70), (.104, r * .69), (.104, r * .63), (.092, r * .62)], "button", color=lin("#f1dfb6"), sides=40)
     for i in range(7):
@@ -231,12 +233,13 @@ def cap_wheel(p, r=.36):
 def washer_wheel(p, r=.35):
     prof = [(-.042, r * .44), (-.048, r * .47), (-.048, r * .94), (-.034, r), (.034, r), (.048, r * .94), (.048, r * .47), (.042, r * .44), (-.042, r * .44)]
     p.lathe(prof, "steel", sides=72, chips=(6, .03))
+    p.soil((0, 0, 0), r * .92, r * 1.03)
     # A twig plug fills the hole, held by thread spokes.
     p.twig(V(-.075, 0, 0), V(.095, .004, 0), r * .33, 0, .97, 14)
     for i in range(6):
         t = i / 6 * math.tau + .2
         c = V(0, math.cos(t) * r * .56, math.sin(t) * r * .56)
-        p.lash(c, V(1, 0, 0), V(0, math.cos(t), math.sin(t)), .068, r * .30, 3, .0135, .028, tail=False)
+        p.lash(c, V(1, 0, 0), V(0, math.cos(t), math.sin(t)), .09, r * .34, 3, .0165, None, tail=False)
 
 
 # -- drives ----------------------------------------------------------------
@@ -260,13 +263,13 @@ def spool(p, half=.30, r=.20):
     p.lathe([(-x, y) for x, y in prof][::-1], "matchwood", sides=26, color=lin("#e9c79a"))
     w = half - .085
     for lay, (rr, k) in enumerate(((r * .84, 1.0), (r * .93, .93))):
-        turns = 13
+        turns = 10
         n = turns * 20
         t = np.linspace(0, 1, n)
         th = t * turns * math.tau
         rad = rr + .010 * np.sin(t * 9 + lay * 2)
         path = np.stack([(-1 + 2 * t) * w * k * (1 if lay else -1), rad * np.cos(th), rad * np.sin(th)], 1)
-        p.tube(path, .0235, "thread", (1, 1, 1), 6, (1, 5))
+        p.cord(path, .0265, (1, 1, 1), 6 if lay else 0)
 
 
 def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):

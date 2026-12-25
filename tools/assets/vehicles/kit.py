@@ -124,7 +124,7 @@ class Part:
             self.cap(rows[-1], mat, c[-1, 0] if c.ndim == 3 else c)
         return rows
 
-    def twig(self, a, b, r, bend=0.03, taper=0.86, sides=18, stub=0, tint=None, relief=1.0, chewed=True, paint=None):
+    def twig(self, a, b, r, bend=0.03, taper=0.86, sides=15, stub=0, tint=None, relief=1.0, chewed=True, paint=None):
         """Stick gathered and gnawed to length by ants. The bark texture's
         height displaces the mesh; both ends show tooth-scalloped pale wood.
         paint: [(t0, t1, '#colour'), ...] hand-daubed bands."""
@@ -230,13 +230,13 @@ class Part:
         self.grid(body, "paint", col, uvscale=(1, 1 / .4), vlen=L, uvoffset=rng.random(2))
 
     # -- twine ----------------------------------------------------------------
-    def cord(self, P, r, color=(1, 1, 1), fuzz=22, sides=9, step=None, taper=None):
+    def cord(self, P, r, color=(1, 1, 1), fuzz=15, sides=9, step=None, taper=None):
         """Three-ply twisted twine. The plies are modelled, not painted: the
         section is a trefoil that turns along the length. fuzz: hairs / unit."""
         P = np.asarray(P, float)
         L = lengths(P)
         pitch = r * 6.4
-        n = max(4, int(L[-1] / (step or pitch / 6.0)) + 1)
+        n = max(4, int(L[-1] / (step or pitch / 5.2)) + 1)
         s = np.linspace(0, L[-1], n)
         path = np.stack([np.interp(s, L, P[:, k]) for k in range(3)], 1)
         a = np.arange(sides) / sides * TAU
@@ -308,7 +308,7 @@ class Part:
             rad = np.where(ang > .02, np.maximum(support, .004)[None] / np.maximum(ang, .02), 9.0).min(1)
         return rad
 
-    def lash(self, center, n1, n2, h1, h2, turns=4, r=0.021, spread=None, color=(1, 1, 1), seg=36, tail=True, fuzz=22, slack=.012):
+    def lash(self, center, n1, n2, h1, h2, turns=4, r=0.021, spread=None, color=(1, 1, 1), seg=30, tail=True, fuzz=15, slack=.012):
         """Twine wound tight round whatever has been built at a joint. The loop
         lies in the plane (n1, n2) and creeps along the third axis; h1 and h2
         bound the sticks it takes in."""
@@ -345,12 +345,12 @@ class Part:
         for s in (1, -1):
             t = np.linspace(0, TAU * .92, 20)
             q = c + np.outer(np.cos(t) * r * 1.75, ax * .8 + up * .6 * s) + np.outer(np.sin(t) * r * 1.35, out) + np.outer(np.sin(t * .5) * r * .9, up * s)
-            self.cord(q, r * .95, color, 40)
+            self.cord(q, r * .95, color, 25)
         for s in (-1, 1):
             L = length * rng.uniform(.75, 1.2)
             d = unit(out * .75 + ax * s * .8 + V(0, -.15, 0))
             q = np.array([c + d * L * k + V(0, -.75 * L * k * k, 0) + ax * .10 * L * math.sin(k * 5 + s) for k in np.linspace(0, 1, 14)])
-            self.cord(q, r * .92, color, 50)
+            self.cord(q, r * .92, color, 30)
             self.fray(q[-1], q[-1] - q[-2], r, color)
 
     def cross_lash(self, center, out, along, up, h_out, h, r=0.021, turns=3, color=(1, 1, 1), tail=True):
@@ -413,6 +413,17 @@ class Part:
         cyl = np.stack([ang, flat[faces][:, :, 0] / tile], -1)
         isflat = (np.abs(np.diff(prof[:, 1])) > np.abs(np.diff(prof[:, 0])))[i]
         self.add(flat + np.asarray(axis_origin, float), faces, np.where(isflat[:, None, None], planar, cyl), mat, col.reshape(-1, 3))
+
+    def soil(self, center, r0, r1, colour="#5a3a22", axis=0):
+        """Dust and mud caked toward a wheel's rim."""
+        out = []
+        for v, f, u, m, c in self.chunks:
+            d = v - np.asarray(center, float)
+            d = np.delete(d, axis, 1)
+            k = smooth(np.linalg.norm(d, axis=1), r0, r1)
+            k = k * np.clip(.62 + .5 * np.sin(np.arctan2(d[:, 0], d[:, 1]) * 5 + 1) * np.sin(np.arctan2(d[:, 0], d[:, 1]) * 11), .15, 1)
+            out.append((v, f, u, m, c * (1 - k[:, None]) + lin(colour) * k[:, None]))
+        self.chunks = out
 
     # -- output -----------------------------------------------------------------
     def object(self, name, sharp=48):
