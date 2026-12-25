@@ -89,7 +89,7 @@ func begin() -> void:
 	layer.visible = true
 	for i in range(9):
 		var ant = AntModel.new()
-		ant.role = "onyx" if i < 4 else ("ember" if i < 8 else "moss")
+		ant.role = "onyx" if i < 4 else ("ember" if i < 8 else "elder")
 		stage.add_child(ant)
 		var s = 0.9 if i < 4 else 0.68
 		ant.scale = Vector3.ONE*s

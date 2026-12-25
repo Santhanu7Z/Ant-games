@@ -45,11 +45,13 @@ var objective: Label
 var controls: Label
 var build_details: Label
 var gate_sign: Label3D
+var goal_marker: Label3D
+var last_legal_position: Vector3 = HOME
 var test_mode: bool = false
 var _interactables: Array[Dictionary] = []
 
 func _ready() -> void:
-	test_mode = "--test" in OS.get_cmdline_user_args()
+	test_mode = "--ant-game-test" in OS.get_cmdline_user_args()
 	if not test_mode:
 		campaign.load_campaign()
 	var yard = Yard.new()
@@ -77,6 +79,8 @@ func _ready() -> void:
 	_flag(Vector3(33,0,-5),"CARPENTER BORDER",Color("#efe3c1"))
 	gate_sign = _tag(self,"",Vector3(34,2.3,-15),Color("#fff0b9"))
 	_spawn_parts()
+	goal_marker = _tag(self,"◆",JUNIPER+Vector3.UP*2.65,Color("#ffdc6a"))
+	goal_marker.font_size = 76
 	race = Race.new()
 	add_child(race)
 	race.finished.connect(end_race)
@@ -94,6 +98,7 @@ func _ready() -> void:
 		_start_explore()
 	else:
 		_set_hud_visible(false)
+		goal_marker.hide()
 		cinematic.begin()
 
 func _npc(role: String, display_name: String, pos: Vector3) -> Node3D:
@@ -289,7 +294,8 @@ func commit_build() -> bool:
 	state = "explore"
 	building.hide()
 	pip.can_move = true
-	pip.cart_attached = false
+	pip.cart_attached = true
+	trolley.follow_enabled = true
 	_say("Cart assembled. Follow the dirt path to the race start.")
 	return true
 
@@ -316,6 +322,8 @@ func end_race(place: int,seconds: float) -> void:
 	pip.can_move = true
 	pip.camera.make_current()
 	trolley.show()
+	trolley.position = HOME + Vector3(0,0,2.3)
+	last_legal_position = HOME
 	scorpion.set_physics_process(true)
 	_say("Finished %d of 5 in %.1fs. %s" % [place,seconds,"Clover claims land. New supplies lie beyond the east border." if place == 1 else "Clover cedes a plot. The home nest remains protected."])
 
@@ -323,6 +331,7 @@ func _caught() -> void:
 	if state != "explore":
 		return
 	pip.position = HOME
+	last_legal_position = HOME
 	pip.velocity = Vector3.ZERO
 	if trolley.follow_enabled:
 		trolley.position = HOME + Vector3(0,0,2.3)
@@ -387,22 +396,51 @@ func _unhandled_input(event: InputEvent) -> void:
 					trolley.add_cargo(str(kind))
 	get_viewport().set_input_as_handled()
 
+# The house and garage paths are genuinely shared rights of way.
+func _near_path(p: Vector2,a: Vector2,b: Vector2) -> bool:
+	var edge = b-a
+	return p.distance_to(a+edge*clampf((p-a).dot(edge)/edge.length_squared(),0.0,1.0)) <= 2.2
+
+func _allowed(p: Vector3) -> bool:
+	var expansion = maxi(0,campaign.land-3)
+	var contraction = maxi(0,3-campaign.land)
+	var east = minf(115,32.0 + 14.0*expansion)
+	var north = maxf(-115,-38.0 - 11.0*expansion)
+	var west = maxf(-115,-32.0 - 9.0*expansion + 3.0*contraction)
+	var south = minf(115,24.0 + 9.0*expansion - 5.0*contraction)
+	if p.x >= west and p.x <= east and p.z >= north and p.z <= south:
+		return true
+	var flat = Vector2(p.x,p.z)
+	return _near_path(flat,Vector2(0,-37),Vector2(-29,-99)) or _near_path(flat,Vector2(31,-15),Vector2(42,-15)) or _near_path(flat,Vector2(42,-15),Vector2(34,-50)) or _near_path(flat,Vector2(34,-50),Vector2(31,-99))
+
 func _physics_process(_dt: float) -> void:
 	if state != "explore":
 		return
 	var p = pip.position
-	var east = 32.0 + 14.0*maxi(0,campaign.land-3)
-	var north = -38.0 - 11.0*maxi(0,campaign.land-3)
-	var west = -32.0 - 9.0*maxi(0,campaign.land-3)
-	var south = 24.0 + 9.0*maxi(0,campaign.land-3)
-	var clamped = Vector3(clampf(p.x,maxf(-115,west), minf(115,east)),p.y,clampf(p.z,maxf(-115,north),minf(115,south)))
-	if p.distance_to(clamped)>0.03:
-		pip.position = clamped
-		if message_time < 1:
-			_say("Border patrol: win territory to travel farther.")
 	if p.y < -4:
 		pip.position = HOME
 		pip.velocity = Vector3.ZERO
+		last_legal_position = HOME
+	elif _allowed(p):
+		last_legal_position = p
+	else:
+		pip.position = Vector3(last_legal_position.x,p.y,last_legal_position.z)
+		if message_time < 1:
+			_say("Border patrol: stay on a neutral trail or win territory to pass.")
+
+func _guide(pos: Vector3) -> String:
+	goal_marker.position = pos + Vector3.UP * 2.65
+	var delta = pos - pip.position
+	var local_direction = delta.rotated(Vector3.UP,-pip.yaw)
+	var angle = atan2(local_direction.x,-local_direction.z)
+	var heading = "ahead"
+	if absf(angle) > 2.35:
+		heading = "behind"
+	elif angle > 0.42:
+		heading = "right"
+	elif angle < -0.42:
+		heading = "left"
+	return "%.1fm • %s" % [delta.length(),heading]
 
 func _process(dt: float) -> void:
 	if state == "intro":
@@ -411,6 +449,7 @@ func _process(dt: float) -> void:
 	dialogue.text = message if message_time>0 else ""
 	gate_sign.text = "LOCKED • 4 PLOTS REQUIRED" if not campaign.region_open(4) else "EAST TRAIL OPEN • SCORPION"
 	hud.text = "CLOVER COLONY   •   %d / 9 plots   •   %d victories   •   %d experience" % [campaign.land,campaign.wins,campaign.xp]
+	goal_marker.visible = state == "explore"
 	if state == "race":
 		objective.text = race.status_text()
 		prompt.text = ""
@@ -426,7 +465,7 @@ func _process(dt: float) -> void:
 	var entry = _nearest()
 	prompt.text = "E   %s" % entry.get("name","") if not entry.is_empty() else ""
 	if not mission_started:
-		objective.text = "01   Meet Juniper  •  %.1fm" % pip.position.distance_to(JUNIPER)
+		objective.text = "Meet Juniper  •  " + _guide(JUNIPER)
 	elif not built:
 		var target = BENCH
 		var best = INF
@@ -437,8 +476,8 @@ func _process(dt: float) -> void:
 					best = d
 					target = item.position
 		if _has_build():
-			objective.text = "03   Return to the workshop  •  %.1fm" % pip.position.distance_to(BENCH)
+			objective.text = "Return to the workshop  •  " + _guide(BENCH)
 		else:
-			objective.text = "02   Scavenge a frame, wheels and drive  •  %d parts  •  next scrap %.1fm" % [inventory.size(),pip.position.distance_to(target)]
+			objective.text = "Find a frame, wheels and drive  •  %d parts  •  " % inventory.size() + _guide(target)
 	else:
-		objective.text = "04   Enter the race gate  •  %.1fm" % pip.position.distance_to(GRID)
+		objective.text = "Enter the race gate  •  " + _guide(GRID)

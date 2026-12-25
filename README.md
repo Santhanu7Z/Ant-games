@@ -21,7 +21,11 @@ WASD / arrows move, mouse rotates camera, Shift runs, Space jumps, E interacts. 
 ## Validation
 
     godot --headless --editor --import --path . --quit
-    godot --headless --path . --script tests/run_tests.gd -- --test
+    godot --headless --path . --script tests/run_tests.gd -- --ant-game-test
 
 GitHub Actions imports the project and tests the complete mission. Tests run in a disposable campaign (no player save writes).
 The previous Claude patch provided the mission sequencing, acceleration reference formula and direct simulation test approach.
+
+## Builds and visual reference
+
+The Actions pipeline also prepares Windows and Linux development builds and captures the real game through a virtual display. Download the artifacts from a successful workflow run. The 3D visuals are still procedural; use [approved Pip concept art](docs/approved-pip.webp) as the visual target for later sculpting and animation.

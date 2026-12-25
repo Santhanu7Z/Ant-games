@@ -36,7 +36,7 @@ jobs:
           if grep -E 'ERROR:|SCRIPT ERROR|Parse Error|Shader compilation failed' smoke-filtered.log; then exit 1; fi
       - name: Gameplay tests
         run: |
-          godot --headless --path . --script tests/run_tests.gd -- --test 2>&1 | tee test.log
+          godot --headless --path . --script tests/run_tests.gd -- --ant-game-test 2>&1 | tee test.log
           grep -q 'ANT GAMES TESTS: 0 failure(s)' test.log
           if grep -E 'SCRIPT ERROR|Parse Error|FAIL:' test.log; then exit 1; fi
       - name: Keep validation logs
@@ -45,3 +45,68 @@ jobs:
         with:
           name: validation-logs
           path: '*.log'
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: barichello/godot-ci:4.3
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install a virtual display and software OpenGL
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
+      - name: Import game
+        run: godot --headless --editor --import --path . --quit
+      - name: Render gameplay screenshots
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          xvfb-run -a -s '-screen 0 1280x720x24' godot --path . --script tests/capture.gd -- --ant-game-test 2>&1 | tee render.log
+          grep -q 'ANT GAMES SCREENSHOTS: PASS' render.log
+          if grep -E 'SCRIPT ERROR|Parse Error|CAPTURE FAILED|Shader compilation failed' render.log; then exit 1; fi
+      - name: Upload actual engine captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-gameplay-captures
+          path: |
+            build/screenshots/*.png
+            render.log
+  export:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: barichello/godot-ci:4.3
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Import game
+        run: godot --headless --editor --import --path . --quit
+      - name: Export desktop builds
+        run: |
+          mkdir -p build/windows build/linux
+          godot --headless --path . --export-debug "Windows Desktop" build/windows/AntGames.exe
+          godot --headless --path . --export-debug "Linux" build/linux/AntGames.x86_64
+          test -s build/windows/AntGames.exe
+          test -s build/linux/AntGames.x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ant-Games-Windows
+          path: build/windows/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ant-Games-Linux
+          path: build/linux/
+          if-no-files-found: error

@@ -3,6 +3,23 @@ extends Node3D
 ## world controller. Distances are measured in the same small units as Pip.
 const YARD_HALF := 120.0
 const GRASS_SEED := 17345
+# The starter trail is linked to an east crossing and two long neutral routes.
+const TRAILS = [
+	[Vector2(0,20),Vector2(0,-37),3.4],
+	[Vector2(-18,-13),Vector2(16,-13),2.55],
+	[Vector2(-17,-26),Vector2(14,-26),2.35],
+	[Vector2(-14,-12),Vector2(-14,-26),1.7],
+	[Vector2(8,-5),Vector2(18,-8),2.4],
+	[Vector2(28,-15),Vector2(48,-15),2.5],
+	[Vector2(42,-15),Vector2(34,-50),2.0],
+	[Vector2(34,-50),Vector2(31,-99),2.0],
+	[Vector2(0,-37),Vector2(-29,-99),2.0]
+]
+const PICKUP_CLEARINGS = [
+	Vector2(-9,-14),Vector2(11,-14),Vector2(-3,-26),
+	Vector2(-15,-26),Vector2(13,-26),Vector2(42,-15)
+]
+const SIGN_LOCATIONS = [Vector2(-4.8,0),Vector2(-17.2,-12),Vector2(13.1,-3.8),Vector2(35,-11.5),Vector2(1.4,-35),Vector2(33.7,-51)]
 var rng := RandomNumberGenerator.new()
 var bark := Color("#8c623f")
 var wood_light := Color("#c7a373")
@@ -14,6 +31,7 @@ func _ready() -> void:
 	_make_horizon()
 	_make_vegetation()
 	_make_landmarks()
+	_make_signposts()
 
 func _make_lighting() -> void:
 	var sky_material := ProceduralSkyMaterial.new()
@@ -141,12 +159,20 @@ void fragment() {
 	float d = segment_dist(p, vec2(0,20), vec2(0,-37))-3.4;
 	d = min(d, length(p-vec2(0,-5))-5.8);
 	d = min(d, length(p-vec2(8,-5))-4.5);
-	d = min(d, segment_dist(p, vec2(-16,-12), vec2(16,-12))-1.65);
-	d = min(d, segment_dist(p, vec2(-17,-26), vec2(14,-26))-1.65);
-	d = min(d, segment_dist(p, vec2(-14,-12), vec2(-14,-26))-1.4);
+	d = min(d, segment_dist(p, vec2(-18,-13), vec2(16,-13))-2.55);
+	d = min(d, segment_dist(p, vec2(-17,-26), vec2(14,-26))-2.35);
+	d = min(d, segment_dist(p, vec2(-14,-12), vec2(-14,-26))-1.7);
+	d = min(d, segment_dist(p, vec2(8,-5), vec2(18,-8))-2.4);
+	d = min(d, segment_dist(p, vec2(28,-15), vec2(48,-15))-2.5);
+	float neutral_d = segment_dist(p,vec2(42,-15),vec2(34,-50))-2.0;
+	neutral_d = min(neutral_d,segment_dist(p,vec2(34,-50),vec2(31,-99))-2.0);
+	neutral_d = min(neutral_d,segment_dist(p,vec2(0,-37),vec2(-29,-99))-2.0);
+	d = min(d, neutral_d);
 	float path = 1.0-smoothstep(-.5,.9,d+(moss-.5)*1.0);
 	vec3 meadow = mix(vec3(.18,.27,.075),vec3(.37,.47,.16),broad*.65+moss*.35);
 	vec3 trail = mix(vec3(.40,.25,.12),vec3(.62,.46,.27),broad*.55+moss*.45);
+	vec3 neutral = mix(vec3(.37,.32,.21), vec3(.63,.56,.39), moss*.35+broad*.65);
+	trail = mix(trail,neutral,1.0-smoothstep(-.5,1.0,neutral_d));
 	vec3 ground_col = mix(meadow, trail, path);
 	ALBEDO = ground_col * (.89+.22*grain) + flecks * .065;
 	ROUGHNESS = .98;
@@ -168,18 +194,24 @@ void fragment() {
 	ground.add_child(collision)
 
 func _path_clear(x: float, z: float, margin: float = 0.0) -> bool:
-	if absf(x) < 4.2 + margin and z > -39.0 and z < 23.0:
-		return true
 	var p := Vector2(x, z)
+	for trail in TRAILS:
+		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(p, trail[0], trail[1])
+		if p.distance_to(nearest) < float(trail[2])+1.0+margin:
+			return true
+	if absf(x-32.5) < 1.5+margin and z > -35.0 and z < 2.0:
+		return true
 	if p.distance_to(Vector2(0,-5)) < 6.3 + margin or p.distance_to(Vector2(8,-5)) < 5.0 + margin:
 		return true
-	if x > -19.0 and x < 19.0 and (absf(z+12.0) < 2.4+margin or absf(z+26.0) < 2.4+margin):
-		return true
-	if absf(x+14.0) < 2.1+margin and z > -29.0 and z < -10.0:
-		return true
-	# The race has its own surface geometry. Preserve the entire race lane.
+	for pickup in PICKUP_CLEARINGS:
+		if p.distance_to(pickup) < 3.2 + margin:
+			return true
+	for sign in SIGN_LOCATIONS:
+		if p.distance_to(sign) < 2.5 + margin:
+			return true
+	# The race strip is 5.6 wide. Margin lets curved tips stay off every lane.
 	var ellipse_radius := Vector2((x-18.0)/12.0, (z+18.0)/10.0).length()
-	if absf(ellipse_radius-1.0) < 0.28 + margin*0.1:
+	if absf(ellipse_radius-1.0) < 0.40 + margin*0.1:
 		return true
 	return false
 
@@ -258,6 +290,9 @@ func _grass_batch(center: Vector2, dimensions: Vector2, number: int, near: bool,
 		if not near and p.x > -36 and p.x < 36 and p.y > -43 and p.y < 27:
 			continue
 		var height := rng.randf_range(1.7,4.8) if near else rng.randf_range(3.4,8.5)
+		var ellipse_radius := Vector2((p.x-18.0)/12.0,(p.y+18.0)/10.0).length()
+		if ellipse_radius < 0.6 or absf(ellipse_radius-1.0) < 0.65:
+			height = minf(height,2.6)
 		var width := rng.randf_range(0.65,1.8) if near else rng.randf_range(1.5,3.2)
 		var b := Basis(Vector3.UP, rng.randf_range(0,TAU)).scaled(Vector3(width,height,width))
 		transforms.append(Transform3D(b, Vector3(p.x, 0, p.y)))
@@ -482,3 +517,50 @@ func _soda_can() -> void:
 	for i in range(8):
 		var stripe := 0.6*float(i)-2.1
 		_rod(can,Vector3(-2.25,stripe,2.83),Vector3(2.3,stripe+1.7,2.83),0.085,paint)
+
+
+func _make_signposts() -> void:
+	# Small route markers work from the low player camera, and do not collide
+	# with ant characters or the cart. White trail stones identify neutral paths.
+	_signpost(SIGN_LOCATIONS[0], "CLOVER\nCOMMONS", 0.30, Color("#e1bd65"))
+	_signpost(SIGN_LOCATIONS[1], "PICNIC\nTRAIL", 0.12, Color("#e7c47d"))
+	_signpost(SIGN_LOCATIONS[2], "RACE\nGROUNDS", 0.25, Color("#efcf75"))
+	_signpost(SIGN_LOCATIONS[3], "EAST TRAIL\nTO GARAGE", -0.65, Color("#d0e4d6"))
+	_signpost(SIGN_LOCATIONS[4], "NEUTRAL PATH\nHOUSE", 0.08, Color("#d0e4d6"))
+	_signpost(SIGN_LOCATIONS[5], "NEUTRAL PATH\nGARAGE", 0.0, Color("#d0e4d6"))
+	var chalk := _material(Color("#ddd6b4"))
+	for i in range(8):
+		# The initial eastern border has a gap at the trail entrance.
+		var z := -32.0+float(i)*5.1
+		if z > -20.0 and z < -10.0:
+			continue
+		_ball(self,Vector3(0.72,0.46,0.63),Vector3(32.5,0.14,z),chalk)
+	for j in range(6,9):
+		var start: Vector2 = TRAILS[j][0]
+		var finish: Vector2 = TRAILS[j][1]
+		var perpendicular := (finish-start).normalized().orthogonal()*1.7
+		for i in range(1,13):
+			var p := start.lerp(finish,float(i)/13.0)
+			for side in [-1,1]:
+				var point: Vector2 = p+perpendicular*float(side)
+				_ball(self,Vector3(0.4,0.2,0.36),Vector3(point.x,0.09,point.y),chalk)
+
+func _signpost(pos: Vector2, text: String, yaw: float, trim: Color) -> void:
+	var root := Node3D.new()
+	add_child(root)
+	root.position = Vector3(pos.x,0,pos.y)
+	root.rotation.y = yaw
+	_box(root,Vector3(0.22,2.45,0.22),Vector3(0,1.225,-0.09),_material(Color("#886344")))
+	_box(root,Vector3(2.65,1.02,0.17),Vector3(0,2.10,0),_material(trim))
+	_box(root,Vector3(2.54,0.91,0.20),Vector3(0,2.10,0.018),_material(Color("#654936")))
+	for side in [-1.0,1.0]:
+		var label := Label3D.new()
+		label.text = text
+		label.font_size = 46
+		label.pixel_size = 0.0075
+		label.modulate = Color("#fff0c6")
+		label.outline_size = 3
+		label.outline_modulate = Color("#392b20")
+		root.add_child(label)
+		label.position = Vector3(0,2.1,0.135*side)
+		label.rotation.y = 0.0 if side>0 else PI

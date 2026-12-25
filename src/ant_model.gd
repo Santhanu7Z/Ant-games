@@ -17,6 +17,7 @@ var _target_motion: float = 0.0
 var _airborne: bool = false
 var _shell: StandardMaterial3D
 var _head_mat: StandardMaterial3D
+var _thorax_mat: StandardMaterial3D
 var _joint: StandardMaterial3D
 var _accent: StandardMaterial3D
 var _thread: StandardMaterial3D
@@ -70,33 +71,64 @@ func _ready() -> void:
 	var dark := Color("#38251d")
 	var face := Color("#593b2b")
 	var accent := Color("#d9ad3c")
+	var thorax := dark
+	var thorax_radii := Vector3(0.178, 0.245, 0.148)
+	var head_radii := Vector3(0.268, 0.243, 0.214)
+	var abdomen_radii := Vector3(0.235, 0.265, 0.365)
+	var leafcutter: bool = role in ["pip", "juniper", "moss", "elder", "thistle"]
+	var elder: bool = role in ["elder", "thistle"]
 	match role:
 		"juniper":
 			dark = Color("#423024")
 			face = Color("#714b35")
 			accent = Color("#3c9b83")
+			thorax = dark
 		"moss":
 			dark = Color("#432923")
 			face = Color("#69402b")
 			accent = Color("#a5a64a")
+			thorax = dark
+		"elder", "thistle":
+			dark = Color("#6b432d")
+			face = Color("#8e5a3c")
+			accent = Color("#c5a47c")
+			thorax = Color("#74472e")
+			head_radii = Vector3(0.273, 0.247, 0.215)
+			abdomen_radii = Vector3(0.242, 0.255, 0.350)
 		"onyx":
 			dark = Color("#252322")
 			face = Color("#363231")
 			accent = Color("#e4e1c9")
+			thorax = dark
+			thorax_radii = Vector3(0.223, 0.264, 0.187)
+			head_radii = Vector3(0.320, 0.264, 0.245)
+			abdomen_radii = Vector3(0.282, 0.289, 0.408)
 		"ember":
 			dark = Color("#492b22")
 			face = Color("#b65b31")
 			accent = Color("#ad4234")
+			thorax = Color("#a44e26")
+			thorax_radii = Vector3(0.177, 0.25, 0.154)
+			head_radii = Vector3(0.253, 0.233, 0.204)
 		"mint":
 			dark = Color("#60402d")
 			face = Color("#795638")
 			accent = Color("#32968b")
+			thorax = dark
+			thorax_radii = Vector3(0.171, 0.224, 0.149)
+			head_radii = Vector3(0.248, 0.229, 0.198)
+			abdomen_radii = Vector3(0.222, 0.254, 0.34)
 		"vale":
 			dark = Color("#392923")
 			face = Color("#553a2e")
 			accent = Color("#77659c")
+			thorax = Color("#49342a")
+			thorax_radii = Vector3(0.139, 0.225, 0.126)
+			head_radii = Vector3(0.223, 0.216, 0.182)
+			abdomen_radii = Vector3(0.180, 0.229, 0.364)
 	_shell = material(dark, 0.47)
-	_head_mat = material(face, 0.53)
+	_head_mat = material(face, 0.64 if elder else 0.53)
+	_thorax_mat = material(thorax, 0.48)
 	_joint = material(dark.darkened(0.26), 0.57)
 	_accent = material(accent, 0.84)
 	_thread = material(accent.lightened(0.22), 0.91)
@@ -107,34 +139,60 @@ func _ready() -> void:
 		scale = Vector3.ONE * 1.06
 	elif role == "moss":
 		scale = Vector3.ONE * 1.12
+	elif role == "vale":
+		scale = Vector3.ONE * 0.88
+	elif elder:
+		scale = Vector3.ONE * 1.03
 
 	_abdomen = _pivot(self, Vector3(0.0, 0.53, 0.13))
-	_sphere(_abdomen, Vector3(0.0, -0.035, 0.17), Vector3(0.235, 0.265, 0.365), _shell).rotation.x = 0.27
-	# The narrow two-node waist and small thoracic spines are leafcutter cues.
-	_sphere(self, Vector3(0.0, 0.66, 0.13), Vector3(0.102, 0.105, 0.13), _joint)
-	_sphere(self, Vector3(0.0, 0.71, 0.075), Vector3(0.105, 0.11, 0.11), _shell)
+	_sphere(_abdomen, Vector3(0.0, -0.035, 0.17), abdomen_radii, _shell).rotation.x = 0.27
+	# Leafcutters and pavement ants have two waist nodes; carpenter and mound ants have one.
+	# Vale has a single low node tucked beneath the anterior abdomen.
+	if leafcutter or role == "mint":
+		_sphere(self, Vector3(0.0, 0.66, 0.13), Vector3(0.102, 0.105, 0.13), _joint)
+		_sphere(self, Vector3(0.0, 0.71, 0.075), Vector3(0.105, 0.11, 0.11), _shell)
+	elif role == "vale":
+		_sphere(self, Vector3(0.0, 0.645, 0.133), Vector3(0.075, 0.087, 0.13), _joint)
+	else:
+		_sphere(self, Vector3(0.0, 0.692, 0.115), Vector3(0.125, 0.131, 0.105), _joint)
 	_thorax = _pivot(self, Vector3(0.0, 0.9, 0.0))
-	_sphere(_thorax, Vector3.ZERO, Vector3(0.178, 0.245, 0.148), _shell)
-	for side in [-1.0, 1.0]:
-		for index in range(3):
-			var point := Vector3(side * 0.12, 0.12 - 0.085 * index, 0.09)
-			_rod(_thorax, point, point + Vector3(side * 0.055, 0.052, 0.066), 0.044, _shell, 0.007)
+	_sphere(_thorax, Vector3.ZERO, thorax_radii, _thorax_mat)
+	if leafcutter:
+		for side in [-1.0, 1.0]:
+			for index in range(3):
+				var point := Vector3(side * 0.12, 0.12 - 0.085 * index, 0.09)
+				_rod(_thorax, point, point + Vector3(side * 0.055, 0.052, 0.066), 0.044, _shell, 0.007)
+	elif role == "mint":
+		# Small propodeal spines, unlike the three distinctive leafcutter pairs.
+		for side in [-1.0, 1.0]:
+			var point := Vector3(side * 0.114, -0.09, 0.1)
+			_rod(_thorax, point, point + Vector3(side * 0.044, 0.048, 0.063), 0.028, _shell, 0.006)
 
 	_head = _pivot(self, Vector3(0.0, 1.265, -0.037))
 	_sphere(self, Vector3(0.0, 1.105, 0.0), Vector3(0.098, 0.124, 0.096), _joint)
-	_sphere(_head, Vector3.ZERO, Vector3(0.268, 0.243, 0.214), _head_mat)
+	_sphere(_head, Vector3.ZERO, head_radii, _head_mat)
 	var eye_white := material(Color("#eadbb7"), 0.47)
 	var iris := material(Color("#7a4e23"), 0.4)
 	var pupil := material(Color("#181714"), 0.38)
 	var shine := material(Color("#fff7dc"), 0.36)
+	var brow_material: StandardMaterial3D = material(Color("#b9bab1"), 0.85) if elder else _shell
+	var eye_scale: float = 0.92 if role == "vale" else 1.0
+	var eye_xy: float = head_radii.x / 0.268
+	var eye_z: float = head_radii.z / 0.214
 	for side in [-1.0, 1.0]:
-		var eye := _pivot(_head, Vector3(side * 0.141, 0.025, -0.163))
+		var eye := _pivot(_head, Vector3(side * 0.141 * eye_xy, 0.025, -0.163 * eye_z))
+		eye.scale = Vector3.ONE * eye_scale
 		eye.rotation.y = -side * 0.25
 		_sphere(eye, Vector3.ZERO, Vector3(0.094, 0.105, 0.065), eye_white)
 		_sphere(eye, Vector3(0.0, -0.003, -0.055), Vector3(0.057, 0.073, 0.021), iris)
 		_sphere(eye, Vector3(0.0, -0.003, -0.072), Vector3(0.037, 0.053, 0.016), pupil)
 		_sphere(eye, Vector3(-0.014, 0.024, -0.083), Vector3(0.014, 0.014, 0.007), shine)
-		_rod(_head, Vector3(side * 0.077, 0.129, -0.184), Vector3(side * 0.184, 0.137, -0.167), 0.017, _shell)
+		var brow_low: float = 0.115 if role == "onyx" else 0.129
+		var brow_high: float = 0.159 if role == "onyx" or elder else 0.137
+		_rod(_head, Vector3(side * 0.077 * eye_xy, brow_low, -0.184 * eye_z), Vector3(side * 0.184 * eye_xy, brow_high, -0.167 * eye_z), 0.028 if elder else 0.017, brow_material)
+		if elder:
+			_rod(_head, Vector3(side * 0.09, 0.185, -0.121), Vector3(side * 0.2, 0.16, -0.151), 0.009, _joint)
+			_rod(_head, Vector3(side * 0.15, -0.06, -0.175), Vector3(side * 0.19, -0.091, -0.142), 0.008, _joint)
 		# Rounded mandibles, kept small and tucked below the face.
 		var mandible := _sphere(_head, Vector3(side * 0.073, -0.147, -0.157), Vector3(0.064, 0.036, 0.075), _shell)
 		mandible.rotation.y = side * 0.3
@@ -147,6 +205,18 @@ func _ready() -> void:
 		_sphere(feeler, elbow, Vector3.ONE * 0.026, _shell)
 		_rod(feeler, elbow, end_pos, 0.019, _shell, 0.011)
 		_sphere(feeler, end_pos, Vector3.ONE * 0.021, _shell)
+
+	if role == "mint":
+		# Fine grooves follow the forehead's curvature, giving the pavement ant a distinct surface.
+		var groove_mat := material(face.darkened(0.16), 0.77)
+		for i in range(-2,3):
+			var x: float = i * 0.046
+			for j in range(3):
+				var y0: float = 0.114 + j*0.025
+				var y1: float = y0 + 0.025
+				var z0: float = -head_radii.z * sqrt(maxf(0.0,1.0-pow(x/head_radii.x,2.0)-pow(y0/head_radii.y,2.0))) - 0.002
+				var z1: float = -head_radii.z * sqrt(maxf(0.0,1.0-pow(x/head_radii.x,2.0)-pow(y1/head_radii.y,2.0))) - 0.002
+				_rod(_head, Vector3(x,y0,z0), Vector3(x,y1,z1), 0.005, groove_mat)
 
 	# Six limbs: the lower pair bears weight, two pairs act as arms.
 	for pair in range(3):
@@ -164,9 +234,9 @@ func _ready() -> void:
 			else:
 				joint_pos = Vector3(side * 0.19, -0.09, -0.008)
 				hand_pos = Vector3(side * 0.205, -0.135, -0.172)
-				if side > 0.0 and role in ["pip", "juniper", "moss"]:
+				if side > 0.0 and role in ["pip", "juniper", "moss", "elder", "thistle"]:
 					hand_pos = Vector3(0.245, -0.035, -0.14)
-			_rod(limb, Vector3.ZERO, joint_pos, 0.036 if pair == 0 else 0.027, _shell, 0.026)
+			_rod(limb, Vector3.ZERO, joint_pos, 0.036 if pair == 0 else 0.027, _thorax_mat, 0.026)
 			_sphere(limb, joint_pos, Vector3.ONE * 0.042, _joint)
 			_rod(limb, joint_pos, hand_pos, 0.026, _shell, 0.022)
 			_sphere(limb, hand_pos, Vector3(0.053, 0.048, 0.082) if pair == 0 else Vector3(0.045, 0.051, 0.044), _shell)
@@ -201,6 +271,18 @@ func _add_prop(parent: Node3D, grip: Vector3) -> void:
 		leaf.rotation.z = 0.4
 		for i in range(4):
 			_rod(parent, high + Vector3(0.0, -0.06 - 0.021 * i, -0.032), high + Vector3(0.0, -0.054 - 0.021 * i, 0.03), 0.012, _thread)
+	elif role in ["elder", "thistle"]:
+		# A weathered crooked stalk bearing a pale flower petal, distinct from Pip's fork.
+		var top := grip + Vector3(0.022, 0.67, 0.025)
+		var lower := grip + Vector3(-0.02, -0.85, 0.01)
+		_rod(parent, lower, grip + Vector3(0.01, -0.25, 0), 0.03, _wood)
+		_rod(parent, grip + Vector3(0.01, -0.25, 0), top, 0.03, _wood, 0.022)
+		_rod(parent, top, top + Vector3(-0.045, 0.17, -0.012), 0.023, _wood, 0.011)
+		var pale := material(Color("#fff1d1"),0.87)
+		var pale_shadow := material(Color("#dfd8a7"),0.9)
+		var petal := _sphere(parent,top + Vector3(0.11,0.055,-0.02),Vector3(0.095,0.21,0.025),pale)
+		petal.rotation.z = -0.55
+		_rod(parent,top + Vector3(0.025,-0.075,-0.045),top + Vector3(0.174,0.203,-0.04),0.008,pale_shadow)
 	elif role == "juniper":
 		var metal := material(Color("#b0b3a3"), 0.37, 0.52)
 		var end_pos := grip + Vector3(0.0, 0.27, 0.0)
@@ -247,7 +329,7 @@ func _process(delta: float) -> void:
 		elif pair < 2:
 			_limbs[i].rotation.x = -swing * 0.22
 		else:
-			_limbs[i].rotation.x = -swing * (0.06 if role in ["pip", "juniper", "moss"] and side > 0.0 else 0.25)
+			_limbs[i].rotation.x = -swing * (0.06 if role in ["pip", "juniper", "moss", "elder", "thistle"] and side > 0.0 else 0.25)
 	for i in range(_feelers.size()):
 		_feelers[i].rotation.x = sin(_phase * 0.6 + i) * (0.045 + 0.06 * walk_scale)
 		_feelers[i].rotation.z = cos(_phase * 0.52 + i) * 0.035
