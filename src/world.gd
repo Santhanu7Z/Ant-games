@@ -161,7 +161,7 @@ func _set_hud_visible(value: bool) -> void:
 	hud.visible = value
 
 func _refresh_hud() -> void:
-	hud.explore.visible = state == "explore" and not story.talking() and not hud.result.visible
+	hud.explore.visible = state == "explore" and not get_tree().paused and not story.talking() and not hud.result.visible
 	show_cargo()
 
 func show_cargo() -> void:
@@ -311,7 +311,9 @@ func enter_conversation(other: Node3D) -> void:
 	pip.can_move = false
 	pip.velocity = Vector3.ZERO
 	encounters.set_paused(true)
+	scent.visible = false
 	hud.explore.hide()
+	hud.hush()
 	_capture_mouse(false)
 	if other != null and _flat(pip.position, other.global_position) < 1.5:
 		var away: Vector3 = (pip.position - other.global_position) * Vector3(1, 0, 1)
@@ -389,6 +391,8 @@ func start_build() -> bool:
 	quest.fit_design()
 	quest.unload()
 	state = "build"
+	hud.hush()
+	scent.visible = false
 	pip.can_move = false
 	pip.hide()
 	trolley.follow_enabled = false
@@ -454,6 +458,7 @@ func start_race() -> bool:
 	if story.talking():
 		story.dialogue.stop()
 	hud.result.hide()
+	hud.hush()
 	for id in Colonies.RIVALS:
 		_grid_mood[id] = campaign.colonies.relation("leafcutter", id)
 	pip.can_move = false
@@ -489,6 +494,7 @@ func end_race(place: int, seconds: float) -> void:
 	pip.show()
 	trolley.show()
 	_put_pip(Places.GRID_SIDE)
+	trolley.position = _on_ground(Places.GRID_SIDE + Vector3(-2.4, 0, 1.4))
 	_play(&"victory" if place == 1 else &"defeat")
 	story.begin("result")
 
@@ -532,11 +538,15 @@ func _set_paused(value: bool) -> void:
 	hud.pause.hide()
 	if value:
 		hud.pause.open()
+		hud.explore.hide()
+	else:
+		_refresh_hud()
 	_capture_mouse(not value and not story.talking() and not hud.result.visible and state != "build")
 
 func _open_journal() -> void:
 	get_tree().paused = true
 	hud.pause.hide()
+	hud.explore.hide()
 	hud.journal.open(campaign)
 	_capture_mouse(false)
 

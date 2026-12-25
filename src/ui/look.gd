@@ -76,7 +76,7 @@ static func key(parent: Node, text: String, height: float = 34.0) -> Control:
 	var face := picture(parent, "key_wide" if wide else "key", height * (104.0 / 56.0 if wide else 1.0))
 	var letter := label(face, sans(true), int(height * (0.4 if wide else 0.54)), INK)
 	letter.text = text
-	letter.set_anchors_preset(Control.PRESET_FULL_RECT)
+	letter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	letter.offset_bottom = -height * 0.08
 	letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

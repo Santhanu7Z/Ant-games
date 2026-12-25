@@ -44,8 +44,9 @@ func _ready() -> void:
 	speed_frame.add_child(speed_clip)
 	Look.put(speed_clip, 21, 13, 260, 15)
 	Look.picture(speed_clip, "bar_stamina", 260)
+	speed_clip.custom_minimum_size = Vector2.ZERO
 	message_wash = Look.picture(self, "wash_mid", 640)
-	message_wash.position = Vector2(320, 112)
+	Look.put(message_wash, 340, 104, 600, 130)
 	message = Look.label(self, Look.serif(), 34, Look.GOLD, true)
 	Look.put(message, 240, 146, 800, 44)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

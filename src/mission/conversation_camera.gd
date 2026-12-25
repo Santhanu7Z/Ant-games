@@ -20,9 +20,10 @@ func ignore(body: CollisionObject3D) -> void:
 func open(pip: Node3D, other: Node3D) -> void:
 	var line := _flat(other.global_position - pip.global_position)
 	var across := line.cross(Vector3.UP)
-	# Choose the clearer side of the line and keep to it.
+	# Pip carries his staff on the right, so look over the left shoulder
+	# unless that side is blocked, and then keep to the side chosen.
 	var middle := (pip.global_position + other.global_position) * 0.5 + Vector3.UP * 1.2
-	_side = 1.0 if _reach(middle, middle + across * 3.0) >= _reach(middle, middle - across * 3.0) else -1.0
+	_side = -1.0 if _reach(middle, middle - across * 3.0) > 0.7 or _reach(middle, middle + across * 3.0) < 0.7 else 1.0
 
 func frame(pip: Node3D, other: Node3D, speaker: Node3D) -> void:
 	var line := _flat(other.global_position - pip.global_position)
@@ -33,7 +34,7 @@ func frame(pip: Node3D, other: Node3D, speaker: Node3D) -> void:
 		eye = pip.global_position + line * 2.7 + across * 1.15 + Vector3.UP * (head * 0.95)
 	else:
 		var back := minf(1.5, 0.4 + pip.global_position.distance_to(other.global_position) * 0.4)
-		eye = pip.global_position - line * back + across * 0.95 + Vector3.UP * 1.62
+		eye = pip.global_position - line * back + across * 1.2 + Vector3.UP * 1.66
 		if eye.distance_to(speaker.global_position) > 4.6:
 			eye = speaker.global_position + (eye - speaker.global_position).normalized() * 4.6
 			eye.y = maxf(1.3, head)

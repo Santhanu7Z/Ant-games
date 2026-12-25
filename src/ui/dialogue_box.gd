@@ -25,13 +25,14 @@ func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	panel = Look.picture(self, "panel_dialogue")
-	panel.position = Vector2(140, 506)
-	words = Look.label(panel, Look.sans(), 26, Look.CREAM)
-	Look.put(words, 62, 46, 872, 104)
+	panel.position = Vector2(180, 522)
+	words = Look.label(panel, Look.sans(), 25, Look.CREAM)
+	Look.put(words, 60, 40, 800, 98)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	words.add_theme_constant_override("line_spacing", -1)
 	more = Look.key(panel, "E", 36)
-	more.position = Vector2(922, 134)
+	more.position = Vector2(846, 122)
 	choices = Control.new()
 	choices.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(choices)
@@ -66,10 +67,10 @@ func show_line(step: Dictionary, text: String, options: Array) -> void:
 	words.visible_characters = 0
 	_shown = 0.0
 	more.visible = options.is_empty()
-	var base := 480.0 if text != "" else 690.0
+	var base := 492.0 if text != "" else 690.0
 	for i in range(options.size()):
 		_add_row(i, str(options[i].say), base - ROW * (options.size() - i))
-	nameplate.position = Vector2(166, 480) if text != "" else Vector2(336, base - ROW * options.size() - 62)
+	nameplate.position = Vector2(206, 494) if text != "" else Vector2(336, base - ROW * options.size() - 62)
 	selected = 0
 	_highlight()
 	if fresh:

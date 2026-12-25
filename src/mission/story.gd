@@ -56,6 +56,8 @@ func grid_scene() -> String:
 	return "rematch" if flag("confronted") else "confront"
 
 func begin(scene: String, with: String = "", values: Dictionary = {}) -> bool:
+	if dialogue.active:
+		dialogue.stop()
 	if scene in PUBLIC:
 		world.encounters.gather(true, true)
 		world.pip.position = Places.GRID_SIDE

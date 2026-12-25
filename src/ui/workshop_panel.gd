@@ -9,23 +9,14 @@ const STATS := [
 	["speed", "Top speed"], ["acceleration", "Acceleration"], ["handling", "Handling"], ["traction", "Traction"],
 	["stability", "Stability"], ["durability", "Durability"], ["weight", "Weight"],
 ]
-const TRADES := {
-	"Twig": "Honest and even.\nBest at nothing.",
-	"Leaf": "Light and quick away.\nFolds if it is hit.",
-	"Matchstick": "Strong and planted.\nSlow to get going.",
-	"Button": "Roll true, and forgive\nyour mistakes.",
-	"Cap": "Teeth for corners.\nHeavier to start.",
-	"Washer": "Pure weight. Hard to\nstop, hard to turn.",
-	"Thread": "A smooth, steady pull.\nNever hurries.",
-	"Seed": "Fastest thing in the\ngarden. Twitchy.",
-	"Spring": "All shove at once,\nthen not much.",
-}
 signal picked(slot: int, kind: String)
 
 var paper: TextureRect
 var slot_rows: Array = []
 var stat_rows: Dictionary = {}
 var _ranges: Dictionary = {}
+## The vehicle rules describe their own parts.
+var _notes: Dictionary = (Build as GDScript).get_script_constant_map().get("NOTES", {})
 var _before: Dictionary = {}
 
 func _ready() -> void:
@@ -52,9 +43,10 @@ func _slot_row(index: int, y: float) -> void:
 	kicker.position = Vector2(84, y - 5)
 	var chosen := Look.label(paper, Look.serif(), 23, Look.INK)
 	chosen.position = Vector2(84, y + 10)
-	var trade := Look.label(paper, Look.sans(), 17, Look.INK)
-	trade.position = Vector2(84, y + 40)
-	trade.add_theme_constant_override("line_spacing", -3)
+	var trade := Look.label(paper, Look.sans(), 16, Look.INK)
+	Look.put(trade, 84, y + 39, 172, 50)
+	trade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	trade.add_theme_constant_override("line_spacing", -4)
 	var cards: Dictionary = {}
 	var options := Build.options(slot)
 	for i in range(options.size()):
@@ -94,19 +86,23 @@ func refresh(design: Dictionary, inventory: Dictionary) -> void:
 	for row in slot_rows:
 		var kind := str(design[row.slot])
 		row.chosen.text = Look.PART_NAMES.get(kind, kind)
-		row.trade.text = TRADES.get(kind, "")
+		row.trade.text = _notes.get(kind, "")
 		for option in row.cards:
 			var owned: bool = Build.count_part(inventory, option) > 0
 			row.cards[option].card.texture = Look.art("card_hot" if option == kind else "card")
 			row.cards[option].card.self_modulate = Color.WHITE if owned else Color(1, 1, 1, 0.5)
 			row.cards[option].image.modulate = Color.WHITE if owned else Color(0.25, 0.17, 0.1, 0.25)
 	var now := Build.stats(design)
+	var y := 397.0
 	for id in stat_rows:
 		var row: Dictionary = stat_rows[id]
 		for part in row.values():
 			part.visible = now.has(id)
 		if not now.has(id):
 			continue
+		for part in row:
+			row[part].position.y = y + {"bar": 6.0, "glyph": 1.0}.get(part, -1.0)
+		y += 28.5
 		var span: Vector2 = _ranges[id]
 		var width := maxf(0.001, span.y - span.x)
 		var share := (float(now[id]) - span.x) / width

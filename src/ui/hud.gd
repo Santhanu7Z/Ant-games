@@ -115,6 +115,7 @@ func _bar(parent: Control, icon: String, fill_name: String, y: float) -> Diction
 	frame.add_child(clip)
 	Look.put(clip, 17, 11, 212, 12)
 	Look.picture(clip, fill_name, 212)
+	clip.custom_minimum_size = Vector2.ZERO
 	return {"clip": clip, "share": 1.0, "glyph": glyph}
 
 func _build_vitals() -> void:
@@ -149,8 +150,7 @@ func _build_bark() -> void:
 	bark = _plane()
 	bark.modulate.a = 0.0
 	var wash := Look.picture(bark, "wash_mid", 1000)
-	wash.position = Vector2(140, 500)
-	wash.stretch_mode = TextureRect.STRETCH_SCALE
+	Look.put(wash, 140, 508, 1000, 150)
 	bark_name = Look.label(bark, Look.serif(), 21, Look.GOLD, true)
 	Look.put(bark_name, 240, 546, 800, 26)
 	bark_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -184,6 +184,10 @@ func say(who: String, text: String, seconds: float = 0.0) -> void:
 	bark_name.text = who
 	bark_text.text = text
 	_bark_time = maxf(seconds, 2.6 + text.length() * 0.045)
+
+func hush() -> void:
+	_bark_time = 0.0
+	bark.modulate.a = 0.0
 
 func set_health(current: float, maximum: float) -> void:
 	health.share = current / maxf(1.0, maximum)

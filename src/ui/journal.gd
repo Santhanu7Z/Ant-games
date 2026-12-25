@@ -24,7 +24,7 @@ func _ready() -> void:
 	heading.text = "How things stand"
 	heading.position = Vector2(56, 42)
 	standing = Look.label(paper, Look.sans(), 20, Look.INK_DIM)
-	standing.position = Vector2(58, 82)
+	standing.position = Vector2(58, 86)
 	grid = Control.new()
 	paper.add_child(grid)
 	grid.position = Vector2(56, 126)
