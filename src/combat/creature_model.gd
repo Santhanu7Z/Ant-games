@@ -2,6 +2,8 @@ extends Node3D
 ## Visual half of a creature: loads its Blender model and plays its clips.
 ## Knows nothing about behaviour. Set species before adding it to the tree.
 const Species = preload("res://src/combat/species.gd")
+const FUR_LAYERS := 14
+const FUR_RANGE := 13.0  ## beyond this the painted skin alone is enough
 const LOOPS := [&"idle", &"walk", &"run", &"threat"]
 
 @export var species: StringName = &"scorpion"
@@ -12,6 +14,8 @@ var _mats: Array[ShaderMaterial] = []
 var _flash := 0.0
 var _hold := 0.0
 var _speed := 1.0
+var _skin: ShaderMaterial
+var _fur: ShaderMaterial
 
 func _ready() -> void:
 	var data: Dictionary = Species.of(species)
@@ -42,11 +46,30 @@ func _material(label: String, stem: String, data: Dictionary) -> ShaderMaterial:
 		for map in ["albedo", "normal", "orm"]:
 			mat.set_shader_parameter(map + "_map", load("%s_%s.webp" % [stem, map]))
 		mat.set_shader_parameter("gloss", data.get("gloss", 0.35))
+		if data.has("fur"):
+			_skin = mat
+			_grow_fur(stem, data)
 	else:
 		mat.shader = preload("res://src/combat/creature_part.gdshader")
 		mat.set_shader_parameter("hair", label == "hair")
 	_mats.append(mat)
 	return mat
+
+## Stacked shells, thickest at the skin, chained as extra passes.
+func _grow_fur(stem: String, data: Dictionary) -> void:
+	var last: ShaderMaterial = null
+	for i in range(FUR_LAYERS, 0, -1):
+		var coat := ShaderMaterial.new()
+		coat.shader = preload("res://src/combat/creature_fur.gdshader")
+		coat.set_shader_parameter("albedo_map", load(stem + "_albedo.webp"))
+		coat.set_shader_parameter("layer", float(i) / FUR_LAYERS)
+		coat.set_shader_parameter("fur_length", data.fur)
+		coat.set_shader_parameter("density", data.fur_density)
+		coat.next_pass = last
+		_mats.append(coat)
+		last = coat
+	_fur = last
+	_skin.next_pass = _fur
 
 ## Play a clip. fit > 0 stretches it to that many seconds; otherwise rate scales it.
 func play(clip: StringName, fit: float = 0.0, rate: float = 1.0, blend: float = 0.14) -> void:
@@ -81,6 +104,10 @@ func hold(seconds: float) -> void:
 		player.speed_scale = 0.0
 
 func _process(delta: float) -> void:
+	if _fur:
+		var camera := get_viewport().get_camera_3d()
+		var near := camera != null and camera.global_position.distance_to(global_position) < FUR_RANGE
+		_skin.next_pass = _fur if near else null
 	if _hold > 0.0:
 		_hold -= delta
 		if _hold <= 0.0:

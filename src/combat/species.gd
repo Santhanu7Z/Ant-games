@@ -24,7 +24,7 @@ const DATA := {
 		"sight": 14.0, "fov": 220.0, "hearing": 0.7, "leash": 20.0, "patrol": 5.5,
 		"reach": 1.9, "arc": 80.0, "commit": 4.6, "advance": 4.4,
 		"windup": 0.75, "strike": 0.55, "impact": 0.34, "recover": 1.0, "pause": 1.5,
-		"walk_ref": 1.88, "run_ref": 5.6, "gloss": 0.05,
+		"walk_ref": 1.88, "run_ref": 5.6, "gloss": 0.05, "fur": 0.075, "fur_density": 420.0,
 	},
 	&"centipede": {
 		"title": "Centipede", "model": "res://assets/models/creatures/centipede.glb", "threat": 3, "xp": 65,
