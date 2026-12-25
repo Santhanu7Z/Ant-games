@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Ant Games command room</title>
+<meta name="claude:search" content="A live office for the Ant Games production team. Each desk belongs to one AI agent, seen from behind at a computer whose screen shows its latest render. Click a computer to see what that agent is doing, its progress and its past outputs. Also a studio monitor, work dashboard or team status board, drawn as a warm wooden ant office.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#66803a,#2c3a1f);--wall2:light-dark(#56702f,#233018);--floor:light-dark(#c79a63,#5a4029);--floor2:light-dark(#b98a53,#4d3622);--ink:light-dark(#2a1c12,#f6ead2);--paper:light-dark(#fff8e8,#2a2018);--line:light-dark(#dcc7a0,#4d3b2a);--soft:light-dark(#6a543f,#c9b594);--sun:#f5b92e;--onwall:#fff6dc;--desk:light-dark(#7a5236,#3d291a);--desk2:light-dark(#5f3e28,#2d1e13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;background:repeating-linear-gradient(90deg,var(--floor) 0 118px,var(--floor2) 118px 120px)}
+h1,h2,h3{font-family:"Baloo 2","Nunito Sans",sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:auto;padding:0 20px}
+header{background:linear-gradient(var(--wall),var(--wall2));color:var(--onwall);border-bottom:14px solid var(--desk2)}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:32px;align-items:end;padding-top:26px}
+h1{font-size:clamp(32px,4.4vw,50px)}
+header p{margin:10px 0 0;max-width:46ch}
+#sum{padding-bottom:26px;font-weight:600}
+.window{height:clamp(130px,19vw,220px);border:12px solid var(--desk);border-bottom-width:20px;border-radius:10px 10px 0 0;overflow:hidden;background:#f7d99a}
+.window svg{display:block;width:100%;height:100%}
+main{padding:30px 0 60px}
+#desks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:38px 34px}
+.desk{appearance:none;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:block;border-radius:14px}
+.desk:focus-visible,.x:focus-visible,.log button:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
+.set{position:relative;aspect-ratio:1/.98}
+.mon{position:absolute;left:5%;right:5%;top:0;height:60%;background:#1d1712;border-radius:12px;padding:3.2%;transition:transform .2s}
+.desk:hover .mon{transform:translateY(-4px)}
+.scr{position:relative;height:100%;border-radius:6px;overflow:hidden;background:#263420;color:#d9efb0}
+.scr img{width:100%;height:100%;object-fit:cover;display:block}
+.code{padding:9%;display:grid;gap:7px}.code i{height:6px;border-radius:3px;background:#8fb14b;opacity:.75;animation:type 2.6s infinite}
+@keyframes type{0%{transform:scaleX(.2)}60%,100%{transform:scaleX(1)}}.code i{transform-origin:left}
+.stand{position:absolute;left:44%;width:12%;top:59%;height:10%;background:#1d1712}
+.top{position:absolute;left:0;right:0;top:67%;height:8%;background:var(--desk);border-radius:5px}
+.leg{position:absolute;left:4%;right:4%;top:75%;bottom:0;background:var(--desk2);border-radius:0 0 6px 6px}
+.ant{position:absolute;left:24%;width:52%;bottom:-3%;height:74%;pointer-events:none}
+.ant .an{transform-origin:50% 45%;animation:nod 3.4s ease-in-out infinite}
+@keyframes nod{50%{transform:rotate(3deg)}}
+.off .an,.off .code i{animation:none}
+.plate{background:var(--paper);border-radius:10px;padding:12px 14px;margin-top:12px}
+.plate h2{font-size:19px}
+.plate p{margin:4px 0 9px;font-size:14px;line-height:1.35;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.bar{height:9px;border-radius:5px;background:var(--line);overflow:hidden}.bar b{display:block;height:100%;background:var(--sun);transition:width .6s}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;margin-top:6px}
+dialog{border:0;padding:0;width:min(1080px,94vw);max-height:92vh;border-radius:18px;background:var(--paper);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#140d07c4}
+.big{background:#1d1712;padding:16px}
+.big img{display:block;width:100%;max-height:58vh;object-fit:contain;border-radius:8px;background:#263420}
+.big .none{color:#d9efb0;background:#263420;border-radius:8px;padding:60px 20px;text-align:center}
+.info{padding:22px 24px 28px}
+.info .hd{display:flex;gap:16px;justify-content:space-between;align-items:start}
+.info h2{font-size:32px}
+.info dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:8px 16px;margin:16px 0 22px}
+dt{color:var(--soft)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.x{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--sun);color:#2a1c12;font:700 16px "Nunito Sans",sans-serif;cursor:pointer;flex:none}
+.log{list-style:none;margin:10px 0 0;padding:0}
+.log li{display:grid;grid-template-columns:96px minmax(0,1fr) 120px;gap:14px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.log time{font-size:14px;color:var(--soft)}
+.log p{margin:0}.log p+p{color:var(--soft);font-size:15px}
+.log button{border:0;padding:0;background:none;cursor:pointer;border-radius:6px}.log button img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block}
+@media(max-width:760px){#desks{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}header .wrap{grid-template-columns:1fr;gap:0}#sum{padding-bottom:18px}.plate{padding:10px}.plate h2{font-size:17px}.log li{grid-template-columns:minmax(0,1fr) 96px}.log time{grid-column:1/-1}.log button img{width:96px}.info dl{grid-template-columns:1fr;gap:2px}.info dd{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div class="wrap"><div><h1>Ant Games command room</h1><p>Every desk is one agent at work in the cloud. Click a computer to see its screen, progress and past outputs.</p><p id="sum" role="status">Opening the office…</p></div>
+<div class="window" aria-hidden="true"><svg viewBox="0 0 640 210" preserveAspectRatio="xMidYMax slice"><rect width="640" height="210" fill="#f7d99a"/><circle cx="500" cy="62" r="36" fill="#fff3cf"/><g fill="#a98a63"><path d="M0 70h34l10-14 10 14h34l10-14 10 14h34l10-14 10 14h34l10-14 10 14h34l10-14 10 14h34l10-14 10 14h34l10-14 10 14h34l10-14 10 14h34l10-14 10 14h34l10-14 10 14h140v90H0z"/></g><path d="M0 150q160-50 330-14t310-10v90H0z" fill="#8aa544"/><g><path d="M410 160q-8-52 40-54t44 54z" fill="#ec9db3"/><path d="M476 112l92-34-62 74z" fill="#d79a54"/></g><g fill="#5d7c2c"><path d="M20 210q10-110 44-150-14 70-14 150zM90 210q-2-90-30-120 40 30 52 120zM560 210q10-100 50-140-20 70-18 140zM620 210q-6-80-30-100 34 20 48 100z"/></g><g fill="#7b9c36"><circle cx="210" cy="112" r="24"/><circle cx="244" cy="104" r="24"/><circle cx="228" cy="132" r="24"/><path d="M224 130h7v80h-7z"/></g><g fill="#2c2522"><ellipse cx="325" cy="176" rx="17" ry="15"/><circle cx="325" cy="150" r="9"/><circle cx="325" cy="130" r="14"/><path d="M317 120l-9-22 3-1 9 22zM332 120l11-20-3-2-11 21zM318 188l-6 22h5l6-20zM330 188l6 22h-5l-5-20z"/></g><path d="M314 142h22l-4 7h-14z" fill="#f5b92e"/></svg></div></div></header>
+<main><div class="wrap" id="desks"></div></main>
+<dialog id="dlg" aria-labelledby="dn"><div class="big" id="big"></div><div class="info"><div class="hd"><div><h2 id="dn"></h2><span id="dr"></span></div><button class="x" id="close">Close</button></div><dl><dt>Working on</dt><dd id="dnow"></dd><dt>Latest result</dt><dd id="dres"></dd><dt>Progress</dt><dd id="dpct"></dd></dl><h3>Work log</h3><ul class="log" id="log"></ul></div></dialog>
+<script>{
+const T=[["lead","Production lead","Plans, merges and ships","#f5b92e"],["character-artist","Character artist","Models, rigs and animates the ants","#e8ae2c"],["environment-artist","Environment artist","Builds and lights the backyard","#7fae3e"],["vehicle-engineer","Vehicle engineer","Carts, parts and racing","#d9753b"],["combat-designer","Combat designer","Movement, fighting and creatures","#c9402f"],["mission-designer","Mission designer","Story, quests and interface","#3c9b83"],["cinematic-director","Cinematic director","The opening film","#8d6bc0"],["audio-composer","Audio composer","Music, sound and voice","#4a8fc4"],["qa-reviewer","QA reviewer","Tests and critiques the build","#e7dcc4"]];
+const $=i=>document.getElementById(i),D={},el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const url=u=>typeof u=="string"&&/^(https:\/\/[^\s"']+)?\/_blob\/[\w.\-\/]+$/.test(u)?u:"";
+const pic=(u,a)=>{const i=el("img");i.src=u;i.alt=a;return i};
+const ago=t=>{if(!t)return"";const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?"just now":m<60?m+" min ago":m<1440?Math.floor(m/60)+" h ago":Math.floor(m/1440)+" d ago"};
+const pct=d=>Math.max(0,Math.min(100,+d?.pct||0)),word={working:"Working",done:"Finished",blocked:"Blocked",waiting:"Waiting"},st=d=>word[d?.status]||"Waiting";
+const ant=c=>`<svg class="ant" viewBox="0 0 100 130" aria-hidden="true"><g class="an"><path d="M42 24Q34 4 20 6M58 24Q66 4 80 6" fill="none" stroke="#2c2522" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="36" rx="23" ry="19" fill="#2c2522"/><ellipse cx="44" cy="28" rx="9" ry="5" fill="#fff" opacity=".12"/></g><path d="M34 62Q16 66 20 44M66 62Q84 66 80 44" fill="none" stroke="#2c2522" stroke-width="6" stroke-linecap="round"/><ellipse cx="50" cy="66" rx="17" ry="17" fill="#2c2522"/><path d="M32 55Q50 47 68 55L62 64Q50 60 38 64z" fill="${c}"/><path d="M46 61l-7 17 9-4 3-12z" fill="${c}"/><ellipse cx="50" cy="103" rx="25" ry="24" fill="#241d1a"/><ellipse cx="42" cy="93" rx="9" ry="6" fill="#fff" opacity=".09"/></svg>`;
+let open="";
+$("desks").innerHTML=T.map(([id,n,r,c])=>`<button class="desk off" id="d-${id}"><div class="set"><div class="mon"><div class="scr"></div></div><div class="stand"></div><div class="top"></div><div class="leg"></div>${ant(c)}</div><div class="plate"><h2>${n}</h2><p>${r}</p><div class="bar"><b style="width:0"></b></div><div class="row"><span class="s">Waiting</span><span class="a"></span></div></div></button>`).join("");
+const code=()=>{const c=el("div","code");[80,55,90,40,70].forEach((w,i)=>{const b=el("i");b.style.width=w+"%";b.style.animationDelay=i*.3+"s";c.append(b)});return c};
+function desk(id){const b=$("d-"+id),d=D[id],t=T.find(x=>x[0]==id);if(!b)return;b.classList.toggle("off",d?.status!="working");
+ const s=b.querySelector(".scr"),u=url(d?.img);if(s.dataset.u!==u){s.dataset.u=u;s.replaceChildren(u?pic(u,"Latest output from "+t[1]):code())}
+ b.querySelector("p").textContent=d?.now||t[2];b.querySelector("b").style.width=pct(d)+"%";b.querySelector(".s").textContent=st(d)+(d?" · "+pct(d)+"%":"");b.querySelector(".a").textContent=ago(d?.t)}
+function big(u,a){const x=url(u);$("big").replaceChildren(x?pic(x,a):el("div","none","No picture yet. It appears here with this agent's first render."))}
+function panel(id,fresh){const d=D[id]||{},t=T.find(x=>x[0]==id);$("dn").textContent=t[1];$("dr").textContent=t[2];$("dnow").textContent=d.now||"Not started yet";$("dres").textContent=d.result||"Nothing reported yet";$("dpct").textContent=pct(d)+"% · "+st(d)+(d.t?" · updated "+ago(d.t):"");
+ if(fresh)big(d.img,"Latest output from "+t[1]);
+ $("log").replaceChildren(...(Array.isArray(d.log)?d.log:[]).slice().reverse().map(e=>{const l=el("li"),x=el("div");l.append(el("time","",new Date(+e.t||0).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})));x.append(el("p","",e.now||""));if(e.result)x.append(el("p","",e.result));l.append(x);const u=url(e.img);if(u){const b=el("button");b.setAttribute("aria-label","Show this output large");b.append(pic(u,""));b.onclick=()=>{big(u,e.result||e.now||"Output");$("dlg").scrollTo({top:0})};l.append(b)}return l}))}
+function sum(){const v=Object.values(D);if(!v.length)return;const w=v.filter(d=>d.status=="working").length,f=v.filter(d=>d.status=="done").length;$("sum").textContent=w+" working, "+f+" finished, "+(T.length-w-f)+" waiting"}
+T.forEach(([id])=>{desk(id);$("d-"+id).onclick=()=>{open=id;panel(id,true);$("dlg").showModal()}});
+$("close").onclick=()=>$("dlg").close();$("dlg").onclose=()=>open="";$("dlg").onclick=e=>{if(e.target==$("dlg"))$("dlg").close()};
+setInterval(()=>T.forEach(([id])=>desk(id)),3e4);
+const late=setTimeout(()=>$("sum").textContent="Still waiting for live updates. Sign in to claude.ai if this stays.",1e4);
+(async()=>{const db=await window.claude?.use?.("db");if(!db){clearTimeout(late);$("sum").textContent="Live updates are not available in this view.";return}
+ db.collection("agents").onSnapshot(q=>{clearTimeout(late);q.docs.forEach(s=>{const old=D[s.id]?.img;D[s.id]=s.data();desk(s.id);if(open==s.id)panel(s.id,old!==D[s.id].img)});if(!q.docs.length)$("sum").textContent="The team has not checked in yet.";sum()},()=>{clearTimeout(late);$("sum").textContent="Live updates stopped. Reopen this page to reconnect."})})();
+}</script></body></html>
