@@ -6,6 +6,7 @@ const Course = preload("res://src/vehicles/race_course.gd")
 const DT := 1.0 / 60.0
 
 func run(t, _tree) -> void:
+	_gate_crossings(t)
 	_traffic(t)
 	_debris(t)
 	var guided := _race(true)
@@ -60,3 +61,26 @@ func _debris(t) -> void:
 	var after := pip.speed
 	sim.debris.step(DT, sim.bodies)
 	t.check(pip.speed == after, "airborne debris cannot hit twice in a row")
+
+func _gate_crossings(t) -> void:
+	var sim := Sim.new(Build.starter())
+	var pip := sim.bodies[0]
+	var rival := sim.bodies[1]
+	var gate := Course.gate_distance(2)
+	for body in [pip, rival]:
+		body.speed = 8.0
+		body.lane = Course.gate_lane(2)
+	pip.distance = gate - 0.08
+	rival.distance = gate - 0.02
+	sim.step(DT, 0.0, 0.0, 0.0)
+	t.check(rival.boost > 0.0 and pip.boost == 0.0, "earliest crossing wins nectar even when Pip updates first")
+
+	sim = Sim.new(Build.starter())
+	pip = sim.bodies[0]
+	rival = sim.bodies[1]
+	pip.distance = Course.gate_distance(3) - 0.01
+	pip.lane = Course.gate_lane(3)
+	rival.distance = pip.distance - (pip.stats.length + rival.stats.length) * 0.5 * Sim.SNUG + 0.4
+	rival.lane = pip.lane
+	sim.step(DT, 0.0, 0.0, 0.0)
+	t.check(pip.distance >= Course.gate_distance(3) and pip.gum > 0.0, "a collision cannot push a cart past gum without touching it")

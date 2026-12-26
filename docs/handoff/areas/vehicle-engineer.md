@@ -1,6 +1,8 @@
 # vehicle-engineer
 
 ## State
+- Astra, Dec 26: nectar goes to the first cart across the gate within each tick. Contact pushes now trigger gum and nectar too. Both regressions failed before the fix and pass now. Guided starter finishes first in 29.94 s, throttle alone fifth in 54.53 s at 60 Hz.
+- Claude completed a second pass on the buttons, sail, lashings and cocktail stick through 1f7a31d. Keep the detailed mast. The next step is to render round 2 for the judge.
 Vehicles are built from junk: catalogue, assembly rules, statistics, simulation, rival builds, wind, sail, damage and shedding all work, at true centimetre sizes. All tests pass.
 - Astra: debris moved into RaceSim (`src/vehicles/debris.gd`), lapped traffic and finish contacts, steering damping, cap rolling resistance, `Assembly.random` respects owned lashings, `tests/suites/racing.gd`. Keep these.
 - Claude since then: first-cart mast is now `cocktail_stick` (thin, tall); the pencil stands point up and is the heavy mast or the lance. `axle_tail` on every base but the spoon is a rear fork for one `bottle_cap`; the cap can also be a seat tub. `tube_cap` replaced the old "Cap". Pip starts from the middle row.
@@ -18,7 +20,7 @@ Keep: rope (9, the standard for all lashings), pencil stub and band drive, snapp
 Round 2 frames: front and rear three-quarter, wheel macro, bowl, sail close-up against the sky, Pip seated with the tiller. Then the other parts as a line-up, then two or three builds.
 
 ## Next
-1. Spoon cart with the wrap sail was submitted to the visual judge at 4f45d2d (round 1): act on the verdict. Then the rest of set 1.
+1. Spoon cart with the wrap sail was submitted to the visual judge at 4f45d2d (round 1): review the revised cart against that verdict. Then the rest of set 1.
 2. Race course models are built (`track_*.glb`, build_track.py) and look good in `tests/dev/race_view.gd`; not judged yet. Signature view 7.
 3. Tillers for the four rivals once character-artist gives grip points.
 4. `chassis_twig` is 92k triangles, over budget; it is the oldest model.

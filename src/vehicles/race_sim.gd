@@ -51,8 +51,11 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	for i in range(refill.size()):
 		refill[i] = maxf(0.0, refill[i] - dt)
 	var open := open_gates()
+	var crossings: Array[Dictionary] = []
+	var pre_contact: Array[float] = []
 	for i in range(bodies.size()):
 		var body := bodies[i]
+		pre_contact.append(body.distance)
 		var upright := body.spilled <= 0.0
 		body.wind = Course.wind_felt(body.distance, elapsed)
 		if body.finished_at >= 0.0:
@@ -71,10 +74,19 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			body.lost.clear()
 		if upright and body.spilled > 0.0:
 			spilled.emit(i)
-		_gates(i, before)
+		_collect_gates(i, before, crossings)
+		pre_contact[i] = body.distance
 		if body.distance >= goal:
 			body.finished_at = elapsed - dt + dt * (goal - before) / maxf(0.001, body.distance - before)
+	# Resolve the moving carts first. Contact displacement occurs at tick end.
+	crossings.sort_custom(func(a, b): return a.fraction < b.fraction or (a.fraction == b.fraction and a.who < b.who))
+	_apply_gates(crossings)
+	crossings.clear()
 	_contacts(dt)
+	for i in range(bodies.size()):
+		if bodies[i].finished_at < 0.0 and bodies[i].distance > pre_contact[i]:
+			_collect_gates(i, pre_contact[i], crossings)
+	_apply_gates(crossings)
 	debris.step(dt, bodies)
 	# Contact correction can push a cart over the line at the end of the tick.
 	# Record it now, before the next step interpolates from beyond the goal.
@@ -85,13 +97,20 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 func _roll_out(body: Body, dt: float) -> void:
 	body.step(dt, 0.0, 0.0, 0.0)
 
-func _gates(who: int, before: float) -> void:
+func _collect_gates(who: int, before: float, crossings: Array[Dictionary]) -> void:
 	var body := bodies[who]
 	var lap := floorf(before / Course.LENGTH) * Course.LENGTH
 	for gate in range(1, Course.GATES + 1):
 		var at := lap + Course.gate_distance(gate)
 		if before >= at or body.distance < at or absf(body.lane - Course.gate_lane(gate)) > 1.15:
 			continue
+		crossings.append({"who": who, "gate": gate, "fraction": (at - before) / (body.distance - before)})
+
+func _apply_gates(crossings: Array[Dictionary]) -> void:
+	for hit in crossings:
+		var who: int = hit.who
+		var gate: int = hit.gate
+		var body := bodies[who]
 		if Course.gate_is_gum(gate):
 			body.gum = 0.55
 			body.speed *= 0.62
