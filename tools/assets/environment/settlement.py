@@ -188,7 +188,7 @@ def workshop():
     for i in range(4):
         m.plank((-.62, .10 + .13 * (i % 2), -.45 + .75 * (i // 2)), (.55, .10 + .13 * (i % 2), -.42 + .75 * (i // 2)), .12, .04, "wood", "#a87a4c", "#6b4a30", v3(0, 0, 1))
     for i in range(3):
-        button(m, (-.35 + .36 * i, .14 + .10 * i, -.03), .46, rot("z", -28 - 9 * i), ("#e6d6b4", "#4f86a8", "#e0a42c")[i])
+        button(m, (-.12 + .10 * i, .14 + .11 * i, -.03 + .06 * i), .46, rot("z", 5 * i - 4), ("#e6d6b4", "#4f86a8", "#e0a42c")[i])
     for i in range(5):  # washers strung along the front beam
         c = v3(-1.5 + .19 * i, 2.98 + .035 * i, 1.78)
         m.tube([c + v3(math.cos(k / 14 * TAU) * .085, math.sin(k / 14 * TAU) * .085 - .30 - .03 * (i % 2), .01 * i) for k in range(15)], .022, "metal", "#cfc6b4", "#9a9080", 6, 26, flat=.6, caps=False)
@@ -196,7 +196,7 @@ def workshop():
     spool(m, (-2.35, 0, .25), .72, YELLOW)
     button(m, (2.95, .50, -.42), .52, rot("y", 24) @ rot("x", 70), "#3f7f9c")
     button(m, (3.55, .45, -.80), .46, rot("y", 48) @ rot("x", 66), "#e6d6b4")
-    button(m, (2.25, .03, 1.02), .46, rot("x", 4), "#c9473a")
+    button(m, (-1.95, .42, -1.62), .45, rot("y", 20) @ rot("x", 72), "#c9473a")
     thimble(m, (2.62, 0, -1.28), .84)
     for i in range(5):
         m.twig((-2.75 + .13 * (i % 3), .12 + .16 * (i // 3), -1.6), (-2.6 + .13 * (i % 3), .12 + .16 * (i // 3), .1 - .1 * i), .075, PEEL if i % 2 else BARK, 9, 9, .03, 1, col2=BARK2)
@@ -310,7 +310,7 @@ def bunting(seed, L, sag):
     """Thread along x hung with petal and leaf flags; ends at y 0."""
     m = Mesh(seed)
     thread_line(m, (-L / 2, 0, 0), (L / 2, 0, 0), sag, .02)
-    cols = ["#e8ae2c", "#d8574a", "#f0e2c0", "#4c98a8", "#e58aa8", "#8fb845"]
+    cols = ["#b58a45", "#a34f3c", "#cfc09a", "#4f7f80", "#b07a80", "#7f9450"]
     n = int(L / .62)
     for i in range(n):
         t = (i + .5) / n

@@ -298,26 +298,46 @@ def leaf_cloud(m, centre, radii, n, size, cols, bark=True):
             m.f.append(f); m.uv.append([(.985, .02)] * 3); m.m.append("plant"); m.s.append(True)
 
 
+def crown(m, blobs, cols, leaf, n):
+    """Merged soft masses with a fringe of small leaves; reads as foliage through haze."""
+    base = Mesh(3)
+    for c, r in blobs:
+        base.blob(c, r, "plant", seg=16, rings=10, rough=.25)
+    lo, hi = min(c[1] - r[1] for c, r in blobs), max(c[1] + r[1] for c, r in blobs)
+    size = max(r[0] for _, r in blobs)
+    k = remeshed(base, size * .16, 2, "plant")
+    k.shift(lambda p: p + unit(p - v3(0, (lo + hi) * .5, 0)) * size * (.20 * fbm(p, 2.2 / size, 3, 4) + .10 * fbm(p, 6 / size, 2, 9)))
+    for i, p in enumerate(k.v):
+        t = (p[1] - lo) / (hi - lo)
+        c = mix(mix(cols[0], "#2c2a30", .35), cols[1], min(1, max(0, t * .9 + .7 * fbm(p, 4 / size, 3, 2))))
+        k.c[i] = np.append(mix(c, cols[2], max(0, fbm(p, 1.2 / size, 2, 6)) * 1.2), 1.0)
+    m.add(k)
+    for c, r in blobs:
+        leaf_cloud(m, np.asarray(c, float), np.asarray(r, float) * 1.04, n, leaf, cols)
+
+
 def tree(seed, h, r, cols):
     m = Mesh(seed)
     g = m.rng
     root_limb(m, [v3(0, -2, 0), v3(1, h * .25, .5), v3(-.5, h * .5, 0), v3(.5, h * .75, 0)], [h * .055, h * .042, h * .034, h * .02], seed, 16, 24, "#7a5a50", "#40303a")
+    blobs = [((0, h * .95, 0), (r * .55, r * .44, r * .55))]
     for i in range(9):
         a = i / 9 * TAU + g.uniform(-.3, .3)
-        q = v3(math.cos(a) * r * g.uniform(.35, .75), h * g.uniform(.55, .95), math.sin(a) * r * g.uniform(.35, .75))
-        m.tube([v3(0, h * .45, 0), q * .6 + v3(0, h * .24, 0), q], [h * .02, h * .012, h * .005], "bark", "#7a5a50", "#40303a", 7, 7, rough=.2)
-        leaf_cloud(m, q, v3(r * .48, r * .36, r * .48), 330, r * .085, cols)
-    leaf_cloud(m, v3(0, h, 0), v3(r * .55, r * .42, r * .55), 420, r * .085, cols)
+        q = v3(math.cos(a) * r * g.uniform(.35, .72), h * g.uniform(.52, .92), math.sin(a) * r * g.uniform(.35, .72))
+        m.tube([v3(0, h * .40, 0), q * .6 + v3(0, h * .2, 0), q], [h * .02, h * .012, h * .005], "bark", "#7a5a50", "#40303a", 7, 7, rough=.2)
+        blobs.append((q, (r * g.uniform(.34, .48), r * g.uniform(.26, .36), r * g.uniform(.34, .48))))
+    crown(m, blobs, cols, r * .042, 420)
     return m
 
 
 def shrub(seed, h, r, cols, n=900):
     m = Mesh(seed)
+    g = m.rng
+    blobs = [((0, h * .55, 0), (r * .6, h * .42, r * .6))]
     for i in range(6):
-        a = i / 6 * TAU
-        leaf_cloud(m, v3(math.cos(a) * r * .5, h * .45, math.sin(a) * r * .5), v3(r * .6, h * .5, r * .6), n // 7, r * .13, cols)
-        m.tube([v3(0, -.5, 0), v3(math.cos(a) * r * .5, h * .6, math.sin(a) * r * .5)], [h * .035, h * .012], "bark", "#7a5a50", "#40303a", 6, 5, rough=.2)
-    leaf_cloud(m, v3(0, h * .7, 0), v3(r * .6, h * .42, r * .6), n // 6, r * .13, cols)
+        a = i / 6 * TAU + g.uniform(-.3, .3)
+        blobs.append(((math.cos(a) * r * .55, h * g.uniform(.25, .5), math.sin(a) * r * .55), (r * g.uniform(.38, .5), h * g.uniform(.28, .4), r * g.uniform(.38, .5))))
+    crown(m, blobs, cols, r * .075, n // 5)
     return m
 
 

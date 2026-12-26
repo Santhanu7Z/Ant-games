@@ -1,7 +1,7 @@
 extends Node3D
 ## Golden-hour sun, sky, haze and tone. The sun hangs low beside the house, so the
 ## player looks into it along the main trail: leaves glow and characters get a rim.
-const SUN_TOWARD := Vector3(0.63, 0.45, -0.70)
+const SUN_TOWARD := Vector3(0.52, 0.45, -0.79)
 var kit
 var sun: DirectionalLight3D
 var environment: Environment
@@ -73,7 +73,7 @@ func _make_environment(q: int) -> void:
 	env.sky = sky
 	# Cool blue-violet fill against the warm key.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_color = Color("#8f95cf")
+	env.ambient_light_color = Color("#a59bbd")
 	env.ambient_light_sky_contribution = 0.4
 	env.ambient_light_energy = 0.80
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -81,7 +81,7 @@ func _make_environment(q: int) -> void:
 	env.tonemap_exposure = 0.72
 	env.tonemap_white = 7.0
 	env.fog_enabled = true
-	env.fog_light_color = Color("#a99ad6")
+	env.fog_light_color = Color("#b49cb4")
 	env.fog_light_energy = 0.56
 	env.fog_sun_scatter = 0.14
 	env.fog_density = 0.0052
@@ -97,6 +97,7 @@ func _make_environment(q: int) -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.glow_hdr_threshold = 1.5
 	env.glow_hdr_scale = 1.5
+	env.glow_hdr_luminance_cap = 3.5
 	for level in [[0, 0.0], [1, 0.5], [2, 0.6], [3, 0.8], [4, 0.8], [5, 0.8], [6, 0.6]]:
 		env.set_glow_level(level[0], level[1])
 	env.adjustment_enabled = true
@@ -150,15 +151,35 @@ func _add_motes() -> void:
 	fade_tex.curve = fade
 	process.scale_curve = fade_tex
 	p.process_material = process
-	var dot := SphereMesh.new()
-	dot.radius = 0.012
-	dot.height = 0.024
-	dot.radial_segments = 6
-	dot.rings = 3
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(3.0, 2.0, 0.9)
-	dot.material = glow
-	p.draw_pass_1 = dot
+	p.draw_pass_1 = mote(0.05, Color(1.0, 0.72, 0.38), 1.5)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
+
+static func mote(size: float, tint: Color, energy: float) -> QuadMesh:
+	## A soft round speck that fades out near the lens and never feeds the glow.
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color.WHITE)
+	ramp.set_color(1, Color(1, 1, 1, 0))
+	ramp.add_point(0.35, Color(1, 1, 1, 0.55))
+	var disc := GradientTexture2D.new()
+	disc.gradient = ramp
+	disc.width = 32
+	disc.height = 32
+	disc.fill = GradientTexture2D.FILL_RADIAL
+	disc.fill_from = Vector2(0.5, 0.5)
+	disc.fill_to = Vector2(0.5, 0.0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	m.albedo_texture = disc
+	m.albedo_color = Color(tint.r * energy, tint.g * energy, tint.b * energy, 0.8)
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 0.6
+	m.distance_fade_max_distance = 2.2
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	quad.material = m
+	return quad

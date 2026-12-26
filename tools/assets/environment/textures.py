@@ -180,11 +180,6 @@ def materials():
     save("wood", 0.26 + 0.5 * h)
     save("wood_n", normal(h, 3.2), True)
     ridge = 1 - np.abs(noise(n, 2, 12) - 0.5) * 2
-    s2 = np.fft.ifft2(np.fft.fft2(rng.normal(size=(n, n))) * np.exp(-(fy / 5) ** 2 - (fx / 26) ** 2)).real
-    s2 = 1 - np.abs(s2 / s2.std()) * 0.62
-    h = np.clip(0.75 * s2 + 0.25 * noise(n, 20, 160, .4), 0, 1)
-    save("bark", 0.20 + 0.6 * h)
-    save("bark_n", normal(h, 5.0), True)
     h = 0.4 * noise(n, 2, 10) + 0.25 * ridge + 0.35 * noise(n, 24, 200, .4)
     save("stone", 0.25 + 0.5 * h)
     save("stone_n", normal(h, 4.0), True)
@@ -192,6 +187,84 @@ def materials():
     save("ripple_n", normal(noise(n, 3, 22, 1.2), 6.0), True)
     # General noise: R broad, G medium, B fine.
     save("noise", np.dstack([noise(n, 1, 5), noise(n, 5, 28, .8), noise(n, 28, 200, .4)]))
+
+
+def aniso(n, lo, hi, stretch, slope=1.0):
+    """Seamless noise drawn out along y by stretch."""
+    f = np.fft.fftfreq(n) * n
+    fx, fy = np.meshgrid(f, f)
+    r = np.hypot(fx, fy / stretch)
+    amp = np.where((r >= lo) & (r <= hi), 1.0 / np.maximum(r, 1) ** slope, 0)
+    x = np.fft.ifft2(np.fft.fft2(rng.normal(size=(n, n))) * amp).real
+    return (x - x.mean()) / x.std()
+
+
+def edges(n, kx, ky, warp):
+    """Seamless warped Voronoi: 0 on cell borders, rising inward. kx and ky cells across and along."""
+    px, py = rng.uniform(.08, .92, (ky, kx)), rng.uniform(.08, .92, (ky, kx))
+    y, x = np.mgrid[0:n, 0:n] / n
+    X = x * kx + warp * (noise(n, 2, 24, 1.1) - .5) * 5
+    Y = y * ky + warp * (noise(n, 2, 24, 1.1) - .5) * 5
+    cx, cy = np.floor(X).astype(int), np.floor(Y).astype(int)
+    d1, d2 = np.full((n, n), 9.0), np.full((n, n), 9.0)
+    for oy in (-1, 0, 1):
+        for ox in (-1, 0, 1):
+            j, i = cy + oy, cx + ox
+            d = np.hypot(i + px[j % ky, i % kx] - X, j + py[j % ky, i % kx] - Y)
+            near = d < d1
+            d2 = np.where(near, d1, np.minimum(d2, d))
+            d1 = np.where(near, d, d1)
+    return d2 - d1
+
+
+def pack(name, h, strength, cavity_r=9):
+    """R height tone, G cavity (dark in creases), B worn high edges."""
+    wide = soften(h, cavity_r)
+    rel = (h - wide) / (np.std(h - wide) + 1e-6)
+    save(name, np.dstack([np.clip(.5 + (h - h.mean()) / h.std() * .17, 0, 1), np.clip(.78 + rel * .22, 0, 1), np.clip(rel * .45 - .25, 0, 1)]))
+    save(name + "_n", normal(h, strength), True)
+
+
+def sculpted():
+    """Surfaces for a centimetre world: flaking bark and earth pressed from pellets."""
+    n = 1024
+    # Bark: thin layers that lift and break off in flakes, long cracks, breathing pores.
+    q = aniso(n, 1, 7, .5, 1.0) * 1.0 + aniso(n, 7, 40, .6, 1.2) * .20
+    layer = np.floor(q)
+    lip = np.clip((q - layer) / .10, 0, 1)
+    h = layer * .16 + lip * .16 + (q - layer) * .03
+    rib = aniso(n, 5, 16, .14, .6)
+    h += .05 * rib
+    gap = edges(n, 6, 2, .07)  # long plates that part along the grain
+    open_ = .05 + .13 * noise(n, 1, 6)
+    h += .10 * np.clip(gap / .35, 0, 1) ** .5
+    h -= .30 * np.clip(1 - gap / open_, 0, 1) ** .7
+    for _ in range(150):  # pores: short raised lips across the grain
+        cx, cy, w = rng.integers(0, n), rng.integers(0, n), rng.integers(9, 26)
+        ys, xs = np.mgrid[-6:7, -w:w + 1]
+        e = (xs / w) ** 2 + (ys / 5.0) ** 2
+        iy, ix = (ys + cy) % n, (xs + cx) % n
+        h[iy, ix] += np.where(e < 1, .10 * (1 - e), 0) - .13 * np.exp(-(ys / 1.3) ** 2) * (np.abs(xs) < w * .75)
+    h += .014 * aniso(n, 60, 330, .5, .3)
+    pack("bark", h, 13)
+    # Earth: pellets the ants carried out and pressed together, grit between them.
+    h = .30 * (noise(n, 1, 6) - .5)
+    for count, r0, r1 in ((1500, 9, 20), (420, 22, 40), (90, 40, 62)):
+        for _ in range(count):
+            r = rng.uniform(r0, r1)
+            sq, a = rng.uniform(.72, 1), rng.uniform(0, 3.2)
+            R = int(r) + 2
+            ys, xs = np.mgrid[-R:R + 1, -R:R + 1] / r
+            e = np.hypot(np.cos(a) * xs + np.sin(a) * ys, (np.cos(a) * ys - np.sin(a) * xs) / sq)
+            e = e + .10 * np.sin(np.arctan2(ys, xs) * 3 + a * 5) + .05 * np.sin(np.arctan2(ys, xs) * 7 + a)
+            cy, cx = rng.integers(0, n, 2)
+            iy, ix = (ys * r + cy).round().astype(int) % n, (xs * r + cx).round().astype(int) % n
+            dome = h[cy, cx] * .8 + r / 62 * .34 * np.sqrt(np.clip(1 - e ** 2, 0, 1))
+            h[iy, ix] = np.maximum(h[iy, ix], np.where(e < 1, dome, -9))
+    h += .035 * (noise(n, 50, 330, .3) - .5) * 2
+    gap = edges(n, 4, 4, .05)  # drying cracks, broken into short runs
+    h -= .22 * np.clip(1 - gap / .045, 0, 1) * np.clip((noise(n, 1, 6) - .48) * 9, 0, 1)
+    pack("pellets", h, 11, 12)
 
 
 def thread():
@@ -239,5 +312,5 @@ def leaves():
 
 
 if __name__ == "__main__":
-    ground(); materials(); thread(); leaves()
+    ground(); materials(); sculpted(); thread(); leaves()
     os.system(f"du -sh {OUT}")

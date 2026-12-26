@@ -45,6 +45,8 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 			for i in m.get_surface_count():
 				var source := m.surface_get_material(i)
 				var label := source.resource_name if source else "plant"
+				if file == &"edging" and label == "stone":
+					label = "paving"
 				if file == &"backdrop":
 					label = "far_lit" if label in ["window", "glow"] else "far"
 				m.surface_set_material(i, material(label))
@@ -91,7 +93,7 @@ func _create(name: String) -> Material:
 	match name:
 		"bark":
 			grain = "bark"
-			p.merge({"roughness": 0.92, "normal_strength": 1.0, "moss_amount": 0.33})
+			p.merge({"roughness": 0.92, "normal_strength": 1.3, "contrast": 0.7, "sculpt": 1.0, "moss_amount": 0.33})
 		"wood":
 			grain = "wood"
 			p.merge({"roughness": 0.82, "normal_strength": 0.8})
@@ -101,10 +103,15 @@ func _create(name: String) -> Material:
 		"thread":
 			grain = "thread"
 			p.merge({"roughness": 0.78, "normal_strength": 0.9, "contrast": 1.15, "uv_scale": 2.0, "subsurface": 0.15})
+		"soil_plain", "stone_plain":
+			p.merge({"roughness": 0.95, "normal_strength": 0.4, "triplanar": true, "uv_scale": 2.5, "contrast": 0.8})
 		"soil":
-			p.merge({"roughness": 0.97, "normal_strength": 1.0, "triplanar": true, "uv_scale": 1.05, "contrast": 1.5, "moss_amount": 0.47})
+			grain = "pellets"
+			p.merge({"roughness": 0.97, "normal_strength": 1.5, "triplanar": true, "uv_scale": 0.62, "contrast": 0.8, "sculpt": 0.9, "moss_amount": 0.42})
 		"stone":
 			p.merge({"roughness": 0.85, "normal_strength": 0.7, "triplanar": true, "uv_scale": 0.5, "moss_amount": 0.42})
+		"paving":
+			p.merge({"roughness": 0.9, "normal_strength": 0.6, "triplanar": true, "uv_scale": 0.14, "contrast": 0.8, "moss_amount": -0.05})
 		"clay":
 			p.merge({"roughness": 0.8, "normal_strength": 0.35, "triplanar": true, "uv_scale": 0.16, "contrast": 0.7, "moss_amount": 0.12})
 		"cream":

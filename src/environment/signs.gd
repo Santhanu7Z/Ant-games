@@ -38,7 +38,7 @@ func _ready() -> void:
 			var label := MeshInstance3D.new()
 			label.mesh = text
 			label.visibility_range_end = 45.0
-			var room := (2.5 if wide else 2.2) * 0.82
+			var room := (2.5 if wide else 2.2) * 0.68
 			var fit := minf(1.0, room / maxf(text.get_aabb().size.x, 0.1))
 			label.scale = Vector3(fit, fit, 1.0)
 			label.position = Vector3(0.0, (2.10 if wide else 2.137) - i * (0.5 if wide else 0.425), 0.092)

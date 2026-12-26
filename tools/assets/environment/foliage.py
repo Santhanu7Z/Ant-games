@@ -47,12 +47,16 @@ def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb
     m = Mesh(seed)
     g = m.rng
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
-    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, 0), top], 0.03 * L + 0.018, 0.022 * L + .012, 6, 7)
-    y0 = g.uniform(0, TAU)
+    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, 6, 7)
+    y0, age, sag = g.uniform(0, TAU), g.random(), g.uniform(-.15, .35)
     for i in range(leaves):
         k = g.uniform(0, 1)
-        leaflet(m, top, y0 + i * TAU / leaves + g.uniform(-.12, .12), L * g.uniform(.86, 1.10), g.uniform(-.25, .55), g.uniform(.22, .50),
-                (mix(cols[0], "#5d8a34", k), mix(cols[1], "#93ba49", k)), na, nr, twist=k)
+        c0, c1 = mix(cols[0], "#5d8a34", k), mix(cols[1], "#93ba49", k)
+        if age > .82:  # an old head: yellowing, and closing up
+            c0, c1 = mix(c0, "#a8963c", .5 + .4 * k), mix(c1, "#c9a04a", .4 + .5 * k)
+        young = age < .15
+        leaflet(m, top, y0 + i * TAU / leaves + g.uniform(-.24, .24), L * g.uniform(.74, 1.14), sag + g.uniform(-.40, .50) + .6 * young, g.uniform(.18, .62) + .3 * young + .25 * (age > .82),
+                (c0, c1), na, nr, droop=g.uniform(.16, .48), twist=k)
     return m
 
 
@@ -304,6 +308,22 @@ def dandelion(seed, h, puff):
     return m
 
 
+def parachute(seed):
+    """One dandelion seed on the wind, hanging below its tuft."""
+    m = Mesh(seed)
+    m.tube([v3(0, -.42, 0), v3(.01, 0, 0)], [.006, .004], "plant", "#d8c79a", None, 3, 2, alpha=.9)
+    m.tube([v3(0, -.60, 0), v3(0, -.50, 0), v3(0, -.40, 0)], [.006, .022, .006], "plant", "#8a6a3c", None, 5, 4, alpha=.3)
+    for k in range(22):
+        q, r = k / 22 * TAU, .26 * m.rng.uniform(.85, 1.1)
+        e, sd = v3(math.cos(q), .42 + .25 * (k % 2), math.sin(q)), v3(-math.sin(q), 0, math.cos(q)) * .006
+        b = len(m.v)
+        m.v += [-sd, sd, e * r]
+        m.c += [np.append(rgb("#fffaf0"), .9)] * 3
+        m.f.append((b, b + 1, b + 2)); m.uv.append([NEUTRAL] * 3); m.m.append("plant"); m.s.append(False)
+    fix_neutral(m)
+    return m
+
+
 def violet(seed):
     """Low purple wildflowers for colour accents."""
     m = Mesh(seed)
@@ -448,7 +468,7 @@ if __name__ == "__main__":
         "moss_a": moss_patch(21, .5, 170, .075), "moss_b": moss_patch(22, .8, 330, .10),
         "mound_a": moss_mound(23, 1.5, 1.5, 1500), "mound_b": moss_mound(24, 2.3, 2.4, 2300), "mound_c": moss_mound(25, .8, .6, 700),
         "daisy_a": daisy(31, 6.5), "daisy_b": daisy(32, 4.6), "dandelion": dandelion(33, 5.6, False), "dandelion_puff": dandelion(34, 6.4, True),
-        "violet": violet(35), "fern": fern(36, 8, 4.2),
+        "violet": violet(35), "parachute": parachute(37), "fern": fern(36, 8, 4.2),
         "mushroom_a": mushroom(41, 1.5, .8, "#a8552c", "#d98a4a"), "mushroom_b": mushroom(42, .8, .42, "#b98a4a", "#e6c07c"),
     }
     export("foliage", out)

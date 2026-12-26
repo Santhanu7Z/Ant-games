@@ -84,7 +84,7 @@ func _relief_mesh() -> ArrayMesh:
 
 func _material() -> ShaderMaterial:
 	var m: ShaderMaterial = kit.shader("ground", {"noise_tex": kit.texture("noise")})
-	for t in ["dirt", "dirt_n", "moss", "moss_n", "litter", "litter_n"]:
+	for t in ["dirt", "dirt_n", "moss", "moss_n", "litter", "litter_n", "pellets", "pellets_n"]:
 		m.set_shader_parameter(t, kit.texture(t))
 	var trails := PackedVector4Array()
 	var widths := PackedFloat32Array()
