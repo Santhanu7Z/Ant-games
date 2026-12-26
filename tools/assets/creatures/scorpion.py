@@ -137,9 +137,11 @@ for i in range(5):
     for g in KEELS[:4]:
         for k in range(8):
             u = .20 + k * .092
-            q = lerp(a, b, u) + up * r * .05
+            q = catmull([a - d * .03, lerp(a, b, .35) + up * r * .05, lerp(a, b, .7) + up * r * .06, b + d * .015], u)
             n = side_v * math.cos(g) + up * math.sin(g)
-            s.bead(q + n * r * (1.10 + .05 * u) * 1.0, n + d * .4, .015 + .017 * u, bone, lerp(DEEP, EDGE, .25 + .3 * u), sides=5)
+            girth = float(np.interp(u, [0, .33, .67, 1], [.82, .90, 1.03, .98])) * float(np.interp(u, [.17, .5, .78, .87], [1, .93, 1, 1.06]))
+            girth *= (abs(math.cos(g)) ** 2.7 + abs(math.sin(g)) ** 2.7) ** (-1 / 2.7) * 1.08
+            s.bead(q + n * r * girth, n + d * .3, .017 + .016 * u, bone, lerp(DEEP, EDGE, .25 + .3 * u), sides=7)
         q = lerp(a, b, .93) + n * r * 1.10
         s.spike(q - d * .05, q + n * .07 + d * .085, .035, bone, DEEP * 1.5, sides=8)
     s.hairs(around(a, b, r), 34, .19, bone, HAIR_C, rng, lean=(0, 0, 0))
@@ -163,7 +165,7 @@ def venom(u, an, p):
 
 
 s.tube([lerp(a, b, -.04), lerp(a, b, .20), lerp(a, b, .48), lerp(a, b, .78), b + V(0, .03, -.04)], [.17, .285, .305, .185, .115], "sting",
-       venom, n=40, sides=44, warp=bulb, mask=lambda u, an, p: (.86 * smooth((u - .18) / .06) * smooth((.88 - u) / .2), .55, .70), cap=.4)
+       venom, n=40, sides=44, warp=bulb, mask=lambda u, an, p: (.66 * smooth((u - .18) / .06) * smooth((.88 - u) / .2), .55, .70), cap=.4)
 for _ in range(46):  # small tubercles on the crown of the bulb
     u, an = rng.uniform(.12, .75), rng.uniform(.2, math.pi - .2)
     side_v, up_v = V(1, 0, 0), unit(np.cross(d, V(1, 0, 0))) * -1
@@ -236,8 +238,8 @@ for side, tag in ((-1, "L"), (1, "R")):
     s.blob(e - look_at * .045, (.176, .160, .15), "front", lerp(DEEP, BACK, .4), axis=look_at, sides=32, n=20)
     s.blob(e + look_at * .018, (.136, .136, .134), "front", IRIS, axis=look_at, sides=36, n=30, mat=EYE)
     lids = np.cross(look_at, V(0, 1, 0))
-    rim = [e + look_at * (.075 - .035 * abs(math.cos(w))) + lids * .137 * math.cos(w) + V(0, 1, 0) * .128 * math.sin(w) for w in np.linspace(math.pi * .93, math.pi * 2.07, 7)]
-    s.tube(rim, [.016, .024, .030, .034, .030, .024, .016], "front", lerp(SKIN_C * .45, DEEP, .55), n=22, sides=12, mask=(.5, .1, 1.0))
+    rim = [e + look_at * (.075 - .115 * abs(math.cos(w)) ** 6) + lids * .137 * math.cos(w) + V(0, 1, 0) * .128 * math.sin(w) for w in np.linspace(math.pi * .93, math.pi * 2.07, 7)]
+    s.tube(rim, [.006, .022, .030, .034, .030, .022, .006], "front", lerp(SKIN_C * .45, DEEP, .55), n=22, sides=12, mask=(.5, .1, 1.0))
 
     def ridge(u, an):
         """Worn edge along the outside, a furrow behind it, chips and dents."""

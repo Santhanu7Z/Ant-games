@@ -173,6 +173,8 @@ for i in range(4):
         s.segment([k2, lerp(k2, ankle, .5), ankle], [.086, .082, .068], name + "b", leg_paint, skin=SKIN_C, sides=14, n=9, lip=.0, start=.86, mask=FURRY)
         s.segment([ankle, lerp(ankle, k3, .5), k3], [.064, .056, .048], name + "c", leg_paint, skin=SKIN_C, sides=16, n=8, lip=.0, start=.84, mask=FURRY)
         s.segment([k3, foot + V(0, .05, 0)], [.046, .036], name + "c", DARK * 1.3, skin=SKIN_C, sides=14, n=6, lip=.0, start=.84, mask=TRIM)
+        for q, r0, b, ax, c in ((k1, .116, "a", knee - hip, FUR), (knee, .108, "a", k2 - k1, lerp(FUR, DARK, .5)), (k2, .092, "b", ankle - knee, DARK), (ankle, .068, "b", k3 - k2, DARK)):
+            s.blob(q, (r0, r0, r0 * 1.15), name + b, c, axis=unit(ax), sides=14, n=10, mask=FURRY)  # no gaps in the bends
         across = np.cross(out, V(0, 1, 0))
         for c in (-1, 1):
             q = foot + V(0, .05, 0)

@@ -11,7 +11,7 @@ from creature_lib import _hash
 BACK, SHEEN, BAND = rgb("#10222b"), rgb("#1f5a5c"), rgb("#e0611a")
 HEAD, LEG, TIP = rgb("#c22d12"), rgb("#f0a21e"), rgb("#7a1610")
 SKIN_C, BLACK = rgb("#b98a62"), rgb("#080505")
-IRIS = lambda u, a, p: eye_paint(u, a, BLACK * .5, rgb("#1a0606"), rgb("#e8b020"))
+IRIS = lambda u, a, p: eye_paint(u, a, BLACK * .5, rgb("#120404"), rgb("#a8760e"))
 rng = np.random.default_rng(23)
 s, rig = Sculpt(), Rig()
 COUNT, STEP, HIGH = 17, .335, .40
@@ -71,6 +71,7 @@ for i in range(COUNT):
     for side in (-1, 1):  # breathing pores
         s.bead(V(side * w * .955, HIGH - .045, z + STEP * .5), V(side, -.1, 0), .030, bone, TIP, mask=HORN)
 
+s.detail = .8
 # Legs: one pair to a segment; the last pair trails as long hooked feelers.
 for i in range(COUNT):
     z, w, bone = i * STEP + STEP * .45, girth(i), "seg%d" % i
@@ -96,6 +97,8 @@ for i in range(COUNT):
         s.segment([hip, lerp(hip, knee, .5) + V(0, .02, 0), knee], [.070 * fat, .080 * fat, .062 * fat], name + "a", paint, skin=TIP, sides=11, n=3, small=True, lip=.10, mask=(.45, .2, .85))
         s.segment([knee, lerp(knee, ankle, .4), ankle], [.058 * fat, .060 * fat, .042 * fat], name + "b", paint, skin=TIP, sides=10, n=3, small=True, lip=.10, mask=(.45, .2, .85))
         s.tube([ankle, lerp(ankle, foot, .55) + V(side * .02, .02, 0), foot + V(0, .01, 0)], [.040 * fat, .028 * fat, .007], name + "c", lambda u, an, p: lerp(TIP, BLACK * 2, u), n=9, sides=9, cap=1, mask=(.3, .1, .95))
+        for q, r0, b, ax in ((knee, .069, "a", ankle - hip), (ankle, .047, "b", foot - knee)):  # rounded caps close the bends
+            s.blob(q, (r0 * fat, r0 * fat, r0 * fat * 1.2), name + b, lerp(LEG, TIP, .55), axis=unit(ax), sides=10, n=6, mask=(.3, .5, .85))
         d = unit(knee - hip)
         for q, b in ((knee, "b"), (ankle, "c")):
             s.spike(q + V(0, -.02, 0), q + V(side * .05, -.12, .02), .013, name + b, TIP, sides=5)
@@ -120,6 +123,14 @@ def head_paint(u, a, p):
     return lerp(c, BLACK * 2, .55 * bump(abs(math.cos(a)), 0, .07) * top)
 
 
+def head_paint_at(side):
+    def paint(u, a, p):
+        c = lerp(HEAD * .8, TIP * .7, .8 * marble(p, 7, .42, .6))
+        return lerp(c, BAND, .8 * bump(abs(math.cos(a)), 1, .10) * smooth((u - .25) / .3) * (1 - .5 * marble(p, 14, .5, .62)))
+    return paint
+
+
+s.detail = 1.5
 s.blob(NECK + V(0, -.01, -.02), (.33, .16, .20), "head", SKIN_C * .5, sides=22, n=10, mask=SKIN)
 s.tube([(0, HIGH + .01, -.80), (0, HIGH + .045, -.62), (0, HIGH + .06, -.36), (0, HIGH + .045, -.08)],
        [(.20, .095), (.375, .165), (.44, .205), (.37, .185)], "head", head_paint, n=26, sides=46, cap=.45, power=2.4, warp=skull, mask=(.12, .60, 1.0))
@@ -130,7 +141,12 @@ for side, tag in ((-1, "L"), (1, "R")):
     e = V(side * .325, HIGH + .185, -.585)
     s.blob(e - look_at * .035, (.158, .150, .11), "head", TIP * .7, axis=look_at, sides=22, n=12, mask=(0, .1, .9))
     s.blob(e + look_at * .010, (.134, .134, .126), "head", IRIS, axis=look_at, sides=30, n=24, mat=EYE)
-    s.tube([e + V(-side * .14, .055, -.105), e + V(-side * .02, .145, -.05), e + V(side * .10, .115, .10)], [.030, .058, .030], "head", HEAD * .55, n=14, sides=12, mask=HORN)
+    # The brow swells out of the head shield as one worn plate over the eye.
+    ridge = [V(side * .27, HIGH + .16, -.18), V(side * .315, HIGH + .285, -.40), V(side * .325, HIGH + .335, -.59), V(side * .30, HIGH + .310, -.74)]
+    s.tube(ridge, [(.10, .06), (.155, .085), (.165, .070), (.12, .035)], "head", head_paint_at(side), n=24, sides=30, power=2.5, up=V(-side * .55, 1, 0), cap=.35,
+           warp=lambda u, a, side=side: 1 + .05 * bump(abs(math.cos(a)), 1, .1) - .12 * bump(noise(V(math.cos(a) * 2.4 + side * 5, math.sin(a) * 2.4, u * 8)), .74, .1), mask=(0, 1.3, .6))
+    lids, look_n = np.cross(look_at, V(0, 1, 0)), np.linspace(math.pi * .95, math.pi * 2.05, 6)
+    s.tube([e + look_at * (.055 - .10 * abs(math.cos(w)) ** 6) + lids * .137 * math.cos(w) + V(0, .130 * math.sin(w), 0) for w in look_n], [.005, .022, .028, .028, .022, .005], "head", TIP * .6, n=16, sides=10, mask=(.5, .1, 1))
     for k, (dx, dy, dz) in enumerate(((.020, -.125, -.115), (.085, -.125, -.040), (.120, -.085, .070))):
         q = e + V(side * dx, dy, dz)
         s.blob(q, (.036, .036, .036), "head", BLACK * .6, sides=14, n=10, mat=EYE)
