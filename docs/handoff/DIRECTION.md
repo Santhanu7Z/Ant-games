@@ -17,6 +17,7 @@ Decisions so far, newest last. Later ones win.
 13. Narrator voice (Juniper): **Bella, "for now"** (26 December). Heart and Sarah remain as auditions.
 14. Some ants may have hair and facial hair (26 December), where it suits the character and does not hurt the look. Optional, never a rule for everyone; it is there to make characters more interesting and distinct.
 15. Always prefer visual quality over simple savings (26 December). The garden's cost, 3.6 million triangles in the opening view, is accepted as it is: do not cut it. Triangle budgets elsewhere are guides, not limits.
+16. Give Pip a distinctive tuft of hair in addition to his bristle brows (26 December). Keep his antennae and expression readable.
 
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.
