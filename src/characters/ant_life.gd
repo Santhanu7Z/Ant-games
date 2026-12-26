@@ -15,8 +15,10 @@ const SHAPES := ["smile", "frown", "open", "ooh", "grit"]
 
 var info: Dictionary
 var mouth: MeshInstance3D
+var eyes: MeshInstance3D
 var mood: StringName = &"neutral"
 var talking := false
+var focused := false ## no blinking, during a strike or a dodge
 var target: Variant = null
 var step := 0.0 ## seconds to advance, fed by AntModel each frame
 var resting := 0.0 ## 1 closes the eyes (sleep, death)
@@ -28,6 +30,7 @@ var _blink := 0.0
 var _next_blink := 1.0
 var _clock := randf() * 20.0
 var _look := Vector2.ZERO
+var _eye_turn := Vector2.ZERO
 var _dart := Vector2.ZERO
 var _next_dart := 1.0
 var _bones := {}
@@ -105,6 +108,7 @@ func _gaze(sk: Skeleton3D, delta: float) -> void:
 		_dart = Vector2(randf_range(-0.09, 0.09), randf_range(-0.04, 0.05)) if randf() < 0.7 else Vector2.ZERO
 	var rest := (want - turn) + _dart
 	rest = Vector2(clampf(rest.x, -0.24, 0.24), clampf(rest.y, -0.13, 0.13))
+	_eye_turn = _eye_turn.lerp(rest, 1.0 - exp(-delta * 28.0))
 	var eq := Quaternion(Vector3.UP, rest.x) * Quaternion(Vector3.RIGHT, rest.y)
 	for side in ["_r", "_l"]:
 		var id: int = _bones["eye" + side]
@@ -119,6 +123,10 @@ func _emote(sk: Skeleton3D, delta: float) -> void:
 	if _next_blink < 0.0:
 		_next_blink = randf_range(1.8, 5.5) if randf() > 0.18 else 0.22
 		_blink = 1.0
+	if focused:
+		# Eyes stay open through a blow.
+		_next_blink = maxf(_next_blink, 0.25)
+		_blink = minf(_blink, 0.0)
 	_blink = maxf(0.0, _blink - delta / 0.17)
 	var shut := maxf(sin(_blink * PI), resting)
 	var lid: float = lerpf(_face.lid, 1.0, shut)
@@ -134,6 +142,10 @@ func _emote(sk: Skeleton3D, delta: float) -> void:
 		var lift: float = _face.brow + (_face.cock if side == "_l" else 0.0) - shut * 0.004
 		sk.set_bone_pose_position(id, sk.get_bone_rest(id).origin + Vector3(0, lift, lift * 0.5))
 		sk.set_bone_pose_rotation(id, Quaternion(Vector3.FORWARD, -_face.tilt * sx))
+	if eyes and info.has("eye"):
+		var e: Dictionary = info.eye
+		eyes.set_instance_shader_parameter(&"lids", Vector4(e.up - lid * travel, e.slant + _face.slant * (1.0 - shut), e.dn + (_face.low * 0.5 + shut * 0.10) * travel, e.slant))
+		eyes.set_instance_shader_parameter(&"socket", Vector4(e.r, e.side, -_eye_turn.x, _eye_turn.y))
 	if mouth:
 		var talk := maxf(0.0, sin(_clock * 13.0) * 0.6 + sin(_clock * 21.0 + 1.0) * 0.4) if talking else 0.0
 		for shape in SHAPES:

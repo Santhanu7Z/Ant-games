@@ -6,6 +6,9 @@ uniform vec4 white : source_color = vec4(0.86, 0.79, 0.67, 1.0);
 instance uniform float iris_size = 0.0405;
 uniform float pupil = 0.60;
 uniform bool angry_glow = false;
+// Set every frame by ant_life.gd, in radians on the eyeball: upper lid height and tilt, lower lid height and tilt.
+instance uniform vec4 lids = vec4(1.0, 0.0, -1.0, 0.0);
+instance uniform vec4 socket = vec4(0.15, 1.0, 0.0, 0.0); // eye radius, corner angle, gaze yaw and pitch
 
 void fragment() {
 	// The iris sits behind a clear cornea: shift it with the view so it has depth.
@@ -40,7 +43,17 @@ void fragment() {
 	float wet = smoothstep(-0.026, -0.034, UV.y - 0.24 * abs(UV.x)) * smoothstep(-0.046, -0.036, UV.y - 0.24 * abs(UV.x));
 	shine += wet * 0.30;
 	ALBEDO = mix(col, vec3(1.0, 0.97, 0.9), clamp(shine, 0.0, 1.0));
+	// Soft contact shadow where lids and socket touch the ball. It also stops bright white ending hard against a dark lid.
+	float side = COLOR.a > 0.5 ? 1.0 : -1.0;
+	vec2 at = vec2((UV.x / socket.x - socket.z) * side, UV.y / socket.x + socket.w);
+	float gap_up = lids.x + lids.y * at.x - 0.30 * at.x * at.x - at.y;
+	float gap_dn = at.y - (lids.z + lids.w * at.x + 0.24 * at.x * at.x);
+	float gap_side = socket.y - abs(at.x);
+	float soft = smoothstep(-0.01, 0.20, gap_up) * 0.55 + 0.45;
+	soft *= smoothstep(-0.005, 0.055, gap_up) * smoothstep(-0.005, 0.060, gap_dn) * smoothstep(-0.02, 0.10, gap_side);
+	ALBEDO *= mix(vec3(0.05, 0.03, 0.035), vec3(1.0), soft);
 	EMISSION = vec3(1.0, 0.95, 0.85) * shine * 0.45 + iris * (1.0 - smoothstep(0.95, 1.05, t)) * 0.12;
+	EMISSION *= soft;
 	ROUGHNESS = 0.16;
 	SPECULAR = 0.6;
 	CLEARCOAT = 1.0;

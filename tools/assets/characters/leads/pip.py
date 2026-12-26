@@ -44,15 +44,19 @@ class Pip(Body):
                         "foot_r": (0.105, 0, 0.115), "foot_r_a": (0, -34), "foot_l": (0.080, 0, -0.135), "foot_l_a": (0, -4)})
 
     def __init__(self):
-        super().__init__(spec(detail=0.60, torso_tris=5200, head_tris=8200, head_pad=0.12,
+        super().__init__(spec(detail=0.60, torso_tris=4700, head_tris=7700, head_pad=0.12,
             head_y=1.300, head_r=(0.218, 0.172, 0.208), muzzle=(0.0, -0.072, -0.045, 0.160, 0.104, 0.168),
             thorax_y=0.970, thorax_r=(0.140, 0.150, 0.108), waist=0.036, shoulder=(0.126, 1.040, 0.004), shoulder2=(0.100, 0.925, -0.004),
             gaster_c=(0.0, 0.712, 0.100), gaster_r=(0.145, 0.150, 0.270), gaster_tilt=0.10,
             hip=(0.080, 0.735, -0.015), leg=(0.330, 0.335), arm=(0.190, 0.182), hand=1.10, foot=1.08,
+            plates=dict(arm1=((0, 0.0190), (0.12, 0.0240), (0.36, 0.0275), (0.66, 0.0185), (0.84, 0.0160), (0.93, 0.0245), (1, 0.0195)),
+                        arm2=((0, 0.0165), (0.07, 0.0205), (0.24, 0.0245), (0.55, 0.0195), (1, 0.0165)),
+                        leg1=((0, 0.0240), (0.10, 0.0345), (0.36, 0.0455), (0.68, 0.0290), (0.84, 0.0210), (0.93, 0.0330), (1, 0.0270)),
+                        leg2=((0, 0.0215), (0.06, 0.0270), (0.20, 0.0335), (0.50, 0.0235), (0.80, 0.0185), (1, 0.0175))),
             limbs=dict(arm1=(0.0235, 0.0250, 0.0215, 0.0205, 0.0215), arm2=(0.0215, 0.0265, 0.0235, 0.0180, 0.0170),
                        leg1=(0.0270, 0.0350, 0.0365, 0.0290, 0.0270), leg2=(0.0245, 0.0310, 0.0265, 0.0200, 0.0190)),
             eye=dict(x=0.094, y=0.016, a=0.079, up=0.053, dn=0.037, slant=0.24, iris="#e0780f", lid=0.10, scowl=0.10, cock=0.010),
-            brow=dict(r=0.0125, len=0.064, y=0.080, drop=0.014, tilt=-0.010, col="#15100f"),
+            brow=dict(r=0.0125, len=0.064, y=0.080, drop=0.014, tilt=-0.010, col="#15100f", bristle=True),
             mouth=dict(y=-0.082, w=0.074, curve=0.016, smirk=0.007),
             antenna=(0.165, 0.175, 0.150), ant_dir=((0.34, 1, 0.10), (0.80, 0.95, 0.30), (0.95, -0.12, -0.25)), ant_r=1.22,
             mandible=0.10, claw="#c9ad7c",
@@ -104,7 +108,7 @@ class Pip(Body):
             e = union(e, tip, 0.02)
             saw = self.bands(g)
             shingle = np.where(saw < 0.15, 1 - saw / 0.15, (saw - 0.15) / 0.85)
-            fade = smooth(-0.02, 0.03, g[:, 2]) * smooth(0.285, 0.24, g[:, 2])
+            fade = smooth(-0.150, -0.110, g[:, 2]) * smooth(0.285, 0.24, g[:, 2])
             e = e - 0.0045 * shingle * fade
             e = e + 0.0060 * np.exp(-((saw - 0.02) / 0.075) ** 2) * fade + 0.0060 * np.exp(-((saw - 1.02) / 0.075) ** 2) * fade
             # Two waist nodes, the mark of a leafcutter.
@@ -133,11 +137,14 @@ class Pip(Body):
             d = base(p)
             # Cranium sweeps back; brow ridge and jaw plates sharpen the front.
             d = union(d, capsule(q, vec(0, 0.022, 0.030), vec(0, 0.062, 0.218), 0.148, 0.050), 0.05)
+            # Temples pressed flat between crest and cheek, so he is no ball from the front either.
+            m = vec(0.93, 0.30, -0.22) / np.linalg.norm([0.93, 0.30, 0.22])
+            d = -union(-d, -(a @ m - 0.186 - 0.06 * smooth(-0.045, -0.100, q[:, 2])), 0.022)
             # Two crests sweep from the brow corners and meet at the back of the skull.
-            r1, r2 = vec(0.158, 0.086, -0.075), vec(0.112, 0.122, 0.085)
-            crest = np.minimum(capsule(a, r1, r2, 0.010, 0.017), capsule(a, r2, vec(0.014, 0.078, 0.232), 0.017, 0.016))
+            r1, r2 = vec(0.176, 0.082, -0.088), vec(0.126, 0.146, 0.040)
+            crest = np.minimum(capsule(a, r1, r2, 0.0135, 0.0190), capsule(a, r2, vec(0.014, 0.078, 0.232), 0.0190, 0.016))
             d = union(d, crest, 0.020)
-            d = groove(d, np.where(a[:, 1] < 0.115, crest - 0.018, 1), 0.0050, 0.0045)
+            d = groove(d, np.where(a[:, 1] < 0.135, crest - 0.018, 1), 0.0050, 0.0045)
             # Below them the back of the head is three lapped plates.
             lap = (q[:, 2] - 0.55 * q[:, 1] - 0.045) / 0.062
             step = lap - np.floor(lap)
@@ -147,6 +154,9 @@ class Pip(Body):
             cheek = np.linalg.norm((a - vec(0.172, -0.045, -0.018)) / [1.0, 0.80, 0.92], axis=1) - 0.066
             d = d - 0.0075 * smooth(0.004, -0.004, cheek) * (a[:, 0] > 0.08)
             d = groove(d, np.where(a[:, 0] > 0.08, cheek - 0.002, 1), 0.0040, 0.0045)
+            # Each cheek plate ends in a corner that breaks the outline.
+            flange = union(capsule(a, vec(0.176, -0.012, -0.030), vec(0.212, -0.088, 0.000), 0.024, 0.017), capsule(a, vec(0.212, -0.088, 0.000), vec(0.216, -0.122, 0.030), 0.017, 0.007), 0.012)
+            d = union(d, flange, 0.016)
             ridge = capsule(a, vec(0.030, 0.066, -0.196), vec(0.165, 0.092, -0.105), 0.010, 0.006)
             d = union(d, ridge, 0.030)
             jaw = ellipsoid((a - vec(0.088, -0.112, -0.092)) @ rot((0, 1, 0), 0.62) @ rot((1, 0, 0), -0.12), vec(0, 0, 0), vec(0.030, 0.040, 0.088))
@@ -175,26 +185,42 @@ class Pip(Body):
             # Rubbed pale along the lip of each abdominal plate.
             h = (p - vec(*self.s["gaster_c"])) @ rot((1, 0, 0), self.s["gaster_tilt"])
             h[:, 1] -= 1.0 * np.maximum(h[:, 2], 0) ** 2
-            lip = smooth(0.80, 0.97, self.bands(h)) * smooth(0.0, 0.05, h[:, 2]) * (p[:, 1] < 0.88)
-            col = mix(col, srgb("#6a625f"), lip * 0.45)
+            lip = smooth(0.80, 0.97, self.bands(h)) * smooth(-0.15, -0.11, h[:, 2]) * (p[:, 1] < 0.88)
+            col = mix(col, srgb("#6a625f"), lip * np.where(h[:, 2] < 0.02, 0.85, 0.45))
             for u, v, w in SCARS:
                 col = mix(col, srgb("#857a74"), np.exp(-(capsule(p - c, u, v, 0.0) / 0.0058) ** 2) * 0.85)
             return col
         return f
 
     def _jaw_root(self):
-        return self.head_c + vec(0.104, -0.104, -0.134)
+        return self.head_c + vec(0.158, -0.108, -0.092)
 
-    def _mandibles(self):
-        """Neat sickles folded along the jaw: enough to say ant, never enough to hide the grin."""
+    def _mandibles(self, size=0.84):
+        """Dark sickles hinged at the cheek plates. They reach forward past the chin and only their tips turn in."""
         a = self._jaw_root()
-        t = np.linspace(0, 1, 9)
-        pts = [a + vec(0.012 * np.sin(x * np.pi) - 0.062 * x ** 2, -0.018 * np.sin(x * 2.2) - 0.004, -0.086 * np.sin(x * 1.75)) for x in t]
-        rad = 0.0195 * (1 - 0.80 * t ** 1.4) * (1 + 0.20 * np.exp(-((t - 0.22) / 0.14) ** 2))
-        part = sweep(pts, list(rad), srgb("#2a1a12"), GLOSS, "jaw_r", sides=10, squash=(1.0, 0.78))
-        s = smooth(0.45, 0.95, np.clip((a[2] - part.v[:, 2]) / 0.086, 0, 1))
-        part.c[:, :3] = mix(part.c[:, :3], srgb("#8a5426"), s * 0.8)
+        way = np.array([(0, 0, 0), (0.020, -0.012, -0.040), (0.022, -0.026, -0.085), (0.004, -0.037, -0.130), (-0.030, -0.040, -0.163), (-0.064, -0.036, -0.180)], float) * size
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))])
+        t = np.linspace(0, 1, 13)
+        pts = np.stack([np.interp(t * s[-1], s, way[:, k]) for k in range(3)], 1)
+        for _ in range(3):
+            pts[1:-1] = (pts[:-2] + 2 * pts[1:-1] + pts[2:]) / 4
+        rad = np.interp(t, (0, 0.10, 0.30, 0.60, 0.85, 1), (0.0170, 0.0205, 0.0195, 0.0150, 0.0085, 0.0014)) * 0.90
+        horn = srgb("#2b2726")
+        part = sweep(list(a + pts), list(rad), horn, HUSK, "jaw_r", sides=10, up=(0, 1, 0), squash=(0.72, 1.0))
+        reach = np.repeat(np.concatenate([[0] * 3, t, [1] * 3]), 11)
+        part.c[:, :3] = mix(part.c[:, :3], srgb("#a86a26"), smooth(0.80, 0.97, reach))
+        part.c[:, 3] = 0.75
         self.both(part)
+        # Two teeth on the inner edge.
+        for x, k in ((0.55, 1.0), (0.72, 0.8)):
+            o = a + np.array([np.interp(x, t, pts[:, i]) for i in range(3)])
+            self.both(sweep([o + vec(-0.004, 0, 0), o + vec(-0.024, 0.002, -0.006) * k], [0.0085 * k, 0.0010], horn, HUSK, "jaw_r", sides=6, caps=False))
+        # The hinge: a knuckle in a worn collar, plainly part of the cheek.
+        self.both(blob(a + vec(0.004, 0.004, 0.012), vec(0.026, 0.026, 0.026), self.shell * 0.9, self.kind, "head", 14, 9))
+        ax = vec(0.35, -0.22, -0.91)
+        ax /= np.linalg.norm(ax)
+        ring = np.stack([a + (np.cos(q) * np.cross(ax, [0, 1, 0]) + np.sin(q) * np.cross(ax, np.cross(ax, [0, 1, 0]))) * 0.0225 - ax * 0.002 for q in np.linspace(0, 2 * np.pi, 17)])
+        self.both(sweep(list(ring), [0.0058] * 17, srgb("#7a706a"), self.kind, "head", sides=6, caps=False))
 
     # -- costume ---------------------------------------------------------
     def _scarf(self):
@@ -223,11 +249,11 @@ class Pip(Body):
             names = ["tail%d_%d" % (k + 1, i + 1) for i in range(n)]
             for i in range(n):
                 self.bone(names[i], names[i - 1] if i else "chest", p[int(ts[i] * 39)])
-            self.spring(names, p[-1], stiff=5.5, drag=2.0, weight=5.0, flutter=7.0)
+            self.spring(names, p[-1], stiff=6.0, drag=3.2, weight=9.0, flutter=6.0)
             weigh = chain_weights(["chest"] + names, np.concatenate([[0.0], ts]))
             v = np.linspace(0, 1, 40)
             wide = half * (0.82 + 0.25 * smooth(0.1, 0.6, v))
-            parts = knit(p, a, o, wide, np.full(40, 0.0120), 5 if k else 6, yarn * 1.24, YELLOW, weigh, seed=seed, fly=26, ragged=0.45, sides=4)
+            parts = knit(p, a, o, wide, np.full(40, 0.0120), 5 if k else 6, yarn * 1.34, YELLOW, weigh, seed=seed, fly=18, ragged=0.45, sides=4)
             rng = np.random.default_rng(seed)
             m = 16
             root = p[-1] + a[-1] * (np.linspace(-1, 1, m) * wide[-1] * 0.9)[:, None] - (p[-1] - p[-2]) * rng.uniform(0, 1.5, m)[:, None]
@@ -258,7 +284,7 @@ class Pip(Body):
         self.spring(names, mid[-1], stiff=5.0, drag=3.0, weight=7.0, flutter=1.6)
         ch = chain_weights(["chest"] + names, (0.0,) + tops)
         bites = ((1, 0.60, 0.060), (1, 0.71, 0.048), (-1, 0.50, 0.055), (-1, 0.83, 0.050), (1, 0.86, 0.040), (-1, 0.40, 0.035))
-        self.body.append(leaf_panel(place, 23, 27, 0.0065, srgb("#68a82c"), lambda s, v: ch(v), veins=8, bites=bites, seed=2))
+        self.body.append(leaf_panel(place, 21, 25, 0.0065, srgb("#68a82c"), lambda s, v: ch(v), veins=8, bites=bites, seed=2))
         a = place(np.zeros(2), np.array([0.0, 0.08]))
         self.body.append(sweep([a[0] + [0.012, 0.030, 0.004], a[0] + [0.0, 0.014, 0.006], a[1]], [0.0085, 0.0095, 0.007], srgb("#9ab04a"), LEAF, "chest", sides=8))
 
@@ -304,24 +330,24 @@ class Pip(Body):
         q = np.stack([np.full(6, 0.0315), np.full(6, -0.004), z], 1)
         st = stitches(q, np.tile([1.0, 0.15, 0], (6, 1)), np.tile([0.0, 0.25, 1.0], (6, 1)), 0.0115, 0.0024, TWINE, [("hips", np.ones(6))])
         self.body.append(st.move(fr, o))
-        # Thorn needle slung across the small of the back, bound to the cord.
-        n0, n1 = vec(0.190, 0.965, 0.085), vec(-0.060, 0.835, 0.175)
+        # Thorn needle slung like a sword at his right hip, its point clear of the outline.
+        n0, n1 = vec(0.095, 0.930, 0.125), vec(0.265, 0.700, 0.190)
         self.body.append(sweep([n0 + (n1 - n0) * x for x in (0, 0.08, 0.3, 0.7, 1.05, 1.35)], [0.0190, 0.0185, 0.0170, 0.0125, 0.0070, 0.0014], srgb("#a8391c"), GLOSS, "chest", sides=10))
         self.body += wrap(n0 + (n1 - n0) * 0.05, n0 + (n1 - n0) * 0.30, 0.0185, 0.0172, 5, 0.0058, TWINE, "chest", seed=4)
         # Three lapped seed husks guard the staff arm, like a leaf-roller's roof tiles.
         sh, el = self.pos("arm1_r"), self.pos("arm2_r")
-        cream, dark = srgb("#ecd29a"), srgb("#8a6236")
-        self.body.append(husk(sh + vec(0.012, 0.004, 0.0), (0.078, 0.062, 0.092), frame(vec(0.55, 0.84, 0), (0.80, -0.55, 0)), cream, dark, "chest", ridges=8, point=0.10, tris=800))
+        cream, dark = srgb("#ecd29a"), srgb("#a87b44")
+        self.body.append(husk(sh + vec(0.020, 0.010, 0.0), (0.104, 0.080, 0.122), frame(vec(0.55, 0.84, 0), (0.80, -0.55, 0)), cream, dark, "chest", ridges=8, point=0.10, tris=700))
         for i, (t, k) in enumerate(((0.34, 0.80), (0.62, 0.66))):
             c = sh + (el - sh) * t + vec(0.004, 0, 0)
-            self.body.append(husk(c, vec(0.068, 0.054, 0.076) * k, frame(vec(0.94, 0.34, 0), (0.10, -1.0, 0)), cream, dark, "arm1_r", ridges=8, point=0.12, tris=520))
+            self.body.append(husk(c, vec(0.090, 0.070, 0.100) * k, frame(vec(0.94, 0.34, 0), (0.10, -1.0, 0)), cream, dark, "arm1_r", ridges=8, point=0.12, tris=520))
         self.body += wrap(sh + (el - sh) * 0.70, sh + (el - sh) * 0.80, 0.0235, 0.0235, 3, 0.0050, TWINE, "arm1_r", seed=9)
         # Thread-bound forearms and ankles.
         for side, sx in (("_r", 1), ("_l", -1)):
             a, b = self.pos("arm2" + side), self.pos("hand" + side)
-            self.body += wrap(a + (b - a) * 0.28, a + (b - a) * 0.90, 0.0195, 0.0175, 10 if sx > 0 else 8, 0.0058, TWINE, "arm2" + side, seed=6 + sx)
+            self.body += wrap(a + (b - a) * 0.28, a + (b - a) * 0.90, 0.0238, 0.0180, 10 if sx > 0 else 8, 0.0058, TWINE, "arm2" + side, seed=6 + sx)
             a, b = self.pos("leg2" + side), self.pos("foot" + side)
-            self.body += wrap(a + (b - a) * 0.70, a + (b - a) * 0.93, 0.0232, 0.0215, 5, 0.0060, TWINE, "leg2" + side, seed=8 + sx, spill=sx > 0)
+            self.body += wrap(a + (b - a) * 0.70, a + (b - a) * 0.93, 0.0215, 0.0200, 5, 0.0060, TWINE, "leg2" + side, seed=8 + sx, spill=sx > 0)
 
     def _staff(self):
         from costume import stick, in_hand
@@ -334,7 +360,7 @@ class Pip(Body):
                     ([fork, fork + vec(0.084, 0.080, -0.01), fork + vec(0.122, 0.220, -0.02), fork + vec(0.100, 0.395, -0.03)], (0.034, 0.028, 0.023, 0.016)),
                     ([vec(-0.012, 0.30, 0.0), vec(0.050, 0.350, 0.028), vec(0.078, 0.408, 0.040)], (0.022, 0.016, 0.012))]
         knots = [((0.026, -0.42, 0.0), 0.022), ((-0.030, -0.66, 0.01), 0.018), ((0.022, 0.20, -0.02), 0.019), ((-0.03, y1 - 0.06, 0.0), 0.020)]
-        parts = [stick(trunk, rad, 3000, light, dark, "hand_r", branches, knots=knots, seed=4, step=0.0068)]
+        parts = [stick(trunk, rad, 2500, light, dark, "hand_r", branches, knots=knots, seed=4, step=0.0068)]
         # Amber: a rough lump caught in the fork, cradled by thread.
         a = fork + vec(0.004, 0.165, 0)
 
@@ -348,6 +374,7 @@ class Pip(Body):
                 d = -union(-d, -(q @ m - h), 0.007)
             return d
         parts.append(sculpt(chip, a - 0.13, a + 0.13, 0.0065, 700, srgb("#d18c08"), RESIN, "hand_r", ao=0))
+        parts[-1].rest = parts[-1].rest - a  # the shader looks into the stone from its own centre
         for h, tilt in ((-0.045, 0.35), (0.030, -0.40)):
             t = np.linspace(0, 2 * np.pi, 24)
             ring = np.stack([a[0] + np.cos(t) * 0.086, a[1] + h + np.sin(t + 1) * tilt * 0.06, np.sin(t) * 0.066], 1)

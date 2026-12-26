@@ -17,6 +17,8 @@ NEUTRAL = dict(
     low_r=(0.24, -0.50, -0.02), low_r_f=(-0.8, -0.5, -0.45), low_r_n=(-0.5, -0.8, 0.2), low_r_p=(1, 0.25, 0.35),
     low_l=(0.24, -0.50, -0.02), low_l_f=(-0.8, -0.5, -0.45), low_l_n=(-0.5, -0.8, 0.2), low_l_p=(1, 0.25, 0.35),
     grip_r=0.35, grip_l=0.35,
+    # both: 1 puts the left hand on the shaft held in the right, both_at along it, fingers towards both_f
+    both=0.0, both_at=-0.18, both_f=(0, -1, 0),
     # foot: x, y, z offsets from the standing point; pitch, yaw
     foot_r=(0.04, 0, 0), foot_r_a=(0, -14), foot_l=(0.04, 0, 0), foot_l_a=(0, -14), feet_c=0.0, knee=(0.18, 0, -1),
     ant_r=(0, 0), ant_l=(0, 0), jaw=0.0)
@@ -106,12 +108,24 @@ class Solver:
                 local = rest[u] + M @ (np.asarray(P[pre + side], float) * sum(ln))
                 moved = X["chest"] + W["chest"] @ (local - base_chest)
                 goal = moved * carry + local * (1 - carry)
+                on_shaft = P["both"] if u == "arm1_l" else 0.0
                 Wc = W["chest"] if carry > 0.5 else np.eye(3)
+                free = Wc @ M @ hand_basis(P[pre + side + "_f"], P[pre + side + "_n"]) @ M
+                if on_shaft > 0:
+                    k = s["hand"]
+                    shaft = W["hand_r"] @ vec(0, 0, -1)
+                    fing = np.asarray(P["both_f"], float)
+                    fing = unit(fing - shaft * (fing @ shaft))
+                    held = np.stack([np.cross(fing, shaft), -fing, -shaft], 1)
+                    at = X["hand_r"] + W["hand_r"] @ vec(-0.052 * k, -0.080 * k, 0) + shaft * P["both_at"]
+                    goal = goal * (1 - on_shaft) + (at - held @ vec(0.052 * k, -0.080 * k, 0)) * on_shaft
+                    if on_shaft > 0.5:
+                        free = held
                 pole = Wc @ M @ np.asarray(P[pre + side + "_p"], float)
                 W[u], W[l], _ = two_bone(X[u], None, goal, pole, ln[0], ln[1], 1)
                 X[l] = X[u] + W[u] @ vec(0, -ln[0], 0)
                 X[h] = X[l] + W[l] @ vec(0, -ln[1], 0)
-                W[h] = Wc @ M @ hand_basis(P[pre + side + "_f"], P[pre + side + "_n"]) @ M
+                W[h] = free
             if "fing1" + side in rest:
                 g = P["grip" + side]
                 child("fing1" + side, M @ rot((0, 0, 1), -np.radians(95 * g)) @ M)

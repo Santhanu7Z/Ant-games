@@ -139,7 +139,7 @@ class Clips:
             if s == "_r" and held:
                 if y["hold"] == "staff":
                     # Staff clears the ground and rocks with the step.
-                    p.update(arm_r=(0.60, 0.20 + 0.03 * ph, -0.38 - 0.15 * a * sw), arm_r_c=0.75, arm_r_f=(-0.55, 0.06 + 0.10 * a * sw, -0.80), arm_r_n=(-0.80, -0.02, 0.55))
+                    p.update(arm_r=(0.92, 0.10 + 0.03 * ph, 0.02 - 0.12 * a * sw), arm_r_c=0.75, arm_r_f=(-0.55, 0.06 + 0.10 * a * sw, -0.80), arm_r_n=(-0.80, -0.02, 0.55))
                     if run:
                         # At speed the staff is levelled so its foot clears the ground.
                         for key in ("arm_r_f", "arm_r_n"):
@@ -335,7 +335,42 @@ class Clips:
                 (0.62, dict(down, **{"+hips": (0, -0.035, 0), "foot_r_a": (0, -14), "foot_l_a": (0, -14)})), (0.82, dict(up, **{"+hips": (0, 0.0, 0)})),
                 (1.02, dict(down, **{"+hips": (0, -0.03, 0)})), (1.22, dict(up, **{"+hips": (0, 0.0, 0)})), (1.70, None)]
 
+    @staticmethod
+    def shaft(hand, along, fingers, at=-0.18, weight=1.0, **more):
+        """Both hands on a staff. hand: offset of the right hand from the resting shoulder, in metres of the
+        model, not turned by the chest. along: direction of the staff's head."""
+        S = np.asarray(along, float) / np.linalg.norm(along)
+        f = np.asarray(fingers, float)
+        f = f - S * (f @ S)
+        f /= np.linalg.norm(f)
+        return dict(arm_r=tuple(np.asarray(hand, float) / 0.372), arm_r_f=tuple(f), arm_r_n=tuple(np.cross(S, f)), arm_r_p=(1, -0.6, 0.3), arm_r_c=0.0, grip_r=0.95,
+                    both=weight, both_at=at, both_f=tuple(f), grip_l=0.95, arm_l_p=(1, -0.8, 0.2), **more)
+
     def attack(self):
+        """Overhand blow from behind the right shoulder; it lands with the staff's head low and far in front."""
+        if self.y["hold"] != "staff" or not self.prop:
+            return self.swat()
+        guard = {"low_r": (0.42, -0.35, -0.45), "low_l": (0.42, -0.35, -0.45), "low_r_f": (-0.2, 0.2, -1), "low_l_f": (-0.2, 0.2, -1)}
+        wind = dict(self.shaft((0.20, 0.03, 0.22), (0.20, 0.82, 0.60), (-0.3, 0.6, -0.75)), **guard, **{
+            "+chest": (10, -40, -8), "+hips": (0.015, -0.05, 0.075), "+hips_r": (4, -16, 0), "+head": (-6, 40, 4), "+foot_r": (0, 0, 0.12), "+foot_l": (0, 0, -0.05)})
+        over = dict(self.shaft((0.17, 0.13, -0.24), (0.24, 0.90, -0.30), (-0.3, -0.1, -1)), **{
+            "+chest": (-6, -6, 0), "+hips": (0, -0.05, -0.05), "+hips_r": (-4, 0, 0), "+head": (0, 8, 0), "+foot_l": (0, 0.03, -0.20)})
+        hit = dict(self.shaft((0.00, -0.35, -0.52), (-0.20, -0.17, -0.96), (-0.25, -1, -0.1)), **{
+            "+chest": (-22, 14, 4), "+hips": (0, -0.125, -0.13), "+hips_r": (-9, 14, 0), "+head": (20, -14, 0), "+foot_l": (0, 0, -0.27), "+foot_r": (0, 0, 0.17), "foot_r_a": (-26, -20)})
+        rest = dict(self.shaft((0.00, -0.38, -0.50), (-0.24, -0.20, -0.95), (-0.25, -1, -0.1)), **{"+hips": (0, -0.115, -0.12), "+chest": (-19, 16, 4)})
+        return [(0, {}), (0.12, wind), (0.155, wind), (0.19, over), (0.23, hit), (0.38, rest), (0.72, None)]
+
+    def attack2(self):
+        """A straight two-handed thrust; chains after attack."""
+        if self.y["hold"] != "staff" or not self.prop:
+            return self.backhand()
+        wind = dict(self.shaft((0.14, -0.30, 0.10), (-0.10, 0.00, -0.99), (-0.25, -1, 0)), **{
+            "+chest": (-4, -34, 0), "+hips": (0.01, -0.07, 0.07), "+hips_r": (0, -12, 0), "+head": (3, 34, 0), "+foot_r": (0, 0, 0.10)})
+        hit = dict(self.shaft((-0.01, -0.26, -0.55), (-0.16, -0.06, -0.98), (-0.25, -1, 0)), **{
+            "+chest": (-18, 16, 0), "+hips": (0, -0.11, -0.13), "+hips_r": (-7, 14, 0), "+head": (14, -16, 0), "+foot_l": (0, 0, -0.26), "+foot_r": (0, 0, 0.16), "foot_r_a": (-26, -20)})
+        return [(0, {}), (0.13, wind), (0.20, hit), (0.36, {}), (0.70, None)]
+
+    def swat(self):
         """Overhand swing from the right shoulder, across the body."""
         g = dict(arm_r_c=1.0, grip_r=0.95)
         wind = dict(g, arm_r=(0.60, 0.62, 0.28), arm_r_f=(-0.1, 0.85, 0.55), arm_r_n=(-1, 0, 0), arm_r_p=(1, 0.2, 0.6))
@@ -345,7 +380,7 @@ class Clips:
                 (0.21, dict(hit, **{"+chest": (-24, 30, 8), "+hips": (0, -0.115, -0.11), "+hips_r": (-7, 12, 0), "+head": (7, -18, 0), "+foot_l": (0, 0, -0.24), "+foot_r": (0, 0, 0.16), "foot_r_a": (-24, -20)})),
                 (0.36, dict(end, **{"+chest": (-19, 38, 8), "+head": (9, -26, 0)})), (0.72, None)]
 
-    def attack2(self):
+    def backhand(self):
         """Backhand thrust; chains after attack."""
         g = dict(arm_r_c=1.0, grip_r=0.95)
         wind = dict(g, arm_r=(0.10, -0.30, -0.36), arm_r_f=(-0.9, 0, -0.35), arm_r_n=(-0.35, 0, 0.9), arm_r_p=(1, -0.6, 0.4))

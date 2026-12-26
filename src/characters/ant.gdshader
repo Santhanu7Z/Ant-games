@@ -17,6 +17,7 @@ uniform float skin_metal = 0.0;
 uniform float skin_cavity = 0.22;
 uniform float skin_coat = 0.0;
 uniform vec4 skin_dust : source_color = vec4(0.42, 0.33, 0.24, 0.0); // settles in creases and hollows
+uniform bool gem = false; // resin is a clear stone centred on its rest origin, not burning coal
 uniform float resin_glow = 1.0; // coal burns, amber only smoulders
 uniform vec4 skin_sheen : source_color = vec4(0.36, 0.38, 0.62, 0.35); // edge colour and strength
 instance uniform vec4 flash : source_color = vec4(1.0, 0.2, 0.1, 0.0);
@@ -153,6 +154,35 @@ void fragment() {
 		vec3 honey = mix(COLOR.rgb * vec3(1.0, 1.15, 0.6), COLOR.rgb * vec3(0.75, 0.42, 0.2), depth);
 		EMISSION += honey * mix(0.70, 0.22, depth) * (0.6 + 0.8 * cloud) * (1.0 - 0.8 * specks) * resin_glow;
 		BACKLIGHT = COLOR.rgb * 0.45;
+		if (gem) {
+			// Follow the refracted ray through the stone: thin edges glow, the thick heart is dark honey.
+			vec3 n = normalize(rest_n);
+			vec3 along = slide - n * dot(slide, n);
+			vec3 ray = normalize(-along * 0.66 - n * sqrt(max(1.0 - dot(along, along) * 0.43, 0.05)));
+			vec3 size = vec3(0.076, 0.112, 0.062);
+			vec3 o = rest / size, r = normalize(ray / size);
+			float chord = clamp(-dot(o, r), 0.0, 1.0);
+			vec3 glow = mix(vec3(1.0, 0.60, 0.10), vec3(0.62, 0.20, 0.012), smoothstep(0.05, 0.60, chord));
+			glow = mix(glow, vec3(0.16, 0.035, 0.004), smoothstep(0.55, 0.98, chord));
+			// Lit from the far side: the light pools low in the stone.
+			glow *= mix(1.25, 0.75, smoothstep(-0.08, 0.08, rest.y));
+			// One seed caught inside, and a bubble beside it.
+			// Lies aslant and off centre: upright and central it reads as the pupil of an eye.
+			mat3 tilt = mat3(vec3(0.50, 0.866, 0.0), vec3(-0.866, 0.50, 0.0), vec3(0.0, 0.0, 1.0));
+			vec3 so = tilt * (rest - vec3(0.020, -0.030, 0.006)), sr = tilt * ray;
+			so.x *= 0.38;
+			sr = normalize(vec3(sr.x * 0.38, sr.yz));
+			float seed = length(so - sr * dot(so, sr));
+			glow = mix(glow, vec3(0.030, 0.010, 0.004), smoothstep(0.0098, 0.0080, seed));
+			vec3 bo = rest - vec3(-0.026, 0.030, 0.006);
+			float bubble = length(bo - ray * dot(bo, ray));
+			glow += vec3(1.0, 0.62, 0.22) * smoothstep(0.0025, 0.0, abs(bubble - 0.0105)) * 0.8;
+			col = glow * 0.35;
+			EMISSION = flash.rgb * flash.a * 0.6 + glow * 0.62;
+			BACKLIGHT = vec3(0.30, 0.13, 0.01);
+			ROUGHNESS = 0.05;
+			SPECULAR = 0.35;
+		}
 	}
 	ALBEDO = mix(col, flash.rgb, flash.a);
 	AO = ao;

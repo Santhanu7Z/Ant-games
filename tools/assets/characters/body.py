@@ -298,8 +298,31 @@ class Body:
         brow = sweep(list(p), list(rad), srgb(b["col"]), CLOTH if b.get("bushy") else HUSK, "brow_r", sides=10, up=(0, 0, 1),
                         bump=(lambda u, a: 0.14 * np.sin(u * 40 + a * 3)) if b.get("bushy") else None)
         brow.c[:, 3] = 0.8
-        self.both(brow)
+        if b.get("bristle"):
+            self._bristle_brow(b)
+        else:
+            self.both(brow)
         self._mouth()
+
+    def _bristle_brow(self, b):
+        """A low shell ridge set with stiff setae that sweep outwards: an ant's eyebrow, not a man's."""
+        n = 17
+        t = np.linspace(-1, 1, n)
+        rng = np.random.default_rng(5)
+        line = lambda t: (self.brow_c[0] + t * b["len"], self.brow_c[1] - self.head_c[1] - b["drop"] * (t * 0.9 + 0.15) ** 2 - b.get("tilt", 0.0) * t)
+        p, nn = self.on_head(*line(t), 0.0)
+        full = np.interp(t, (-1, -0.7, 0, 0.6, 1), (0.55, 1.0, 1.0, 0.75, 0.35))
+        ridge = sweep(list(p - nn * 0.002), list(b["r"] * 0.62 * full), self.shell * 0.55, HUSK, "brow_r", sides=7, up=(0, 0, 1))
+        ridge.c[:, 3] = 0.6
+        self.both(ridge)
+        for row, lift in ((-0.55, 0.30), (0.10, 0.55), (0.65, 0.85)):
+            for i in range(n):
+                k = full[i] * rng.uniform(0.82, 1.18)
+                o = p[i] + nn[i] * b["r"] * 0.30 + vec(0, row * b["r"] * full[i] * 0.75, 0)
+                d = vec(0.95 + 0.25 * t[i], lift - 0.30 * t[i] + rng.uniform(-0.12, 0.12), 0) + nn[i] * 0.34
+                d /= np.linalg.norm(d)
+                ln = 0.027 * k
+                self.both(sweep([o, o + d * ln * 0.55, o + d * ln + vec(0.002, -0.0035, 0)], [0.0034 * k, 0.0026 * k, 0.0005], srgb(b["col"]) * rng.uniform(0.8, 1.7), HUSK, "brow_r", sides=3, caps=False))
 
     def both(self, part):
         self.body += [part, part.mirrored(lr)]
@@ -327,6 +350,7 @@ class Body:
             Q = self.eye_rot if sx > 0 else np.diag([-1, 1, 1]) @ self.eye_rot @ np.diag([-1, 1, 1])
             p = Part(v * R, f, v, srgb(e["iris"]), 0, "eye" + side)
             p.uv = np.array(uv)
+            p.c[:, 3] = 1.0 if sx > 0 else 0.0  # tells the shader which way is outwards
             p.move(Q, self.eye_c * [sx, 1, 1])
             self.eyes.append(p)
         lid_col = self.face_col * 0.80
@@ -492,8 +516,45 @@ class Body:
         part.c[:, 3] = 0.45 + 0.55 * smooth(-0.06, 0.12, v) * smooth(1.10, 0.95, v)
         self.both(part)
 
+    def plated(self, a, b, prof, bone, spines=(), deep=1.12):
+        """A limb like a real ant's: swollen where the muscle sits, narrow at the hinge, a lipped collar over the next joint."""
+        t, r = np.array(prof, float).T
+        u = np.unique(np.concatenate([np.linspace(0, 1, 9), t]))
+        rr = np.interp(u, t, r)
+        part = sweep([a + (b - a) * x for x in u], rr, self.shell, self.kind, bone, sides=11, squash=(1.0, deep))
+        v = (part.v - a) @ (b - a) / ((b - a) @ (b - a))
+        part.c[:, :3] *= (1 + 0.10 * noise(part.v, 30, 5))[:, None]
+        # Rubbed lighter along the outer edge and on every raised lip.
+        worn = 0.40 * smooth(0.35, 1.0, part.n[:, 0]) * smooth(0.05, 0.25, v)
+        for x, y in prof[1:-1]:
+            if y > np.interp(x - 0.07, t, r) + 0.004:
+                worn = np.maximum(worn, 0.75 * np.exp(-((v - x) / 0.035) ** 2))
+        part.c[:, :3] = mix(part.c[:, :3], srgb("#857a74"), worn)
+        part.c[:, 3] = 0.40 + 0.60 * smooth(-0.06, 0.12, v) * smooth(1.10, 0.97, v)
+        self.both(part)
+        for x, side, back, ln in spines:
+            o = np.array([side, 0, back], float)
+            o /= np.linalg.norm(o)
+            base = a + (b - a) * x + o * np.interp(x, t, r) * 0.9
+            tip = base + (o * 0.8 + (b - a) / np.linalg.norm(b - a) * 0.6) * ln
+            self.both(sweep([base, tip], [0.0036, 0.0008], srgb("#17110e"), HUSK, bone, sides=4, caps=False))
+
     def _limbs(self):
         s = self.s
+        if "plates" in s:
+            pl = s["plates"]
+            for pre, sh, ln, hand, k in (("arm", "shoulder", "arm", "hand", 1.0), ("low", "shoulder2", "arm2", "lowhand", 0.88)):
+                a = vec(*s[sh])
+                b, c = a - [0, s[ln][0], 0], a - [0, sum(s[ln]), 0]
+                self.plated(a, b - [0, 0.006, 0], [(t, r * k) for t, r in pl["arm1"]], pre + "1_r", ((0.45, 0.4, 1, 0.030), (0.66, 0.5, 1, 0.026)))
+                self.plated(b, c + [0, 0.004, 0], [(t, r * k) for t, r in pl["arm2"]], pre + "2_r", () if pre == "arm" else ((0.35, 0.4, 1, 0.026), (0.6, 0.4, 1, 0.024)))
+                self._hand(c, hand, k ** 0.5 * s["hand"] * (1.0 if pre == "arm" else 0.80))
+            hp = vec(*s["hip"])
+            kn, an = hp - [0, s["leg"][0], 0], hp - [0, sum(s["leg"]), 0]
+            self.plated(hp, kn - [0, 0.008, 0], pl["leg1"], "leg1_r", ((0.50, 0.5, 1, 0.034), (0.66, 0.6, 1, 0.030), (0.80, 0.6, 1, 0.026)), 1.20)
+            self.plated(kn, an, pl["leg2"], "leg2_r", ((0.18, 0.35, 1, 0.038), (0.33, 0.35, 1, 0.036), (0.48, 0.35, 1, 0.032), (0.62, 0.35, 1, 0.028)))
+            self._claw_foot(an, s["ankle"], s["foot"])
+            return
         for pre, sh, ln, hand, k in (("arm", "shoulder", "arm", "hand", 1.0), ("low", "shoulder2", "arm2", "lowhand", 0.88)):
             k *= s["arm_r"]
             a = vec(*s[sh])

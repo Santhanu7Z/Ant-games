@@ -64,7 +64,6 @@ func run() -> void:
 		var s := shots[i]
 		var set := Studio.new()
 		set.roles = s.get("role", "pip")
-		set.action = s.get("action", "")
 		set.mood = s.get("mood", "")
 		set.speed = float(s.get("speed", "0"))
 		set.look = s.get("gaze", "")
@@ -91,10 +90,17 @@ func run() -> void:
 		cam.look_at_from_position(at + origin, look + origin)
 		cam.make_current()
 		RenderingServer.render_loop_enabled = false
-		for f in maxi(6, int(float(s.get("t", "1.2")) * 30)):
-			await process_frame
-		RenderingServer.render_loop_enabled = true
-		for f in 3 if yard == null else 9:
+		# `t` is counted from the start of the action to the frame that is saved, drawn frames included.
+		var act := str(s.get("action", ""))
+		var late := 3 if yard == null else 9
+		var span := roundi(float(s.get("t", "1.2")) * 30)
+		var frames := maxi(24 + span, late + 6) if act else maxi(6, span) + late
+		for f in frames:
+			if act and f == frames - span:
+				for model in set.ants:
+					model.play_action(act)
+			if f == frames - late:
+				RenderingServer.render_loop_enabled = true
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var shot := stage.get_texture().get_image()

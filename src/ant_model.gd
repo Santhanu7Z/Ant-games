@@ -50,11 +50,13 @@ func _ready() -> void:
 	skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 	_feet = [skeleton.find_bone("foot_r"), skeleton.find_bone("foot_l")]
 	var mouth: MeshInstance3D
+	var eyes: MeshInstance3D
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		match str(mesh.name):
 			"Eyes":
 				mesh.material_override = Library.material("ant_eye")
 				mesh.set_instance_shader_parameter(&"iris_size", info.iris)
+				eyes = mesh
 			"Mouth":
 				mesh.material_override = Library.material("ant_mouth")
 				mouth = mesh
@@ -91,12 +93,14 @@ func _ready() -> void:
 	_life = Life.new()
 	_life.name = "Life"
 	_life.prepare(skeleton, info, mouth)
+	_life.eyes = eyes
 	skeleton.add_child(_life)
 
 func _process(delta: float) -> void:
 	if animate and _blend:
 		_blend.update(delta)
 		_life.step += delta
+		_life.focused = _blend.action in [&"attack", &"attack2", &"dodge"]
 	for i in _press.size():
 		var foot := global_transform.affine_inverse() * (skeleton.global_transform * skeleton.get_bone_global_pose(_feet[i]).origin)
 		var lift := maxf(0.0, foot.y - _ankle) / height
