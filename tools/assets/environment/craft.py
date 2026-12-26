@@ -175,9 +175,9 @@ def fungus(m, p, r, basis, warm, wob=0):
     g = np.random.default_rng(wob + 50)
     b = Mesh(1)
     prof = [(.15, -.36), (.55, -.10), (.90, -.03), (1, .04), (.97, .13), (.84, .23), (.62, .31), (.32, .37), (.001, .39)]
-    b.lathe([(q * r, y * r) for q, y in prof], "glowcap", c0, 22, col_fn=lambda a, y, rr, n: mix(mix(c0, c1, min(1, max(0, (rr / r) ** 2 * .95 + .25 * math.sin(a * 7 + wob) * .5))), "#5a4028", .35 * max(0, math.sin(a * 3 + wob * 2)) * (rr > r * .9)),
+    b.lathe([(q * r, y * r) for q, y in prof], "glowcap", c0, 17, col_fn=lambda a, y, rr, n: mix(mix(c0, c1, min(1, max(0, (rr / r) ** 2 * .95 + .25 * math.sin(a * 7 + wob) * .5))), "#5a4028", .35 * max(0, math.sin(a * 3 + wob * 2)) * (rr > r * .9)),
             wave=lambda a, y: .10 * math.sin(a * 5 + wob) + .05 * math.sin(a * 11 + wob * 3))
-    gills(b, r, -.13 * r, -.02 * r, .13 * r, 22, "#9c7a58", "#f4e4c4")
+    gills(b, r, -.13 * r, -.02 * r, .13 * r, 14, "#9c7a58", "#f4e4c4")
     for i in range(7):
         a, t = i * 2.4 + wob, g.uniform(.15, .8)
         z = r * g.uniform(.05, .10)

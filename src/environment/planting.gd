@@ -192,10 +192,20 @@ func _moss_borders() -> void:
 	var size := image.get_width()
 	var paint := func(p: Vector2, scale: float) -> Color:
 		return image.get_pixel(posmod(int(p.x * scale * size), size), posmod(int(p.y * scale * size), size))
-	var tufts := Scatter.new(10.0, 10.0, false)
-	tufts.detail = 6.0
-	for i in int(30000 * density):
-		var p := _spot(Layout.HERO)
+	var tufts := Scatter.new(7.0, 7.0, false)
+	tufts.detail = 3.0
+	var reach := 0.0
+	for t in Layout.TRAILS:
+		reach += t[0].distance_to(t[1])
+	var tries := int(15000 * density)
+	var spots := PackedVector2Array()
+	for t in Layout.TRAILS:
+		var side: Vector2 = (t[1] - t[0]).normalized().orthogonal()
+		for i in int(tries * t[0].distance_to(t[1]) / reach):
+			spots.append(t[0].lerp(t[1], rng.randf()) + side * rng.randf_range(-1.0, 1.0) * (float(t[2]) + 1.4))
+	for p in spots:
+		if not Layout.HERO.has_point(p):
+			continue
 		var near: Color = paint.call(p, 0.17)
 		var broad: Color = paint.call(p, 0.031)
 		var d := Layout.clearance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)

@@ -90,7 +90,7 @@ func _create(name: String) -> Material:
 		"water":
 			return shader("water", {"ripple_n": texture("ripple_n"), "noise_tex": texture("noise")})
 		"far", "far_lit":
-			return shader("backdrop", {"lit": 3.2 if name == "far_lit" else 0.0, "dapple": 1.0, "leaves": texture("litter")})
+			return shader("backdrop", {"lit": 3.2 if name == "far_lit" else 0.0, "dapple": 1.0, "noise_tex": texture("noise")})
 		"far_leaf":
 			return shader("backdrop", {"leafy": 1.0, "leaves": texture("litter")})
 		"window":
@@ -116,7 +116,7 @@ func _create(name: String) -> Material:
 			grain = "thread"
 			p.merge({"roughness": 0.78, "normal_strength": 0.9, "contrast": 1.15, "uv_scale": 2.0, "subsurface": 0.15})
 		"cap":
-			p.merge({"roughness": 0.52, "normal_strength": 0.35, "triplanar": true, "uv_scale": 1.3, "contrast": 0.55, "subsurface": 0.22})
+			p.merge({"roughness": 0.52, "normal_strength": 0.35, "triplanar": true, "uv_scale": 1.3, "contrast": 0.55, "subsurface": 0.05})
 		"comb":
 			grain = "pellets"
 			p.merge({"roughness": 0.9, "normal_strength": 1.2, "triplanar": true, "uv_scale": 1.7, "contrast": 0.6, "sculpt": 0.75, "subsurface": 0.18})

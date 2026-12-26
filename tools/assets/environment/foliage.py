@@ -49,15 +49,16 @@ def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
     stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, *((12, 26) if na > 20 else (6, 7) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
     if na > 20:  # fine hairs that catch the light on the big foreground stems
+        g2 = np.random.default_rng(seed + 900)
         path = curve([v3(0, -.05, 0), v3(-lean * h * .12, h * .45, 0), top], 40)
         for i in range(150):
-            t = g.integers(2, 39)
-            a = g.uniform(0, TAU)
-            d = v3(math.cos(a), g.uniform(-.1, .5), math.sin(a))
+            t = g2.integers(2, 39)
+            a = g2.uniform(0, TAU)
+            d = v3(math.cos(a), g2.uniform(-.1, .5), math.sin(a))
             p = path[t] + d * (.03 * L * (1 - t / 40 * .3) + .012)
             b = len(m.v)
             sd = np.cross(d, UP) * .004
-            m.v += [p - sd, p + sd, p + d * g.uniform(.05, .11)]
+            m.v += [p - sd, p + sd, p + d * g2.uniform(.05, .11)]
             m.c += [np.append(rgb("#b9cf7a"), .75)] * 3
             m.f.append((b, b + 1, b + 2)); m.uv.append([NEUTRAL] * 3); m.m.append("plant"); m.s.append(False)
     y0, age, sag = g.uniform(0, TAU), g.random(), g.uniform(-.15, .35)
@@ -165,7 +166,7 @@ def grass(seed, n, h, w, spread, segs=6):
     return m
 
 
-def moss_tufts(m, place, n, h, col=("#4c661f", "#93aa48")):
+def moss_tufts(m, place, n, h, col=("#4c661f", "#93aa48"), wide=.17):
     """Fine upright hairs; what makes moss look soft at Pip's eye level."""
     for _ in range(n):
         p, nrm = place()
@@ -174,7 +175,7 @@ def moss_tufts(m, place, n, h, col=("#4c661f", "#93aa48")):
         hh = h * m.rng.uniform(.55, 1.25)
         k = m.rng.random()
         lean = m.rng.normal(size=3) * .42
-        w = hh * .17
+        w = hh * wide
         tip = p + (nrm + lean) * hh
         mid = p + (nrm + lean * .4) * hh * .55
         b = len(m.v)
@@ -185,14 +186,14 @@ def moss_tufts(m, place, n, h, col=("#4c661f", "#93aa48")):
             m.f.append(f); m.uv.append([NEUTRAL] * len(f)); m.m.append("plant"); m.s.append(True)
 
 
-def moss_patch(seed, radius, n, h):
+def moss_patch(seed, radius, n, h, wide=.17):
     m = Mesh(seed)
 
     def place():
         a, r = m.rng.uniform(0, TAU), radius * m.rng.random() ** .62
         r *= 1 + .25 * math.sin(a * 3 + seed)
         return v3(r * math.cos(a), -.015, r * math.sin(a)), UP
-    moss_tufts(m, place, n, h)
+    moss_tufts(m, place, n, h, wide=wide)
     for i in range(int(radius * 9)):
         a, r = m.rng.uniform(0, TAU), radius * m.rng.random() ** .8
         b = Mesh(seed + i)
@@ -367,10 +368,10 @@ def mushroom(seed, h, cap, col, col2):
         if y < h * .83 and rr < r * .96 and y < h * .84 and rr < r * .95 and y - h * .76 < h * .08 and rr <= r * .935:
             return mix("#7d5c44", "#b89a78", rr / r)
         t = min(1, max(0, (y / h - .78) / .30))
-        c = mix(col, col2, min(1, max(0, .15 + .55 * (1 - t) + .35 * math.sin(a * 13 + q) * (1 - t) * .5 + .8 * n)))
+        c = mix(col, col2, min(1, max(0, .05 + .30 * (1 - t) + .35 * math.sin(a * 13 + q) * (1 - t) * .5 + .8 * n)))
         c = mix(c, mix(col, "#2a1210", .5), .45 * t * t)
-        worn = max(0, 1 - (y / h - .765) / .05) * (.5 + .5 * math.sin(a * 5 + q) * math.sin(a * 11 + 2 * q))
-        return mix(c, "#f0d8b0", min(.8, worn))
+        worn = max(0, 1 - (y / h - .765) / .035) * (.5 + .5 * math.sin(a * 5 + q) * math.sin(a * 11 + 2 * q))
+        return mix(c, "#f0d8b0", min(.55, worn))
     m.lathe(prof, "cap", col, 30, rough=.03, seed=seed, col_fn=cf, wave=lambda a, y: (.035 * math.sin(a * 3 + q) + .02 * math.sin(a * 8 + q) - .06 * max(0, math.sin(a * 2.0 + q)) ** 14) * (1 if y < h * .9 else .4))
     n = 34
     for i in range(n):  # gills
@@ -502,7 +503,7 @@ if __name__ == "__main__":
         "plum_a": rosette(73, 8, 1.9, .22, ("#4a2f4c", "#96567a", "#e2a0a8"), (.6, 1.2), .05), "plum_b": rosette(74, 7, 1.1, .26, ("#52344e", "#a8627c", "#f0b4a8"), (.5, 1.0), .05),
         "shrooms_a": mushroom_ring(75, 6, 1.1, "#a8482a", "#e08a4c", .6, 2.3), "shrooms_b": mushroom_ring(80, 8, .8, "#b07a3a", "#ecc67c", .3, 1.2),
         "grass_far": far_grass(14, 16, 5.0, 1.9),
-        "moss_edge": moss_patch(26, .30, 80, .052), "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),
+        "moss_edge": moss_patch(26, .24, 210, .040, .085), "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),
         "mound_a": moss_mound(23, 1.5, 1.5, 1500), "mound_b": moss_mound(24, 2.3, 2.4, 2300), "mound_c": moss_mound(25, .8, .6, 700),
         "daisy_a": daisy(31, 6.5), "daisy_b": daisy(32, 4.6), "dandelion": dandelion(33, 5.6, False), "dandelion_puff": dandelion(34, 6.4, True),
         "violet": violet(35), "parachute": parachute(37), "fern": fern(36, 8, 4.2),
