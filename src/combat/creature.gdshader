@@ -30,8 +30,10 @@ void fragment() {
 	AO = orm.r;
 	AO_LIGHT_AFFECT = 0.35;
 	ROUGHNESS = clamp(orm.g + grain * 0.18 * near, 0.08, 1.0);
-	SPECULAR = 0.5;
-	CLEARCOAT = gloss * (1.0 - orm.b * 0.5) * orm.r;
+	// Creases seen edge-on would mirror the sky as chalky lines, so shine fades there.
+	float open_face = smoothstep(0.05, 0.45, dot(NORMAL, VIEW));
+	SPECULAR = 0.5 * mix(0.25, 1.0, open_face) * mix(0.3, 1.0, orm.r);
+	CLEARCOAT = gloss * (1.0 - orm.b * 0.5) * orm.r * mix(0.15, 1.0, open_face);
 	CLEARCOAT_ROUGHNESS = 0.24;
 	BACKLIGHT = paint * glow_colour * orm.b * translucency * 2.0;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);

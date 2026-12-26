@@ -35,9 +35,9 @@ void fragment() {
 		vec3 spot = normalize(up * 0.75 + vec3(-0.42, 0.0, 0.55));
 		float glint = smoothstep(0.970, 0.982, dot(bounce, spot));
 		EMISSION += vec3(1.0, 0.97, 0.9) * glint * 0.9 * (1.0 - dull);
-		ROUGHNESS = mix(0.05, 0.6, dull);
-		SPECULAR = mix(0.7, 0.25, dull);
-		CLEARCOAT = 1.0 - dull;
+		ROUGHNESS = mix(0.32, 0.6, dull);  // soft body, so no hard horizon line; the coat is sharp
+		SPECULAR = mix(0.45, 0.25, dull);
+		CLEARCOAT = 0.6 * (1.0 - dull);
 		CLEARCOAT_ROUGHNESS = 0.03;
 		ALBEDO = mix(ALBEDO, vec3(0.13, 0.115, 0.10), dull * 0.75);
 		EMISSION *= 1.0 - dull * 0.9;
