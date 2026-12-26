@@ -76,3 +76,7 @@ Round 4 wants only ground, hill, workshop, wide, and passed views only where the
 ## 26 December · Astra · Water contact
 - Pond entry and wading leave expanding rings. Trail puddles get a gentler wake. Four shared contact slots expire in 0.76 seconds, with no new meshes or render passes. The water shader and Wake.LIFE must stay in sync.
 - Captured the pond and a simulated contact at 0.25 s in Forward+. All 388 combined checks passed including 9 wake checks. Next verify movement in the player camera and review the bank reflections with the visual judge.
+
+## 26 December · Astra · Software preview
+- Godot 4.3 Forward+ on Mesa llvmpipe 19.1.7 whites out the yard with glow. Skip that effect only for llvmpipe. Verified the Q2 close-up at 960×640, with 742 calls and 5.79M triangles including extra passes. This is a portrait, not the home performance benchmark. All 388 combined checks passed again.
+- Review still blocked by black speckles in foliage and its reflection. Inspect the pond at (-19, 1, -10.5) towards (-26, 0.6, -20) with 55° FOV. Check on hardware before altering hardware settings.
