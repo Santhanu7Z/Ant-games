@@ -22,10 +22,25 @@
     ["environment/rocks", "leaf_dry*", "longest", 1.5, 9, "small dry leaf"],
     ["vehicles/wheel_button", "button", "height", 0.6, 1.2, "small shirt button"],
     ["vehicles/wheel_cap", "*", "height", 2.6, 3.3, "crown bottle cap"],
-    ["vehicles/pickup_cap", "*0", "width", 2.6, 3.3, "crown bottle cap"],
     ["vehicles/wheel_washer", "*", "height", 0.6, 2.4, "steel washer"],
     ["vehicles/chassis_matchstick", "*", "longest", 4.0, 5.0, "wooden match"],
-    ["vehicles/pickup_matchstick", "*", "longest", 4.0, 5.0, "wooden match"],
-    ["vehicles/pickup_seed", "*", "longest", 1.2, 4.5, "maple seed"]
+    ["vehicles/part_bottle_cap_seat", "*", "height", 2.6, 3.3, "crown bottle cap"],
+    ["vehicles/part_tube_cap", "*", "height", 1.0, 1.5, "toothpaste tube cap"],
+    ["vehicles/part_toy_wheel", "*", "height", 0.8, 1.2, "toy car wheel"],
+    ["vehicles/part_coin", "*", "height", 1.8, 2.5, "small coin and its twine"],
+    ["vehicles/part_spoon", "*", "longest", 4.0, 5.0, "taster spoon, snapped"],
+    ["vehicles/part_tin_lid", "*", "longest", 3.0, 5.0, "strip of sardine tin"],
+    ["vehicles/part_pencil", "*", "longest", 2.0, 5.0, "pencil stub"],
+    ["vehicles/part_cocktail_stick", "*", "longest", 3.0, 7.0, "cocktail stick, broken"],
+    ["vehicles/part_wrap_sail", "sail", "longest", 2.0, 4.0, "scrap of plastic wrap"],
+    ["vehicles/part_feather", "*", "longest", 2.0, 6.0, "small body feather"],
+    ["vehicles/part_paperclip", "*", "longest", 1.8, 3.2, "paperclip, bent"],
+    ["vehicles/part_toy_brick", "*", "longest", 1.4, 2.6, "toy brick and its twine"],
+    ["vehicles/part_burr", "*", "height", 0.6, 2.0, "burr"],
+    ["vehicles/part_rubber_band", "*", "longest", 1.8, 4.0, "small rubber band"],
+    ["vehicles/part_windup_motor", "static", "longest", 1.2, 2.6, "clockwork from a toy"],
+    ["vehicles/drive_seed", "spin", "longest", 2.4, 5.0, "two maple keys"],
+    ["vehicles/track_kerb", "*", "longest", 1.5, 4.8, "snapped match"],
+    ["vehicles/track_gum", "*", "longest", 1.2, 3.2, "chewed gum, stretched"]
   ]
 }

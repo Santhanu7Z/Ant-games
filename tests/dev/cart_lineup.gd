@@ -44,11 +44,7 @@ func _cart(value: Dictionary, x: float, yaw: float) -> void:
 	if pip:
 		var ant = load("res://src/ant_model.gd").new()
 		cart.rider_mount().add_child(ant)
-		ant.position = cart.seat()
-		for step in [["play_action", &"drive"], ["set_prop_visible", false]]:
-			if ant.has_method(step[0]):
-				ant.call(step[0], step[1])
-		cart.visual().add_controls()
+		preload("res://src/vehicles/seating.gd").settle(cart, ant)
 
 ## Late sun through leaves on trodden earth, with a dark garden behind.
 func _stage() -> void:
@@ -57,7 +53,7 @@ func _stage() -> void:
 	env.background_color = Color("#6f7a52")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#a59cae")
-	env.ambient_light_energy = 0.75
+	env.ambient_light_energy = 0.6
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 5.0
 	env.ssao_enabled = true
@@ -67,7 +63,7 @@ func _stage() -> void:
 	env.glow_hdr_threshold = 1.1
 	env.fog_enabled = true
 	env.fog_light_color = Color("#8b8a5e")
-	env.fog_density = 0.03
+	env.fog_density = 0.008
 	var holder := WorldEnvironment.new()
 	holder.environment = env
 	add_child(holder)

@@ -34,6 +34,7 @@ def daub(p, f, cu, cv, r, su, sv, colour, lift=.012, r0=0.0, n=26, wob=.05):
 
 
 def arch(p):
+    p.detail = .5
     X, H = 3.15, 3.95
     for s in (-1, 1):
         # Two crossed sticks a side, one leaning in: a tripod with the brace.
@@ -102,6 +103,20 @@ def pennant(p):
     p.tube([f(s, 0) + V(0, .006, 0) for s in np.linspace(0, 1, 5)], .022, "cloth", V(.82, .82, .82), 6)
 
 
+def pennon(p):
+    """Racing colours on a splinter tied to the hull: 2.6 cm tall."""
+    p.twig(V(0, -.18, 0), V(.03, 1.55, .03), .020, .02, .7, 9)
+    f = lambda s, t: V(.03 + .04 * math.sin(s * 5) * s, 1.50 - .17 * t * (1 - s * .75) - .10 * s * s - .06 * s, .03 + .62 * s + .02 * math.sin(t * 5 + s * 8))
+    rows = [[f(s, t) for s in np.linspace(0, 1, 18)] for t in np.linspace(-1, 1, 9)]
+    cols = np.array([[V(1, 1, 1) * (.88 + .12 * math.sin(s * 14 + t * 3)) for s in np.linspace(0, 1, 18)] for t in np.linspace(-1, 1, 9)])
+    p.grid(rows, "cloth", cols, closed=False, uvscale=(.5, .3))
+    for t in (-.8, .05, .85):
+        c = f(0, t)
+        a = np.linspace(0, TAU * 1.5, 20)
+        p.cord(c + np.stack([.030 * np.cos(a), (a / TAU - .7) * .02, .030 * np.sin(a)], 1), .008, (1, 1, 1), 6)
+    p.lash(V(0, .02, 0), V(1, 0, 0), V(0, 0, 1), .040, .040, 4, .012, tail=False)
+
+
 def pebbles():
     objs = []
     for i, (sq, tone, bump) in enumerate(((.80, "#d9cbb4", .09), (.66, "#a98d74", .13), (.92, "#8e8a86", .07), (.72, "#c79a72", .11))):
@@ -138,6 +153,7 @@ def gum(p):
 
 
 BUILD = {
+    "pennon": lambda: simple("pennon", 57, pennon, None, strength=.4),
     "arch": lambda: simple("track_arch", 51, arch, 0.0), "pole": lambda: simple("track_pole", 52, pole, 0.0),
     "pennant": lambda: simple("track_pennant", 53, pennant, None, strength=0.0), "pebbles": pebbles,
     "kerb": lambda: simple("track_kerb", 54, kerb, 0.0), "nectar": lambda: simple("track_nectar", 55, nectar, 0.0, strength=.5), "gum": lambda: simple("track_gum", 56, gum, 0.0),

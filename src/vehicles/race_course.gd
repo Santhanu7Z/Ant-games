@@ -2,7 +2,7 @@ extends RefCounted
 ## Shape of the course, shared by physics, rivals, visuals and the camera.
 ## A place on it is (distance along the lap, lane): lane 0 is the centre line,
 ## positive lanes are the outside of the bend and the driver's right.
-const CENTER := Vector3(18, 0, -18)
+const CENTER := Vector3(20, 0, -19.5)
 const RX := 12.0
 const RZ := 10.0
 const LENGTH := 69.25

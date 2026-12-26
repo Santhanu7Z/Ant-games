@@ -7,7 +7,7 @@ This replaces the three fixed slots (27 possible carts).
 ## How building works
 1. Pick a **base**. It has mounts: axle, deck, mast, nose, tail and side.
 2. Put any part you own on any mount that accepts it. Each mount can slide a few steps and turn in 45-degree steps, so the same parts make different vehicles.
-3. Some parts add mounts of their own: a pencil makes a mast, a toy brick makes a second deck, a paperclip makes an outrigger.
+3. Some parts add mounts of their own: a cocktail stick or a pencil makes a mast, a toy brick makes a second deck, a paperclip makes an outrigger.
 4. The **lashing** you use (thread, rubber band, chewing gum, twist tie) decides how firm and how springy the joints are.
 5. A build is legal with a base, at least three points touching the ground (wheels or skids), a seat for Pip and one source of drive. Three wheels, six wheels, odd sizes and lopsided carts are all allowed. The bench shows what is wrong in plain words but never tidies a strange idea away.
 6. A test push at the bench lets the cart roll and settle, so a bad balance is visible before the race.
@@ -64,6 +64,7 @@ Set 1 is a starting choice, chosen to prove every kind of part. Swap in a better
 | Base | Snapped plastic taster spoon (bowl is the seat), twig frame, bottle cap hull | Toy car shell, ice lolly sticks, half walnut shell, old toothbrush, matchbox |
 | Wheels | Shirt buttons, toy car wheels, toothpaste tube caps, one bottle cap as a single huge wheel | Metal washers, thread spools, acorn caps, marbles in wire cages, pen cap rollers |
 | Skids | Paperclip runners | Split pea pod, broken comb |
+| Masts | Cocktail stick (tall, thin, light), pencil stub (short, thick, strong; also a lance) | Lolly stick, straw, birthday candle |
 | Drive | Rubber band on a pencil stub, plastic wrap sail, wind-up toy motor | Winged-seed propeller, spring launcher, balloon scrap jet, toy windmill |
 | Structure | Pencil mast, toy brick | Drinking straw, hair grip, clothes-peg clamp |
 | Lashing | Thread, rubber band | Chewing gum, twist tie |
@@ -83,8 +84,8 @@ A design is plain data that saves to JSON:
 ```
 {"base": "spoon", "lashing": "thread", "parts": [
   {"id": "button", "mount": "axle_fl", "slide": 0, "turn": 0},
-  {"id": "pencil", "mount": "mast", "slide": 1, "turn": 0},
-  {"id": "wrap_sail", "mount": "pencil/top", "slide": 0, "turn": 2}]}
+  {"id": "cocktail_stick", "mount": "mast", "slide": 1, "turn": 0},
+  {"id": "wrap_sail", "mount": "cocktail_stick/top", "slide": 0, "turn": 2}]}
 ```
 - `src/vehicles/catalogue/` holds one entry per find: name, set, place it is found, mass, strength, note, and `as`: what it does on each type of mount (role, drag, grip, drive curve, sail, armour, mounts it adds). `REACTIONS` lists pairs that do something together, `LASHINGS` the ties. Adding a find means one entry and one model `part_<id>.glb`, no other code.
 - Mount types: `axle deck seat mast top nose tail side coat`. `coat` is a wheel or runner with something smeared on it (honey, burrs).

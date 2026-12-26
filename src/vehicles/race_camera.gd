@@ -30,11 +30,16 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	turn.y = Course.height(body.distance + 4.0, 0.0) + 0.55
 	var look := at.lerp(turn, 0.55) + Vector3.UP * 0.9
 	if countdown > 0.0:
-		# Sweep from beside the grid to behind the cart.
-		var t := smoothstep(0.0, 1.0, clampf((3.0 - countdown) / 2.5, 0.0, 1.0))
-		var from := at + ahead * 8.0 + out * 3.4 + Vector3.UP * 1.1
-		want = from.lerp(want, t) + out * sin(t * PI) * 2.0
-		look = (at + ahead * 1.5 + Vector3.UP * 1.1).lerp(look, t)
+		# Start in front of the leaders, slip down the outside of the grid and
+		# settle behind the cart. Stays over the track, where nothing grows.
+		var t := smoothstep(0.0, 1.0, clampf((3.2 - countdown) / 2.8, 0.0, 1.0))
+		var along: float = body.distance + lerpf(12.5, -back, t)
+		var lane := lerpf(lerpf(-0.8, body.lane, t), 3.7, sin(t * PI))
+		var pass_by := Course.flat_point(along, lane)
+		pass_by.y = Course.height(along, lane) + lerpf(1.5, 3.1, t)
+		want = pass_by.lerp(want, smoothstep(0.75, 1.0, t))
+		var grid := Course.flat_point(body.distance + 4.0, 0.0) + Vector3.UP * 1.5
+		look = grid.lerp(look, smoothstep(0.35, 1.0, t))
 		blend = 1.0
 	global_position = global_position.lerp(want, blend)
 	_focus = look if snap or countdown > 0.0 else _focus.lerp(look, 1.0 - exp(-dt * 10.0))

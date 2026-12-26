@@ -26,7 +26,9 @@ var _body: Node3D
 var _parts: Dictionary = {}  # key -> Node3D
 var _wheels: Array = []      # [spinner, radius, steers]
 var _movers: Array = []      # [node, name, phase]
+var _tiller: Node3D
 var _sails: Array[Node3D] = []
+var _sheets: Array[Node3D] = []
 var _loose: Dictionary = {}
 var _clock := 0.0
 
@@ -40,6 +42,7 @@ func build(value: Dictionary) -> void:
 	_wheels.clear()
 	_movers.clear()
 	_sails.clear()
+	_sheets.clear()
 	_loose.clear()
 	_rest = Node3D.new()
 	_rest.name = "Rest"
@@ -88,6 +91,8 @@ func build(value: Dictionary) -> void:
 				model.basis = Basis(Quaternion(Vector3.UP, Vector3.FORWARD))
 				model.position.z = 0.9     # tied along the frame, point out in front
 		for node in model.find_children("*", "", true, false):
+			if str(node.name).begins_with("sheets"):
+				_sheets.append(node)
 			for moving in ["spin", "coil", "sail"]:
 				if str(node.name).begins_with(moving):
 					_movers.append([node, _motion(str(node.name), p.id), p.key])
@@ -159,13 +164,18 @@ func _fit_axles(here: Array) -> void:
 		elif row == "m" and Kit.has("fit_middle"):
 			_body.add_child(Kit.part("fit_middle"))
 
-## Something to hold and somewhere to put the feet, sized for Pip.
-func add_controls() -> void:
-	for id in ["fit_tiller"] if design.base == "spoon" else ["fit_tiller", "fit_footrest"]:
-		if Kit.has(id):
-			var bit := Kit.part(id)
-			bit.position = seat()
-			_body.add_child(bit)
+## Something to hold and somewhere to put the feet. points: what
+## AntModel.seat_points() gives, so that a tall driver's bar is higher up.
+func add_controls(points: Dictionary) -> void:
+	var grip: Vector3 = points.get("grip", Vector3(0.147, 0.280, -0.333))
+	var sole: Vector3 = points.get("sole", Vector3(0.125, 0.130, -0.542))
+	_tiller = Kit.part("fit_tiller")
+	_tiller.position = seat() + Vector3(0, grip.y, grip.z)
+	_body.add_child(_tiller)
+	if design.base != "spoon":   # the bowl of a spoon curves up to meet the feet
+		var rest := Kit.part("fit_footrest")
+		rest.position = seat() + Vector3(0, sole.y, sole.z)
+		_body.add_child(rest)
 
 # -- what others may ask ----------------------------------------------------
 func body() -> Node3D:
@@ -200,6 +210,8 @@ func pose(steer: float, roll: float, pitch: float, heave: float) -> void:
 	for w in _wheels:
 		if w[2]:
 			w[5].basis = Basis(Vector3.UP, steer) * w[6]
+	if is_instance_valid(_tiller):
+		_tiller.rotation.y = steer * 0.5
 	_body.rotation = Vector3(pitch, 0.0, roll)
 	_body.position.y = heave
 
@@ -229,6 +241,9 @@ func run_drive(speed: float, effort: float, dt: float, sail_set: float = 1.0, sa
 			var belly := lerpf(0.25, 1.15, clampf(absf(sail_fill), 0.0, 1.0)) * (1.0 if sail_fill >= -0.02 else -0.6)
 			sail.scale = Vector3(1.0, lerpf(0.14, 1.0, sail_set), lerpf(1.6, belly + flap * 0.16 * slack, sail_set))   # scale-ok: furling and filling
 			sail.rotation.x = flap * 0.035 * sail_set
+	for sheet in _sheets:
+		if is_instance_valid(sheet):
+			sheet.visible = sail_set > 0.8
 	for key in _loose:
 		var node: Node3D = _parts.get(key)
 		if is_instance_valid(node) and node.get_child_count() > 0:

@@ -3,6 +3,7 @@ extends Node3D
 ## carts, riders, dust, sound and camera that show it. Interface code reads
 ## `get_telemetry()`; nothing here draws text.
 const Cart = preload("res://src/cart.gd")
+const Seating = preload("res://src/vehicles/seating.gd")
 const AntModel = preload("res://src/ant_model.gd")
 const Sim = preload("res://src/vehicles/race_sim.gd")
 const Course = preload("res://src/vehicles/race_course.gd")
@@ -84,13 +85,7 @@ func start(design: Dictionary) -> void:
 		model.role = role
 		cart.rider_mount().add_child(model)
 		model.name = "Rider"
-		model.position = cart.seat()
-		if model.has_method("play_action"):
-			model.play_action(&"drive")
-		if model.has_method("set_prop_visible"):
-			model.set_prop_visible(false)
-		if i == 0:
-			cart.visual().add_controls()
+		Seating.settle(cart, model)
 		drivers.append(cart)
 	camera = Chase.new()
 	add_child(camera)
@@ -173,6 +168,7 @@ func _show(dt: float, snap: bool = false) -> void:
 		cart.global_transform = Transform3D(turned, at)
 		var bob := sin(body.distance * 7.3 + i) * 0.010 * minf(body.speed, 8.0) / 8.0 - (body.load - 1.0) * 0.05
 		cart.race_pose(-body.steer * 0.42, -body.roll, body.dive * 0.05, bob, body.speed, maxf(0.0, body.dive), dt, body.sail_set, body.sail_fill)
+		Seating.steer(cart.rider_mount().get_node_or_null("Rider"), body.steer)
 		if Engine.get_physics_frames() % 12 == i:
 			for bit in body.stats.bits:
 				cart.visual().set_loose(bit.key, body.looseness(bit.key))
@@ -220,7 +216,7 @@ func _on_shed(who: int, keys: Array, before: Dictionary) -> void:
 	cart.set_design(sim.bodies[who].design)
 	if rider:
 		cart.rider_mount().add_child(rider)
-		rider.position = cart.seat()
+		Seating.settle(cart, rider)
 
 func _on_spill(who: int) -> void:
 	_dust.burst(drivers[who].global_position, 1.0)

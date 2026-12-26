@@ -238,19 +238,20 @@ def fit_spoon_nose(p):
 
 
 def tiller(p):
-    """Whittled bar on a bent post, where the driver's fists are. Origin: the
-    seat. docs/VEHICLES.md has the hand positions."""
-    p.twig(V(.01, -.02, -.47), V(0, .175, -.222), .022, .018, .85, 11)
-    p.twig(V(-.165, .187, -.220), V(.170, .187, -.222), .0175, .004, .95, 11, 0, None, .7, paint=[(.02, .28, "#c4502f"), (.72, .98, "#c4502f")])
-    p.cross_lash(V(0, .182, -.222), V(0, 0, 1), V(1, 0, 0), V(0, 1, 0), .036, .030, .0085, 3)
-    p.lash(V(.008, .02, -.42), V(1, 0, 0), V(0, 1, 0), .034, .040, 3, .009, tail=False)
+    """Whittled bar on a bent post. Origin: the middle of the bar, between
+    the driver's fists; it turns about Y with the steering."""
+    p.twig(V(.01, -.27, -.24), V(0, -.010, -.002), .022, .018, .85, 11)
+    p.twig(V(-.250, 0, .010), V(.255, 0, .008), .0175, .010, .95, 11, 0, None, .7, paint=[(.05, .30, "#c4502f"), (.70, .95, "#c4502f")])
+    p.cross_lash(V(0, -.005, 0), V(0, 0, 1), V(1, 0, 0), V(0, 1, 0), .036, .030, .0085, 3)
+    p.lash(V(.006, -.20, -.18), V(1, 0, 0), V(0, 1, 0), .034, .040, 3, .009, tail=False)
 
 
 def footrest(p):
-    p.twig(V(-.25, .055, -.36), V(.25, .057, -.362), .026, .004, .92, 11)
+    """Peg bar under the driver's soles. Origin: its upper side."""
+    p.twig(V(-.25, -.028, 0), V(.25, -.026, 0), .026, .004, .92, 11)
     for s in (-1, 1):
-        p.twig(V(s * .19, -.03, -.33), V(s * .185, .075, -.365), .022, .002, .9, 10)
-        p.lash(V(s * .187, .055, -.36), V(1, 0, 0), V(0, 1, 0), .034, .034, 2, .0085, tail=False)
+        p.twig(V(s * .19, -.17, .03), V(s * .185, -.008, -.005), .022, .002, .9, 10)
+        p.lash(V(s * .187, -.028, 0), V(1, 0, 0), V(0, 1, 0), .034, .034, 2, .0085, tail=False)
 
 
 # -- pencil mast ------------------------------------------------------------
@@ -375,7 +376,7 @@ def film(p, w=.95, h=1.40, deep=.66, nu=70, nv=50):
         q = [f(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, 34)]
         p.tube(q, .009 + .004 * np.sin(np.arange(34) * 2.3), "wrap", (1, 1, 1), 5, (.3, 2))
     # Ant colours, daubed on the back so the sun comes through them.
-    def daub(cu, cv, r0, r1, colour, n=34, wob=.05, phase=0.0, a0=0.0, a1=TAU):
+    def daub(cu, cv, r0, r1, colour, n=96, wob=.05, phase=0.0, a0=0.0, a1=TAU):
         A = np.linspace(a0, a1, n)
         out = []
         for k in np.linspace(0, 1, 4):
@@ -391,7 +392,7 @@ def film(p, w=.95, h=1.40, deep=.66, nu=70, nv=50):
     for i in range(9):
         a = i / 9 * TAU + .1
         c = V(.325 * math.cos(a), .325 * math.sin(a), 0) * R
-        daub(c[0] / w, .46 + c[1] / h, 0, .040 * R, "#d8432a" if i % 2 else "#e9a52e", 14, .12, i)
+        daub(c[0] / w, .46 + c[1] / h, 0, .040 * R, "#d8432a" if i % 2 else "#e9a52e", 40, .06, i)
     # A mended tear: a square of leaf sewn over it.
     patch = [[f(.55 + a * .13 + b * .03, .74 + b * .085, -.012) for a in np.linspace(-1, 1, 6)] for b in np.linspace(-1, 1, 6)]
     p.grid(patch, "leaf", lin("#ffffff"), closed=False, uvscale=(.4, .4))
@@ -408,19 +409,26 @@ def sail_rig(p, w=.95, mast=.078):
         loop(p, V(0, -.15, -mast * .5), V(d, .55, 0), V(0, 0, 1), mast + .03, mast * 1.5, mast * .5 + .10, 2.4, .020, .042, 3.4, tail=d > 0)
 
 
-def sail_cloth(p, w=.95, h=1.40, deep=.66, drop=.30):
+def sail_cloth(p, w=.95, h=1.40, deep=.66):
     film(p, w, h, deep)
     for u in np.linspace(-.97, .97, 11):
         c = sail_point(u, 0, w, h, deep)
         t = np.linspace(0, TAU * 1.4, 26)
         q = c + np.stack([(t / TAU - .7) * .024, .018 + .056 * np.cos(t), .056 * np.sin(t)], 1)
         p.cord(q, .0115, (1, 1, 1), 8)
-    for s in (-1, 1):   # sheets from the lower corners
+
+
+def sail_sheets(p, w=.95, h=1.40, deep=.66, reach=V(-.16, -1.08, 1.14)):
+    """Lines from the lower corners to the hull. Only there while it is set."""
+    for s in (-1, 1):
         c = sail_point(s, 1, w, h, deep)
-        t = np.linspace(0, 1, 16)
-        q = c + np.stack([-s * .10 * t, -drop * t, .30 * t + .03 * np.sin(t * math.pi)], 1)
-        p.cord(q, .0135, (1, 1, 1), 10)
-        p.knot(c, V(s, -.4, 0), V(0, 0, 1), .0135)
+        t = np.linspace(0, 1, 40)
+        end = reach * V(s, 1, 1)
+        q = c + np.outer(t, end) + np.outer(np.sin(t * math.pi), V(0, -.07, 0))
+        p.cord(q, .0150, (1, 1, 1), 10)
+        p.knot(c, V(s, -.4, 0), V(0, 0, 1), .0150)
+        a = np.linspace(0, TAU * 2.2, 40)     # made fast with a couple of turns
+        p.cord(c + end + np.stack([.045 * np.cos(a), (a / TAU - 1) * .028, .045 * np.sin(a)], 1), .0150, (1, 1, 1), 8)
 
 
 # -- rubber band drive ------------------------------------------------------
