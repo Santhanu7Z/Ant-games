@@ -128,6 +128,7 @@ func _ready() -> void:
 	else:
 		_set_hud_visible(false)
 		encounters.show_all(false)
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 		cinematic.begin()
 
 func _connect_parts() -> void:
