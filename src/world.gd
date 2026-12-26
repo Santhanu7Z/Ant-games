@@ -14,6 +14,7 @@ const Colonies = preload("res://src/mission/colonies.gd")
 const Workshop = preload("res://src/mission/workshop.gd")
 const RaceDay = preload("res://src/mission/race_day.gd")
 const Menus = preload("res://src/ui/menus.gd")
+const Gamepad = preload("res://src/mission/gamepad.gd")
 const Guide = preload("res://src/mission/guide.gd")
 const Mishaps = preload("res://src/mission/mishaps.gd")
 const Audio = preload("res://src/audio/audio.gd")
@@ -56,6 +57,7 @@ var race_day := RaceDay.new()
 var guide := Guide.new()
 var mishaps := Mishaps.new()
 var menus := Menus.new()
+var gamepad := Gamepad.new()
 
 var pickups: Array[Node3D]:
 	get: return quest.pickups
@@ -113,7 +115,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	story.setup(self)
-	for part in [workshop, race_day, guide, mishaps, menus]:
+	for part in [workshop, race_day, guide, mishaps, menus, gamepad]:
 		add_child(part)
 		part.setup(self)
 	encounters.setup(pip, ground, story.dialogue.holds)

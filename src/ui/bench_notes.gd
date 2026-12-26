@@ -51,7 +51,7 @@ func _action(spec: Array, y: float) -> void:
 	Look.put(row, 26, y, 256, 46)
 	row.self_modulate.a = 0.0
 	row.mouse_filter = MOUSE_FILTER_STOP
-	Look.key(row, spec[0], 32).position = Vector2(12, 6)
+	Look.key(row, spec[0], 32, "bench").position = Vector2(12, 6)
 	var line := Look.label(row, Look.sans(true), 20, Look.INK)
 	line.text = spec[1]
 	line.position = Vector2(54, 9)

@@ -12,6 +12,7 @@ func run(t, tree) -> void:
 	_finds(t)
 	_suggestions(t)
 	await _hands_on(t, tree)
+	await _controller(t, tree)
 
 func _finds(t) -> void:
 	var bad: Array = []
@@ -88,3 +89,60 @@ func _hands_on(t, tree) -> void:
 	t.check(world.commit_build() and world.built, "and then it is built")
 	world.queue_free()
 	await tree.process_frame
+
+## Every button goes through the same keys as the keyboard, so press real ones.
+func _controller(t, tree) -> void:
+	var world = load("res://world.tscn").instantiate()
+	tree.root.add_child(world)
+	await tree.process_frame
+	var pad = world.gamepad
+	await _button(tree, JOY_BUTTON_START)
+	t.check(world.hud.pause.visible and pad.place() == "menu", "Start pauses the game")
+	await _button(tree, JOY_BUTTON_B)
+	t.check(not world.hud.pause.visible, "B carries on")
+	await _button(tree, JOY_BUTTON_BACK)
+	t.check(world.hud.journal.visible, "Back opens the journal")
+	await _button(tree, JOY_BUTTON_B)
+	var hint = world.hud.prompt.find_child("Letter", true, false)
+	t.check(hint.text == "Y", "the prompt shows the controller's button")
+	world.start_mission()
+	for item in world.pickups.duplicate():
+		world.collect(item)
+	world.start_build()
+	var bench = world.workshop
+	await _button(tree, JOY_BUTTON_LEFT_STICK)
+	t.check(not world.design.parts.is_empty(), "the left stick asks Juniper to start one")
+	var group: int = world.hud.workshop.shelf.group
+	await _button(tree, JOY_BUTTON_RIGHT_SHOULDER)
+	t.check(world.hud.workshop.shelf.group == group + 1, "the shoulder buttons turn to the next kind of find")
+	await _button(tree, JOY_BUTTON_LEFT_SHOULDER)
+	bench.take("coin")
+	await _button(tree, JOY_BUTTON_DPAD_RIGHT)
+	t.check(bench.aim != "", "the pad aims a find at a place")
+	var before: int = world.design.parts.size()
+	await _button(tree, JOY_BUTTON_A)
+	t.check(bench.held.is_empty() and world.design.parts.size() == before, "A ties it on")
+	pad.steer("bench", Vector2.RIGHT, Vector2.ZERO, 0.01)
+	pad.steer("bench", Vector2.ZERO, Vector2.RIGHT, 0.5)
+	await _button(tree, JOY_BUTTON_Y)
+	t.check(world.built and world.state == "explore", "Y builds it")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F12
+	key.pressed = true
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+	await tree.process_frame
+	await tree.process_frame
+	t.check(hint.text == "E", "touching the keyboard brings its keys back")
+	world.queue_free()
+	await tree.process_frame
+
+func _button(tree, index: int) -> void:
+	for down in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = index as JoyButton
+		event.pressed = down
+		Input.parse_input_event(event)
+		for i in range(3):
+			Input.flush_buffered_events()
+			await tree.process_frame

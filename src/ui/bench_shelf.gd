@@ -74,7 +74,7 @@ func refresh(quest) -> void:
 			continue
 		var left: int = quest.left(ids[i])
 		card.image.texture = icons.icon(ids[i])
-		card.image.modulate = Color.WHITE if left > 0 else Color(0.45, 0.36, 0.26, 0.35)
+		card.image.modulate = Color.WHITE if left > 0 else Color(0.55, 0.45, 0.35, 0.5)
 		card.count.text = str(left) if left > 1 else ""
 	show_note()
 

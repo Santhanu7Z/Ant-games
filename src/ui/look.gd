@@ -81,26 +81,46 @@ static func cut(piece: NinePatchRect, at: Rect2) -> void:
 	piece.position = at.position
 	piece.size = at.size * 2.0
 
-## A bone button with a key's name on it.
-static func key(parent: Node, text: String, height: float = 34.0) -> Control:
-	var wide := text.length() > 1
-	var face := picture(parent, "key_wide" if wide else "key", height * (104.0 / 56.0 if wide else 1.0))
-	var letter := label(face, sans(true), int(height * (0.4 if wide else 0.54)), INK)
-	letter.text = text
+## A bone button with a key's name on it. `place` says whose rules it follows
+## when a controller is in use: "explore", "bench" or "menu" (see gamepad.gd).
+static func key(parent: Node, text: String, height: float = 34.0, place: String = "menu") -> Control:
+	var face := picture(parent, "key", height)
+	var letter := label(face, sans(true), 10, INK)
+	letter.name = "Letter"
 	letter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	letter.offset_bottom = -height * 0.08
 	letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	face.set_meta("key", text)
+	face.set_meta("place", place)
+	face.set_meta("height", height)
+	face.add_to_group("keys")
+	set_key(face, text)
 	return face
 
+static func set_key(face: Control, text: String) -> void:
+	var height: float = face.get_meta("height")
+	var wide := text.length() > 2
+	var was := face.size
+	face.set_meta("shown", text)
+	face.visible = text != ""
+	face.texture = art("key_wide" if wide else "key")
+	face.custom_minimum_size = Vector2(height * (104.0 / 56.0 if wide else 1.0), height)
+	face.size = face.custom_minimum_size
+	if not face.get_parent() is Container:
+		face.position.x += (was.x - face.size.x) * 0.5
+	var letter: Label = face.get_node("Letter")
+	letter.text = text
+	letter.add_theme_font_size_override("font_size", int(height * (0.54 if text.length() < 2 else 0.4)))
+
 ## A row of keys and what they do: [["Enter", "Build it"], ["A", ""], ...].
-static func key_row(parent: Node, pairs: Array, x: float, y: float, color: Color = INK) -> HBoxContainer:
+static func key_row(parent: Node, pairs: Array, x: float, y: float, color: Color = INK, place: String = "menu") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	parent.add_child(row)
 	row.position = Vector2(x, y)
 	for pair in pairs:
-		key(row, pair[0], 30)
+		key(row, pair[0], 30, place)
 		if pair[1] != "":
 			var line := label(row, sans(true), 18, color)
 			line.text = pair[1] + "   "

@@ -7,6 +7,7 @@ const Assembly = Build.Assembly
 const Quest = preload("res://src/mission/quest.gd")
 const Finds = preload("res://src/mission/finds.gd")
 const Juniper = preload("res://src/mission/juniper_builds.gd")
+const BenchCamera = preload("res://src/mission/bench_camera.gd")
 const Picker = preload("res://src/mission/bench_picker.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Places = preload("res://src/mission/places.gd")
@@ -16,7 +17,7 @@ const SNAP := 74.0
 const MIDDLE := Rect2(340, 60, 622, 600)
 
 var world: Node3D
-var camera := Camera3D.new()
+var camera := BenchCamera.new()
 var panel
 ## The part picked out on the cart, by key.
 var chosen: String = ""
@@ -24,9 +25,6 @@ var chosen: String = ""
 var held: Dictionary = {}
 var aim: String = ""
 
-var _yaw: float = 0.16
-var _pitch: float = 0.3
-var _far: float = 8.0
 var _undo: Array = []
 var _bare: Dictionary = {}
 var _press := Vector2.INF
@@ -38,7 +36,6 @@ var _on_cart: bool = false
 
 func setup(new_world: Node3D) -> void:
 	world = new_world
-	camera.fov = 36.0
 	add_child(camera)
 	panel = world.hud.workshop
 	panel.pointer.connect(_pointer)
@@ -71,6 +68,7 @@ func open() -> bool:
 	held = {}
 	chosen = ""
 	_on_cart = false
+	camera.forget()
 	camera.make_current()
 	world.encounters.set_paused(true)
 	world._capture_mouse(false)
@@ -308,8 +306,7 @@ func _pointer(event: InputEventMouse) -> void:
 
 func _moved(event: InputEventMouseMotion) -> void:
 	if _orbiting:
-		_yaw -= event.relative.x * 0.008
-		_pitch = clampf(_pitch + event.relative.y * 0.006, 0.05, 1.25)
+		camera.orbit(Vector2(event.relative.x, event.relative.y) * 0.004)
 	elif not held.is_empty():
 		_aim_from_mouse()
 	elif _press != Vector2.INF and _press.distance_to(_mouse) > 9.0 and chosen != "":
@@ -364,7 +361,7 @@ func _wheel(way: int, slide: bool) -> void:
 	elif not held.is_empty() or (chosen != "" and Picker.part_at(world.trolley, camera, _mouse) == chosen):
 		_adjust(way if slide else 0, 0 if slide else way)
 	else:
-		_far = clampf(_far + way * 0.5, 4.0, 10.0)
+		camera.closer(way)
 
 # --- Keys ----------------------------------------------------------------------------
 
@@ -402,6 +399,10 @@ func on_key(key: int) -> void:
 		KEY_RIGHT: _arrow(Vector2i(1, 0))
 		KEY_UP: _arrow(Vector2i(0, -1))
 		KEY_DOWN: _arrow(Vector2i(0, 1))
+		KEY_PAGEUP, KEY_PAGEDOWN:
+			if held.is_empty():
+				panel.shelf.choose_group(panel.shelf.group + (1 if key == KEY_PAGEDOWN else -1))
+				Audio.sfx(&"ui_move")
 		_:
 			if key >= KEY_1 and key < KEY_1 + Finds.GROUPS.size() and held.is_empty():
 				panel.shelf.choose_group(key - KEY_1)
@@ -473,12 +474,10 @@ func push() -> void:
 func _process(delta: float) -> void:
 	if world.state != "build":
 		return
-	_yaw += (float(Input.is_physical_key_pressed(KEY_A)) - float(Input.is_physical_key_pressed(KEY_D))) * delta * 1.9
-	_pitch = clampf(_pitch + (float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))) * delta * 1.2, 0.05, 1.25)
-	var middle := TOP + Vector3(0, 0.62, 0)
-	var stand := middle + Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch)) * _far
-	camera.position = camera.position.lerp(stand, minf(1.0, delta * 12.0)) if camera.position.distance_to(stand) < 4.0 else stand
-	camera.look_at(middle)
+	camera.orbit(Vector2(
+		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+		float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))) * delta)
+	camera.frame(world.trolley, held.is_empty() and not _pushing, delta)
 	_draw_marks()
 
 func _draw_marks() -> void:

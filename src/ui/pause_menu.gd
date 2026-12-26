@@ -45,7 +45,7 @@ func build() -> void:
 	side.position = Vector2(536, 50)
 	for i in range(CONTROLS.size()):
 		y = 96.0 + i * 41.0
-		var cap := Look.key(paper, CONTROLS[i][0], 32)
+		var cap := Look.key(paper, CONTROLS[i][0], 32, "explore")
 		cap.position = Vector2(566 - cap.size.x * 0.5, y)
 		var line := Look.label(paper, Look.sans(), 20, Look.INK)
 		line.text = CONTROLS[i][1]
@@ -59,7 +59,7 @@ func _item(text: String, setting: String, y: float) -> void:
 	paper.add_child(row)
 	Look.put(row, 50, y, 440, 40)
 	var glow := Look.picture(row, "strip_hot")
-	Look.put(glow, -14, -9, 466, 58)
+	Look.put(glow, -14, -13, 466, 58)
 	var name_label := Look.label(row, Look.sans(true), 23, Look.INK)
 	name_label.text = text
 	name_label.position = Vector2(8, 3)

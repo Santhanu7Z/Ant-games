@@ -53,7 +53,8 @@ func _ready() -> void:
 	Look.put(countdown, 440, 40, 400, 160)
 	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	countdown.pivot_offset = Vector2(200, 80)
-	countdown.add_theme_constant_override("shadow_outline_size", 18)
+	countdown.add_theme_constant_override("shadow_outline_size", 22)
+	countdown.add_theme_color_override("font_shadow_color", Color(0.1, 0.05, 0.02, 0.9))
 	hide()
 
 func update(race: Node, delta: float) -> void:

@@ -18,6 +18,7 @@ var places: Array = []
 var tether: Array = []
 var _icons
 var _speech_time: float = 0.0
+var _key_row: HBoxContainer
 var _keys_for: String = ""
 
 func setup(icons) -> void:
@@ -64,13 +65,12 @@ func show_keys(id: String, pairs: Array) -> void:
 	_keys_for = id
 	for child in keys.get_children():
 		child.queue_free()
-	var row := Look.key_row(keys, pairs, 0, 0, Look.CREAM)
+	var row := Look.key_row(keys, pairs, 0, 0, Look.CREAM, "bench")
 	for child in row.get_children():
 		if child is Label:
 			child.add_theme_color_override("font_shadow_color", Color(0.06, 0.03, 0.01, 0.75))
 			child.add_theme_constant_override("shadow_outline_size", 6)
-	row.reset_size()
-	keys.position = Vector2(646 - row.size.x * 0.5, 668)
+	_key_row = row
 
 func _input(event: InputEvent) -> void:
 	if is_visible_in_tree() and event is InputEventMouse and not get_tree().paused:
@@ -81,6 +81,9 @@ func _process(delta: float) -> void:
 		return
 	_speech_time -= delta
 	speech.modulate.a = move_toward(speech.modulate.a, 1.0 if _speech_time > 0.0 else 0.0, delta * 5.0)
+	if _key_row != null:
+		_key_row.reset_size()
+		keys.position = Vector2(646 - _key_row.size.x * 0.5, 668)
 	queue_redraw()
 
 func _draw() -> void:

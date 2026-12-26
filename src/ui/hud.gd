@@ -57,7 +57,7 @@ func _ready() -> void:
 	_build_prompt()
 	hints = Control.new()
 	explore.add_child(hints)
-	var row := Look.key_row(hints, [["WASD", "Walk"], ["Shift", "Run"], ["C", "Follow the scent"], ["J", "Journal"], ["Esc", "Pause"]], 0, 0, Look.CREAM)
+	var row := Look.key_row(hints, [["WASD", "Walk"], ["Shift", "Run"], ["C", "Follow the scent"], ["J", "Journal"], ["Esc", "Pause"]], 0, 0, Look.CREAM, "explore")
 	for child in row.get_children():
 		if child is Label:
 			child.add_theme_color_override("font_shadow_color", Color(0.06, 0.03, 0.01, 0.7))
@@ -154,7 +154,7 @@ func _build_prompt() -> void:
 	prompt = HBoxContainer.new()
 	prompt.add_theme_constant_override("separation", 10)
 	explore.add_child(prompt)
-	Look.key(prompt, "E", 44)
+	Look.key(prompt, "E", 44, "explore")
 	prompt_text = Look.label(prompt, Look.sans(true), 25, Look.CREAM, true)
 	prompt_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	prompt.hide()
@@ -180,7 +180,7 @@ func set_objective(text: String, metres: float, angle: float) -> void:
 		tag.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).tween_property(tag, "position:x", -46.0, 0.45)
 		objective.modulate.a = 0.0
 		objective.create_tween().tween_property(objective, "modulate:a", 1.0, 0.5)
-	distance.text = "" if metres < 0.0 else "%d paces" % roundi(metres)
+	distance.text = "" if metres < 0.0 else ("1 pace" if roundi(metres) == 1 else "%d paces" % roundi(metres))
 	arrow.visible = metres >= 0.0
 	_angle = angle
 
