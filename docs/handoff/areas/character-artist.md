@@ -62,3 +62,7 @@ Round 3 frames: neutral and happy busts at quality 2, three-quarter in sun, walk
 - Cloth springs run after animation; a chain's `stiff` below 2 lets tails sag through the abdomen.
 - Texture `.import` files need mipmaps on (`mipmaps/generate=true`, `compress/mode=2`) or the shell sparkles.
 - An AnimationTree node can feed only one input, so the action list exists twice (arms, legs).
+
+## 26 December · Astra · Yard review
+- Reviewed Q2 Forward+ front and rear. The amber tips are clear in front, but the dark side of the tuft overlaps the Commons sign from behind. In the portrait the lantern sits on the tuft and an antenna crosses the staff. Try a cleaner angle before altering the rig.
+- Judge FAIL for the yard frame, including foliage speckles. Character appeal 8/10, composition 6/10, cleanliness 4/10. Character design still needs the 100 px lineup and movement check. Reproduce with the environment branch tests/yard_views.gd world=1 views=pip,rear.
