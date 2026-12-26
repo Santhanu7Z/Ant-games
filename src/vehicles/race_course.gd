@@ -7,7 +7,7 @@ const RX := 12.0
 const RZ := 10.0
 const LENGTH := 69.25
 const HALF_WIDTH := 3.6      # driven surface; pebbles and moss beyond
-const WALL := 4.1            # the bank stops a cart here
+const WALL := 3.2            # the middle of a cart goes no further: its wheels meet the kerb, 4.6 out
 const TABLE := 720
 ## Gates every 9 cm: nectar drops, except each third one which is gum.
 const GATE_SPACING := 9.0

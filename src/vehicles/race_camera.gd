@@ -13,6 +13,29 @@ func _ready() -> void:
 	far = 260.0
 	near = 0.08
 
+## Rivals between the lens and the player fade away, so nothing hides him.
+func clear_view(carts: Array[Node3D]) -> void:
+	var eye := global_position
+	var pip := carts[0].global_position + Vector3.UP * 1.2
+	var line := pip - eye
+	for i in range(1, carts.size()):
+		var middle := carts[i].global_position + Vector3.UP * 1.0
+		var along := clampf((middle - eye).dot(line) / line.length_squared(), 0.0, 1.0)
+		var off := (middle - eye - line * along).length()
+		# Level with the player is racing; only what stands in front of him goes.
+		var front := 1.0 - smoothstep(0.62, 0.86, along)
+		var hide := maxf(front * (1.0 - smoothstep(1.9, 3.0, off)), 1.0 - smoothstep(2.8, 4.4, eye.distance_to(middle)))
+		_fade(carts[i], hide)
+
+func _fade(cart: Node3D, amount: float) -> void:
+	var was: float = cart.get_meta("faded", 0.0)
+	if absf(was - amount) < 0.01 and (amount > 0.0) == (was > 0.0):
+		return
+	cart.set_meta("faded", amount)
+	cart.visible = amount < 0.985
+	for part in cart.find_children("*", "GeometryInstance3D", true, false):
+		part.transparency = amount
+
 func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	_clock += dt
 	var blend := 1.0 if snap else 1.0 - exp(-dt * 7.0)
@@ -23,12 +46,12 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	at.y = body.height
 	var ahead := Course.tangent(body.distance)
 	var out := Course.normal(body.distance)
-	var back := lerpf(6.0, 7.2, _pace) - 0.4 * minf(1.0, body.boost)
-	var want := at - ahead * back + out * (0.35 - _swing * 1.6) + Vector3.UP * lerpf(3.1, 3.4, _pace)
+	var back := lerpf(6.4, 7.6, _pace) - 0.4 * minf(1.0, body.boost)
+	var want := at - ahead * back + out * (0.35 - _swing * 1.6) + Vector3.UP * lerpf(4.9, 5.3, _pace)
 	want.y = maxf(want.y, Course.height(body.distance - back, body.lane) + 1.4)
 	var turn := Course.flat_point(body.distance + 7.0 + 3.0 * _pace, body.lane * 0.6)
 	turn.y = Course.height(body.distance + 4.0, 0.0) + 0.55
-	var look := at.lerp(turn, 0.55) + Vector3.UP * 0.9
+	var look := at.lerp(turn, 0.42) + Vector3.UP * 1.1
 	if countdown > 0.0:
 		# Start in front of the leaders, slip down the outside of the grid and
 		# settle behind the cart. Stays over the track, where nothing grows.
@@ -36,7 +59,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 		var along: float = body.distance + lerpf(12.5, -back, t)
 		var lane := lerpf(lerpf(-0.8, body.lane, t), 3.7, sin(t * PI))
 		var pass_by := Course.flat_point(along, lane)
-		pass_by.y = Course.height(along, lane) + lerpf(1.5, 3.1, t)
+		pass_by.y = Course.height(along, lane) + lerpf(1.5, 4.9, t)
 		want = pass_by.lerp(want, smoothstep(0.75, 1.0, t))
 		var grid := Course.flat_point(body.distance + 4.0, 0.0) + Vector3.UP * 1.5
 		look = grid.lerp(look, smoothstep(0.35, 1.0, t))

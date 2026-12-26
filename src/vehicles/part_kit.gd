@@ -15,9 +15,14 @@ const MATERIALS := {
 	"matchwood": ["matchwood", 1.0, 0.0, 0.8],
 	"matchhead": ["stone", 0.95, 0.0, 1.2],
 	"button": ["moulded", 0.9, 0.0, 0.6, "gloss"],
-	"cappaint": ["cappaint", 0.9, 0.0, 0.8],
+	"cappaint": ["cappaint", 1.0, 0.85, 0.9],
+	"brightedge": ["steel", 0.8, 0.0, 0.2, "metal"],
 	"steel": ["steel", 1.1, 0.6, 0.7],
 	"samara": ["samara", 1.0, 0.0, 0.8, "leaf"],
+	"wingskin": ["wingskin", 1.0, 0.0, 0.6, "leaf"],
+	"cedar": ["cedar", 1.0, 0.0, 0.8],
+	"graphite": ["moulded", 1.1, 0.0, 0.8, "metal"],
+	"foil": ["", 0.3, 0.0, 0.0, "metal"],
 	"earth": ["earth", 1.0, 0.0, 1.0],
 	"stone": ["stone", 1.0, 0.0, 1.0],
 	"cloth": ["painted", 0.95, 0.0, 0.3, "leaf"],
@@ -25,7 +30,7 @@ const MATERIALS := {
 	"spoonplastic": ["moulded", 0.9, 0.0, 0.5, "plastic:#5fae9f"],
 	"wrap": ["wrap", 1.0, 0.0, 1.0, "film"],
 	"rubber": ["painted", 1.25, 0.0, 0.5],
-	"pencil": ["painted", 0.75, 0.0, 0.5],
+	"pencil": ["moulded", 1.05, 0.0, 0.7, "gloss"],
 	"tin": ["tin", 1.0, 0.7, 0.6],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
 	"turned": ["moulded", 1.7, 0.0, 0.6],
@@ -33,6 +38,8 @@ const MATERIALS := {
 	"feather": ["", 0.75, 0.0, 0.0, "leaf"],
 	"dew": ["", 0.05, 0.0, 0.0, "glass:#dff2f0:0.35"],
 	"nectar": ["", 0.06, 0.0, 0.0, "glow:#ffae1a:0.75"],
+	"honey": ["", 0.04, 0.0, 0.0, "honey:#f5a11c:0.62"],
+	"honeydeep": ["", 0.10, 0.0, 0.0, "honey:#c85f08:0.80"],
 	"gum": ["", 0.24, 0.0, 0.0, "tint:#ee7fae"],
 }
 static var _materials: Dictionary = {}
@@ -62,7 +69,7 @@ static func material(kind: String) -> StandardMaterial3D:
 		"leaf":
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.backlight_enabled = true
-			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
+			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.8, 0.62, 0.34) if kind == "wingskin" else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
 		"plastic":   # thin moulded plastic: light comes through it
 			m.backlight_enabled = true
 			m.backlight = Color(option[1])
@@ -94,6 +101,23 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.rim = 0.3
 			m.subsurf_scatter_enabled = true
 			m.subsurf_scatter_strength = 0.4
+		"metal":
+			m.metallic = 0.8
+			m.metallic_specular = 0.7
+		"honey":     # light goes in and comes out again
+			m.albedo_color = Color(Color(option[1]), float(option[2]))
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.backlight_enabled = true
+			m.backlight = Color(0.85, 0.42, 0.05)
+			m.emission_enabled = true
+			m.emission = Color(option[1])
+			m.emission_energy_multiplier = 0.10
+			m.metallic_specular = 0.8
+			m.clearcoat_enabled = true
+			m.clearcoat = 1.0
+			m.clearcoat_roughness = 0.03
+			m.rim_enabled = true
+			m.rim = 0.35
 		"glass", "glow":
 			m.albedo_color = Color(Color(option[1]), float(option[2]))
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

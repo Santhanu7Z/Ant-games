@@ -197,17 +197,21 @@ def main():
     al = np.clip(.95 + (c - .5) * .05 + sc * .05 + hair * .03, 0, 1)[..., None] * np.ones(3)
     save("moulded", al, -sc * .035 - hair * .015, 1.0, .30 + sc * .16 + hair * .08 + scuff * .16 + (c - .5) * .08)
 
-    # Bottle-cap lacquer, chipped to bare tin and rust.
-    chip, halo = rust_mask(65, .60)
-    chip = np.maximum(chip, smooth(sc, .55, .8))
+    # Bottle-cap lacquer: chips with crisp edges, bright tin under them, rust
+    # only in the middle of the old ones.
+    raw = noise(7, 7, 65, 5, .55) + (noise(38, 38, 165, 3) - .5) * .10
+    chip = smooth(raw, .655, .664)
+    chip = np.maximum(chip, smooth(sc, .62, .70))
+    rim = smooth(raw, .640, .655) * (1 - chip)
+    old = smooth(raw, .705, .73) * smooth(noise(5, 5, 166, 3), .45, .5)
     rn = noise(24, 24, 66, 4)
-    rustc = ramp(rn * 1.3 - .15, [(0, "#3d1a0c"), (.45, "#7c3513"), (.75, "#b75c1e"), (1, "#dc9145")])
-    lac = np.clip(.92 + (c - .5) * .16 - grime * .22, 0, 1)[..., None] * np.array([1, .97, .92])
-    m = chip[..., None]
-    bare = smooth(noise(9, 9, 67, 4), .5, .58)[..., None]
-    lac = lac * (1 - (halo * (1 - chip))[..., None] * .35)
-    save("cappaint", lac * (1 - m) + (rustc * (1 - bare) + bare * hexc("#c9c4b8")) * m, -chip * .45 + rn * .14 * chip + noise(20, 20, 68, 2) * .05, 1.3,
-         (.30 + sc * .3 + grime * .3) * (1 - chip) + chip * (.85 - bare[..., 0] * .45), chip * bare[..., 0])
+    rustc = ramp(rn * 1.3 - .15, [(0, "#4a200e"), (.45, "#8a3d16"), (.75, "#c0651f"), (1, "#e0994a")])
+    lac = np.clip(.96 + (c - .5) * .08 - hair * .03, 0, 1)[..., None] * np.array([1, .98, .95]) * (1 - rim[..., None] * .30)
+    # Vertex colour multiplies this, so the metal is lifted to stay bright.
+    tinned = np.clip(hexc("#fff6e4") * (.92 + fine[..., None] * .1), 0, 1)
+    m, o = chip[..., None], old[..., None]
+    save("cappaint", lac * (1 - m) + (tinned * (1 - o) + rustc * o) * m, -chip * .55 + rn * .12 * old, 1.6,
+         (.24 + sc * .2 + scuff * .12) * (1 - chip) + chip * (.30 * (1 - old) + .9 * old), chip * (1 - old))
 
     rust, rh = rust_mask(69, .67)
     brush = noise(3, 160, 70, 3)
@@ -220,6 +224,13 @@ def main():
     f = sample(noise(46, 2, 21, 4), x + np.sin(y * 6.28) * .03, y)
     v = smooth(noise(34, 2, 72, 1), .60, .82)
     save("samara", ramp(.86 + (f - .5) * .45 - v * .34 + (noise(6, 6, 73) - .5) * .25, [(0, "#6b3f17"), (.45, "#c08c42"), (.8, "#e6c27a"), (1, "#f8e5b4")]), f * .4 + v * .5, 1.2, .62)
+
+    save("wingskin", np.clip(.95 + (f - .5) * .16 + (noise(7, 7, 173) - .5) * .12, 0, 1)[..., None] * np.array([1, .985, .95]), f * .25 + noise(60, 60, 174, 2) * .05, 1.0, .55)
+
+    # Sharpened cedar: long grain, pores, the odd tear.
+    g2 = sample(noise(70, 2, 181, 5), x + (noise(4, 3, 182) - .5) * .03, y)
+    dark = smooth(sample(noise(26, 2, 183, 2), x + (noise(3, 3, 184) - .5) * .06, y), .60, .74)
+    save("cedar", ramp(.72 + (g2 - .5) * .9 - dark * .38, [(0, "#a8683a"), (.4, "#d99f64"), (.75, "#f2cb94"), (1, "#fff0cf")]), g2 * .5 - dark * .45, 1.2, .74)
 
     s6 = noise(6, 6, 23, 7, .62)
     e3, w3 = voronoi(13, 13, 74, x + (noise(9, 9, 75) - .5) * .06, y)
