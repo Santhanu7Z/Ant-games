@@ -1,10 +1,12 @@
 # combat-designer
 
 ## State
+- Astra, 26 December: a successful dodge now discards the previous swing's remaining forward impulse. Both light and heavy cancellations previously pulled Pip back into reach after the dodge. Seven regression checks cover movement, unlock level and rejected cancellation in `tests/suites/combat.gd`.
+- Recovered Claude's round-two scorpion textures, shader changes and creature generator edits from autosave `05dbdb8`. Round two still needs visual review.
 - Player, camera, staff combat, creature senses, AI and progression work; `tests/suites/combat.gd` covers them. Jump, staff reach and camera range follow `docs/SCALE.md`.
-- Scorpion, wolf spider and centipede: sculpted, rigged, ten baked clips each. Spider has final maps; the scorpion's are being baked; the centipede has quick `BAKE=768` maps and still needs a final bake.
+- Scorpion, wolf spider and centipede: sculpted, rigged, ten baked clips each. Spider and scorpion have final maps; the centipede has quick `BAKE=768` maps and still needs a final bake.
 - Checked only in a throwaway merge with `agent/character-artist`: a fight with the new Pip works from the follow camera. This branch still shows the old primitive Pip.
-- The scorpion has its final maps. Judge round 1 (2026-12-26): FAIL, but close; see below. Spider and centipede not submitted yet.
+- Judge round 1 (2026-12-26): FAIL, but close; see below. Spider and centipede not submitted yet.
 
 ## Next
 1. Judge: scorpion, spider, then centipede, beside the new Pip.
@@ -47,7 +49,7 @@ Round 2: the same seven frames, threat from the front (turn 0, eye .3,.5,-5, aim
 - `tests/run_one.gd -- --ant-game-test suite=combat` runs one suite.
 
 ## Watch out
-- `Hazard.strike()` is the old contract; `src/world.gd` still calls it on F, and Pip's own F swing also lands. The hazard ignores the second within 0.25 s, but the mission script should drop its call.
+- `Hazard.strike()` is the old contract; `src/world.gd` still calls it on F, and Pip's own F swing also lands. The hazard ignores the second within 0.25 s, but the updated mission branch already drops that call. Keep the old contract until the branches are integrated.
 - Both `caught` (that creature felled Pip) and the player's `defeated` (any cause) fire on a defeat. Handle one of them, and call `reset_vitals()`; if nobody does within 2.5 s Pip resets himself.
 - `land` in `staff.gd` matches the `attack` and `attack2` clips on `agent/character-artist`; change them together.
 - Grass cover comes from `Layout.clearance()` in the yard, or from nodes in group `cover`.
