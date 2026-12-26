@@ -14,6 +14,7 @@ func run(t, tree) -> void:
 	_politics(t)
 	_saves(t)
 	await _defeat(t, tree)
+	await _homecoming(t, tree)
 	await _choices(t, tree)
 	await _playthroughs(t, tree)
 
@@ -101,6 +102,42 @@ class TestCampaign extends Campaign:
 
 	func save_campaign(_path: String = SAVE_PATH) -> bool:
 		return super.save_campaign(path)
+
+## The wager is cleared on the result screen. What happened to the workers
+## must still reach Juniper, including after a restart.
+func _homecoming(t, tree) -> void:
+	var world = await _world(tree)
+	var campaign := TestCampaign.new()
+	world.campaign = campaign
+	world.quest.campaign = campaign
+	world.test_mode = false
+	world.start_mission()
+	campaign.flags.stake = "captives"
+	world.end_race(1, 44.2)
+	_finish(world)
+	world.menus.on_key(KEY_E)
+	var saved := Campaign.new()
+	t.check(saved.load_campaign(campaign.path) and saved.flags.get("captives_home", false) and not saved.flags.has("stake"), "the race saves the rescue and clears the wager")
+	world.test_mode = true
+	world.campaign = saved
+	world.quest.campaign = saved
+	t.check(world.story.flag("last_place=1"), "the winning place still matches story conditions after JSON reload")
+	var lines := []
+	world.story.dialogue.line.connect(func(_step, words, _options): lines.append(words))
+	world.story.begin("juniper_parts", "juniper")
+	_finish(world)
+	t.check(lines.any(func(words): return "seven are home" in words), "Juniper reports the workers' return after reload")
+	t.check(lines.any(func(words): return "east trail" in words), "Juniper points the winner to the newly opened trail")
+	lines.clear()
+	world.end_race(1, 43.1)
+	_finish(world)
+	world.menus.on_key(KEY_E)
+	world.story.begin("juniper_parts", "juniper")
+	_finish(world)
+	t.check(not lines.any(func(words): return "seven are home" in words), "a rematch does not bring the same workers home twice")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(campaign.path))
+	world.queue_free()
+	await tree.process_frame
 
 func _defeat(t, tree) -> void:
 	var world = await _world(tree)
