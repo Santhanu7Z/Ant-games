@@ -1,6 +1,8 @@
 extends Node3D
 ## Vehicle contact sheet for tools/shoot.sh. Everything at true size.
 ## set=mode:one|carts|rear|rivals|finds   one: set=who:starter|onyx|ember|mint|vale
+## set=mode:outlines  the five builds in black on white, side on
+## finds: set=only:pencil,honey shows just those
 ## set=pip:true seats Pip.   finds: set=page:0|1
 const Cart = preload("res://src/cart.gd")
 const Build = preload("res://src/build_design.gd")
@@ -11,16 +13,35 @@ var mode := "one"
 var who := "starter"
 var pip := false
 var page := 0
+var only := ""
 
 func _ready() -> void:
 	_stage()
 	if mode == "finds":
 		var ids: Array = Build.Catalogue.all().keys() + ["rubber_band"]
 		ids = ids.filter(func(id): return not Build.Catalogue.part(id).has("mounts")).slice(page * 12, page * 12 + 12)
+		if only != "":
+			ids = Array(only.split(","))
 		for i in range(ids.size()):
 			var item := Visual.lying(ids[i])
 			add_child(item)
-			item.position = Vector3((i % 4 - 1.5) * 3.0, 0, (floori(i / 4.0) - 1) * 3.0)
+			item.position = Vector3((i % 4 - 1.5) * 3.6, 0, (floori(i / 4.0) - 1) * 3.6)
+	elif mode == "outlines":
+		var ink := StandardMaterial3D.new()
+		ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ink.albedo_color = Color.BLACK
+		ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+		for i in range(5):
+			_cart(_design(["starter", "onyx", "ember", "mint", "vale"][i]), (i - 2) * 8.4, 1.15)
+		for mesh in find_children("*", "MeshInstance3D", true, false):
+			if mesh.get_parent() == self:
+				mesh.visible = false
+			else:
+				mesh.material_override = ink
+		for env in find_children("*", "WorldEnvironment", true, false):
+			env.environment = Environment.new()
+			env.environment.background_mode = Environment.BG_COLOR
+			env.environment.background_color = Color.WHITE
 	elif mode == "one":
 		_cart(_design(who), 0.0, 0.0)
 	elif mode == "rivals":
@@ -44,11 +65,7 @@ func _cart(value: Dictionary, x: float, yaw: float) -> void:
 	if pip:
 		var ant = load("res://src/ant_model.gd").new()
 		cart.rider_mount().add_child(ant)
-		ant.position = cart.seat()
-		for step in [["play_action", &"drive"], ["set_prop_visible", false]]:
-			if ant.has_method(step[0]):
-				ant.call(step[0], step[1])
-		cart.visual().add_controls()
+		preload("res://src/vehicles/seating.gd").settle(cart, ant)
 
 ## Late sun through leaves on trodden earth, with a dark garden behind.
 func _stage() -> void:
@@ -57,7 +74,7 @@ func _stage() -> void:
 	env.background_color = Color("#6f7a52")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#a59cae")
-	env.ambient_light_energy = 0.75
+	env.ambient_light_energy = 0.6
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 5.0
 	env.ssao_enabled = true
@@ -67,7 +84,7 @@ func _stage() -> void:
 	env.glow_hdr_threshold = 1.1
 	env.fog_enabled = true
 	env.fog_light_color = Color("#8b8a5e")
-	env.fog_density = 0.03
+	env.fog_density = 0.008
 	var holder := WorldEnvironment.new()
 	holder.environment = env
 	add_child(holder)
@@ -75,9 +92,11 @@ func _stage() -> void:
 	sun.rotation_degrees = Vector3(-30, 128, 0)
 	sun.light_color = Color("#ffdcae")
 	sun.light_energy = 2.9
-	sun.light_angular_distance = 0.8
+	sun.light_angular_distance = 0.0
 	sun.shadow_enabled = true
-	sun.shadow_blur = 1.2
+	sun.shadow_blur = 1.0
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 2.4
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 18.0
 	add_child(sun)

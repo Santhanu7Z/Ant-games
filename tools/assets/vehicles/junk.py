@@ -125,15 +125,6 @@ def spoon(p):
                 k.append(c * (1 - pale) + V(.92, .95, .90) * pale)
         cols.append(k)
     solid(p, rows, "spoonplastic", np.array(cols), uvscale=(1, .62), vlen=zs)
-    # Hand-painted marks round the outside of the bowl.
-    f = lambda z, d: _outer(z, d)
-    for side in (-1, 1):
-        for i, z in enumerate(np.linspace(-.02, .98, 9)):
-            c, nn, tt = f(z, side * .955)
-            M = np.stack([nn, np.cross(tt, nn), tt], 1)
-            p.blob(c, V(.010, .034, .026), "paint", CREAM if i % 2 else RUST, 10, 6, .10, axes=M)
-        line = np.array([f(z, side * .90)[0] for z in np.linspace(-.06, 1.02, 30)])
-        p.tube(line, .009 + .003 * np.sin(np.arange(30) * 1.1), "paint", CREAM, 6, (1, 2))
     # A mandible-cut slot with thread whipped over it, to stop a crack.
     crack = np.array([V(.02 + .05 * math.sin(k * 7), spoon_at(.02, -.98 + k * .30) + .006, -.98 + k * .30) for k in np.linspace(0, 1, 9)])
     p.tube(crack, [.003, .006, .007, .008, .008, .007, .006, .004, .002], "spoonplastic", V(.95, .97, .93), 5)
@@ -178,6 +169,23 @@ def block(p, c, size, tint="#d9b07a", mat="matchwood", soft=.18, rough=.010):
     solid(p, rows, mat, lin(tint), uvscale=(2, 1))
 
 
+def bored(p, c, half, wide=.036):
+    """A hole melted through the bowl for a lashing: a dark slot with the
+    raised, whitened lip that hot plastic leaves. half: length across X."""
+    a = np.linspace(0, TAU, 41)[:-1]
+    e = .55
+    ring = lambda k, lift: np.array([V(c[0] + np.sign(math.cos(t)) * abs(math.cos(t)) ** e * (half + k), 0, c[2] + np.sign(math.sin(t)) * abs(math.sin(t)) ** .8 * (wide + k)) for t in a])
+    def lay(k, lift):
+        q = ring(k, lift)
+        for v in q:
+            v[1] = spoon_at(v[0], v[2]) + lift
+        return q
+    solid(p, [lay(-.010, .003), lay(0, .017), lay(.012, .024), lay(.026, .016), lay(.036, -.004)], "spoonplastic", np.array([[lin("#9ccfc2")] * 40, [lin("#e2f1e6")] * 40, [lin("#e2f1e6")] * 40, [lin("#a4d3c6")] * 40, [lin(SPOON)] * 40]), caps=False)
+    m = lay(-.004, .006)
+    p.cap(m, "spoonplastic", lin("#0f2320"))
+    p.cap(m, "spoonplastic", lin("#0f2320"), flip=True)
+
+
 def fit_spoon_rear(p):
     z = .78
     axle(p, z, .70, .062)
@@ -188,6 +196,8 @@ def fit_spoon_rear(p):
         for k in (-.055, 0, .055):
             top = spoon_at(x + k, z)
             loop(p, V(x + k, 0, z), V(0, 0, 1), V(0, 1, 0), .105, top + .008, .062, 1.0, .0195, 0, 3.4, tail=k == .055 and s > 0)
+        for dz in (-.125, .125):
+            bored(p, V(x, 0, z + dz), .098)
     for s in (-1, 1):   # struts to the rim
         a, b = V(s * .56, .03, z), _outer(z - .20, s * .93)[0] + V(s * .02, 0, 0)
         p.twig(a, b, .030, .01, .85, 10)
@@ -210,6 +220,8 @@ def fit_spoon_middle(p):
     block(p, V(0, .04 + (y - .06) / 2, z), V(.30, y - .08, .18))
     for x in (-.10, .10):
         loop(p, V(x, 0, z), V(0, 0, 1), V(0, 1, 0), .10, spoon_at(x, z) + .008, .056, 2.6, .0195, tail=x > 0)
+        for dz in (-.12, .12):
+            bored(p, V(x, 0, z + dz), .075)
 
 
 def fit_tail(p):
@@ -238,19 +250,32 @@ def fit_spoon_nose(p):
 
 
 def tiller(p):
-    """Whittled bar on a bent post, where the driver's fists are. Origin: the
-    seat. docs/VEHICLES.md has the hand positions."""
-    p.twig(V(.01, -.02, -.47), V(0, .175, -.222), .022, .018, .85, 11)
-    p.twig(V(-.165, .187, -.220), V(.170, .187, -.222), .0175, .004, .95, 11, 0, None, .7, paint=[(.02, .28, "#c4502f"), (.72, .98, "#c4502f")])
-    p.cross_lash(V(0, .182, -.222), V(0, 0, 1), V(1, 0, 0), V(0, 1, 0), .036, .030, .0085, 3)
-    p.lash(V(.008, .02, -.42), V(1, 0, 0), V(0, 1, 0), .034, .040, 3, .009, tail=False)
+    """Whittled bar on a bent post. Origin: the middle of the bar, between
+    the driver's fists; it turns about Y with the steering."""
+    p.twig(V(.01, -.27, -.24), V(0, -.010, -.002), .022, .018, .85, 11)
+    p.twig(V(-.250, 0, .010), V(.255, 0, .008), .0175, .010, .95, 11, 0, None, .7, paint=[(.05, .30, "#c4502f"), (.70, .95, "#c4502f")])
+    p.cross_lash(V(0, -.005, 0), V(0, 0, 1), V(1, 0, 0), V(0, 1, 0), .036, .030, .0085, 3)
+    p.lash(V(.006, -.20, -.18), V(1, 0, 0), V(0, 1, 0), .034, .040, 3, .009, tail=False)
+
+
+def grab(p):
+    """Hand hold beside the seat: a bent peg lashed to the deck with a fat
+    cord grip. Origin: the middle of the grip, inside a closed fist. Made for
+    the right hand; the left one is mirrored."""
+    p.twig(V(.050, -.150, .030), V(-.004, .062, -.012), .020, .012, .9, 11)
+    p.twig(V(.050, -.135, -.075), V(.012, -.030, -.008), .013, .006, .8, 9)
+    a = np.linspace(0, TAU * 6, 110)
+    k = np.linspace(-.036, .036, 110)
+    p.cord(np.stack([.024 * np.cos(a) - k * .25, k, .024 * np.sin(a) - k * .2], 1), .0072, (1, 1, 1), 6)
+    p.lash(V(.030, -.085, .018), V(1, 0, 0), V(0, 0, 1), .026, .030, 3, .0075, tail=False)
 
 
 def footrest(p):
-    p.twig(V(-.25, .055, -.36), V(.25, .057, -.362), .026, .004, .92, 11)
+    """Peg bar under the driver's soles. Origin: its upper side."""
+    p.twig(V(-.25, -.028, 0), V(.25, -.026, 0), .026, .004, .92, 11)
     for s in (-1, 1):
-        p.twig(V(s * .19, -.03, -.33), V(s * .185, .075, -.365), .022, .002, .9, 10)
-        p.lash(V(s * .187, .055, -.36), V(1, 0, 0), V(0, 1, 0), .034, .034, 2, .0085, tail=False)
+        p.twig(V(s * .19, -.17, .03), V(s * .185, -.008, -.005), .022, .002, .9, 10)
+        p.lash(V(s * .187, -.028, 0), V(1, 0, 0), V(0, 1, 0), .034, .034, 2, .0085, tail=False)
 
 
 # -- pencil mast ------------------------------------------------------------
@@ -290,25 +315,76 @@ def ferrule(p, y, r, eraser=True):
         solid(p, rows, "rubber", lin("#d98b80"))
 
 
+def stub(p, y0, y1, tip, r, paint, bites):
+    """Sharpened hexagonal pencil along +Y: flat lacquered sides ending in the
+    scallops a sharpener leaves, bare cedar, a graphite point."""
+    n = 96
+    a = np.arange(n) / n * TAU
+    hexa = r * np.minimum(np.cos(math.pi / 6) / np.cos(a % (TAU / 6) - TAU / 12), .982)
+    slope = r / (tip - y1)
+    cone = lambda y: np.maximum((tip - y) * slope, .007)
+    edge = tip - hexa / slope + .004 * np.sin(a * 17) + .003 * np.sin(a * 31 + 1)
+    red = lin(paint)
+    def bitten(yy):
+        k, bare = hexa.copy(), np.zeros(n)
+        for by, ba, deep in bites:
+            d = np.hypot((yy - by) / .020, ((a - ba + math.pi) % TAU - math.pi) / .17)
+            k -= deep * r * np.clip(1.1 - d, 0, 1) ** .7
+            bare = np.maximum(bare, ss(1.0 - d, .25, .6))
+        return k, bare
+    rows, cols = [], []
+    corner = ss(np.cos(a * 6 + math.pi), .93, 1.0)
+    for t in np.linspace(0, 1, 110):
+        yy = y0 + (edge - y0) * t
+        k, bare = bitten(yy)
+        rub = corner * ss(np.sin(yy * 23 + a * 2) + .6 * np.sin(yy * 61), .5, 1.0) * .8
+        m = np.clip(np.maximum(bare, rub), 0, 1)[:, None]
+        k = np.where(yy > edge - .004, k - .003, k)      # lacquer has a thickness
+        rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))
+        cols.append(red * (1 - m) + lin("#e3bd84") * m)
+    solid(p, rows, "pencil", np.array(cols), vlen=np.linspace(0, 1.6, 110), caps=False)
+    lead = tip - .20
+    rows, cols = [], []
+    for t in np.linspace(0, 1, 26):
+        yy = edge - .012 + (lead - edge + .012) * t
+        k = np.minimum(cone(yy), hexa - .005) * (1 + .010 * np.sin(a * 9 + yy * 26))
+        rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))
+        cols.append(np.repeat((lin("#e8c28a") * (1 - .10 * ss(t, .8, 1)))[None], n, 0))
+    solid(p, rows, "cedar", np.array(cols), uvscale=(3, .7), caps=False)
+    ys = np.linspace(lead, tip - .03, 9)
+    solid(p, [np.stack([cone(q) * np.cos(a), np.full(n, q), cone(q) * np.sin(a)], 1) for q in ys], "graphite", lin("#34323a"))
+    # Maker's stamp in worn foil on one flat side: figures and a star.
+    flat = r * math.cos(math.pi / 6) + .0016
+    ang = TAU / 12 * 1
+    out, across = V(math.cos(ang), 0, math.sin(ang)), V(math.sin(ang), 0, -math.cos(ang))
+    foil = lin("#4a3524")
+    def stroke(pts, w=.011):
+        for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+            q0, q1 = [out * flat + across * z + V(0, x, 0) for x, z in ((x0, z0), (x1, z1))]
+            side = unit(np.cross(q1 - q0, out)) * w
+            p.grid([[q0 - side, q0 + side], [q1 - side, q1 + side]], "foil", foil, closed=False)
+    m = y0 + (y1 - y0) * .22
+    stroke([(m, -.028), (m + .018, -.05), (m + .070, -.05), (m + .088, -.028), (m + .084, -.004), (m, .05), (m + .094, .05)])
+    stroke([(m + .15, -.05), (m + .15, .05)]); stroke([(m + .24, -.05), (m + .24, .05)]); stroke([(m + .15, 0), (m + .24, 0)])
+    for i in range(3):
+        stroke([(m + .34 + i * .04, -.03), (m + .34 + i * .04, .03)], .007)
+    for z in (-.075, .075):
+        stroke([(m - .12, z), (m + .52, z)], .004)
+
+
 def pencil_mast(p):
     """Pencil stub, 7 mm thick and 3.5 cm long, stood on its rubber: things
     are tied to the sharpened end, which is .15 cm thick at the top mount."""
     r = .233
     ferrule_down(p, .22, r)
-    hexrod(p, .20, 1.42, r, "#dd9a2b", [(.98, .10), (1.10, .08), (.78, .06)], sides=42, step=.030)
-    n = 42
-    a = np.arange(n) / n * TAU
-    rows, cols = [], []
-    for y, q in ((1.40, r * .97), (1.45, r * .93), (1.60, .190), (1.80, .130), (2.02, .066), (2.06, .060), (2.16, .030), (2.22, .010)):
-        # The paint ends in the scallops a sharpener leaves on a hexagon.
-        rows.append(np.stack([q * np.cos(a), y + (.045 * np.cos(6 * a) if y < 1.5 else 0) * np.ones(n), q * np.sin(a)], 1))
-        cols.append([lin("#dcae74") * (1 - .10 * math.sin(i * 1.9) ** 2) if y < 2.04 else lin("#2f2d30")] * n if False else [(lin("#2f2d30") if y > 2.04 else lin("#dcae74") * (1 - .14 * math.sin(i * 1.9) ** 2)) for i in range(n)])
-    solid(p, rows, "matchwood", np.array(cols))
+    rng = np.random.default_rng(9)
+    bites = [(y + rng.normal(0, .012), k * TAU / 6 + TAU / 12 + rng.normal(0, .12), rng.uniform(.07, .13)) for y, k in ((.98, .1), (1.06, .5), (.99, .95), (1.10, 1.3), (1.02, 1.8), (.90, 3.4), (1.0, 3.8), (.93, 4.3))]
+    stub(p, .20, 1.38, 2.22, r, "#e2a21f", bites)
     for i in range(3):
         t = i / 3 * TAU + .5
         d = V(math.cos(t), 0, math.sin(t))
-        p.twig(d * .31 + V(0, -.04, 0), d * .250 + V(0, .56, 0), .042, .010, .8, 12)
-    p.lash(V(0, .40, 0), V(1, 0, 0), V(0, 0, 1), .32, .32, 4, .020)
+        p.twig(d * .31 + V(0, -.04, 0), d * .250 + V(0, .30, 0), .042, .010, .8, 12)
+    p.lash(V(0, .20, 0), V(1, 0, 0), V(0, 0, 1), .32, .32, 3, .020)
 
 
 def ferrule_down(p, y, r):
@@ -319,25 +395,43 @@ def ferrule_down(p, y, r):
 
 
 def cocktail_stick(p):
-    """Cocktail stick, 2.2 mm thick, broken to 6 cm, turned grooves at the
-    top, footed in a lashed block with two stays."""
-    H = 2.72
-    prof = [(-.06, .001), (-.06, .060), (0, .073), (.5, .074), (1.6, .073), (H - .30, .072), (H - .285, .054), (H - .265, .054), (H - .25, .074), (H - .21, .074), (H - .195, .052), (H - .175, .052), (H - .16, .073), (H - .10, .069), (H - .03, .045), (H, .004)]
-    fine = []
-    for (y0, r0), (y1, r1) in zip(prof, prof[1:]):
-        for k in np.linspace(0, 1, max(1, int((y1 - y0) / .06)), endpoint=False):
-            fine.append((y0 + (y1 - y0) * k, r0 + (r1 - r0) * k))
-    fine.append(prof[-1])
-    n = 18
+    """A party stick, 2.2 mm thick: machine-turned pale birch with a lacquer
+    band, a needle point and a frill of curled cellophane. Broken to 6 cm and
+    footed in a lashed block with stays."""
+    H = 3.02
+    fine = [(-.06, .001), (-.06, .060)] + [(y, .073) for y in np.linspace(0, 2.50, 70)] + [(2.50 + .52 * t, .073 * (1 - t) ** .85 + .004) for t in np.linspace(.03, 1, 18)] + [(H + .004, .001)]
+    n = 22
     a = np.arange(n) / n * TAU
-    rows, cols = [], []
-    for i, (y, r) in enumerate(fine):
-        sway = V(.018 * math.sin(y * 1.2), 0, .014 * math.sin(y * 1.7 + 1))
-        rows.append(np.stack([r * np.cos(a) + sway[0], np.full(n, y), r * np.sin(a) + sway[2]], 1))
-        turn = (y * .62) % .5 < .20 and .75 < y < H - .55        # a painted barber stripe
-        base = lin("#e2bd86")
-        cols.append([lin("#c4502f") * (.85 + .2 * math.sin(j * 3 + y * 40)) if .75 < y < 2.25 and ((y * 1.9 - j / n) % 1.0) < .30 else base * (.86 + .10 * math.sin(j * 2.3 + y * 3)) for j in range(n)])
-    solid(p, rows, "matchwood", np.array(cols), vlen=np.array([q[0] for q in fine]))
+    red, teal, cream = lin("#c8362a"), lin("#2f8f8a"), lin("#f6ead0")
+    # Each colour is its own skin: the engine's simplified distant versions
+    # keep skin edges but smear colours painted across one.
+    def turned(ys, tone):
+        yy, rr = np.array([q[0] for q in fine]), np.array([q[1] for q in fine])
+        rows = [np.stack([r * np.cos(a), np.full(n, y), r * np.sin(a)], 1) for y, r in ((y, np.interp(y, yy, rr)) for y in ys)]
+        cols = np.array([[tone * (.96 + .05 * math.sin(j * 2.3) + .03 * math.sin(j * 5.1 + y * 1.5)) for j in range(n)] for y in ys])
+        solid(p, rows, "turned", cols, vlen=np.array(ys), caps=False)
+    birch, y = lin("#f0d6a4"), -.06
+    for y0, y1, paint in ((.84, 1.10, red), (1.14, 1.18, red), (1.22, 1.44, teal), (1.48, 1.52, red), (2.36, 2.50, red)):
+        turned(np.linspace(y, y0, 8), birch)
+        turned(np.linspace(y0, y1, 5), paint)
+        y = y1
+    turned(np.concatenate([[2.50], [q[0] for q in fine if q[0] > 2.505]]), birch)
+    # Frill: strips cut in film, curled over a blade, held by a thread collar.
+    for i in range(44):
+        t = i * 2.39996
+        d, w = V(math.cos(t), 0, math.sin(t)), V(-math.sin(t), 0, math.cos(t))
+        L, lift = p.rng.uniform(.18, .50), p.rng.uniform(.10, 1.1)
+        y0, turn = 2.64 + .05 * (i % 3), p.rng.uniform(1.2, 5.5) * (1 if i % 2 else -1)
+        tone = (lin("#e0402f"), lin("#f2b233"), lin("#e0402f"), lin("#f7e2bd"))[i % 4]
+        strip = []
+        for k in np.linspace(0, 1, 13):
+            th = k * p.rng.uniform(3.6, 3.62) + .1
+            out = .05 + L * (.62 * k + .10 * math.sin(th * 1.6))
+            up = L * (lift * math.sin(k * 2.2) * .9 - .55 * k * k) + .04 * math.cos(th * 2.2) * k
+            tw = k * turn
+            strip.append([V(0, y0 + up, 0) + d * out + (w * math.cos(tw) + V(0, 1, 0) * math.sin(tw)) * h * .024 * (1 - .3 * k) for h in (-1, 0, 1)])
+        p.grid(strip, "frill", tone, closed=False, uvscale=(.1, .4))
+    p.lash(V(0, 2.665, 0), V(1, 0, 0), V(0, 0, 1), .072, .072, 4, .013, tail=False)
     block(p, V(0, .05, 0), V(.30, .20, .28))
     for s, z in ((-1, .20), (1, .17), (0, -.30)):
         p.twig(V(s * .24, -.02, z), V(s * .045, .66, z * .25), .030, .010 * (s or 1), .8, 11)
@@ -365,7 +459,7 @@ def sail_point(u, v, w=.70, h=1.02, deep=.34, seed=0.0, fine=True):
     return V(x, y, z)
 
 
-def film(p, w=.95, h=1.40, deep=.66, nu=70, nv=50):
+def film(p, w=.95, h=1.40, deep=.80, nu=70, nv=50):
     U, W = np.linspace(-1, 1, nu), np.linspace(0, 1, nv)
     rows = np.array([[sail_point(u, v, w, h, deep) for u in U] for v in W])
     p.grid(rows, "wrap", (1, 1, 1), closed=False, uvscale=(1, 1))
@@ -374,24 +468,21 @@ def film(p, w=.95, h=1.40, deep=.66, nu=70, nv=50):
     for a, b in (((-1, 0), (-1, 1)), ((-1, 1), (1, 1)), ((1, 1), (1, 0))):
         q = [f(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, 34)]
         p.tube(q, .009 + .004 * np.sin(np.arange(34) * 2.3), "wrap", (1, 1, 1), 5, (.3, 2))
-    # Ant colours, daubed on the back so the sun comes through them.
-    def daub(cu, cv, r0, r1, colour, n=34, wob=.05, phase=0.0, a0=0.0, a1=TAU):
-        A = np.linspace(a0, a1, n)
-        out = []
-        for k in np.linspace(0, 1, 4):
-            ring = []
-            for a in A:
-                r = r0 + (r1 * (1 + wob * math.sin(a * 5 + phase) + wob * .6 * math.sin(a * 11 + 1)) - r0) * k
-                ring.append(f(cu + r * math.cos(a) / w, cv + r * math.sin(a) / h, .007))
-            out.append(ring)
-        p.grid(out, "cloth", lin(colour), closed=False, uvscale=(1, .4))
-    R = w / .70
-    daub(0, .46, 0, .185 * R, "#d8432a")
-    daub(0, .46, .225 * R, .250 * R, "#e9a52e", wob=.02)
-    for i in range(9):
-        a = i / 9 * TAU + .1
-        c = V(.325 * math.cos(a), .325 * math.sin(a), 0) * R
-        daub(c[0] / w, .46 + c[1] / h, 0, .040 * R, "#d8432a" if i % 2 else "#e9a52e", 14, .12, i)
+    # Hem: the edge folded back on itself and pricked down with thread.
+    H = .050
+    for along, fixed, inner in (("v", -1, 1), ("v", 1, -1), ("u", 1, -1)):
+        strip = []
+        for t in np.linspace(0, 1, 44):
+            line = []
+            for k in (0, .5, 1):
+                u, v = (fixed + inner * k * H / w * 2.0, t) if along == "v" else (-1 + 2 * t, 1 - k * H / h * 2.0)
+                line.append(f(u, v, .010 + .006 * math.sin(t * 60 + k * 4) * k))
+            strip.append(line)
+        p.grid(strip, "wrap", (1, 1, 1), closed=False, uvscale=(.05, .9), uvoffset=(.02, .02))
+        for t in np.arange(.05, .97, .072) + p.rng.normal(0, .006, 13):
+            u, v = (fixed + inner * H / w * 1.5, t) if along == "v" else (-1 + 2 * t, 1 - H / h * 1.5)
+            u2, v2 = (u, v + .018) if along == "v" else (u + .030, v)
+            p.tube([f(u, v, .014), f((u + u2) / 2, (v + v2) / 2, .024), f(u2, v2, .014)], .0055, "thread", V(1.1, 1, .85), 5)
     # A mended tear: a square of leaf sewn over it.
     patch = [[f(.55 + a * .13 + b * .03, .74 + b * .085, -.012) for a in np.linspace(-1, 1, 6)] for b in np.linspace(-1, 1, 6)]
     p.grid(patch, "leaf", lin("#ffffff"), closed=False, uvscale=(.4, .4))
@@ -408,19 +499,26 @@ def sail_rig(p, w=.95, mast=.078):
         loop(p, V(0, -.15, -mast * .5), V(d, .55, 0), V(0, 0, 1), mast + .03, mast * 1.5, mast * .5 + .10, 2.4, .020, .042, 3.4, tail=d > 0)
 
 
-def sail_cloth(p, w=.95, h=1.40, deep=.66, drop=.30):
+def sail_cloth(p, w=.95, h=1.40, deep=.80):
     film(p, w, h, deep)
     for u in np.linspace(-.97, .97, 11):
         c = sail_point(u, 0, w, h, deep)
         t = np.linspace(0, TAU * 1.4, 26)
         q = c + np.stack([(t / TAU - .7) * .024, .018 + .056 * np.cos(t), .056 * np.sin(t)], 1)
         p.cord(q, .0115, (1, 1, 1), 8)
-    for s in (-1, 1):   # sheets from the lower corners
+
+
+def sail_sheets(p, w=.95, h=1.40, deep=.80, reach=V(-.16, -1.08, 1.14)):
+    """Lines from the lower corners to the hull. Only there while it is set."""
+    for s in (-1, 1):
         c = sail_point(s, 1, w, h, deep)
-        t = np.linspace(0, 1, 16)
-        q = c + np.stack([-s * .10 * t, -drop * t, .30 * t + .03 * np.sin(t * math.pi)], 1)
-        p.cord(q, .0135, (1, 1, 1), 10)
-        p.knot(c, V(s, -.4, 0), V(0, 0, 1), .0135)
+        t = np.linspace(0, 1, 40)
+        end = reach * V(s, 1, 1)
+        q = c + np.outer(t, end) + np.outer(np.sin(t * math.pi), V(0, -.07, 0))
+        p.cord(q, .0150, (1, 1, 1), 10)
+        p.knot(c, V(s, -.4, 0), V(0, 0, 1), .0150)
+        a = np.linspace(0, TAU * 2.2, 40)     # made fast with a couple of turns
+        p.cord(c + end + np.stack([.045 * np.cos(a), (a / TAU - 1) * .028, .045 * np.sin(a)], 1), .0150, (1, 1, 1), 8)
 
 
 # -- rubber band drive ------------------------------------------------------
@@ -446,10 +544,10 @@ def band_frame(p):
     Z = lambda z: .14 - .72 * z
     for s in (-1, 1):
         p.twig(V(s * .27, .015, Z(-.42)), V(s * .28, .02, Z(.36)), .042, .008, .92, 13)
-        p.twig(V(s * .275, .0, Z(.17)), V(s * .285, .47, Z(.15)), .044, .010, .9, 13, paint=[(.80, .90, "#f2e3c0")])
-        p.twig(V(s * .275, .02, Z(-.12)), V(s * .285, .33, Z(.13)), .030, .008, .85, 10)
+        p.twig(V(s * .275, .0, Z(.17)), V(s * .285, .365, Z(.15)), .044, .010, .9, 13, paint=[(.80, .90, "#f2e3c0")])
+        p.twig(V(s * .275, .02, Z(-.12)), V(s * .285, .23, Z(.13)), .030, .008, .85, 10)
         p.lash(V(s * .275, .03, Z(.165)), V(0, 1, 0), V(0, 0, 1), .10, .10, 3, .017, tail=s > 0)
-        p.lash(V(s * .282, .30, Z(.145)), V(1, 0, 0), V(0, 0, 1), .10, .12, 3, .016, tail=False)
+        p.lash(V(s * .282, .235, Z(.145)), V(1, 0, 0), V(0, 0, 1), .10, .12, 3, .016, tail=False)
     p.twig(V(-.34, .055, Z(-.36)), V(.34, .05, Z(-.35)), .046, .006, .92, 13)
     p.twig(V(-.32, .015, Z(.30)), V(.32, .02, Z(.31)), .036, .006, .92, 12)
     for s in (-1, 1):
@@ -458,7 +556,7 @@ def band_frame(p):
     for k in (0, math.pi):
         t = np.linspace(0, 1, 70)
         r = .030 + .035 * np.abs(2 * t - 1) ** 3
-        c = np.outer(1 - t, V(0, .075, Z(-.36))) + np.outer(t, V(0, .345, Z(.10)))
+        c = np.outer(1 - t, V(0, .075, Z(-.36))) + np.outer(t, V(0, .235, Z(.10)))
         d = unit(V(0, .27, -.33))
         u, w = V(1, 0, 0), np.cross(d, V(1, 0, 0))
         q = c + np.outer(np.cos(t * TAU * 4.5 + k) * r, u) + np.outer(np.sin(t * TAU * 4.5 + k) * r, w)
@@ -509,20 +607,20 @@ def toy_wheel(p, r=.27, w=.24):
 def coin(p, r=.633, w=.10):
     h = w / 2
     prof = [(-h, .001), (-h * .80, r * .90), (-h * 1.05, r * .92), (-h * 1.05, r * .975), (-h * .7, r), (h * .7, r), (h * 1.05, r * .975), (h * 1.05, r * .92), (h * .78, r * .90), (h * .74, .001)]
-    c = lin("#c77d4c")
-    p.lathe(prof, "tin", color=c, sides=96, tile=.5)
+    c = lin("#e79a62") * 1.15
+    p.lathe(prof, "penny", color=c, sides=96, tile=.5)
     face = h * .74
     for i in range(30):      # beaded edge
         a = i / 30 * TAU
-        p.blob(V(face, math.cos(a) * r * .84, math.sin(a) * r * .84), V(.010, .012, .012), "tin", c * 1.1, 8, 5)
+        p.blob(V(face, math.cos(a) * r * .84, math.sin(a) * r * .84), V(.010, .012, .012), "penny", c * 1.1, 8, 5)
     # Struck with a sunflower: petals in low relief.
     for ring, (n, rr, L, W) in enumerate(((13, .47, .15, .055), (13, .33, .12, .05))):
         for i in range(n):
             a = (i + ring * .5) / n * TAU
             d = V(0, math.cos(a), math.sin(a))
             M = np.stack([V(1, 0, 0), d, np.cross(V(1, 0, 0), d)], 1)
-            p.blob(V(face, 0, 0) + d * r * rr, V(.013 + ring * .006, L * r / .42, W * r / .42), "tin", c * (1.05 + .1 * ring), 10, 6, axes=M)
-    p.blob(V(face, 0, 0), V(.030, r * .20, r * .20), "tin", c * .85, 18, 6, .02)
+            p.blob(V(face, 0, 0) + d * r * rr, V(.013 + ring * .006, L * r / .42, W * r / .42), "penny", c * (1.05 + .1 * ring), 10, 6, axes=M)
+    p.blob(V(face, 0, 0), V(.030, r * .20, r * .20), "penny", c * .85, 18, 6, .02)
     # Green in the corners where the rain sits.
     for v, f, u, m, k in p.chunks:
         d = np.linalg.norm(v[:, 1:], axis=1) / r
@@ -639,33 +737,36 @@ def fit_middle(p):
 # -- feather, brick, motor, coats -------------------------------------------
 def feather(p, length=1.0, lean=.30):
     """Blue barred wing feather, vane split in places."""
-    shaft = lambda t: V(.05 * math.sin(t * 2.2), t * length, lean * t ** 1.7)
+    shaft = lambda t: V(.05 * math.sin(t * 2.2), t * length, lean * max(t, 0) ** 1.7)
     p.tube([shaft(t) for t in np.linspace(-.02, 1, 22)], np.linspace(.017, .004, 22), "feather", lin("#efe2c4"), 7)
     n = 74
     blue, deep, pale = lin("#4f9fce"), lin("#16202e"), lin("#e9eef0")
     for side in (-1, 1):
         wide = .20 if side > 0 else .13
-        drop = 0.0
+        drops, drop = [], 0.0
+        for i in range(n + 1):
+            drop = .035 * (1.5 if i == 43 else 1) if i in (19, 43, 58) else drop * .80
+            drops.append(drop)
+        width = lambda t: wide * math.sin(min(1, (t - .17) * 1.35) * math.pi * .56) ** .55 * (1 - ss(t, .84, 1.02) * .75)
         for i in range(n):
             t0 = .20 + .80 * i / n
             t1 = .20 + .80 * (i + 1.0) / n
-            if i in (19, 43, 58):
-                drop = .035 * (1 if i != 43 else 1.5)
-            drop *= .80
-            W = wide * math.sin(min(1, (t0 - .17) * 1.35) * math.pi * .56) ** .55 * (1 - ss(t0, .84, 1.02) * .75)
-            row0, row1, col = [], [], []
-            for k in np.linspace(0, 1, 6):
-                sweep = .34 * k ** 1.3 * W / wide * .5
-                for t, out in ((t0, row0), (t1, row1)):
+            # Neighbours share their edge except where the vane has split.
+            d1 = drops[i] * .80 if i + 1 in (19, 43, 58) else drops[i + 1]
+            rows, cols, tone = ([], [], []), ([], [], []), p.rng.uniform(.90, 1.08)
+            for k in np.linspace(0, 1, 7):
+                # Three rows a barb, the middle one raised, so each catches light.
+                for j, (t, drop) in enumerate(((t1, d1), ((t0 + t1) / 2, (drops[i] + d1) / 2), (t0, drops[i]))):
+                    W = width(t)
+                    sweep = .34 * k ** 1.3 * W / wide * .5
                     c = shaft(min(1.0, t))
-                    out.append(c + V(side * W * k, sweep * .62 - drop * k, .035 * math.sin(k * 2.4) + .012 * math.sin(k * 6 + t * 20) + sweep * .25))
-                bar = ss(math.sin((t0 + sweep * .3) * 62), .15, .55)
-                c = (blue * (1 - bar) + deep * bar) if side > 0 else (deep * .8 + pale * .1) * (1 - .5 * bar) + pale * .25 * bar
-                c = c * (1 - ss(k, .86, 1) * .4) + pale * ss(k, .86, 1) * .4
-                if t0 < .27:
-                    c = pale
-                col.append(c)
-            p.grid([row0, row1], "feather", np.array([col, col]), closed=False)
+                    rows[j].append(c + V(side * W * k * (1 + (.03 if j == 1 else 0)), sweep * .62 - drop * k, .035 * math.sin(k * 2.4) + .012 * math.sin(k * 6 + t * 20) + sweep * .25 - (.0022 if j == 1 else 0)))
+                    bar = ss(math.sin((t - k * .035 * side) * 62), .10, .50)
+                    q = (blue * (1 - bar) + deep * bar) if side > 0 else (deep * .8 + pale * .1) * (1 - .5 * bar) + pale * .25 * bar
+                    q = q * (1 - ss(k, .80, 1) * .45) + pale * ss(k, .80, 1) * .45
+                    young = ss(t, .24, .32)
+                    cols[j].append((pale * (1 - young) + q * young) * tone * (1.10 if j == 1 else .92))
+            p.grid(rows, "feather", np.array(cols), closed=False)
     for i in range(14):     # down at the base
         a, h = i * 2.4, p.rng.uniform(.10, .20)
         d = V(math.cos(a), .35, math.sin(a))
@@ -777,17 +878,56 @@ def honey_coat(p):
         rr = .345 + fat * (.4 + np.cos(t)) + .010 * np.sin(a * 11 + t)
         rows.append(np.stack([np.sin(t) * (.075 + fat * .4), rr * np.cos(a), rr * np.sin(a)], 1))
     rows.append(rows[0])
-    p.grid(rows, "nectar", (1, 1, 1), flip=_flip(rows))
+    p.grid(rows, "honey", (1, 1, 1), flip=_flip(rows))
     for i in range(5):
         t = i * 1.31 + .4
         p.blob(V(.085, math.cos(t) * .30, math.sin(t) * .30), V(.022, .045 + .01 * i % .03, .032), "nectar", (1, 1, 1), 12, 8)
 
 
+def melted(balls, step=.014):
+    """One smooth skin round ellipsoids (x, y, z, rx, ry, rz) that run together."""
+    import bpy
+    data = bpy.data.metaballs.new("m")
+    data.resolution, data.render_resolution, data.threshold = step, step, .12
+    ob = bpy.data.objects.new("m", data)
+    bpy.context.scene.collection.objects.link(ob)
+    for x, y, z, rx, ry, rz in balls:
+        e = data.elements.new(type="ELLIPSOID")
+        e.co, e.radius, e.stiffness = (x, y, z), 1.0, 2.0
+        e.size_x, e.size_y, e.size_z = rx, ry, rz
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    me.calc_loop_triangles()
+    v = np.array([q.co[:] for q in me.vertices], float)
+    f = np.array([t.vertices[:] for t in me.loop_triangles], int)
+    bpy.data.objects.remove(ob)
+    print("melted", len(v), v.min(0), v.max(0))
+    return v, f
+
+
 def honey_dab(p):
-    leaf = [[V(x * (.30 * (1 - z * z) ** .6 + .001), .02 + .07 * x * x + .03 * z * z, z * .42) for x in np.linspace(-1, 1, 12)] for z in np.linspace(-.99, .99, 18)]
+    """A thick drop on a scrap of leaf: it bulges, sags to one side and runs
+    over the edge into a hanging bead."""
+    leaf = [[V(x * (.43 * (1 - z * z) ** .5 + .001), .03 + .09 * x * x + .05 * z * z - .10 * max(0, z) ** 3, z * .48) for x in np.linspace(-1, 1, 16)] for z in np.linspace(-.99, .99, 26)]
     p.grid(leaf, "leaf", (1, 1, 1), closed=False)
-    p.blob(V(0, .085, 0), V(.20, .115, .24), "nectar", (1, 1, 1), 28, 16, .05)
-    p.blob(V(.14, .05, .16), V(.07, .045, .07), "nectar", (1, 1, 1), 16, 10, .05)
+    # A wide low puddle, wandering at the edge, with one thin run and a bead.
+    v, f = melted([(0, .055, -.06, .40, .20, .36), (.15, .05, .06, .24, .15, .22), (-.17, .05, -.02, .24, .15, .24), (.05, .05, -.24, .24, .14, .18), (-.08, .05, .14, .24, .14, .20), (.21, .05, -.13, .16, .12, .15)]
+                  + [(-.10 - .02 * t, .050 - .02 * t, .22 + .24 * t, .105 - .042 * t, .09, .12) for t in np.linspace(0, 1, 7)]
+                  + [(-.12, .02 - .15 * t, .475, .062 - .012 * t, .08, .060 - .012 * t) for t in np.linspace(0, 1, 7)]
+                  + [(-.12, -.155, .475, .078, .092, .076)])
+    # It lies on the leaf, it does not soak through it.
+    lz = v[:, 2] / .48
+    half = .43 * np.sqrt(np.clip(1 - lz * lz, .001, 1))
+    bed = .034 + .09 * (v[:, 0] / half) ** 2 + .05 * lz * lz - .10 * np.maximum(0, lz) ** 3
+    on = (np.abs(v[:, 0]) < half) & (lz < .97)
+    v[:, 1] = np.where(on, np.maximum(v[:, 1], bed), v[:, 1])
+    thin, deep = lin("#ffb021"), lin("#a84a04")
+    thick = np.clip((v[:, 1] - .06) / .09, 0, 1) * (v[:, 2] < .36) + (v[:, 1] < -.10) * .6
+    p.add(v, f, np.zeros((len(f), f.shape[1], 2)), "honey", thin + (deep - thin) * (thick[:, None] ** .8))
+    for i in range(9):      # air caught in it
+        t, q = p.rng.random() * TAU, p.rng.uniform(.03, .17)
+        rr = p.rng.uniform(.006, .014)
+        p.blob(V(q * math.cos(t), p.rng.uniform(.09, .17), q * math.sin(t)), V(rr, rr, rr), "dew", (1, 1, 1), 10, 6)
 
 
 def burr(p, c=(0, 0, 0), r=.13, spines=95, keep=None):
