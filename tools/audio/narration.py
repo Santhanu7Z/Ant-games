@@ -1,36 +1,32 @@
 #!/usr/bin/env python3
-"""Record the opening narration in docs/NARRATION.md with synthetic voices.
+"""Record the opening narration in docs/NARRATION.md with stock voices of Kokoro (Apache 2.0).
 
   narration.py MODELS audition [voice …]   each voice mixed over the score: docs/handoff/auditions/
   narration.py MODELS final                the chosen voice: assets/audio/voice/opening_<n>.ogg
 
-MODELS is a folder holding
-  kokoro-v1.0.onnx, voices-v1.0.bin   https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
-  sherpa-onnx-pocket-tts-2026-01-26/  https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+MODELS is a folder holding kokoro-v1.0.onnx and voices-v1.0.bin from
+https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
 Speech is never sped up to fit: a line longer than its window is reported so the cue can move."""
 import os, re, subprocess, sys, tempfile
 import numpy as np
 import soundfile as sf
+from kokoro_onnx import Kokoro
 from scipy.signal import butter, resample_poly, sosfilt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mastering as m
 
 RATE = 24000
 FINAL = "heart"
-# voice: (engine, stock voice, default setting, {line: setting}). The setting is the pace
-# for Kokoro and the random seed (which take) for Pocket TTS.
+# Pace of single lines
 PACES = {2: .98, 3: 1.0, 7: .9, 8: .92, 11: .98, 12: .9, 13: .96}
+# name: (stock voice, default pace, {line: pace})
 VOICES = {
-	"heart": ("kokoro", "af_heart", .95, PACES),
-	"bella": ("kokoro", "af_bella", .97, {n: p + .02 for n, p in PACES.items()}),
-	"sarah": ("kokoro", "af_sarah", .95, PACES),
-	"linked": ("pocket", "af_heart", 1, {}),
+	"heart": ("af_heart", .95, {**PACES, 1: .91, 7: .94}),
+	"bella": ("af_bella", .97, {n: p + .02 for n, p in PACES.items()}),
+	"sarah": ("af_sarah", .95, PACES),
 }
 # Lines spoken more quietly, in dB
 QUIET = {6: -1, 7: -2, 8: -2, 12: -1}
-# What Pocket TTS hears to learn its timbre: a synthetic Kokoro voice, never a recording of a person
-PROMPT = ("Okay, so here's the thing nobody tells you about wheels. They're only as good as the road, and we didn't have a road, "
-	"we had mud. But I built it anyway, because Pip asked me to, and honestly, I'd do it again.")
 DUCK, ATTACK, RELEASE = 9.0, .25, .9     # as in src/audio/audio_director.gd
 
 
@@ -40,46 +36,9 @@ def script():
 	return [(int(n), float(cue), float(window), text) for n, cue, window, text in rows]
 
 
-class Kokoro:
-	def __init__(self, models, voice):
-		from kokoro_onnx import Kokoro as Model
-		self.voice, self.model = voice, Model(models + "/kokoro-v1.0.onnx", models + "/voices-v1.0.bin")
-
-	def say(self, text, pace):
-		return self.model.create(text, voice=self.voice, speed=float(pace), lang="en-us")[0]
-
-
-class Pocket:
-	def __init__(self, models, voice):
-		import sherpa_onnx as so
-		p = models + "/sherpa-onnx-pocket-tts-2026-01-26/"
-		files = dict(lm_flow="lm_flow.onnx", lm_main="lm_main.onnx", encoder="encoder.onnx", decoder="decoder.onnx",
-			text_conditioner="text_conditioner.onnx", vocab_json="vocab.json", token_scores_json="token_scores.json")
-		pocket = so.OfflineTtsPocketModelConfig(**{k: p + v for k, v in files.items()})
-		self.so, self.model = so, so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(num_threads=2, pocket=pocket)))
-		self.prompt = Kokoro(models, voice).say(PROMPT, 1.0).astype("f4")
-
-	def say(self, text, seed):
-		g = self.so.GenerationConfig()
-		g.reference_audio, g.reference_sample_rate, g.num_steps, g.extra = self.prompt, RATE, 10, {"seed": str(seed)}
-		x = np.asarray(self.model.generate(text, g).samples)
-		return breathe(trim(x), len(re.findall(r"[.?!] ", text)))
-
-
 def trim(x, floor=.006):
 	loud = np.flatnonzero(np.abs(x) > floor)
 	return x[max(0, loud[0] - int(.012 * RATE)):loud[-1] + int(.09 * RATE)]
-
-
-def breathe(x, sentences, gap=.42):
-	"""Pocket TTS hardly stops between sentences: widen its longest pauses, one per sentence break."""
-	quiet = np.convolve(np.abs(x), np.ones(480) / 480, "same") < .008
-	edges = np.flatnonzero(np.diff(np.r_[0, quiet.astype(int), 0]))
-	runs = sorted(zip(edges[::2], edges[1::2]), key=lambda r: r[0] - r[1])
-	runs = [r for r in runs if r[0] > 0 and r[1] < len(x)][:sentences]
-	for a, b in sorted(runs, reverse=True):
-		x = np.insert(x, (a + b) // 2, np.zeros(max(0, int(gap * RATE) - (b - a))))
-	return x
 
 
 def polish(x, gain):
@@ -92,10 +51,10 @@ def polish(x, gain):
 
 
 def record(models, name):
-	engine, stock, default, settings = VOICES[name]
-	reader = {"kokoro": Kokoro, "pocket": Pocket}[engine](models, stock)
+	stock, default, paces = VOICES[name]
+	reader = Kokoro(models + "/kokoro-v1.0.onnx", models + "/voices-v1.0.bin")
 	for n, cue, window, text in script():
-		x = polish(trim(reader.say(text, settings.get(n, default))), QUIET.get(n, 0))
+		x = polish(trim(reader.create(text, voice=stock, speed=paces.get(n, default), lang="en-us")[0]), QUIET.get(n, 0))
 		takes = os.path.join(m.ROOT, "build/audio/takes")
 		os.makedirs(takes, exist_ok=True)
 		sf.write(os.path.join(takes, "%s_%d.wav" % (name, n)), x, m.SR)
