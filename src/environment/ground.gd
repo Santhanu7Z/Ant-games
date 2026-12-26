@@ -8,31 +8,40 @@ func _ready() -> void:
 	var body := StaticBody3D.new()
 	body.name = "YardGround"
 	add_child(body)
-	var hit := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(Layout.YARD_HALF * 2.0, 1.0, Layout.YARD_HALF * 2.0)
-	hit.shape = box
-	hit.position.y = -0.5
-	body.add_child(hit)
+	# Keep the flat lawn outside the heightfield. A full-yard box would
+	# cover the pond bed with an invisible floor at y = 0.
+	for area in _lawn(Layout.YARD_HALF):
+		var hit := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(area.size.x, 1.0, area.size.y)
+		hit.shape = box
+		var center := area.get_center()
+		hit.position = Vector3(center.x, -0.5, center.y)
+		body.add_child(hit)
 	body.add_child(_relief_collision())
 
 	var mat := _material()
-	var hero := Layout.HERO
 	var node := MeshInstance3D.new()
 	node.name = "Relief"
 	node.mesh = _relief_mesh()
 	node.material_override = mat
 	add_child(node)
-	# The lawn beyond is flat.
-	var h := 1100.0  # out past the fence
-	var end := hero.end
-	for area in [Rect2(-h, -h, h * 2.0, hero.position.y + h), Rect2(-h, end.y, h * 2.0, h - end.y),
-			Rect2(-h, hero.position.y, hero.position.x + h, hero.size.y), Rect2(end.x, hero.position.y, h - end.x, hero.size.y)]:
+	# The visible lawn continues beyond the playable boundary to the fence.
+	for area in _lawn(1100.0):
 		var plane := PlaneMesh.new()
 		plane.size = area.size
 		plane.material = mat
 		var c: Vector2 = area.get_center()
 		kit.place(self, plane, Transform3D(Basis.IDENTITY, Vector3(c.x, 0, c.y)), 0.0, false)
+
+func _lawn(h: float) -> Array[Rect2]:
+	var hero := Layout.HERO
+	return [
+		Rect2(-h, -h, 2.0 * h, hero.position.y + h),
+		Rect2(-h, hero.end.y, 2.0 * h, h - hero.end.y),
+		Rect2(-h, hero.position.y, hero.position.x + h, hero.size.y),
+		Rect2(hero.end.x, hero.position.y, h - hero.end.x, hero.size.y),
+	]
 
 func _relief_collision() -> CollisionShape3D:
 	var shape := HeightMapShape3D.new()

@@ -19,7 +19,7 @@ func _ready() -> void:
 	rng.seed = 8
 	var font := FontVariation.new()
 	font.base_font = ThemeDB.fallback_font
-	font.spacing_glyph = 1
+	font.spacing_glyph = 2
 	var ink := StandardMaterial3D.new()
 	ink.albedo_color = Color("#f1ddae")
 	ink.roughness = 0.9
@@ -31,8 +31,10 @@ func _ready() -> void:
 			var text := TextMesh.new()
 			text.text = lines[i]
 			text.font = font
-			text.font_size = 40
-			text.pixel_size = 0.0068
+			# At 40 px Godot 4.3 cannot triangulate both M glyphs in COMMONS.
+			# Sample at twice the resolution with the same physical em and spacing.
+			text.font_size = 80
+			text.pixel_size = 0.0034
 			text.depth = 0.03
 			text.material = ink
 			var label := MeshInstance3D.new()

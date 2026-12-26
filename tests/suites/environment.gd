@@ -26,6 +26,7 @@ func run(t, tree: SceneTree) -> void:
 		for z in range(-100, 111, 20):
 			solid = solid and not _drop(space, Vector2(x, z)).is_empty()
 	t.check(solid, "ground is solid across the yard")
+	_check_floor(t, yard, space)
 
 	var level := true
 	for spot in SPOTS:
@@ -61,6 +62,31 @@ func run(t, tree: SceneTree) -> void:
 	t.check(rooted and yard.ground_height(18, 7.5) > 3.0, "collision follows the hills")
 	yard.queue_free()
 	await tree.process_frame
+
+func _check_floor(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
+	# Sample both triangles of the same cell, including sloping pond banks.
+	var matches := true
+	for center in [Layout.POND_CENTER, Vector2(18, 7.5)]:
+		for i in range(-12, 13):
+			for j in range(-12, 13):
+				for f in [Vector2(0.2, 0.35), Vector2(0.65, 0.8)]:
+					var p: Vector2 = center + (Vector2(i, j) + f) * Yard.Kit.STEP
+					var hit := _drop(space, p)
+					if hit.is_empty() or absf(hit.position.y - yard.ground_height(p.x, p.y)) > 0.001:
+						if matches:
+							printerr("  first floor mismatch at ", p)
+						matches = false
+	t.check(matches, "physics and ground_height agree on pond and hill triangles")
+	var bed := _drop(space, Layout.POND_CENTER)
+	t.check(not bed.is_empty() and bed.position.y < -1.0, "the pond floor is below the water")
+
+	var joined := true
+	for side in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var edge: Vector2 = Layout.HERO.get_center() + side * Layout.HERO.size * 0.5
+		for offset in [-0.01, 0.0, 0.01]:
+			if _drop(space, edge + side * offset).is_empty():
+				joined = false
+	t.check(joined, "the lawn meets all four sides of the heightfield without gaps")
 
 func _drop(space: PhysicsDirectSpaceState3D, p: Vector2) -> Dictionary:
 	return space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, 60, p.y), Vector3(p.x, -5, p.y)))

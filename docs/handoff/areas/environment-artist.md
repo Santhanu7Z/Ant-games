@@ -7,6 +7,11 @@
 - Everything follows docs/SCALE.md: 1 unit is 1 cm. The house, fence and trees stand 450 to 1500 units away with their own haze (`shaders/backdrop.gdshader`). Play ends at brick edging, the patio and the garage step 112 units out.
 - Cost at quality 2, home view, shadow passes included: about 1230 draw calls and 3.0M triangles, down from 1850 and 4.2M. Workshop 690 and 1.8M, hill 590 and 1.5M, wide 905 and 1.2M.
 
+## 26 December · Astra · Pond collision
+- Kept Claude’s new workshop trail and grid. The flat lawn used to cover the whole pond at y = 0. It now surrounds the heightfield. Ground queries interpolate the same two triangles per cell as the mesh and physics.
+- Godot 4.3 passed all 84 area-branch checks. The new tests cover pond depth, both triangle slopes and all four lawn seams. A separate Pip-sized capsule reached y = −1.2497 cm and climbed the far bank. The water has no swimming mechanic. Check the follow camera at the waterline in S5.
+- No new visual verdict. The COMMONS sign triggered two TextMesh decomposition errors per load. Sampling glyphs at 80 px with half the pixel size preserves the physical spacing and removes those errors. Check the sign close up in the next render. Headless dummy mesh errors remain. The area branch has 13 scale flags in scripts owned by other areas.
+
 ## Judge round 1 (lighting, S1), commit 6027551
 Light / colour / materials / form / depth / density / clean / identity / craft: S1 8 7 6 7 8 8 7 8 6 (wow 7); follow camera 7 7 6 7 7 8 7 8 6; look-back 7 7 6 7 7 7 7 8 6. Every score must reach 8.
 1. Surfaces up close: bark was stretched streaks, nest clay smooth, soil blurry. Fix: sculpted `bark` and `pellets` textures (height tone, cavity, worn edges), mapping that does not stretch along limbs, crumb-scale ground detail, mesh crumbs by the trails.
