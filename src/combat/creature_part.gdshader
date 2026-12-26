@@ -39,7 +39,7 @@ void fragment() {
 		SPECULAR = mix(0.45, 0.25, dull);
 		CLEARCOAT = 0.6 * (1.0 - dull);
 		CLEARCOAT_ROUGHNESS = 0.03;
-		ALBEDO = mix(ALBEDO, vec3(0.13, 0.115, 0.10), dull * 0.75);
+		ALBEDO = mix(ALBEDO, vec3(0.20, 0.185, 0.165), dull * 0.88);
 		EMISSION *= 1.0 - dull * 0.9;
 	}
 	ALBEDO = mix(ALBEDO, vec3(1.0, 0.86, 0.7), flash * 0.7);
