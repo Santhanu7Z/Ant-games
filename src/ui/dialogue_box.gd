@@ -93,7 +93,7 @@ func _fit(text: String) -> void:
 	panel.size = panel.custom_minimum_size
 	panel.position = Vector2(640.0 - size_id[1] * 0.5, 702.0 - size_id[2])
 	Look.put(words, 58, 30, size_id[1] - 112.0, size_id[2] - 50.0)
-	more.position = panel.size - Vector2(70, 56)
+	more.position = panel.size - Vector2(84, 72)
 
 func _add_row(index: int, text: String, y: float) -> void:
 	var row := Look.picture(choices, "strip")

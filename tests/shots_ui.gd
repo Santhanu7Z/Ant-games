@@ -7,12 +7,16 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func _shot(name: String, seconds: float = 0.9) -> void:
+	# Waiting is drawn small; only the picture itself is drawn at full size.
+	root.scaling_3d_scale = 0.25
 	var clock := 0.0
 	while clock < seconds:
 		await process_frame
 		clock += minf(0.1, root.get_process_delta_time())
 	world.hud.dialogue.finish_typing()
-	await process_frame
+	root.scaling_3d_scale = 1.0
+	for i in range(4):
+		await process_frame
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/ui"))
 	root.get_texture().get_image().save_png("res://build/ui/%s.png" % name)
@@ -69,7 +73,8 @@ func _tow() -> void:
 	_at(Vector3(-2.2, 0, -24.4), 0.5)
 	world.trolley.position = Vector3(-1.0, 0, -22.4)
 	world.pip.take_damage(30)
-	await _shot("tow", 5.0)
+	world.hud.hush()
+	await _shot("tow", 1.6)
 
 func _workshop() -> void:
 	world.start_mission()
@@ -78,6 +83,8 @@ func _workshop() -> void:
 	world.start_build()
 	world.workshop.act("help")
 	world.workshop.panel._speech_time = 0.0
+	while not world.hud.icons._queue.is_empty():
+		await process_frame
 	await _shot("bench", 1.6)
 	world.workshop.take("coin")
 	world.workshop._mouse = Vector2(560, 420)

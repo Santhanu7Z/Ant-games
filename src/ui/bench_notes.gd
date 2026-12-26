@@ -70,6 +70,8 @@ func open(design: Dictionary) -> void:
 
 func refresh(design: Dictionary, can_undo: bool) -> void:
 	var now := Build.stats(design)
+	if _before.get("ground_points", []).is_empty():
+		_before = now   # nothing worth comparing with yet
 	for spec in STATS:
 		var share := inverse_lerp(spec[2], spec[3], float(now.get(spec[0], spec[2])))
 		var old := inverse_lerp(spec[2], spec[3], float(_before.get(spec[0], now.get(spec[0], spec[2]))))

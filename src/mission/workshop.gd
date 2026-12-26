@@ -24,9 +24,9 @@ var chosen: String = ""
 var held: Dictionary = {}
 var aim: String = ""
 
-var _yaw: float = 0.62
-var _pitch: float = 0.36
-var _far: float = 6.2
+var _yaw: float = 0.16
+var _pitch: float = 0.3
+var _far: float = 8.0
 var _undo: Array = []
 var _bare: Dictionary = {}
 var _press := Vector2.INF
@@ -364,7 +364,7 @@ func _wheel(way: int, slide: bool) -> void:
 	elif not held.is_empty() or (chosen != "" and Picker.part_at(world.trolley, camera, _mouse) == chosen):
 		_adjust(way if slide else 0, 0 if slide else way)
 	else:
-		_far = clampf(_far + way * 0.45, 3.6, 8.5)
+		_far = clampf(_far + way * 0.5, 4.0, 10.0)
 
 # --- Keys ----------------------------------------------------------------------------
 
