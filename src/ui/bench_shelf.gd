@@ -74,7 +74,9 @@ func refresh(quest) -> void:
 			continue
 		var left: int = quest.left(ids[i])
 		card.image.texture = icons.icon(ids[i])
-		card.image.modulate = Color.WHITE if left > 0 else Color(0.55, 0.45, 0.35, 0.5)
+		card.shade.texture = card.image.texture
+		card.shade.visible = left > 0
+		card.image.modulate = Color.WHITE if left > 0 else Color(1, 1, 1, 0.42)
 		card.count.text = str(left) if left > 1 else ""
 	show_note()
 
@@ -91,15 +93,22 @@ func _owned() -> Array:
 func _card(index: int) -> Dictionary:
 	var back := Look.picture(sheet, "card", CARD)
 	back.position = Vector2(index % COLUMNS, index / COLUMNS) * Vector2(CARD + 1.0, CARD)
+	# A soft shade behind it keeps white finds visible on pale paper.
+	var shade := _picture(back, 17, 17)
+	shade.modulate = Color(0.25, 0.14, 0.05, 0.5)
+	var image := _picture(back, 14, 12)
+	var count := Look.label(back, Look.sans(true), 18, Look.INK)
+	count.position = Vector2(62, 54)
+	return {"back": back, "image": image, "shade": shade, "count": count}
+
+func _picture(back: Control, x: float, y: float) -> TextureRect:
 	var image := TextureRect.new()
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	image.mouse_filter = MOUSE_FILTER_IGNORE
 	image.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	back.add_child(image)
-	Look.put(image, 14, 12, 58, 58)
-	var count := Look.label(back, Look.sans(true), 18, Look.INK)
-	count.position = Vector2(62, 54)
-	return {"back": back, "image": image, "count": count}
+	Look.put(image, x, y, 58, 58)
+	return image
 
 func show_note() -> void:
 	for i in range(ids.size()):

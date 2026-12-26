@@ -27,7 +27,7 @@ const PARTS := [
 	{"id": "wrap_sail", "at": Vector3(-3, 0, -26), "scene": "lisle", "settled": "thread_price", "find": "I can see right through it."},
 	{"id": "match_frame", "at": Vector3(-1.2, 0, -32.6), "scene": "match", "settled": "match", "find": "That's heavy."},
 	{"id": "paperclip", "count": 2, "at": Vector3(1.4, 0, -29.6), "find": "It bends, if I stand on it."},
-	{"id": "bottle_cap", "at": Vector3(4.2, 0, -28), "scene": "rue", "settled": "rue=home", "find": "It's bigger than the trolley."},
+	{"id": "bottle_cap", "kept": ["rue", "stay"], "at": Vector3(4.2, 0, -28), "scene": "rue", "settled": "rue=home", "find": "It's bigger than the trolley."},
 	# The picnic spot, behind the carpenters' patrol
 	{"id": "spoon", "at": Vector3(-15, 0, -26), "trouble": 25.0, "find": "I could sit in this."},
 	{"id": "cocktail_stick", "at": Vector3(-12.6, 0, -27.8), "trouble": 25.0, "find": "It's sharp at both ends."},
@@ -104,12 +104,13 @@ const SPEAKERS := {
 const NODES := [
 	Vector2(0, 1.5), Vector2(0, -5), Vector2(0, -13), Vector2(0, -26), Vector2(-0.5, -31.5),
 	Vector2(-9, -13), Vector2(-14, -13.5), Vector2(-14.2, -25), Vector2(-8, -26), Vector2(4, -26.5),
-	Vector2(7.5, -7.5), Vector2(14.5, -7), Vector2(10, -13), Vector2(25, -7.5), Vector2(31, -15),
-	Vector2(42, -15), Vector2(11, -31), Vector2(-7, 4), Vector2(-16, 8), Vector2(-4, -13), Vector2(29.5, 7), Vector2(-2.2, -41), Vector2(21, -35)
+	Vector2(7.5, -8.8), Vector2(14.5, -7), Vector2(10, -13), Vector2(25, -7.5), Vector2(31, -15),
+	Vector2(42, -15), Vector2(11, -31), Vector2(-7, 4), Vector2(-16, 8), Vector2(-4, -13), Vector2(29.5, 7), Vector2(-2.2, -41), Vector2(21, -35),
+	Vector2(8, -2.6), Vector2(3.6, -2.0)   # the open side of the workshop
 ]
 const LINKS := [
 	[0, 1], [1, 2], [2, 3], [3, 4], [2, 19], [19, 5], [5, 6], [6, 7], [7, 8], [8, 3], [3, 9], [1, 10],
-	[10, 11], [2, 12], [10, 12], [11, 13], [13, 14], [14, 15], [9, 16], [0, 17], [17, 18], [11, 12], [13, 20], [4, 21], [16, 22]
+	[10, 11], [2, 12], [10, 12], [11, 13], [13, 14], [14, 15], [9, 16], [0, 17], [17, 18], [11, 12], [13, 20], [4, 21], [16, 22], [1, 24], [24, 23]
 ]
 
 static func part(id: String) -> Dictionary:

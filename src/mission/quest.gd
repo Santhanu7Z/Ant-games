@@ -215,6 +215,10 @@ func next_part(from: Vector3) -> Node3D:
 		var id := str(item.get_meta("part"))
 		if need_of(id) not in wanted or not campaign.region_open(int(item.get_meta("land_required"))):
 			continue
+		# Nobody is sent back to ask again for something they agreed to leave.
+		var kept: Array = Places.part(id).get("kept", [])
+		if not kept.is_empty() and campaign.flags.get(kept[0]) == kept[1] and not campaign.flags.has("first_race"):
+			continue
 		var cost := from.distance_to(item.position) + float(Places.part(id).get("trouble", 0.0))
 		if cost < best_cost:
 			best_cost = cost
