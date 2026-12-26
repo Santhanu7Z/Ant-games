@@ -177,6 +177,24 @@ func add_controls(points: Dictionary) -> void:
 		rest.position = seat() + Vector3(0, sole.y, sole.z)
 		_body.add_child(rest)
 
+	var holds := grips(points)
+	for hand in ["rest_r", "rest_l"]:
+		var grab := Kit.part("fit_grab")
+		grab.position = seat() + holds[hand]
+		grab.scale.x = -1.0 if hand == "rest_l" else 1.0   # scale-ok: mirrored for the left hand, same size
+		_body.add_child(grab)
+
+## Where each of a driver's hands holds on, from the seat (the driver faces -Z,
+## +X is the right): the steering bar for the upper pair, a peg for the pair below.
+static func grips(points: Dictionary = {}) -> Dictionary:
+	var bar: Vector3 = points.get("grip", Vector3(0.147, 0.280, -0.333))
+	var rest: Vector3 = points.get("rest", Vector3(0.300, 0.200, -0.130) * (bar.y / 0.280))
+	var out := {}
+	for side in [["r", 1.0], ["l", -1.0]]:
+		out["bar_" + side[0]] = Vector3(absf(bar.x) * side[1], bar.y, bar.z)
+		out["rest_" + side[0]] = Vector3(absf(rest.x) * side[1], rest.y, rest.z)
+	return out
+
 # -- what others may ask ----------------------------------------------------
 func body() -> Node3D:
 	return _body

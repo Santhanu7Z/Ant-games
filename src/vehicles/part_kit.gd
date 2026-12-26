@@ -76,7 +76,7 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.clearcoat = 0.7
 			m.clearcoat_roughness = 0.16
 			m.rim_enabled = true
-			m.rim = 0.25
+			m.rim = 0.06
 		"film":      # cling film: nearly clear, with bright creases
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED

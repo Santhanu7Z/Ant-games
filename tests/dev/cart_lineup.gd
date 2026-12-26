@@ -71,9 +71,11 @@ func _stage() -> void:
 	sun.rotation_degrees = Vector3(-30, 128, 0)
 	sun.light_color = Color("#ffdcae")
 	sun.light_energy = 2.9
-	sun.light_angular_distance = 0.8
+	sun.light_angular_distance = 0.0
 	sun.shadow_enabled = true
-	sun.shadow_blur = 1.2
+	sun.shadow_blur = 1.0
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 2.4
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 18.0
 	add_child(sun)

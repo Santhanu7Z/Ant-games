@@ -13,11 +13,11 @@ Vehicles are built from junk: catalogue, assembly rules, statistics, simulation,
 ## Merge together, not alone
 The course centre moved from (18, -18) to (20, -19.5) so that the road clears the workshop. `race_course.gd` has it here; `layout.gd` (TRACK_CENTER, TRACK_HALF 4.6) is on `agent/environment-artist`, and GRID (20, 0, -9.5), in `src/mission/places.gd`, is on `agent/mission-designer`. The lead merges the three branches at once and updates ARCHITECTURE.md. Approved by the lead.
 
-## Judge, spoon cart round 1 (4f45d2d): FAIL, close
-colour/materials/form/layout/clean/identity/craft. Front 8/7/8/6/7/9/8, rear 8/7/8/7/7/9/8, macro 8/7/8/8/7/9/8, bowl 8/7/8/7/7/9/8, on the track 8/7/8/9/7/9/8.
-Required: (1) buttons: dirt only in holes, rim groove and tread, clean glossy faces, pale chipped edges; (2) woven speckle on buttons and bowl: test with the sun's shadow off, then tell environment-artist or fix our maps; (3) sail: more visible film, haze in folds, hem, belly; sun emblem brushed, uneven, see-through, cracked at creases; (4) the disc row on the bowl must be an obvious repair or go, rope through bored holes with lips, remove straight fibres on the underside, thicker flyaways; (5) mast plainly a turned cocktail stick with tapered point and painted band or frill; (6) shoot on the track or clear ground, no yard bunting across the cart.
-Keep: rope (9, the standard for all lashings), pencil stub and band drive, snapped handle, chipped rims, cut wood ends, silhouette.
-Round 2 frames: front and rear three-quarter, wheel macro, bowl, sail close-up against the sky, Pip seated with the tiller. Then the other parts as a line-up, then two or three builds.
+## Judge
+**Spoon cart: PASS in round 2** (3966a5b; 8 or 9 on everything). It is the quality mark for every other part. Keep: button wheels with bored rope holes, handle repair, thread-reel motor, match, sail patch, rope, translucent spoon edge. Best angle: `cam=20.4,2.0,-14.4 look=16.4,2.4,-8.6 fov=56` with the cart at (16,0,-8.3), yaw -1.2.
+Open: Pip's seated pose failed (forearm through the cape, one idle hand on the plastic). I supply the grips (`cart_visual.gd` `grips()`), character-artist the arms and cape. Then send the judge seated Pip and one frame from the real race camera while driving.
+Next submissions: the other parts as a line-up, then two or three builds, each recognisable in black at 100 px.
+Pictures with the new yard and Pip: a throwaway merge of the three branches in `build/shots` (never commit or push it). Painted bands need separate skins or `generate_lods=false`, or the engine's distant versions smear them.
 
 ## Next
 1. Spoon cart with the wrap sail was submitted to the visual judge at 4f45d2d (round 1): review the revised cart against that verdict. Then the rest of set 1.
