@@ -37,6 +37,10 @@ func _ready() -> void:
 	order.position = Vector2(34, 150)
 	speed_frame = Look.picture(self, "bar_frame", 300)
 	speed_frame.position = Vector2(490, 660)
+	# The sign for speed, on a bone button like every other mark.
+	var button := Look.picture(self, "key", 44)
+	button.position = Vector2(452, 657)
+	Look.picture(button, "stat_speed", 26).position = Vector2(9, 8)
 	speed_clip = Control.new()
 	speed_clip.clip_contents = true
 	speed_frame.add_child(speed_clip)

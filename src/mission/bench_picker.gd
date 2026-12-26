@@ -16,7 +16,8 @@ static func spots(cart: Node3D, camera: Camera3D, design: Dictionary, id: String
 		if mount.id in free:
 			var at: Vector3 = space * mount.transform.origin
 			if not camera.is_position_behind(at):
-				out.append({"id": mount.id, "at": camera.unproject_position(at)})
+				var foot: Vector3 = mount.transform.origin * Vector3(0.4, 0.0, 1.0) + Vector3(0, 0.45, 0)
+				out.append({"id": mount.id, "at": camera.unproject_position(at), "foot": camera.unproject_position(space * foot)})
 	return out
 
 ## Key of the part at a point on the screen, or "". Of several in line, the
