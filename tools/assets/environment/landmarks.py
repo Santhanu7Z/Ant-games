@@ -167,10 +167,10 @@ def paver(seed, w, d, h, col, col2):
 
     def tint(u, v):
         p = pt(u, v)
-        c = mix(col, col2, min(1, max(0, .5 + 1.2 * fbm(p, .12, 4, seed))))
+        c = mix(col, col2, min(1, max(0, .5 + .5 * fbm(p, .5, 4, seed))))
         c = mix(c, "#6b7040", max(0, 1 - p[1] / 3.5) * .7)
-        return np.append(mix(c, "#54504a", max(0, fbm(p, .35, 2, seed + 9) - .22) * 1.6), 1.0)
-    m.sheet(pt, nx * 2 + 1, 28, "stone", tint, lambda u, v: (u * w * .3, v * (d + h) * .3))
+        return np.append(mix(c, "#54504a", max(0, fbm(p, 1.1, 2, seed + 9) - .25) * .8), 1.0)
+    m.sheet(pt, nx * 2 + 1, 64, "stone", tint, lambda u, v: (u * w * .3, v * (d + h) * .3))
     for sd in (-1, 1):
         ring = [v3(sd * w / 2, 0, 0), v3(sd * w / 2, h - .3, 0), v3(sd * w / 2, h - .3, -d), v3(sd * w / 2, 0, -d)]
         m.fan(ring if sd > 0 else ring[::-1], np.mean(ring, axis=0), rgb(col2), "stone")
@@ -347,5 +347,5 @@ if __name__ == "__main__":
     export("backdrop", {"picket_a": picket(2, 93), "picket_b": picket(5, 97), "picket_c": picket(7, 90), "rail": rail(), "house": grown(house(), H),
                         "tree_green": grown(tree(11, 46, 24, ("#4e7434", "#8fb04a", "#c8c25a")), T), "tree_gold": grown(tree(14, 40, 21, ("#a85a28", "#e0983c", "#f0c258")), T), "tree_red": grown(tree(17, 36, 18, ("#8a3030", "#cc5a38", "#e88a48")), T),
                         "shrub": grown(shrub(21, 11, 8, ("#3f6a3a", "#7fa548", "#b8c25a")), 7), "shrub_mauve": grown(shrub(23, 9, 7, ("#6a4470", "#b070a0", "#e0a0b8")), 7.5)})
-    export("edging", {"paver_a": paver(3, 44.6, 44.6, 9.5, "#b0a698", "#857c70"), "paver_b": paver(8, 44.6, 44.6, 9.2, "#b8aa94", "#8f8270"), "step": paver(12, 60, 32, 14.5, "#a09a92", "#77716a"),
+    export("edging", {"paver_a": paver(3, 44.6, 44.6, 9.5, "#c4ad8c", "#93806a"), "paver_b": paver(8, 44.6, 44.6, 9.2, "#cbb290", "#9c8768"), "step": paver(12, 60, 32, 14.5, "#b8a68e", "#857660"),
                       "brick_a": brick(3), "brick_b": brick(4), "brick_c": brick(5)})

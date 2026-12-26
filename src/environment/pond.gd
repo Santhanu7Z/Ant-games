@@ -1,6 +1,19 @@
 extends Node3D
 ## Still water with a real bed, a stone shore, reeds and lily pads.
 const Layout = preload("res://src/environment/layout.gd")
+## Pad centres (x, z) and natural variation. Leave a channel from the landing.
+const PADS := [
+	Vector3(-26.6, -20.0, 1.0), Vector3(-24.0, -21.7, 0.75),
+	Vector3(-28.3, -17.4, 0.8), Vector3(-24.5, -12.8, 0.85),
+	Vector3(-22.0, -14.3, 0.78), Vector3(-27.6, -14.3, 0.8),
+	Vector3(-22.5, -19.4, 0.75)
+]
+const Mirror = preload("res://src/environment/pond_mirror.gd")
+const Wake = preload("res://src/environment/wake.gd")
+var wake := Wake.new()
+var _film: ShaderMaterial
+var _pool: ShaderMaterial
+var _player: Node3D
 var kit
 var rng := RandomNumberGenerator.new()
 
@@ -10,8 +23,12 @@ func _ready() -> void:
 	var c := Layout.POND_CENTER
 	var sheet := PlaneMesh.new()
 	sheet.size = Layout.POND_RADII * 2.3
-	sheet.material = kit.material("water")
-	kit.place(self, sheet, Transform3D(Basis.IDENTITY, Vector3(c.x, -0.05, c.y)), 0.0, false)
+	_pool = kit.material("water")
+	sheet.material = _pool
+	var surface := kit.place(self, sheet, Transform3D(Basis.IDENTITY, Vector3(c.x, -0.05, c.y)), 0.0, false) as MeshInstance3D
+	surface.layers = Mirror.WATER_LAYER
+	if kit.quality == 2 and DisplayServer.get_name() != "headless":
+		Mirror.new().setup(self, _pool, surface.position)
 	if kit.quality > 0:
 		var probe := ReflectionProbe.new()
 		probe.size = Vector3(26, 14, 28)
@@ -23,6 +40,27 @@ func _ready() -> void:
 		probe.position = Vector3(c.x, 6.4, c.y)
 		add_child(probe)
 	_shore(c)
+	_puddles()
+
+func _puddles() -> void:
+	## Films of water lying a hair above the trail; UV.x runs from the rim inward.
+	var mat: ShaderMaterial = kit.shader("water", {"ripple_n": kit.texture("ripple_n"), "noise_tex": kit.texture("noise"), "puddle": 1.0})
+	_film = mat
+	for q: Vector4 in Layout.PUDDLES:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_normal(Vector3.UP)
+		var n := 40
+		for i in n:
+			var spots := []
+			for k in [i, i + 1]:
+				var a: float = k * TAU / n
+				spots.append(Vector3(cos(a), 0, sin(a)) * Layout.puddle_edge(q, a))
+			for v in [[Vector3.ZERO, 1.0], [spots[0], 0.0], [spots[1], 0.0]]:
+				st.set_uv(Vector2(v[1], 0))
+				st.add_vertex(v[0])
+		st.set_material(mat)
+		kit.place(self, st.commit(), Transform3D(Basis.IDENTITY, Vector3(q.x, 0.008, q.y)), 45.0, false).layers = Mirror.WATER_LAYER
 
 func _on_rim(c: Vector2, a: float, k: float) -> Vector2:
 	return c + Vector2(cos(a) * Layout.POND_RADII.x, sin(a) * Layout.POND_RADII.y) * k
@@ -30,6 +68,7 @@ func _on_rim(c: Vector2, a: float, k: float) -> Vector2:
 func _shore(c: Vector2) -> void:
 	const Scatter = preload("res://src/environment/scatter.gd")
 	var set_ := Scatter.new(30.0, 120.0, true)
+	set_.detail = 8.0
 	var rocks := ["stone_a", "stone_b", "stone_c", "stone_d"]
 	for i in 46:
 		var a := rng.randf() * TAU
@@ -44,6 +83,16 @@ func _shore(c: Vector2) -> void:
 		for i in clump[2]:
 			var p := _on_rim(c, clump[0] + rng.randf_range(-0.22, 0.22), clump[1] + rng.randf_range(-0.08, 0.08))
 			set_.add(kit.mesh(&"foliage", "reed_a" if rng.randf() < 0.55 else "reed_b"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.75, 1.15)), Vector3(p.x, -0.35, p.y)))  # scale-ok: natural variation
-	for l in [[-26.8, -20.3, 1.0], [-25.6, -21.6, 0.75], [-28.0, -18.4, 0.8], [-24.0, -13.0, 0.85], [-22.6, -14.4, 0.6], [-27.7, -14.2, 0.7], [-23.2, -19.8, 0.5]]:
-		set_.add(kit.mesh(&"foliage", "lily" if l[2] != 1.0 else "lily_flower"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * l[2]), Vector3(l[0], -0.035, l[1])))  # scale-ok: natural variation
+	for i in PADS.size():
+		var pad: Vector3 = PADS[i]
+		var mesh: Mesh = kit.mesh(&"foliage", "lily_flower" if i == 0 else "lily")
+		set_.add(mesh, kit.at(pad.x, pad.y, rng.randf() * TAU, pad.z, -0.035))
 	set_.flush(self)
+
+func _physics_process(dt: float) -> void:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(&"player") as Node3D
+	var present := is_instance_valid(_player) and _player.is_visible_in_tree()
+	if wake.update(dt, _player.global_position if present else Vector3.ZERO, present):
+		_pool.set_shader_parameter("contacts", wake.rings)
+		_film.set_shader_parameter("contacts", wake.rings)

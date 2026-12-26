@@ -16,6 +16,7 @@ varying vec3 world;
 varying vec3 wn;
 varying vec3 local;
 varying vec3 ln;
+uniform float scratched = 0.0; // fine handling marks on metal and plastic
 uniform float sculpt = 0.0; // 1 when the grain also carries cavity (G) and worn edges (B)
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -47,8 +48,24 @@ void fragment() {
 		base *= mix(1.0, 0.16 + 0.98 * gr.g, sculpt);
 		base = mix(base, base * 1.55 + vec3(0.055, 0.042, 0.028), gr.b * sculpt);
 		// Grey-green lichen in scattered patches.
-		float li = smoothstep(0.66, 0.74, texture(noise_tex, UV * 0.21 + world.xz * 0.08).g * 0.7 + gr.r * 0.35) * float(!triplanar);
-		base = mix(base, vec3(0.30, 0.34, 0.24) * (0.5 + 0.7 * gr.r), li * 0.75);
+		float li = smoothstep(0.69, 0.80, texture(noise_tex, UV * 0.21 + world.xz * 0.08).g * 0.62 + texture(noise_tex, UV * 1.7).r * 0.22 + gr.r * 0.22) * float(!triplanar);
+		base = mix(base, vec3(0.27, 0.29, 0.15) * (0.4 + 0.8 * gr.r) * gr.g, li * 0.6);
+	}
+	float mark = 0.0;
+	if (scratched > 0.0) {
+		vec2 q = vec2(atan(local.z, local.x) * 0.5 + local.x * 0.2, local.y + local.z * 0.3);
+		float s1 = texture(noise_tex, vec2(q.x * 0.5 + q.y * 0.35, q.y * 5.0)).g;
+		float s2 = texture(noise_tex, vec2(q.x * 4.0 - q.y * 3.0, q.y * 0.4 + q.x * 0.5) + 0.37).r;
+		mark = (smoothstep(0.62, 0.72, s1) * 0.7 + smoothstep(0.64, 0.74, s2)) * scratched;
+		// A cut catches the key on one lip and breaks up the reflection on the other.
+		vec3 dpdx = dFdx(VERTEX);
+		vec3 dpdy = dFdy(VERTEX);
+		vec3 across = cross(dpdy, NORMAL);
+		vec3 along = cross(NORMAL, dpdx);
+		float area = dot(dpdx, across);
+		vec3 slope = across * dFdx(mark) + along * dFdy(mark);
+		NORMAL = normalize(NORMAL + clamp(slope * sign(area) * .003 / max(abs(area), 1e-8), vec3(-.2), vec3(.2)));
+		base *= 1.0 + 0.22 * mark - 0.18 * smoothstep(0.45, 0.70, texture(noise_tex, q * 0.6).b) * scratched;
 	}
 	float cover = 0.0;
 	if (moss_amount > 0.0) {
@@ -58,7 +75,7 @@ void fragment() {
 		base = mix(base, m.rgb * (0.5 + 0.7 * m.a) * mix(0.5, 1.0, COLOR.g), cover);
 	}
 	ALBEDO = base;
-	ROUGHNESS = mix(clamp(roughness + (0.5 - g) * 0.2, 0.05, 1.0), 0.95, cover);
+	ROUGHNESS = mix(clamp(roughness + (0.5 - g) * 0.2 + mark * 0.16, 0.05, 1.0), 0.95, cover);
 	METALLIC = metallic * (1.0 - cover);
 	SPECULAR = 0.35;
 	BACKLIGHT = base * subsurface;

@@ -4,10 +4,36 @@ const Yard = preload("res://src/yard.gd")
 const Layout = preload("res://src/environment/layout.gd")
 ## Gameplay spots as (x, z).
 const SPOTS = {
-	"home": Vector2(0, 1.5), "Juniper": Vector2(2, -5), "Moss": Vector2(-4, -10), "workshop approach": Vector2(8, -3), "race grid": Vector2(18, -8),
+	"home": Vector2(0, 1.5), "Juniper": Vector2(2, -5), "Moss": Vector2(-4, -10), "workshop approach": Vector2(8, -3), "race grid": Vector2(20, -9.5),
 	"twig": Vector2(-9, -14), "button": Vector2(11, -14), "thread": Vector2(-3, -26), "leaf": Vector2(-15, -26), "cap": Vector2(13, -26), "seed": Vector2(42, -15),
 	"caps": Vector2(4.2, -28), "Rue": Vector2(5.6, -28.6), "matchstick": Vector2(-1.2, -32.6), "washers": Vector2(18.5, -30.6), "spring": Vector2(35.4, -15.4),
-	"bridge peg": Vector2(-22.5, 9.5), "Tansy": Vector2(-10.5, -14.9), "Mint": Vector2(11.8, -15.3), "Lisle": Vector2(-4.4, -27.1), "nest mouth": Vector2(-6.4, -4),
+	"bridge peg": Vector2(-22.5, 9.5), "Tansy": Vector2(-10.5, -14.9), "Mint": Vector2(14, -17), "Lisle": Vector2(-4.4, -27.1), "nest mouth": Vector2(-6.4, -4),
+}
+
+# Shared mission coordinates, also exercised on a standalone yard checkout.
+const LOADS = {
+	"twig_frame": Vector2(-9, -14),
+	"feather": Vector2(-2.4, -20.5),
+	"button": Vector2(15.2, -16.2),
+	"rubber_band": Vector2(6.2, -9.8),
+	"band_drive": Vector2(2.8, -17.4),
+	"wrap_sail": Vector2(-3, -26),
+	"match_frame": Vector2(-1.2, -32.6),
+	"paperclip": Vector2(1.4, -29.6),
+	"bottle_cap": Vector2(4.2, -28),
+	"spoon": Vector2(-15, -26),
+	"cocktail_stick": Vector2(-12.6, -27.8),
+	"tube_cap": Vector2(-2.4, -42),
+	"washer": Vector2(22, -36),
+	"burr": Vector2(8.4, -31.6),
+	"toy_wheel": Vector2(30, 8),
+	"toy_brick": Vector2(28.4, 9.6),
+	"pencil": Vector2(-6.4, 2.6),
+	"coin": Vector2(-13.4, 6.2),
+	"tin_lid": Vector2(-20.0, 6.6),
+	"honey": Vector2(25.4, -4.9),
+	"windup_motor": Vector2(37.4, -15.2),
+	"seed_propeller": Vector2(42, -15),
 }
 
 func run(t, tree: SceneTree) -> void:
@@ -26,6 +52,9 @@ func run(t, tree: SceneTree) -> void:
 		for z in range(-100, 111, 20):
 			solid = solid and not _drop(space, Vector2(x, z)).is_empty()
 	t.check(solid, "ground is solid across the yard")
+	_check_floor(t, yard, space)
+	_check_loads(t, yard, space)
+	_check_pads(t, yard)
 
 	var level := true
 	for spot in SPOTS:
@@ -46,7 +75,7 @@ func run(t, tree: SceneTree) -> void:
 				printerr("  trail blocked at ", p)
 				clear = false
 	for i in 72:
-		for lane in [-2.4, 0.0, 2.4]:
+		for lane in [-4.1, 0.0, 4.1]:
 			var a := i * TAU / 72.0
 			var p := Layout.TRACK_CENTER + Vector2((Layout.TRACK_RADII.x + lane) * sin(a), (Layout.TRACK_RADII.y + lane) * cos(a))
 			if absf(yard.ground_height(p.x, p.y)) > 0.02 or _blocked(space, p):
@@ -62,6 +91,31 @@ func run(t, tree: SceneTree) -> void:
 	yard.queue_free()
 	await tree.process_frame
 
+func _check_floor(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
+	# Sample both triangles of the same cell, including sloping pond banks.
+	var matches := true
+	for center in [Layout.POND_CENTER, Vector2(18, 7.5)]:
+		for i in range(-12, 13):
+			for j in range(-12, 13):
+				for f in [Vector2(0.2, 0.35), Vector2(0.65, 0.8)]:
+					var p: Vector2 = center + (Vector2(i, j) + f) * Yard.Kit.STEP
+					var hit := _drop(space, p)
+					if hit.is_empty() or absf(hit.position.y - yard.ground_height(p.x, p.y)) > 0.001:
+						if matches:
+							printerr("  first floor mismatch at ", p)
+						matches = false
+	t.check(matches, "physics and ground_height agree on pond and hill triangles")
+	var bed := _drop(space, Layout.POND_CENTER)
+	t.check(not bed.is_empty() and bed.position.y < -1.0, "the pond floor is below the water")
+
+	var joined := true
+	for side in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var edge: Vector2 = Layout.HERO.get_center() + side * Layout.HERO.size * 0.5
+		for offset in [-0.01, 0.0, 0.01]:
+			if _drop(space, edge + side * offset).is_empty():
+				joined = false
+	t.check(joined, "the lawn meets all four sides of the heightfield without gaps")
+
 func _drop(space: PhysicsDirectSpaceState3D, p: Vector2) -> Dictionary:
 	return space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, 60, p.y), Vector3(p.x, -5, p.y)))
 
@@ -74,3 +128,43 @@ func _blocked(space: PhysicsDirectSpaceState3D, p: Vector2) -> bool:
 	query.shape = body
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(p.x, 0.78, p.y))
 	return not space.intersect_shape(query, 1).is_empty()
+
+func _check_loads(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
+	var loads := LOADS.duplicate()
+	if ResourceLoader.exists("res://src/mission/places.gd"):
+		for part in load("res://src/mission/places.gd").PARTS:
+			loads[part.id] = Vector2(part.at.x, part.at.z)
+	var fail := []
+	for id in loads:
+		var p: Vector2 = loads[id]
+		if Layout.trail_distance(p) > -1.599 or _blocked(space, p):
+			fail.append(id)
+			continue
+		for i in 12:
+			var q := p + Vector2.from_angle(i * TAU / 12.0) * 1.3
+			if absf(yard.ground_height(q.x, q.y)) > 0.02:
+				fail.append(id)
+				break
+	t.check(fail.is_empty(), "all loads have flat 1.6 cm clearings, failures %s" % [fail])
+
+func _check_pads(t, yard: Yard) -> void:
+	var pads: Array = yard.parts.pond.PADS
+	var sizes_ok := true
+	var separate := true
+	var afloat := true
+	# foliage.py builds 1.5 cm pads with a three percent ripple at the rim.
+	const RADIUS := 1.545
+	for i in pads.size():
+		var pad: Vector3 = pads[i]
+		sizes_ok = sizes_ok and pad.z >= 0.75 and pad.z <= 1.3
+		var p := Vector2(pad.x, pad.y)
+		for j in i:
+			var other: Vector3 = pads[j]
+			if p.distance_to(Vector2(other.x, other.y)) < RADIUS * (pad.z + other.z):
+				separate = false
+		for j in 24:
+			var edge := p + Vector2.from_angle(j * TAU / 24.0) * RADIUS * pad.z
+			if yard.ground_height(edge.x, edge.y) >= -0.05:
+				afloat = false
+	t.check(pads.size() == 7 and sizes_ok, "seven lily pads grow at natural sizes")
+	t.check(separate and afloat, "floating lily rims clear each other and the banks")

@@ -17,7 +17,7 @@ def nest():
         base.blob((r * math.cos(a) - .5, .1, r * math.sin(a)), (g.uniform(.7, 1.5), g.uniform(.5, 1.6), g.uniform(.7, 1.4)), "soil", seg=14, rings=9, rough=.35)
     for z in (-2.3, 2.3):
         base.blob((2.5, .5, z), (1.5, 2.3, 1.1), "soil", seg=18, rings=12, rough=.3)
-    m = remeshed(base, .14, 2, "soil")
+    m = remeshed(base, .165, 2, "soil")
 
     def carve(p):
         """Press the chamber in, then sculpt ledges and pellets."""
@@ -60,14 +60,35 @@ def nest():
         y = g.uniform(-.1, 2.0)
         z = g.uniform(-1.25, 1.25) * math.sqrt(max(.1, 1 - ((y - .8) / 1.7) ** 2))
         comb.blob((-1.15 + .5 * abs(z) + g.uniform(-.1, .2), y, z), (g.uniform(.3, .5), g.uniform(.25, .42), g.uniform(.3, .5)), "silk", seg=12, rings=8, rough=.2)
-    comb = remeshed(comb, .085, 1, "silk")
-    comb.shift(lambda p: p + unit(p - v3(-2.5, .8, 0)) * (.10 * fbm(p, 2.2, 2, 3) - .13 * max(0, .25 - abs(fbm(p, 3.4, 1, 7))) * 3))
-    comb.c = [np.append(mix("#b98a5e", "#fbe6c0", min(1, max(0, .55 + 2.2 * (abs(fbm(p, 3.4, 1, 7)) - .16)))), 1.0) for p in comb.v]
+    comb = remeshed(comb, .062, 1, "comb")
+    comb.shift(lambda p: p + unit(p - v3(-2.5, .8, 0)) * (.13 * fbm(p, 2.2, 3, 3)))
+    # Galleries the gardeners keep open: round holes pressed deep into the comb.
+    face = [p for p in comb.v if p[0] > -1.05 + .5 * abs(p[2])]
+    pits = [(face[g.integers(len(face))].copy(), g.uniform(.07, .19)) for _ in range(75)]
+    P, Q = np.array([p for p, _ in pits]), np.array([q for _, q in pits])
+    for i, p in enumerate(comb.v):
+        d = np.linalg.norm(P - p, axis=1) / Q
+        k = min(1, d.min())
+        press = (1 - k * k) ** .6
+        lip = math.exp(-((d.min() - 1.08) / .16) ** 2)
+        comb.v[i] = p + unit(p - v3(-2.5, .8, 0)) * (.035 * lip - 1.35 * Q[d.argmin()] * press)
+        n = fbm(p, 6.5, 2, 9)
+        c = mix("#8b7a4a", "#cdb483", min(1, max(0, .5 + 1.2 * n)))
+        c = mix(c, "#f3ead2", min(1, .75 * lip + max(0, fbm(p, 2.1, 2, 30)) * 1.3))  # white threads thicken on the ridges
+        comb.c[i] = np.append(mix(c, "#2e2114", min(.92, press * 1.1)), 1.0)
     front = [p for p in comb.v if p[0] > -1.1 + .5 * abs(p[2])]
     m.add(comb)
+    for i in range(420):  # chewed leaf, some still green
+        p = front[g.integers(len(front))]
+        s = g.uniform(.018, .05)
+        m.blob(p + v3(.01, 0, 0), (s, s * g.uniform(.4, .9), s * g.uniform(.6, 1.2)), "comb", mix("#5f6b2c", "#b9a468", g.random()) if g.random() < .7 else rgb("#efe6cc"), None, 5, 3, .5)
+    for i in range(90):  # mycelium strung across the hollows
+        p = front[g.integers(len(front))]
+        q = p + v3(g.uniform(-.02, .06), g.uniform(-.30, .12), g.uniform(-.26, .26))
+        m.tube([p, (p + q) / 2 + v3(g.uniform(.02, .07), -.02, 0), q], [.010, .005, .009], "cap", "#fbf6e6", None, 3, 6, caps=False)
     for i in range(30):
         p = front[g.integers(len(front))]
-        fungus(m, p + v3(.03, 0, 0), g.uniform(.10, .30), rot("z", -16), g.random() < .66, i)
+        fungus(m, p + v3(.03, 0, 0), .09 + .26 * g.random() ** 2, rot("z", -16), g.random() < .66, i)
     for x, z, h, warm in ((1.5, 1.05, .75, 0), (1.9, 1.28, .48, 0), (1.35, -1.12, .62, 1), (1.85, -1.3, .40, 1), (.9, -1.0, .9, 0)):
         glow_mushroom(m, x, z, h, warm)
 
@@ -195,26 +216,30 @@ def workshop():
         m.tube([c + UP * .1, c - UP * (.22 + .03 * (i % 2))], .009, "thread", YELLOW, None, 5, 3)
     spool(m, (-2.35, 0, .25), .72, YELLOW)
     button(m, (2.95, .50, -.42), .52, rot("y", 24) @ rot("x", 70), "#3f7f9c")
-    button(m, (3.55, .45, -.80), .46, rot("y", 48) @ rot("x", 66), "#e6d6b4")
+    button(m, (3.72, .44, -1.45), .46, rot("y", 62) @ rot("x", 66), "#e6d6b4")
     button(m, (-1.95, .42, -1.62), .45, rot("y", 20) @ rot("x", 72), "#c9473a")
     thimble(m, (2.62, 0, -1.28), .84)
     for i in range(5):
         m.twig((-2.75 + .13 * (i % 3), .12 + .16 * (i // 3), -1.6), (-2.6 + .13 * (i % 3), .12 + .16 * (i // 3), .1 - .1 * i), .075, PEEL if i % 2 else BARK, 9, 9, .03, 1, col2=BARK2)
-    for i in range(46):
-        shaving(m, g)
     lantern(m, (-1.75, 2.35, -.4), 1.2)
     lantern(m, (1.65, 2.62, -.9), 1.0)
     m.bake_ao(.8, 1.3, 20)
+    for i in range(46):
+        shaving(m, g)
     return m
 
 
 def shaving(m, g):
-    a, r = g.uniform(0, TAU), g.uniform(.6, 2.6)
-    c = v3(r * math.cos(a) * 1.1, .035, r * math.sin(a) * .8)
-    w, s, y0 = g.uniform(.02, .05), g.uniform(.05, .11), g.uniform(0, TAU)
+    """A thin curl of planed wood, dropped at the working end of the bench."""
+    a, r = g.uniform(0, TAU), abs(g.normal()) * .55
+    c = v3(1.35 + r * math.cos(a) * 1.2, .012, 1.15 + r * math.sin(a) * .7)
+    w, s, y0, turns = g.uniform(.03, .06), g.uniform(.04, .075), g.uniform(0, TAU), g.uniform(5, 9)
     d, e = v3(math.cos(y0), 0, math.sin(y0)), v3(-math.sin(y0), 0, math.cos(y0))
-    m.sheet(lambda u, v: c + d * (s * math.sin(v * 5) + v * .06) + UP * (s - s * math.cos(v * 5)) * .7 + e * (u - .5) * w * 2, 2, 8, "plant",
-            lambda u, v: np.append(mix("#d9a867", "#f0cf95", v), .635), lambda u, v: (.985, .02))
+
+    def pt(u, v):
+        k = s * (1.15 - .6 * v)
+        return c + d * (k * math.sin(v * turns)) + UP * (s - k * math.cos(v * turns)) + e * ((u - .5) * w * 2 + v * .07)
+    m.sheet(pt, 2, 16, "plant", lambda u, v: np.append(mix("#e0b478", "#f6dcaa", v), .5), lambda u, v: (.985, .02))
 
 
 def tools(m, z):
@@ -259,7 +284,7 @@ def hut(seed, r, h, tall):
         for j in range(3):
             m.tube([p + UP * j * .062 for p in ring], .036, "thread", YELLOW, YELLOW2, 7, 60)
     cap = Mesh(seed + 2)
-    acorn_cap(cap, 0, r * 2.15, "#84603d")
+    acorn_cap(cap, 0, r * 2.15, "#a27c52")
     m.add(cap, (0, h - r * .12, 0), basis=rot("z", 6) @ rot("x", -5))
     zf, dh = r, h * .70
     m.tube([v3(-.42, -.05, zf), v3(-.45, dh * .62, zf - .02), v3(-.26, dh * .95, zf - .04), v3(0, dh * 1.05, zf - .05), v3(.26, dh * .95, zf - .04), v3(.45, dh * .62, zf - .02), v3(.42, -.05, zf)], .085, "bark", PEEL, BARK2, 10, 26, rough=.25)
@@ -298,8 +323,11 @@ def fence(seed, L):
 
 def lamp_post(seed):
     m = Mesh(seed)
-    post(m, (0, -.15, 0), (.10, 1.9, 0), .075, wraps=(.8,))
-    h = m.tube([v3(.09, 1.75, 0), v3(.25, 2.15, .02), v3(.55, 2.2, .04), v3(.68, 2.02, .05)], [.06, .05, .04, .03], "bark", BARK, BARK2, 8, 12, rough=.25)
+    # One crooked stick, bent over at the top like a shepherd's crook.
+    h = m.tube([v3(0, -.15, 0), v3(.05, .5, .03), v3(-.01, 1.1, -.02), v3(.05, 1.7, 0), v3(.22, 2.12, .02), v3(.52, 2.2, .04), v3(.68, 2.02, .05)],
+               [.088, .078, .072, .064, .052, .040, .028], "bark", BARK, BARK2, 14, 30, rough=.24)
+    m.wrap(h[13], h[14] - h[12], .076, 5, .016)
+    m.tube([h[8], h[8] + v3(-.05, .05, .06), h[8] + v3(-.08, .13, .09)], [.045, .032, .022], "bark", BARK, BARK2, 9, 6, rough=.25)
     lantern(m, h[-1] - UP * .48, 1.0)
     m.blob((.12, .02, .1), (.22, .14, .2), "stone", "#9a8f86", None, 14, 9, .25, facet=.3)
     m.bake_ao(.6, .6, 12)
@@ -310,14 +338,14 @@ def bunting(seed, L, sag):
     """Thread along x hung with petal and leaf flags; ends at y 0."""
     m = Mesh(seed)
     thread_line(m, (-L / 2, 0, 0), (L / 2, 0, 0), sag, .02)
-    cols = ["#b58a45", "#a34f3c", "#cfc09a", "#4f7f80", "#b07a80", "#7f9450"]
+    cols = ["#8f7038", "#7e3d30", "#b3a582", "#46696a", "#8e6066", "#66793f"]
     n = int(L / .62)
     for i in range(n):
         t = (i + .5) / n
         o = v3((t - .5) * L, -sag * 4 * t * (1 - t), 0)
         c, w, h, tw = cols[i % 6], .21, m.rng.uniform(.42, .52), m.rng.uniform(-.25, .25)
         m.sheet(lambda u, v: o + v3((u - .5) * 2 * w * (1 - v ** 1.6), -.01 - v * h, .10 * math.sin(v * 2.4 + u * 2 + i) * v + (u - .5) * tw), 7, 7, "plant",
-                lambda u, v: np.append(mix(c, "#fff2d0", .22 * v), .95), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .9 + .05))
+                lambda u, v: np.append(mix(c, "#fff2d0", .22 * v), .55), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .9 + .05))
     return m
 
 

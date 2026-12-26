@@ -34,7 +34,15 @@ func height(x: float, z: float) -> float:
 	var j := int(p.y)
 	var f := Vector2(p.x - i, p.y - j)
 	var k := j * grid.x + i
-	return lerpf(lerpf(heights[k], heights[k + 1], f.x), lerpf(heights[k + grid.x], heights[k + grid.x + 1], f.x), f.y)
+	# The mesh and HeightMapShape3D share the diagonal from (1, 0) to
+	# (0, 1). Interpolate on the actual triangle under the query point.
+	var right := heights[k + 1]
+	var down := heights[k + grid.x]
+	if f.x + f.y <= 1.0:
+		var start := heights[k]
+		return start + f.x * (right - start) + f.y * (down - start)
+	var end := heights[k + grid.x + 1]
+	return end + (1.0 - f.x) * (down - end) + (1.0 - f.y) * (right - end)
 
 func mesh(file: StringName, name: StringName) -> Mesh:
 	if not _loaded.has(file):
@@ -48,7 +56,7 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 				if file == &"edging" and label == "stone":
 					label = "paving"
 				if file == &"backdrop":
-					label = "far_lit" if label in ["window", "glow"] else "far"
+					label = "far_lit" if label in ["window", "glow"] else ("far_leaf" if label == "plant" else "far")
 				m.surface_set_material(i, material(label))
 			_meshes["%s/%s" % [file, node.name]] = m
 		scene.free()
@@ -82,9 +90,13 @@ func _create(name: String) -> Material:
 		"water":
 			return shader("water", {"ripple_n": texture("ripple_n"), "noise_tex": texture("noise")})
 		"far", "far_lit":
-			return shader("backdrop", {"lit": 3.2 if name == "far_lit" else 0.0})
+			return shader("backdrop", {"lit": 3.2 if name == "far_lit" else 0.0, "dapple": 1.0, "noise_tex": texture("noise")})
+		"far_leaf":
+			return shader("backdrop", {"leafy": 1.0, "leaves": texture("litter")})
 		"window":
 			return shader("glow", {"noise_tex": texture("noise"), "energy": 7.0})
+		"glowcap":
+			return shader("glow", {"noise_tex": texture("noise"), "energy": 1.1})
 		"glow":
 			return shader("glow", {"noise_tex": texture("noise")})
 	# Everything else shares one painted-prop shader with a different grain.
@@ -103,7 +115,15 @@ func _create(name: String) -> Material:
 		"thread":
 			grain = "thread"
 			p.merge({"roughness": 0.78, "normal_strength": 0.9, "contrast": 1.15, "uv_scale": 2.0, "subsurface": 0.15})
-		"soil_plain", "stone_plain":
+		"cap":
+			p.merge({"roughness": 0.52, "normal_strength": 0.35, "triplanar": true, "uv_scale": 1.3, "contrast": 0.55, "subsurface": 0.05})
+		"comb":
+			grain = "pellets"
+			p.merge({"roughness": 0.9, "normal_strength": 1.2, "triplanar": true, "uv_scale": 1.7, "contrast": 0.6, "sculpt": 0.75, "subsurface": 0.18})
+		"soil_plain":
+			grain = "pellets"
+			p.merge({"roughness": 0.97, "normal_strength": 1.3, "triplanar": true, "uv_scale": 3.6, "contrast": 0.8, "sculpt": 0.6})
+		"stone_plain":
 			p.merge({"roughness": 0.95, "normal_strength": 0.4, "triplanar": true, "uv_scale": 2.5, "contrast": 0.8})
 		"soil":
 			grain = "pellets"
@@ -122,6 +142,10 @@ func _create(name: String) -> Material:
 			p.merge({"roughness": 0.36, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.2, "contrast": 0.3})
 		"metal":
 			p.merge({"roughness": 0.34, "metallic": 0.85, "normal_strength": 0.1, "triplanar": true, "uv_scale": 0.3, "contrast": 0.4})
+		"steel":
+			p.merge({"roughness": 0.30, "metallic": 0.92, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 1.0})
+		"button":
+			p.merge({"roughness": 0.34, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.5, "contrast": 0.35, "scratched": 0.7})
 		"plaster":
 			p.merge({"roughness": 0.9, "normal_strength": 0.4, "triplanar": true, "uv_scale": 0.12, "contrast": 0.5})
 		"silk":
