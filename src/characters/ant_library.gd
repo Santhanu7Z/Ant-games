@@ -1,0 +1,68 @@
+extends RefCounted
+## Loads and caches character scenes, their metadata and the shared materials.
+
+const FOLDER := "res://assets/models/characters/"
+const FALLBACK := "worker_leafcutter"
+const ALIASES := {"thistle": "elder"}
+
+## How each lead's base material takes the light. Maps are made by tools/assets/characters/textures.py.
+const SKINS := {
+	"chestnut": {"skin_scale": 1.5, "skin_rough": 0.44, "skin_bump": 0.85, "skin_cavity": 0.85, "skin_coat": 0.25, "skin_sheen": Color(0.80, 0.45, 0.25, 0.25)},
+	"copper": {"skin_scale": 1.6, "skin_rough": 0.40, "skin_bump": 0.9, "skin_cavity": 0.80, "skin_metal": 0.75, "skin_coat": 0.0, "resin_glow": 3.2, "skin_sheen": Color(1.0, 0.36, 0.16, 0.40)},
+	"yarn": {"skin_scale": 3.4, "skin_rough": 0.93, "skin_bump": 0.7, "skin_cavity": 0.65, "skin_coat": 0.0, "skin_sheen": Color(0.93, 0.59, 0.27, 0.45)},
+	"clay": {"skin_scale": 2.0, "gem": true, "skin_rough": 0.56, "skin_bump": 1.0, "skin_cavity": 0.40, "skin_coat": 0.0, "skin_dust": Color(0.42, 0.36, 0.31, 0.55), "skin_sheen": Color(0.52, 0.52, 0.62, 0.50)},
+}
+
+static var _cast: Dictionary = {}
+static var _materials: Dictionary = {}
+
+static func table() -> Dictionary:
+	if _cast.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "cast.json"))
+		_cast = parsed if parsed is Dictionary else {}
+	return _cast
+
+## The role that will actually be shown for a requested one.
+static func resolve(role: String) -> String:
+	var name: String = ALIASES.get(role, role)
+	if table().has(name):
+		return name
+	return FALLBACK if table().has(FALLBACK) else str(table().keys()[0])
+
+static func scene(role: String) -> PackedScene:
+	return load(FOLDER + role + ".glb")
+
+static func material(kind: String, skin: String = "") -> ShaderMaterial:
+	var key := kind + skin
+	if not _materials.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://src/characters/%s.gdshader" % kind)
+		if kind == "ant":
+			for map in ["weave", "yarn", "bark"]:
+				mat.set_shader_parameter(map + "_map", _detail(map))
+			mat.set_shader_parameter("skin_map", _detail(skin))
+			var look: Dictionary = SKINS.get(skin, {})
+			for param in look:
+				mat.set_shader_parameter(param, look[param])
+		_materials[key] = mat
+	return _materials[key]
+
+static var _contact: GradientTexture2D
+
+## A soft dark spot for feet resting on the ground.
+static func contact() -> Texture2D:
+	if _contact == null:
+		_contact = GradientTexture2D.new()
+		_contact.fill = GradientTexture2D.FILL_RADIAL
+		_contact.fill_from = Vector2(0.5, 0.5)
+		_contact.fill_to = Vector2(1.0, 0.5)
+		_contact.width = 64
+		_contact.height = 64
+		var fade := Gradient.new()
+		fade.set_color(0, Color(0.03, 0.02, 0.02, 0.95))
+		fade.set_color(1, Color(0.03, 0.02, 0.02, 0.0))
+		_contact.gradient = fade
+	return _contact
+
+static func _detail(map: String) -> Texture2D:
+	return load("res://assets/textures/characters/%s_detail.png" % map)

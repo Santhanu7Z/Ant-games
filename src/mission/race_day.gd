@@ -1,0 +1,90 @@
+extends Node
+## The race from the story's side: who starts, who came where, and what it costs.
+
+const Look = preload("res://src/ui/look.gd")
+const Colonies = preload("res://src/mission/colonies.gd")
+const Places = preload("res://src/mission/places.gd")
+
+var world: Node3D
+var last_place: int = 0
+var last_time: float = 0.0
+var _mood: Dictionary = {}
+var _finish: Dictionary = {}
+
+func setup(new_world: Node3D) -> void:
+	world = new_world
+
+func _process(delta: float) -> void:
+	if world.state == "race" and world.race.active:
+		world.hud.race.update(world.race, delta)
+
+func start() -> bool:
+	if not world.quest.built or world.state != "explore":
+		return false
+	world.state = "race"
+	if world.story.talking():
+		world.story.dialogue.stop()
+	world.hud.result.hide()
+	world.hud.hush()
+	for id in Colonies.RIVALS:
+		_mood[id] = world.campaign.colonies.relation("leafcutter", id)
+	world.pip.can_move = false
+	world.pip.hide()
+	world.trolley.hide()
+	world.encounters.gather(false)
+	world.encounters.set_paused(true)
+	world.scent.visible = false
+	world.race.start(world.quest.design)
+	world.hud.race.start()
+	world._refresh_hud()
+	world._capture_mouse(true)
+	world._play(&"race")
+	return true
+
+func finish(place: int, seconds: float) -> void:
+	var order := _finishing_order(place)
+	var land_before: int = world.campaign.land
+	world.campaign.apply_result(place)
+	world._share_experience()
+	last_place = place
+	last_time = seconds
+	var best: bool = world.campaign.best_time <= 0.0 or seconds < world.campaign.best_time
+	if best:
+		world.campaign.best_time = seconds
+	world.campaign.flags.last_place = place
+	world.campaign.flags.erase("talked_after")
+	world.campaign.note("Finished %s in %s." % [Look.ordinal(place), Look.clock(seconds)])
+	_finish = {"best": best and world.campaign.races > 1, "change": world.campaign.land - land_before, "news": world.campaign.colonies.after_race(order)}
+	world.campaign.note(_finish.news, "world")
+	world.state = "explore"
+	world.race.reset()
+	world.hud.race.hide()
+	world.pip.show()
+	world.trolley.show()
+	world._put_pip(Places.GRID_SIDE)
+	world.trolley.position = world._on_ground(Places.GRID_SIDE + Vector3(-2.4, 0, 1.4))
+	world._play(&"victory" if place == 1 else &"defeat")
+	world.story.begin("result")
+
+func _finishing_order(place: int) -> Array:
+	var racers := range(Colonies.RACER_COLONY.size())
+	if world.race.positions.size() < racers.size():
+		return []
+	var rank := func(i: int) -> float:
+		if i == 0:
+			return place - 0.5
+		var time: float = world.race.finish_times[i] if world.race.finish_times.size() > i else -1.0
+		return time if time >= 0.0 else 100000.0 - world.race.positions[i]
+	var rivals := racers.slice(1)
+	rivals.sort_custom(func(a, b): return rank.call(a) < rank.call(b))
+	rivals.insert(clampi(place - 1, 0, rivals.size()), 0)
+	return rivals.map(func(i): return Colonies.RACER_COLONY[i])
+
+func reckon() -> void:
+	world.campaign.flags.first_race = true
+	world._tell_news(false)
+	world.hud.explore.hide()
+	world.hud.result.open(last_place, last_time, _finish.best, world.campaign.land, _finish.change, world.campaign.colonies, _mood, _finish.news)
+	world.quest.restock()
+	world.campaign.flags.erase("stake")
+	world._save()

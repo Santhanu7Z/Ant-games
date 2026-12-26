@@ -65,6 +65,7 @@ dt{color:var(--soft)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 <main><div class="wrap" id="desks"></div></main>
 <dialog id="dlg" aria-labelledby="dn"><div class="big" id="big"></div><div class="info"><div class="hd"><div><h2 id="dn"></h2><span id="dr"></span></div><button class="x" id="close">Close</button></div><dl><dt>Working on</dt><dd id="dnow"></dd><dt>Latest result</dt><dd id="dres"></dd><dt>Progress</dt><dd id="dpct"></dd></dl><h3>Work log</h3><ul class="log" id="log"></ul></div></dialog>
 <script>{
+const live=document.documentElement.dataset.live==="1";
 const T=[["lead","Production lead","Plans, merges and ships","#f5b92e"],["character-artist","Character artist","Models, rigs and animates the ants","#e8ae2c"],["environment-artist","Environment artist","Builds and lights the backyard","#7fae3e"],["vehicle-engineer","Vehicle engineer","Carts, parts and racing","#d9753b"],["combat-designer","Combat designer","Movement, fighting and creatures","#c9402f"],["mission-designer","Mission designer","Story, quests and interface","#3c9b83"],["cinematic-director","Cinematic director","The opening film","#8d6bc0"],["audio-composer","Audio composer","Music, sound and voice","#4a8fc4"],["visual-judge","Visual judge","Passes or fails every image. Strict.","#d6336c"],["qa-reviewer","QA reviewer","Tests and critiques the build","#e7dcc4"]];
 const $=i=>document.getElementById(i),D={},el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const url=u=>typeof u=="string"&&/^(https:\/\/[^\s"']+)?\/_blob\/[\w.\-\/]+$/.test(u)?u:"";
@@ -77,16 +78,33 @@ $("desks").innerHTML=T.map(([id,n,r,c])=>`<button class="desk off" id="d-${id}">
 const code=()=>{const c=el("div","code");[80,55,90,40,70].forEach((w,i)=>{const b=el("i");b.style.width=w+"%";b.style.animationDelay=i*.3+"s";c.append(b)});return c};
 function desk(id){const b=$("d-"+id),d=D[id],t=T.find(x=>x[0]==id);if(!b)return;b.classList.toggle("off",d?.status!="working");
  const s=b.querySelector(".scr"),u=url(d?.img);if(s.dataset.u!==u){s.dataset.u=u;s.replaceChildren(u?pic(u,"Latest output from "+t[1]):code())}
- b.querySelector("p").textContent=d?.now||t[2];b.querySelector("b").style.width=pct(d)+"%";b.querySelector(".s").textContent=st(d)+(d?" · "+pct(d)+"%":"");b.querySelector(".a").textContent=ago(d?.t)}
+ b.querySelector("p").textContent=d?.now||t[2];b.querySelector("b").style.width=pct(d)+"%";b.querySelector(".s").textContent=live?(d?.holder||"…"):st(d)+(d?" · "+pct(d)+"%":"");b.querySelector(".a").textContent=ago(d?.t)}
 function big(u,a){const x=url(u);$("big").replaceChildren(x?pic(x,a):el("div","none","No picture yet. It appears here with this agent's first render."))}
-function panel(id,fresh){const d=D[id]||{},t=T.find(x=>x[0]==id);$("dn").textContent=t[1];$("dr").textContent=t[2];$("dnow").textContent=d.now||"Not started yet";$("dres").textContent=d.result||"Nothing reported yet";$("dpct").textContent=pct(d)+"% · "+st(d)+(d.t?" · updated "+ago(d.t):"");
+function panel(id,fresh){const d=D[id]||{},t=T.find(x=>x[0]==id);$("dn").textContent=t[1];$("dr").textContent=t[2];$("dnow").textContent=d.now||"Not started yet";$("dres").textContent=d.result||"Nothing reported yet";$("dpct").textContent=(live?d.holder:pct(d)+"% · "+st(d))+(d.t?" · updated "+ago(d.t):"");
  if(fresh)big(d.img,"Latest output from "+t[1]);
  $("log").replaceChildren(...(Array.isArray(d.log)?d.log:[]).slice().reverse().map(e=>{const l=el("li"),x=el("div");l.append(el("time","",new Date(+e.t||0).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})));x.append(el("p","",e.now||""));if(e.result)x.append(el("p","",e.result));l.append(x);const u=url(e.img);if(u){const b=el("button");b.setAttribute("aria-label","Show this output large");b.append(pic(u,""));b.onclick=()=>{big(u,e.result||e.now||"Output");$("dlg").scrollTo({top:0})};l.append(b)}return l}))}
 function sum(){const v=Object.values(D);if(!v.length)return;const w=v.filter(d=>d.status=="working").length,f=v.filter(d=>d.status=="done").length;$("sum").textContent=w+" working, "+f+" finished, "+(T.length-w-f)+" waiting"}
 T.forEach(([id])=>{desk(id);$("d-"+id).onclick=()=>{open=id;panel(id,true);$("dlg").showModal()}});
 $("close").onclick=()=>$("dlg").close();$("dlg").onclose=()=>open="";$("dlg").onclick=e=>{if(e.target==$("dlg"))$("dlg").close()};
 setInterval(()=>T.forEach(([id])=>desk(id)),3e4);
+if(live){
+ document.querySelector("header p").textContent="Select a desk for commits and renders. Names show who holds each area. Moving desks have a recent local report.";
+ document.querySelectorAll(".bar").forEach(b=>b.hidden=true);
+ async function poll(){
+  try{
+   const res=await fetch("/state",{cache:"no-store"});
+   const data=await res.json();
+   for(const [id,d] of Object.entries(data.areas)){
+    const fresh=D[id]?.img!==d.img;
+    D[id]=d;desk(id);if(open===id)panel(id,fresh);
+   }
+   $("sum").textContent=data.synced?(data.offline?"Offline · last sync ":"GitHub synced ")+new Date(data.synced).toLocaleTimeString()+" · checks every minute":"Connecting to GitHub…";
+  }catch{$("sum").textContent="Connection lost · retrying…"}
+  setTimeout(poll,5000);
+ }
+ poll();
+}else{
 const late=setTimeout(()=>$("sum").textContent="Still waiting for live updates. Sign in to claude.ai if this stays.",1e4);
 (async()=>{const db=await window.claude?.use?.("db");if(!db){clearTimeout(late);$("sum").textContent="Live updates are not available in this view.";return}
  db.collection("agents").onSnapshot(q=>{clearTimeout(late);q.docs.forEach(s=>{const old=D[s.id]?.img;D[s.id]=s.data();desk(s.id);if(open==s.id)panel(s.id,old!==D[s.id].img)});if(!q.docs.length)$("sum").textContent="The team has not checked in yet.";sum()},()=>{clearTimeout(late);$("sum").textContent="Live updates stopped. Reopen this page to reconnect."})})();
-}</script></body></html>
+}} </script></body></html>

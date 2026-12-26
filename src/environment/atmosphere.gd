@@ -1,7 +1,8 @@
 extends Node3D
 ## Golden-hour sun, sky, haze and tone. The sun hangs low beside the house, so the
 ## player looks into it along the main trail: leaves glow and characters get a rim.
-const SUN_TOWARD := Vector3(0.63, 0.37, -0.70)
+const FOG := 0.0052
+const SUN_TOWARD := Vector3(0.52, 0.45, -0.79)
 var kit
 var sun: DirectionalLight3D
 var environment: Environment
@@ -9,10 +10,33 @@ var environment: Environment
 func _ready() -> void:
 	name = "Atmosphere"
 	var q: int = kit.quality
+	_smooth_edges(q)
 	_make_sun(q)
+	_make_backdrop_fill()
 	_make_environment(q)
 	if q > 0:
 		_add_motes()
+		_add_shafts()
+
+func _process(_delta: float) -> void:
+	## Seen from above, as in the opening flight, shadows must reach further and the
+	## ground haze thins, or the whole yard goes flat.
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var rise := smoothstep(6.0, 40.0, cam.global_position.y)
+	sun.directional_shadow_max_distance = lerpf([35.0, 50.0, 60.0][kit.quality], 220.0, rise)
+	environment.fog_density = lerpf(FOG, FOG * 0.36, rise)
+
+func _smooth_edges(q: int) -> void:
+	## MSAA leaves shaders an empty depth buffer in our renderer, which kills pond
+	## reflections and blurs depth of field. Supersampling plus FXAA replaces it.
+	var view := get_viewport()
+	view.msaa_3d = Viewport.MSAA_DISABLED
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	view.mesh_lod_threshold = [4.0, 3.0, 2.0][q]
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = [0.85, 1.0, 1.3][q]
 
 func _make_sun(q: int) -> void:
 	sun = DirectionalLight3D.new()
@@ -21,21 +45,33 @@ func _make_sun(q: int) -> void:
 	sun.light_color = Color("#ffcb86")
 	sun.light_energy = 3.3
 	sun.light_specular = 0.9
-	sun.light_angular_distance = 0.5 if q == 2 else 0.0
+	sun.light_angular_distance = 0.0  # a wider sun dithers and leaves a woven speckle on smooth shapes
 	sun.shadow_enabled = true
-	sun.shadow_blur = 1.2
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q > 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = [45.0, 80.0, 120.0][q]
-	sun.directional_shadow_split_1 = 0.08 if q > 0 else 0.25
-	sun.directional_shadow_split_2 = 0.20
-	sun.directional_shadow_split_3 = 0.45
+	sun.shadow_blur = 1.0
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 2.4
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = [35.0, 50.0, 60.0][q]
+	sun.directional_shadow_split_1 = 0.24
 	sun.directional_shadow_blend_splits = q == 2
 	sun.light_volumetric_fog_energy = 1.0
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
 	add_child(sun)
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][q], true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][q], q < 2)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
+
+func _make_backdrop_fill() -> void:
+	## The house and fence face away from the sun; sky bounce alone leaves them flat.
+	## This light touches only render layer 2, which the backdrop uses.
+	var fill := DirectionalLight3D.new()
+	fill.name = "BackdropFill"
+	fill.basis = Basis.looking_at(Vector3(0.55, -0.45, -0.7))
+	fill.light_color = Color("#ffb27a")
+	fill.light_energy = 0.95
+	fill.light_specular = 0.2
+	fill.light_cull_mask = 2
+	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(fill)
 
 func _make_environment(q: int) -> void:
 	var sky := Sky.new()
@@ -48,32 +84,36 @@ func _make_environment(q: int) -> void:
 	env.sky = sky
 	# Cool blue-violet fill against the warm key.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_color = Color("#9a86b4")
+	env.ambient_light_color = Color("#a59bbd")
 	env.ambient_light_sky_contribution = 0.4
-	env.ambient_light_energy = 0.42
+	env.ambient_light_energy = 0.80
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.72
 	env.tonemap_white = 7.0
 	env.fog_enabled = true
-	env.fog_light_color = Color("#a79bc4")
-	env.fog_light_energy = 0.55
-	env.fog_sun_scatter = 0.03
-	env.fog_density = 0.0048
-	env.fog_aerial_perspective = 0.35
+	env.fog_light_color = Color("#b49cb4")
+	env.fog_light_energy = 0.56
+	env.fog_sun_scatter = 0.14
+	env.fog_density = FOG
+	env.fog_aerial_perspective = 0.15
 	env.fog_sky_affect = 0.0
+	# Haze pools low over the lawn, so each hedge fades before the one behind it.
+	env.fog_height = 2.5
+	env.fog_height_density = 0.02
 	env.glow_enabled = true
 	env.glow_intensity = 0.38
 	env.glow_strength = 1.05
 	env.glow_bloom = 0.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	env.glow_hdr_threshold = 1.3
+	env.glow_hdr_threshold = 1.5
 	env.glow_hdr_scale = 1.5
+	env.glow_hdr_luminance_cap = 3.5
 	for level in [[0, 0.0], [1, 0.5], [2, 0.6], [3, 0.8], [4, 0.8], [5, 0.8], [6, 0.6]]:
 		env.set_glow_level(level[0], level[1])
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.24
+	env.adjustment_contrast = 1.07
 	if q > 0:
 		env.ssao_enabled = true
 		env.ssao_radius = 0.8
@@ -81,9 +121,6 @@ func _make_environment(q: int) -> void:
 		env.ssao_power = 1.6
 		env.ssao_light_affect = 0.15
 	if q == 2:
-		env.ssil_enabled = true
-		env.ssil_radius = 3.0
-		env.ssil_intensity = 0.8
 		# Shafts between leaves and pickets.
 		env.volumetric_fog_enabled = true
 		env.volumetric_fog_density = 0.0016
@@ -125,15 +162,47 @@ func _add_motes() -> void:
 	fade_tex.curve = fade
 	process.scale_curve = fade_tex
 	p.process_material = process
-	var dot := SphereMesh.new()
-	dot.radius = 0.012
-	dot.height = 0.024
-	dot.radial_segments = 6
-	dot.rings = 3
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(3.0, 2.0, 0.9)
-	dot.material = glow
-	p.draw_pass_1 = dot
+	p.draw_pass_1 = mote(0.05, Color(1.0, 0.72, 0.38), 1.5)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
+
+static func mote(size: float, tint: Color, energy: float) -> QuadMesh:
+	## A soft round speck that fades out near the lens and never feeds the glow.
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color.WHITE)
+	ramp.set_color(1, Color(1, 1, 1, 0))
+	ramp.add_point(0.30, Color(1, 1, 1, 0.38))
+	ramp.add_point(0.65, Color(1, 1, 1, 0.08))
+	var disc := GradientTexture2D.new()
+	disc.gradient = ramp
+	disc.width = 32
+	disc.height = 32
+	disc.fill = GradientTexture2D.FILL_RADIAL
+	disc.fill_from = Vector2(0.5, 0.5)
+	disc.fill_to = Vector2(0.5, 0.0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	m.albedo_texture = disc
+	m.albedo_color = Color(tint.r * energy, tint.g * energy, tint.b * energy, 0.8)
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 0.6
+	m.distance_fade_max_distance = 2.2
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	quad.material = m
+	return quad
+
+func _add_shafts() -> void:
+	## Beams through the canopy that land on the path in front of the Clover Commons sign.
+	var quad := QuadMesh.new()
+	quad.material = kit.shader("shaft", {"noise_tex": kit.texture("noise")})
+	var axis := SUN_TOWARD.normalized()
+	for b in [[Vector2(1.1, -8.4), 2.6, 13.0], [Vector2(-0.6, -9.8), 1.5, 12.0], [Vector2(2.7, -10.6), 1.7, 14.0], [Vector2(-9.2, -4.6), 1.8, 10.0]]:
+		var across := axis.cross(Vector3.UP).normalized()
+		var beam := Basis(across * b[1], axis * b[2], across.cross(axis))
+		var foot := Vector3(b[0].x, 0.0, b[0].y)
+		kit.place(self, quad, Transform3D(beam, foot + axis * b[2] * 0.42), 70.0, false)  # scale-ok: a beam of light
