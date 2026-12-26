@@ -19,6 +19,12 @@ Decisions so far, newest last. Later ones win.
 15. Always prefer visual quality over simple savings (26 December). The garden's cost, 3.6 million triangles in the opening view, is accepted as it is: do not cut it. Triangle budgets elsewhere are guides, not limits.
 16. Give Pip a distinctive tuft of hair in addition to his bristle brows (26 December). Keep his antennae and expression readable.
 
+17. Expand the playable backyard to at least ten times its previous area while keeping centimetre scale. Remove the picnic ice cream. Matchstick walls, posts and substantial leaves should have physical presence. Pip’s cloth must clear his body throughout third-person movement.
+18. Give the race a wide, original cross-country course through varied surfaces and uneven ground. An ideal single lap should take at least two minutes. Vehicle builds should handle terrain differently. Allow racers on both sides to sabotage rivals. Give the player a way to unequip the cart.
+19. When Pip is leading near the first finish, a pigeon swoops down, blows him off course, eats a rival and flies away. Pip loses that race. Losing all territory ends the game.
+20. Start on a main menu with New Game and Load Game. Play the opening cinematic when the player chooses New Game. Allow for future Pip appearance customization.
+21. Use procedural instancing, PBR textures, planar reflections, volumetric light, color grading and emissive bloom where they improve the scene. Verify changes against the judge and previously approved views.
+
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.
 
