@@ -1,4 +1,112 @@
 {
+ "ember": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.018,
+     0.216
+    ],
+    "bone": "hips",
+    "r": 0.2251
+   },
+   {
+    "at": [
+     0.0,
+     0.0904,
+     0.3982
+    ],
+    "bone": "hips",
+    "r": 0.2039
+   },
+   {
+    "at": [
+     0.0,
+     0.2245,
+     0.5434
+    ],
+    "bone": "hips",
+    "r": 0.1402
+   },
+   {
+    "at": [
+     0.0,
+     0.3305,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.1985
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "mantle1_1",
+     "mantle1_2",
+     "mantle1_3",
+     "mantle1_4"
+    ],
+    "drag": 3.2,
+    "flutter": 1.2,
+    "solid": true,
+    "stiff": 4.0,
+    "tip": [
+     0.0167,
+     -0.3198,
+     0.0672
+    ],
+    "weight": 9.0
+   },
+   {
+    "bones": [
+     "mantle2_1",
+     "mantle2_2",
+     "mantle2_3",
+     "mantle2_4"
+    ],
+    "drag": 3.2,
+    "flutter": 1.2,
+    "solid": true,
+    "stiff": 4.0,
+    "tip": [
+     0.0101,
+     -0.3198,
+     0.0393
+    ],
+    "weight": 9.0
+   }
+  ],
+  "cock": 0.0,
+  "eye_height": 0.2132,
+  "eye_pitch": 0.0469,
+  "eye_yaw": 0.5816,
+  "height": 2.659,
+  "hold": "staff",
+  "iris": 0.0405,
+  "lid": 0.16,
+  "lid_travel": 0.5019,
+  "light": {
+   "at": [
+    -0.0936,
+    -0.144,
+    -0.999
+   ],
+   "bone": "hand_r",
+   "color": "#ff6a20",
+   "energy": 0.45,
+   "range": 2.2
+  },
+  "rank": false,
+  "skin": "copper",
+  "slant": 0.2,
+  "stride": [
+   2.1398,
+   4.0395,
+   5.1313
+  ],
+  "tempo": 1.0,
+  "tris": 79286
+ },
  "juniper": {
   "balls": [
    {

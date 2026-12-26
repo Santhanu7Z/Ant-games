@@ -2,6 +2,8 @@
   "_about": "Real sizes in centimetres; 1 game unit = 1 cm. See docs/SCALE.md. Each entry: model file, object name pattern, measure (height = y, longest = largest side, width = larger of x and z, median = middle side), smallest and largest allowed, and what it is. The first matching entry counts.",
   "models": [
     ["characters/pip", "Body", "height", 1.5, 2.0, "Pip with antennae; 1.5 without"],
+    ["characters/juniper", "Body", "height", 2.0, 2.75, "Juniper with antennae; 2.0 without"],
+    ["characters/ember", "Body", "height", 2.7, 3.7, "Ember with crown and antennae; 2.7 without"],
     ["creatures/scorpion", "Body", "longest", 4.5, 7.0, "scorpion, claws to raised tail"],
     ["creatures/spider", "Body", "longest", 3.5, 5.0, "wolf spider, leg span"],
     ["creatures/centipede", "Body", "longest", 6.0, 10.0, "large garden centipede"],

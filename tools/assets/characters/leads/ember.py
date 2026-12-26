@@ -311,7 +311,7 @@ class Ember(Body):
         def shaft(p):
             t = np.clip((p[:, 1] - 0.05) / 0.45, 0, 1)
             rr = 0.040 * (1 - 0.22 * t)
-            q = np.abs(p[:, [0, 2]]) - rr
+            q = np.abs(p[:, [0, 2]]) - rr[:, None]
             d = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.010
             d = d + 0.0035 * noise(p * [1, 0.12, 1], 60, 1) + 0.006 * t * noise(p, 34, 2)
             snap = y0 + 0.05 * np.sin(p[:, 0] * 60) + 0.6 * p[:, 2] + 0.03 * noise(p * [1, 0.1, 1], 90, 3)

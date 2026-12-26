@@ -2,7 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path.bptc="res://.godot/imported/copper_detail.png.bptc.ctex"
+uid="uid://k30lyi3xqiof"
+path.bptc="res://.godot/imported/copper_detail.png-db9fa37e5195c1d65d5f8c9c594cb189.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/textures/characters/copper_detail.png"
-dest_files=["res://.godot/imported/copper_detail.png.bptc.ctex"]
+dest_files=["res://.godot/imported/copper_detail.png-db9fa37e5195c1d65d5f8c9c594cb189.bptc.ctex"]
 
 [params]
 
