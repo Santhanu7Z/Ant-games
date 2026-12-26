@@ -83,7 +83,7 @@ func _borders() -> void:
 	var mid := PlantScatter.new(20.0, 55.0, true)
 	mid.detail = 4.0
 	var tall := PlantScatter.new(24.0, 130.0, true)
-	tall.detail = 1.6
+	tall.detail = 4.0
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
@@ -124,11 +124,13 @@ func _borders() -> void:
 
 func _specimens() -> void:
 	var feature := PlantScatter.new(48.0, 0.0, true)
-	feature.detail = 2.0
+	# Keep the notched rims, overlapping petals and individual seed filaments.
+	feature.detail = 8.0
 	for f in Layout.SPECIMENS:
 		feature.add(_m(f[0]), _pose(Vector2(f[1], f[2]), f[3], 0.05), _tint())
 	instances += feature.flush(self)
 	var small := PlantScatter.new(24.0, 50.0, false)
+	small.detail = 4.0
 	for i in int(130 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)

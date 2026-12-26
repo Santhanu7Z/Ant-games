@@ -5,6 +5,8 @@ uniform sampler2D ripple_n : hint_normal, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+uniform sampler2D planar : source_color, filter_linear, repeat_disable;
+uniform bool use_planar = false;
 uniform float puddle = 0.0; // 1: a film of water on trodden earth, with its own outline
 // xy is the footprint, z its age in seconds, w its strength.
 uniform vec4 contacts[4];
@@ -73,7 +75,14 @@ void fragment() {
 	EMISSION = (below * tint + deep * (1.0 - tint.g)) * (1.0 - fres);
 	vec3 up = normalize((VIEW_MATRIX * vec4(slope.x * 0.10, 1.0, slope.y * 0.10, 0.0)).xyz);
 	vec3 ray = reflect(-VIEW, up);
-	vec4 seen = mirror(VERTEX, ray, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	vec4 seen;
+	if (use_planar) {
+		vec2 reflected = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + slope * 0.022;
+		vec2 border = smoothstep(vec2(0.0), vec2(0.03), min(reflected, 1.0 - reflected));
+		seen = vec4(texture(planar, reflected).rgb, border.x * border.y);
+	} else {
+		seen = mirror(VERTEX, ray, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	}
 	// Lift the mirror slightly above physics so the pond reads as water from Pip's height.
 	fres = clamp(fres * 1.3 + 0.08, 0.0, 1.0);
 	EMISSION = mix(EMISSION, seen.rgb * fres + EMISSION * (1.0 - fres), seen.a);

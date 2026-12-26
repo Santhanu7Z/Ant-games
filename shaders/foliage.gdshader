@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Leaves, stems and petals. COLOR.rgb is painted colour (sRGB), COLOR.a is how much sun shines through.
-uniform sampler2D leaf_tex : filter_linear_mipmap_anisotropic, repeat_disable;
+// Stems and moss hairs share single atlas texels. Zero UV gradients produced invalid anisotropic samples on llvmpipe.
+uniform sampler2D leaf_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float wind = 1.0;
 varying vec3 world;

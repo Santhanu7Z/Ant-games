@@ -101,8 +101,7 @@ func _make_environment(q: int) -> void:
 	# Haze pools low over the lawn, so each hedge fades before the one behind it.
 	env.fog_height = 2.5
 	env.fog_height_density = 0.02
-	# Godot 4.3 Forward+ on Mesa llvmpipe blows out the entire yard during glow.
-	env.glow_enabled = not RenderingServer.get_video_adapter_name().to_lower().contains("llvmpipe")
+	env.glow_enabled = true
 	env.glow_intensity = 0.38
 	env.glow_strength = 1.05
 	env.glow_bloom = 0.0
