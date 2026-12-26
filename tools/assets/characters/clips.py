@@ -24,6 +24,7 @@ LOW = {
     "hips": {},
     "crossed": {("low" + s + k): v for s in ("_r", "_l") for k, v in (("", (-0.30, -0.05, -0.62)), ("_f", (-1, 0.12, -0.15)), ("_n", (0.1, 0.1, 1)), ("_p", (1, -0.8, 0)))},
     "folded": {("low" + s + k): v for s in ("_r", "_l") for k, v in (("", (-0.12, -0.32, -0.62)), ("_f", (-1, -0.1, -0.3)), ("_n", (0.1, 0.2, 1)), ("_p", (1, -0.7, 0.1)))},
+    "behind": {("low" + s + k): v for s in ("_r", "_l") for k, v in (("", (0.06, -0.62, 0.46)), ("_f", (-0.9, -0.4, 0.1)), ("_n", (0.1, 0, 1)), ("_p", (1, 0, 0.6)))},
     "loose": {("low" + s + k): v for s in ("_r", "_l") for k, v in (("", (0.48, -0.60, -0.22)), ("_f", (0.1, -1, -0.3)), ("_n", (-1, 0, 0.1)), ("_p", (1, 0, 0.6)))},
 }
 
@@ -126,7 +127,7 @@ class Clips:
             p["foot" + s + "_a"] = (a, -y["toe"] * (0.4 if not run else 0.15))
         c, s1 = np.cos(u * TAU), np.sin(u * TAU)
         ph = np.cos((u - duty / 2) * 2 * TAU)  # +1 at each mid-stance
-        add(p, "hips", (0.012 * y["sway"] * np.sin((u + 0.0) * TAU) * (1 - 0.5 * run), bob * (-ph if run else ph) * y["bob"] - (0.035 + 0.030 * run), -0.02 * run))
+        add(p, "hips", (0.012 * y["sway"] * np.sin((u + 0.0) * TAU) * (1 - 0.5 * run), bob * (-ph if run else ph) * y["bob"] - (0.035 + 0.062 * run), -0.02 * run))
         add(p, "hips_r", (-lean * 0.45, 8 * c, 4.5 * y["sway"] * s1 * (1 - 0.4 * run)))
         add(p, "chest", (-lean * 0.55 + 2 * ph, -15 * c * swing, -5.0 * y["sway"] * s1 * (1 - 0.4 * run)))
         add(p, "neck", (lean * 0.45, 4 * c * swing, 0))

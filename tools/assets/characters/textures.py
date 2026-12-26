@@ -164,7 +164,21 @@ def chestnut(n=1024):
     Image.fromarray(a, "RGBA").save(path, optimize=True)
 
 
-MAPS = dict(clay=clay, chestnut=chestnut, bark=bark, weave=weave, yarn=yarn)
+def copper(n=1024):
+    """Hand-beaten copper: overlapping hammer dimples, fine scratches, soot in the hollows."""
+    d1, d2 = cells(n, 210)
+    dimple = np.clip(d1, 0, 1.2) ** 2
+    scratch = lines(n, 90, (0.03, 0.16), 0.8)
+    soot = np.clip(0.5 + 0.35 * band(n, 2, 7) + 0.15 * band(n, 14, 50), 0, 1)
+    h = 1.5 * dimple - 0.5 * scratch + 0.05 * band(n, 50, 200)
+    save("copper_detail.png", h, 1.5, 0.16 * (soot - 0.5) - 0.10 * scratch)
+    path = os.path.join(OUT, "copper_detail.png")
+    a = np.asarray(Image.open(path)).copy()
+    a[..., 2] = (np.clip(0.95 - 0.75 * soot + 0.35 * dimple * 0.5 + 0.25 * scratch, 0, 1) * 255).astype(np.uint8)
+    Image.fromarray(a, "RGBA").save(path, optimize=True)
+
+
+MAPS = dict(copper=copper, clay=clay, chestnut=chestnut, bark=bark, weave=weave, yarn=yarn)
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

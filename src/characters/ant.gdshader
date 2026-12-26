@@ -16,6 +16,7 @@ uniform float skin_bump = 1.0;
 uniform float skin_metal = 0.0;
 uniform float skin_cavity = 0.22;
 uniform float skin_coat = 0.0;
+uniform float resin_glow = 1.0; // coal burns, amber only smoulders
 uniform vec4 skin_sheen : source_color = vec4(0.36, 0.38, 0.62, 0.35); // edge colour and strength
 instance uniform vec4 flash : source_color = vec4(1.0, 0.2, 0.1, 0.0);
 
@@ -134,7 +135,7 @@ void fragment() {
 		float depth = pow(facing, 1.5);
 		float cloud = texture(skin_map, rest.xy * 5.0 + rest.z * 3.0).b;
 		col = mix(COLOR.rgb, COLOR.rgb * vec3(0.70, 0.35, 0.2), depth * (0.5 + 0.5 * cloud));
-		EMISSION += COLOR.rgb * mix(0.50, 0.20, depth) * (0.6 + 0.8 * cloud);
+		EMISSION += COLOR.rgb * mix(0.50, 0.20, depth) * (0.6 + 0.8 * cloud) * resin_glow;
 		BACKLIGHT = COLOR.rgb;
 	}
 	ALBEDO = mix(col, flash.rgb, flash.a);
