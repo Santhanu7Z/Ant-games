@@ -101,6 +101,7 @@ func build(value: Dictionary) -> void:
 	if livery != null:
 		var flag := Kit.part("pennon")
 		flag.position = Vector3(-0.66, 0.45, float(Assembly.Catalogue.part(design.base).size.z) * 0.46)   # behind the driver, never across him
+		flag.rotation.z = 0.34
 		Kit.tint(flag, "cloth", livery)
 		_body.add_child(flag)
 
