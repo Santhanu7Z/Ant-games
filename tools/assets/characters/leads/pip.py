@@ -183,7 +183,7 @@ class Pip(Body):
         return f
 
     def _jaw_root(self):
-        return self.head_c + vec(0.098, -0.108, -0.128)
+        return self.head_c + vec(0.104, -0.104, -0.134)
 
     def _mandibles(self):
         """Neat sickles folded along the jaw: enough to say ant, never enough to hide the grin."""
@@ -191,9 +191,9 @@ class Pip(Body):
         t = np.linspace(0, 1, 9)
         pts = [a + vec(0.012 * np.sin(x * np.pi) - 0.062 * x ** 2, -0.018 * np.sin(x * 2.2) - 0.004, -0.086 * np.sin(x * 1.75)) for x in t]
         rad = 0.0195 * (1 - 0.80 * t ** 1.4) * (1 + 0.20 * np.exp(-((t - 0.22) / 0.14) ** 2))
-        part = sweep(pts, list(rad), self.shell * 1.05, self.kind, "jaw_r", sides=10, squash=(1.0, 0.78))
+        part = sweep(pts, list(rad), srgb("#2a1a12"), GLOSS, "jaw_r", sides=10, squash=(1.0, 0.78))
         s = smooth(0.45, 0.95, np.clip((a[2] - part.v[:, 2]) / 0.086, 0, 1))
-        part.c[:, :3] = mix(part.c[:, :3], srgb("#b08c58"), s * 0.8)
+        part.c[:, :3] = mix(part.c[:, :3], srgb("#8a5426"), s * 0.8)
         self.both(part)
 
     # -- costume ---------------------------------------------------------
