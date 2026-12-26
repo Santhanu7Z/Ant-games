@@ -31,6 +31,10 @@ Everything is data in `src/cinematic/opening.gd`: `len`, camera keys, light, gra
 ## Tools
 `tools/reel.sh out=build/x size=640x360 settle=3 at=0.25,0.8 cols=4 --yard-quality=0` renders the whole opening and `build/x/sheet.png`. Add `shots=a,b` or `times=84.0,84.1 run=1` for motion.
 
+## From the judge, 26 December
+- Keep the camera about 1 unit or more above the ground until the low ground passes; it has failed three times when seen from lower.
+- Do not use the wide garden view in the opening yet: it failed (flat, grey, no subject). environment-artist will leave better camera values in its area note.
+
 ## Watch out
 - Integration now includes Bella reading version 4. Leave the script and music unchanged pending the owner’s build review.
 - Godot 4.3 blurs the whole frame when MSAA and depth of field are both on; the sequencer turns MSAA off during the film and restores it at the end and on skip.
