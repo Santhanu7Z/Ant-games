@@ -122,7 +122,7 @@ func _create(name: String) -> Material:
 			p.merge({"roughness": 0.9, "normal_strength": 1.2, "triplanar": true, "uv_scale": 1.7, "contrast": 0.6, "sculpt": 0.75, "subsurface": 0.18})
 		"soil_plain":
 			grain = "pellets"
-			p.merge({"roughness": 0.95, "normal_strength": 0.8, "triplanar": true, "uv_scale": 1.3, "contrast": 0.6, "sculpt": 0.5})
+			p.merge({"roughness": 0.97, "normal_strength": 1.3, "triplanar": true, "uv_scale": 3.6, "contrast": 0.8, "sculpt": 0.6})
 		"stone_plain":
 			p.merge({"roughness": 0.95, "normal_strength": 0.4, "triplanar": true, "uv_scale": 2.5, "contrast": 0.8})
 		"soil":

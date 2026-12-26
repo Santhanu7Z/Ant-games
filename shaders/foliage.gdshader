@@ -25,7 +25,7 @@ void vertex() {
 	shade = mix(0.42, 1.0, smoothstep(-0.05, 1.5, world.y));
 	if (abs(COLOR.a - 0.8) < 0.012 && UV.x > 0.97) shade = max(shade, 0.9);
 	// The nap of a moss cushion shares the cushion's own light.
-	if (COLOR.a > 0.705 && COLOR.a < 0.735 && UV.x > 0.97) { NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.8)); shade = 1.55; }
+	if (COLOR.a > 0.705 && COLOR.a < 0.735 && UV.x > 0.97) { NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.8)); shade = 1.15; }
 	if (COLOR.a > 0.61 && COLOR.a < 0.66) shade = 1.0;  // loose shavings are not in the plants' own shade
 }
 

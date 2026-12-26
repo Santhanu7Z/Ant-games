@@ -195,9 +195,9 @@ func _near_ground() -> void:
 	var size := image.get_width()
 	var paint := func(p: Vector2, scale: float) -> Color:
 		return image.get_pixel(posmod(int(p.x * scale * size), size), posmod(int(p.y * scale * size), size))
-	var mats := Scatter.new(6.0, 11.0, false)
+	var mats := Scatter.new(6.0, 18.0, false)
 	mats.detail = 5.0
-	var earth := Scatter.new(6.0, 8.0, false)
+	var earth := Scatter.new(6.0, 11.0, false)
 	earth.detail = 6.0
 	var gap := 0.62 / sqrt(density)
 	var cells := Vector2i(Layout.HERO.size / gap)
@@ -218,8 +218,8 @@ func _near_ground() -> void:
 				# Trodden earth lies flat in the middle and breaks up toward the sides.
 				var press := smoothstep(-2.6, -0.4, d)
 				var pose := _pose(p, rng.randf_range(0.9, 1.15), 0.0, 0.02, 1.0)
-				pose.basis.y *= lerpf(0.30, 1.0, press)
-				pose.origin.y -= lerpf(0.004, 0.012, press)
+				pose.basis.y *= lerpf(0.45, 1.0, press)
+				pose.origin.y -= lerpf(0.013, 0.012, press)
 				var v := rng.randf_range(0.84, 1.10) * lerpf(1.02, 0.88, press)
 				earth.add(kit.mesh(&"rocks", "plates_a" if rng.randf() < 0.5 else "plates_b"), pose, Color(v, v, v))
 	instances += mats.flush(self) + earth.flush(self)

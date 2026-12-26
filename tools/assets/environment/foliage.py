@@ -239,7 +239,7 @@ def moss_cushion(seed, radius, hairs):
         x, z, e = r * math.cos(a), r * math.sin(a), .02
         n = unit(v3(high(x - e, z) - high(x + e, z), 2 * e, high(x, z - e) - high(x, z + e)))
         return v3(x, high(x, z) - .004, z), unit(n + UP * .3)
-    moss_tufts(m, place, hairs, .026, ("#7c962f", "#c0cf5c"), .26, .72)
+    moss_tufts(m, place, hairs, .019, ("#6f8c2a", "#aebf4c"), .30, .72)
     return m
 
 
@@ -604,7 +604,7 @@ if __name__ == "__main__":
         "plum_a": rosette(73, 8, 1.9, .22, ("#4a2f4c", "#96567a", "#e2a0a8"), (.6, 1.2), .05), "plum_b": rosette(74, 7, 1.1, .26, ("#52344e", "#a8627c", "#f0b4a8"), (.5, 1.0), .05),
         "shrooms_a": mushroom_ring(75, 6, 1.1, "#a8482a", "#e08a4c", .6, 2.3), "shrooms_b": mushroom_ring(80, 8, .8, "#b07a3a", "#ecc67c", .3, 1.2),
         "grass_far": far_grass(14, 16, 5.0, 1.9),
-        "moss_mat_a": moss_cushion(26, .50, 1500), "moss_mat_b": moss_cushion(27, .42, 1050), "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),
+        "moss_mat_a": moss_cushion(26, .50, 2200), "moss_mat_b": moss_cushion(27, .42, 1500), "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),
         "mound_a": moss_mound(23, 1.5, 1.5, 1500), "mound_b": moss_mound(24, 2.3, 2.4, 2300), "mound_c": moss_mound(25, .8, .6, 700),
         "daisy_a": daisy(31, 6.5), "daisy_b": daisy(32, 4.6), "dandelion": dandelion(33, 5.6, False), "dandelion_puff": dandelion(34, 6.4, True),
         "violet": violet(35), "parachute": parachute(37), "fern": fern(36, 8, 4.2),
