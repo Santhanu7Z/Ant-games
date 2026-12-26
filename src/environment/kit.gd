@@ -1,0 +1,192 @@
+extends RefCounted
+## Loads the yard's models and materials once and places them, singly or as chunked MultiMeshes.
+const MODELS := "res://assets/models/environment/%s.glb"
+const TEX := "res://assets/textures/%s.png"
+var quality: int = 2
+var _meshes: Dictionary = {}
+var _materials: Dictionary = {}
+var _loaded: Dictionary = {}
+
+var heights := PackedFloat32Array()
+var grid := Vector2i.ZERO
+const Layout = preload("res://src/environment/layout.gd")
+const STEP := 0.5
+
+func bake_terrain() -> void:
+	## Samples layout.relief once; the ground mesh, collision and planting all read this grid.
+	var noise := FastNoiseLite.new()
+	noise.seed = 4
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	grid = Vector2i(Layout.HERO.size / STEP) + Vector2i.ONE
+	heights.resize(grid.x * grid.y)
+	for j in grid.y:
+		for i in grid.x:
+			var p := Layout.HERO.position + Vector2(i, j) * STEP
+			var lump := noise.get_noise_2d(p.x * 45.0, p.y * 45.0) * 0.5 + 0.5
+			var roll := noise.get_noise_2d(p.x * 7.0 + 900.0, p.y * 7.0) * 0.5 + 0.5
+			heights[j * grid.x + i] = Layout.relief(p, lump, roll)
+
+func height(x: float, z: float) -> float:
+	var p := (Vector2(x, z) - Layout.HERO.position) / STEP
+	if p.x < 0.0 or p.y < 0.0 or p.x >= grid.x - 1 or p.y >= grid.y - 1:
+		return 0.0
+	var i := int(p.x)
+	var j := int(p.y)
+	var f := Vector2(p.x - i, p.y - j)
+	var k := j * grid.x + i
+	# The mesh and HeightMapShape3D share the diagonal from (1, 0) to
+	# (0, 1). Interpolate on the actual triangle under the query point.
+	var right := heights[k + 1]
+	var down := heights[k + grid.x]
+	if f.x + f.y <= 1.0:
+		var start := heights[k]
+		return start + f.x * (right - start) + f.y * (down - start)
+	var end := heights[k + grid.x + 1]
+	return end + (1.0 - f.x) * (down - end) + (1.0 - f.y) * (right - end)
+
+func mesh(file: StringName, name: StringName) -> Mesh:
+	if not _loaded.has(file):
+		_loaded[file] = true
+		var scene: Node = load(MODELS % file).instantiate()
+		for node in scene.find_children("*", "MeshInstance3D", true, false):
+			var m: Mesh = node.mesh
+			for i in m.get_surface_count():
+				var source := m.surface_get_material(i)
+				var label := source.resource_name if source else "plant"
+				if file == &"edging" and label == "stone":
+					label = "paving"
+				if file == &"backdrop":
+					label = "far_lit" if label in ["window", "glow"] else ("far_leaf" if label == "plant" else "far")
+				m.surface_set_material(i, material(label))
+			_meshes["%s/%s" % [file, node.name]] = m
+		scene.free()
+	var key := "%s/%s" % [file, name]
+	assert(_meshes.has(key), "missing model " + key)
+	return _meshes[key]
+
+func texture(name: String) -> Texture2D:
+	return load(TEX % name)
+
+func material(name: String) -> Material:
+	if _materials.has(name):
+		return _materials[name]
+	var m := _create(name)
+	_materials[name] = m
+	return m
+
+func shader(name: String, params: Dictionary = {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/%s.gdshader" % name)
+	for key in params:
+		m.set_shader_parameter(key, params[key])
+	return m
+
+func _create(name: String) -> Material:
+	match name:
+		"plant":
+			return shader("foliage", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise")})
+		"moss":
+			return shader("moss", {"moss_tex": texture("moss")})
+		"water":
+			return shader("water", {"ripple_n": texture("ripple_n"), "noise_tex": texture("noise")})
+		"far", "far_lit":
+			return shader("backdrop", {"lit": 3.2 if name == "far_lit" else 0.0, "dapple": 1.0, "noise_tex": texture("noise")})
+		"far_leaf":
+			return shader("backdrop", {"leafy": 1.0, "leaves": texture("litter")})
+		"window":
+			return shader("glow", {"noise_tex": texture("noise"), "energy": 7.0})
+		"glowcap":
+			return shader("glow", {"noise_tex": texture("noise"), "energy": 1.1})
+		"glow":
+			return shader("glow", {"noise_tex": texture("noise")})
+	# Everything else shares one painted-prop shader with a different grain.
+	var p := {"moss_tex": texture("moss"), "noise_tex": texture("noise")}
+	var grain := "stone"
+	match name:
+		"bark":
+			grain = "bark"
+			p.merge({"roughness": 0.92, "normal_strength": 1.3, "contrast": 0.7, "sculpt": 1.0, "moss_amount": 0.33})
+		"wood":
+			grain = "wood"
+			p.merge({"roughness": 0.82, "normal_strength": 0.8})
+		"wood_far":
+			grain = "wood"
+			p.merge({"roughness": 0.9, "normal_strength": 0.7, "uv_scale": 0.35, "moss_amount": 0.1})
+		"thread":
+			grain = "thread"
+			p.merge({"roughness": 0.78, "normal_strength": 0.9, "contrast": 1.15, "uv_scale": 2.0, "subsurface": 0.15})
+		"cap":
+			p.merge({"roughness": 0.52, "normal_strength": 0.35, "triplanar": true, "uv_scale": 1.3, "contrast": 0.55, "subsurface": 0.05})
+		"comb":
+			grain = "pellets"
+			p.merge({"roughness": 0.9, "normal_strength": 1.2, "triplanar": true, "uv_scale": 1.7, "contrast": 0.6, "sculpt": 0.75, "subsurface": 0.18})
+		"soil_plain":
+			grain = "pellets"
+			p.merge({"roughness": 0.97, "normal_strength": 1.3, "triplanar": true, "uv_scale": 3.6, "contrast": 0.8, "sculpt": 0.6})
+		"stone_plain":
+			p.merge({"roughness": 0.95, "normal_strength": 0.4, "triplanar": true, "uv_scale": 2.5, "contrast": 0.8})
+		"soil":
+			grain = "pellets"
+			p.merge({"roughness": 0.97, "normal_strength": 1.5, "triplanar": true, "uv_scale": 0.62, "contrast": 0.8, "sculpt": 0.9, "moss_amount": 0.42})
+		"stone":
+			p.merge({"roughness": 0.85, "normal_strength": 0.7, "triplanar": true, "uv_scale": 0.5, "moss_amount": 0.42})
+		"paving":
+			p.merge({"roughness": 0.9, "normal_strength": 0.6, "triplanar": true, "uv_scale": 0.14, "contrast": 0.8, "moss_amount": -0.05})
+		"clay":
+			p.merge({"roughness": 0.8, "normal_strength": 0.35, "triplanar": true, "uv_scale": 0.16, "contrast": 0.7, "moss_amount": 0.12})
+		"cream":
+			p.merge({"roughness": 0.42, "normal_strength": 0.2, "triplanar": true, "uv_scale": 0.4, "contrast": 0.22, "subsurface": 0.35})
+		"wafer":
+			p.merge({"roughness": 0.8, "normal_strength": 0.3, "triplanar": true, "uv_scale": 0.8, "contrast": 0.5})
+		"paint":
+			p.merge({"roughness": 0.36, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.2, "contrast": 0.3})
+		"metal":
+			p.merge({"roughness": 0.34, "metallic": 0.85, "normal_strength": 0.1, "triplanar": true, "uv_scale": 0.3, "contrast": 0.4})
+		"steel":
+			p.merge({"roughness": 0.30, "metallic": 0.92, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 1.0})
+		"button":
+			p.merge({"roughness": 0.34, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.5, "contrast": 0.35, "scratched": 0.7})
+		"plaster":
+			p.merge({"roughness": 0.9, "normal_strength": 0.4, "triplanar": true, "uv_scale": 0.12, "contrast": 0.5})
+		"silk":
+			p.merge({"roughness": 0.55, "normal_strength": 0.3, "triplanar": true, "uv_scale": 0.6, "contrast": 0.4, "subsurface": 0.5})
+		_:
+			p.merge({"roughness": 0.85, "normal_strength": 0.4, "triplanar": true, "uv_scale": 0.4})
+	p["grain"] = texture(grain)
+	p["grain_n"] = texture(grain + "_n")
+	return shader("prop", p)
+
+func place(parent: Node3D, shape: Mesh, at: Transform3D, reach: float = 0.0, shadow: bool = true) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = shape
+	node.transform = at
+	if reach > 0.0:
+		node.visibility_range_end = reach
+		node.visibility_range_end_margin = reach * 0.06
+	if not shadow:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	return node
+
+static func at(x: float, z: float, yaw: float = 0.0, size: float = 1.0, y: float = 0.0) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(x, y, z))  # scale-ok: natural variation from the layout tables
+
+static func solid(parent: Node3D, shape: Shape3D, where: Transform3D) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var hit := CollisionShape3D.new()
+	hit.shape = shape
+	body.add_child(hit)
+	body.transform = where
+	parent.add_child(body)
+	return body
+
+static func pillar(parent: Node3D, x: float, z: float, radius: float, height: float) -> StaticBody3D:
+	var c := CylinderShape3D.new()
+	c.radius = radius
+	c.height = height
+	return solid(parent, c, Transform3D(Basis.IDENTITY, Vector3(x, height * 0.5, z)))
+
+static func block(parent: Node3D, size: Vector3, where: Transform3D) -> StaticBody3D:
+	var b := BoxShape3D.new()
+	b.size = size
+	return solid(parent, b, where)
