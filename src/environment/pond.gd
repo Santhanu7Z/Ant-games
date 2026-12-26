@@ -8,6 +8,7 @@ const PADS := [
 	Vector3(-22.0, -14.3, 0.78), Vector3(-27.6, -14.3, 0.8),
 	Vector3(-22.5, -19.4, 0.75)
 ]
+const LilyDew = preload("res://src/environment/lily_dew.gd")
 const Mirror = preload("res://src/environment/pond_mirror.gd")
 const Wake = preload("res://src/environment/wake.gd")
 var wake := Wake.new()
@@ -83,10 +84,20 @@ func _shore(c: Vector2) -> void:
 		for i in clump[2]:
 			var p := _on_rim(c, clump[0] + rng.randf_range(-0.22, 0.22), clump[1] + rng.randf_range(-0.08, 0.08))
 			set_.add(kit.mesh(&"foliage", "reed_a" if rng.randf() < 0.55 else "reed_b"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.75, 1.15)), Vector3(p.x, -0.35, p.y)))  # scale-ok: natural variation
+	var dew := LilyDew.new()
 	for i in PADS.size():
 		var pad: Vector3 = PADS[i]
 		var mesh: Mesh = kit.mesh(&"foliage", "lily_flower" if i == 0 else "lily")
-		set_.add(mesh, kit.at(pad.x, pad.y, rng.randf() * TAU, pad.z, -0.035))
+		# Bottom of the blade is authored at -0.016 cm. Keep each
+		# centre touching the film, including the smallest leaves.
+		var at: Transform3D = kit.at(pad.x, pad.y, rng.randf() * TAU, pad.z, Wake.WATER_Y + 0.016 * pad.z)
+		set_.add(mesh, at)
+		dew.sprinkle(at, i)
+	var caps := dew.finish()
+	caps.surface_set_material(0, kit.shader("lily_dew"))
+	var lenses: MeshInstance3D = kit.place(self, caps, Transform3D.IDENTITY, 16.0, false)
+	lenses.name = "LilyDew"
+	lenses.layers = Mirror.WATER_LAYER
 	set_.flush(self)
 
 func _physics_process(dt: float) -> void:

@@ -127,7 +127,11 @@ func _specimens() -> void:
 	# Keep the notched rims, overlapping petals and individual seed filaments.
 	feature.detail = 8.0
 	for f in Layout.SPECIMENS:
-		feature.add(_m(f[0]), _pose(Vector2(f[1], f[2]), f[3], 0.05), _tint())
+		# Keep the same random draws even when a specimen has an authored orientation.
+		var pose := _pose(Vector2(f[1], f[2]), f[3], 0.05)
+		if f.size() > 4:
+			pose = kit.at(f[1], f[2], f[4], f[3], pose.origin.y)
+		feature.add(_m(f[0]), pose, _tint())
 	instances += feature.flush(self)
 	var small := PlantScatter.new(24.0, 50.0, false)
 	small.detail = 4.0
