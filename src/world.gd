@@ -211,9 +211,9 @@ func _hitch() -> void:
 	trolley.follow_enabled = true
 	pip.cart_attached = true
 	# Stand far enough back to see over whatever is being pulled.
-	pip.pitch_pivot.spring_length = 8.6
-	pip.pitch_pivot.position.x = 2.2
-	pip.pitch = minf(pip.pitch, -0.52)
+	pip.pitch_pivot.spring_length = 9.4
+	pip.pitch_pivot.position.x = 3.2
+	pip.pitch = minf(pip.pitch, -0.6)
 	pip.pitch_pivot.rotation.x = pip.pitch
 	if quest.built:
 		trolley.set_design(quest.design)

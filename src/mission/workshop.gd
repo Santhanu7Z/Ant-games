@@ -12,12 +12,14 @@ const Picker = preload("res://src/mission/bench_picker.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Places = preload("res://src/mission/places.gd")
 const BENCH := Places.BENCH
-const TOP := BENCH + Vector3(0, 0.68, 0)
+## Carts are longer than the bench, so they are built on the ground before it.
+const STAND := BENCH + Vector3(-7.0, 0, 0.6)
 const SNAP := 74.0
 const MIDDLE := Rect2(340, 60, 622, 600)
 
 var world: Node3D
 var camera := BenchCamera.new()
+var _lamp := SpotLight3D.new()
 var panel
 ## The part picked out on the cart, by key.
 var chosen: String = ""
@@ -37,6 +39,15 @@ var _on_cart: bool = false
 func setup(new_world: Node3D) -> void:
 	world = new_world
 	add_child(camera)
+	_lamp.position = STAND + Vector3(-4.5, 5.5, 2.5)
+	_lamp.light_color = Color("#ffd7a0")
+	_lamp.light_energy = 7.0
+	_lamp.spot_range = 16.0
+	_lamp.spot_angle = 34.0
+	_lamp.shadow_enabled = true
+	add_child(_lamp)
+	_lamp.look_at_from_position(_lamp.position, STAND + Vector3(0, 1.4, 0))
+	_lamp.hide()
 	panel = world.hud.workshop
 	panel.pointer.connect(_pointer)
 	panel.notes.wanted.connect(act)
@@ -61,9 +72,11 @@ func open() -> bool:
 	world.pip.can_move = false
 	world.pip.hide()
 	world.trolley.follow_enabled = false
-	world.trolley.position = TOP
-	world.trolley.rotation = Vector3(0, PI / 2, 0)
+	world.trolley.position = world._on_ground(STAND)
+	world.trolley.rotation = Vector3(0, PI, 0)
 	world.show_cargo()
+	_lamp.show()
+	world.encounters.stand_juniper(STAND + Vector3(2.7, 0, -2.2), STAND)
 	_undo.clear()
 	held = {}
 	chosen = ""
@@ -85,6 +98,8 @@ func open() -> bool:
 func leave() -> void:
 	_put_back()
 	world.state = "explore"
+	_lamp.hide()
+	world.encounters.stand_juniper(Places.PEOPLE[0].at, Places.HOME)
 	panel.hide()
 	_glow("")
 	world.pip.show()
@@ -464,7 +479,7 @@ func push() -> void:
 		tween.tween_property(cart, "rotation:z", 0.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tween.tween_property(cart, "position", home.origin, 0.8).set_trans(Tween.TRANS_SINE)
 		tween.parallel().tween_property(cart, "rotation:y", cart.rotation.y, 0.8)
-	Audio.sfx(&"cart_bump", TOP)
+	Audio.sfx(&"cart_bump", STAND)
 	panel.say(problems[0] if not problems.is_empty() else Juniper.push_words(world.quest.design))
 	tween.finished.connect(func():
 		if world.state == "build":

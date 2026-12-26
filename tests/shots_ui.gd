@@ -9,6 +9,8 @@ func _initialize() -> void:
 func _shot(name: String, seconds: float = 0.9) -> void:
 	# Nothing is drawn while waiting; then a few small frames settle the light and
 	# only the picture itself is drawn at full size.
+	while not world.hud.icons._queue.is_empty():
+		await process_frame
 	RenderingServer.render_loop_enabled = false
 	var clock := 0.0
 	while clock < seconds:
@@ -64,6 +66,7 @@ func _dialogue() -> void:
 	_at(Vector3(0.6, 0, -3.4), -0.5)
 	world.story.begin("juniper_meet", "juniper")
 	await _shot("dialogue")
+	world.story.dialogue.stop()
 
 func _choices() -> void:
 	_at(Vector3(0.6, 0, -3.4), -0.5)

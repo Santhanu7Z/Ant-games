@@ -78,6 +78,10 @@ func refresh() -> void:
 	for entry in Places.PEOPLE:
 		people[entry.id].visible = holds.call(entry.get("when", []))
 
+func stand_juniper(at: Vector3, towards: Vector3) -> void:
+	people.juniper.position = Vector3(at.x, ground.call(at), at.z)
+	_face(people.juniper, towards)
+
 ## The rivals come to the grid, and Juniper with them, for as long as a scene needs.
 func gather(value: bool, with_juniper: bool = false) -> void:
 	if value and leaders.is_empty():
