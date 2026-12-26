@@ -1,14 +1,28 @@
 # character-artist
 
 ## State
-- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Submitted to the judge for round 1 at commit a68032b (bust and full body in the yard); waiting for the verdict.
+- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; working through the fixes below for round 2.
 - **Juniper**: sculpted, dressed and in the engine (`leads/juniper.py`, skin `chestnut`); looks good in the studio; next is the yard light, then the judge.
 - **Ember**: first sculpt written (`leads/ember.py`, skin `copper`, coal glow through gaps between plates); reads well in the studio after two passes. Next: yard light, hands, mandibles.
 - **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. Not yet built: Moss, Thistle, Onyx, Vale, Mint and the five rank-and-file roles. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
-- Judge verdicts: none yet.
+- Judge verdicts: **Pip round 1, commit a68032b: FAIL, but close** (needs 8 everywhere, 9 for design).
+
+| Frame | colour | materials | form | clean | character | identity | craft | design |
+|---|---|---|---|---|---|---|---|---|
+| Bust, determined | 8 | 7 | 7 | 7 | 8 | 8 | 7 | 7 |
+| Bust, happy | 8 | 7 | 7 | 6 | 7 | 8 | 7 | 7 |
+| Idle, follow camera | 8 | 7 | 7 | 8 | 8 | 8 | 7 | 7 |
+| Idle, three-quarter | 8 | 7 | 7 | 7 | 8 | 8 | 7 | 7 |
+| Run, behind | 8 | 7 | 7 | 7 | 7 | 8 | 7 | 7 |
+| Attack t=.27 | 8 | 7 | 7 | 7 | 6 | 8 | 7 | 7 |
+| Judge's sunlit shot | 6 | 6 | 7 | 7 | 8 | 8 | 6 | 7 |
+
+Required, in order: (1) shell reads as vinyl and turns tan in low sun: darker neutral albedo, tight satin highlight, visible thumb facets, scrapes, plate seams, scratches, dust in creases; (2) head is a plain ball from behind: tapered back, occipital ridge or plate, cheek plates, small mandibles, tapered thorax, pauldron and needle that read; (3) sculpted clawed feet that press into the ground, check foot height; (4) face: jagged inner eye corner, pale dashed seams at brow and mouth, flat eye whites; (5) quicker, clearer strike with wind-up, and staff never across his face; (6) amber deep honey with a dark core, an inclusion and a sharp highlight; also 60,000 triangles.
+Keep: brow and half-smile, low stance, scarf tails, bindings, backlit cape veins, silhouette from behind.
+Round 2 frames: the same six with the new strike, plus back of head, low sun from the front, foot close-up, 100 px black silhouette; yard quality 2 for at least the bust. Other leads wait for the shell and head method, except their black silhouettes.
 
 ## Next
-1. Pip through the judge (needs 9 for design).
+1. Pip round 2: fixes in the order below, head and shell first.
 2. Driving pose is agreed with the vehicle engineer: do not change the `drive` clip. `AntModel.seat_points()` gives grip, sole and abdomen reach per character (from `cast.json`), `set_steer(-1..1)` leans.
 3. Finish Juniper (narrator, on screen in the opening), then Ember, then Moss, Thistle, Onyx, Vale, Mint from `docs/CHARACTERS.md` and the materials table in `docs/STYLE_GUIDE.md`.
 4. Rank and file (`Body` with `rank=True`, under about 5k triangles).
