@@ -4,7 +4,7 @@ extends RefCounted
 const Build = preload("res://src/build_design.gd")
 const Assembly = Build.Assembly
 const Finds = preload("res://src/mission/finds.gd")
-const WHEELS := ["button", "toy_wheel", "bottle_cap", "washer", "coin", "thread_reel", "paperclip"]
+const WHEELS := ["button", "toy_wheel", "tube_cap", "washer", "coin", "thread_reel", "paperclip"]
 const ENGINES := ["band_drive", "windup_motor", "thread_reel", "pen_spring", "seed_propeller"]
 const BASES := ["spoon", "twig_frame", "tin_lid", "match_frame", "leaf_hull"]
 const CORNERS := ["axle_rl", "axle_rr", "axle_fl", "axle_fr", "axle_nose", "axle_ml", "axle_mr"]
@@ -31,9 +31,10 @@ static func lay_out(owned: Dictionary) -> Dictionary:
 					design = Assembly.attach(design, engine, spot)
 					pulled = true
 		if int(owned.get("wrap_sail", 0)) > 0:
-			if int(owned.get("pencil", 0)) > 0:
-				design = Assembly.attach(design, "pencil", "mast")
-				design = Assembly.attach(design, "wrap_sail", "pencil/top")
+			var poles := ["cocktail_stick", "pencil"].filter(func(id): return int(owned.get(id, 0)) > 0)
+			if not poles.is_empty():
+				design = Assembly.attach(design, poles[0], "mast")
+				design = Assembly.attach(design, "wrap_sail", poles[0] + "/top")
 			else:
 				design = Assembly.attach(design, "wrap_sail", "mast")
 		if Assembly.is_legal(design):

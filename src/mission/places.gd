@@ -28,6 +28,9 @@ const PARTS := [
 	{"id": "bottle_cap", "at": Vector3(4.2, 0, -28), "scene": "rue", "settled": "rue=home", "find": "It's bigger than the trolley."},
 	# The picnic spot, behind the carpenters' patrol
 	{"id": "spoon", "at": Vector3(-15, 0, -26), "trouble": 25.0, "find": "I could sit in this."},
+	{"id": "cocktail_stick", "at": Vector3(-12.6, 0, -27.8), "trouble": 25.0, "find": "It's sharp at both ends."},
+	# On the shared trail to the patio
+	{"id": "tube_cap", "count": 4, "at": Vector3(-2.4, 0, -42), "find": "They smell of mint."},
 	# What fell out of the shed, where the spider hunts
 	{"id": "washer", "count": 4, "at": Vector3(20.5, 0, -29.5), "trouble": 25.0, "find": "Got them. I should go before she comes back."},
 	{"id": "burr", "at": Vector3(9.6, 0, -29.8), "find": "Ow."},
@@ -100,11 +103,11 @@ const NODES := [
 	Vector2(0, 1.5), Vector2(0, -5), Vector2(0, -13), Vector2(0, -26), Vector2(-0.5, -31.5),
 	Vector2(-9, -13), Vector2(-14, -13.5), Vector2(-14.2, -25), Vector2(-8, -26), Vector2(4, -26.5),
 	Vector2(7.5, -7.5), Vector2(14.5, -7), Vector2(10, -13), Vector2(25, -7.5), Vector2(31, -15),
-	Vector2(42, -15), Vector2(11, -31), Vector2(-7, 4), Vector2(-16, 8), Vector2(-4, -13), Vector2(29.5, 7)
+	Vector2(42, -15), Vector2(11, -31), Vector2(-7, 4), Vector2(-16, 8), Vector2(-4, -13), Vector2(29.5, 7), Vector2(-2.2, -41)
 ]
 const LINKS := [
 	[0, 1], [1, 2], [2, 3], [3, 4], [2, 19], [19, 5], [5, 6], [6, 7], [7, 8], [8, 3], [3, 9], [1, 10],
-	[10, 11], [2, 12], [10, 12], [11, 13], [13, 14], [14, 15], [9, 16], [0, 17], [17, 18], [11, 12], [13, 20]
+	[10, 11], [2, 12], [10, 12], [11, 13], [13, 14], [14, 15], [9, 16], [0, 17], [17, 18], [11, 12], [13, 20], [4, 21]
 ]
 
 static func part(id: String) -> Dictionary:
