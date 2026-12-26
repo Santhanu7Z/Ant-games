@@ -284,7 +284,7 @@ def hut(seed, r, h, tall):
         for j in range(3):
             m.tube([p + UP * j * .062 for p in ring], .036, "thread", YELLOW, YELLOW2, 7, 60)
     cap = Mesh(seed + 2)
-    acorn_cap(cap, 0, r * 2.15, "#84603d")
+    acorn_cap(cap, 0, r * 2.15, "#a27c52")
     m.add(cap, (0, h - r * .12, 0), basis=rot("z", 6) @ rot("x", -5))
     zf, dh = r, h * .70
     m.tube([v3(-.42, -.05, zf), v3(-.45, dh * .62, zf - .02), v3(-.26, dh * .95, zf - .04), v3(0, dh * 1.05, zf - .05), v3(.26, dh * .95, zf - .04), v3(.45, dh * .62, zf - .02), v3(.42, -.05, zf)], .085, "bark", PEEL, BARK2, 10, 26, rough=.25)

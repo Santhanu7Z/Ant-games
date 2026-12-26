@@ -47,12 +47,12 @@ def dry_leaf(seed, L, col, col2, nu=27, nv=46):
     """Fallen leaf: raised veins, a torn and curling edge, holes where something fed."""
     m = Mesh(seed)
     g = m.rng
-    holes = [(g.uniform(.15, .85), g.uniform(.15, .85), g.uniform(.03, .075)) for _ in range(6)]
+    holes = [(g.uniform(.15, .85), g.uniform(.15, .85), g.uniform(.022, .05)) for _ in range(5)]
     bites = [(g.choice((0, 1)), g.uniform(.2, .85), g.uniform(.06, .13)) for _ in range(4)]
 
     def width(v, side):
         lobe = .72 + .28 * abs(math.sin(v * math.pi * 3.5)) ** .6
-        ragged = 1 + .10 * fbm(v3(v * 9, side * 5, seed), 1, 3) + .05 * fbm(v3(v * 34, side * 5, seed), 1, 1)
+        ragged = 1 + .06 * fbm(v3(v * 9, side * 5, seed), 1, 3) + .05 * fbm(v3(v * 34, side * 5, seed), 1, 1)
         bite = sum(b[2] * 2.4 * math.exp(-((v - b[1]) / b[2]) ** 4) for b in bites if b[0] == side)
         return L * .3 * math.sin(math.pi * min(1, v * .95 + .03)) ** .7 * lobe * ragged * (1 - min(.6, bite))
 
@@ -60,8 +60,8 @@ def dry_leaf(seed, L, col, col2, nu=27, nv=46):
         k = (u - .5) * 2
         x = k * width(v, int(k > 0))
         edge = abs(k) ** 5
-        y = .10 + abs(x) * .42 + .35 * L * (v - .5) ** 2 + .07 * math.sin(v * 9 + x * 5) + .05 * L * fbm(v3(x * 2.2, v * L * 2.2, seed), 1, 2)
-        y += .022 * L * leaf_vein(.5 + (.05 + u * .9) * .5, v * .98) + edge * L * (.07 + .09 * fbm(v3(v * 5, k, seed + 4), 1, 2))
+        y = .10 + abs(x) * .28 + .35 * L * (v - .5) ** 2 + .05 * math.sin(v * 7 + x * 3) + .02 * L * fbm(v3(x * 1.4, v * L * 2.2, seed), 1, 2)
+        y += .016 * L * leaf_vein(.5 + (.05 + u * .9) * .5, v * .98) + edge * L * (.03 + .05 * fbm(v3(v * 5, k, seed + 4), 1, 2))
         return v3(x * (1 - .10 * edge), y, (v - .5) * L)
 
     def near_hole(u, v):
@@ -70,10 +70,10 @@ def dry_leaf(seed, L, col, col2, nu=27, nv=46):
     def tone(u, v):
         n = fbm(v3(u * 3, v * 5, seed), 1.5, 3)
         c = mix(col, col2, min(1, max(0, .45 + 1.1 * n)))
-        c = mix(c, "#3e2416", min(.75, max(0, .9 * fbm(v3(u * 5, v * 8, seed + 7), 1, 2) - .12)))  # blotches
+        c = mix(c, "#3e2416", min(.45, max(0, .8 * fbm(v3(u * 5, v * 8, seed + 7), 1, 2) - .16)))  # blotches
         c = mix(c, "#e0b272", .35 * leaf_vein(.5 + (.05 + u * .9) * .5, v * .98))
         rim = max(0, 1 - near_hole(u, v) / .03) + abs((u - .5) * 2) ** 12
-        return np.append(mix(c, "#35200f", min(.8, rim * .7)), .5)
+        return np.append(mix(c, "#35200f", min(.8, rim * .5)), .5)
     m.sheet(pt, nu, nv, "plant", tone, lambda u, v: (.5 + (.05 + u * .9) * .5, v * .98))
     keep = [i for i, uv in enumerate(m.uv) if near_hole((np.mean([q[0] for q in uv]) - .525) / .45, np.mean([q[1] for q in uv]) / .98) > 0]
     m.f, m.uv, m.m, m.s = ([x[i] for i in keep] for x in (m.f, m.uv, m.m, m.s))
@@ -99,7 +99,7 @@ def acorn_cap(m, y0, s=1.0, col="#7a5a3a", rows=None):
     """Acorn cup: a rounded lip and rows of overlapping scales, smaller toward the stalk."""
     g = np.random.default_rng(int(s * 1000) + 3)
     rows = rows or (11 if s > 1.5 else 6)
-    m.lathe([(r * s, y0 + y * s) for r, y in CAP], "bark", mix(col, "#2c1c12", .45), 40 if s > 1.5 else 18, uv=1 / max(s, .5), wave=lambda a, y: .02 * math.sin(a * 5 + 1) + .012 * math.sin(a * 13))
+    m.lathe([(r * s, y0 + y * s) for r, y in CAP], "bark", mix(col, "#2c1c12", .2), 40 if s > 1.5 else 18, uv=1 / max(s, .5), wave=lambda a, y: .02 * math.sin(a * 5 + 1) + .012 * math.sin(a * 13))
     body = np.array(CAP[2:11]) * s
     along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(body, axis=0).T))])
     total = along[-1]
@@ -120,8 +120,8 @@ def acorn_cap(m, y0, s=1.0, col="#7a5a3a", rows=None):
                 r, y = at(dd)
                 w = half * (1 - .85 * v ** 3.5) * (u - .5) * 2
                 out = lift * v ** 1.5 + s * .010 * (1 - (2 * u - 1) ** 2)
-                return v3(math.cos(a - w) * (r + out), y0 + y + out * .6, math.sin(a - w) * (r + out))
-            m.sheet(pt, 5 if s > 1.5 else 3, 5 if s > 1.5 else 3, "bark", lambda u, v: np.append(mix(mix(col, "#c49a68", max(0, tone + .45 * v)), "#38241a", .6 * (1 - v) + max(0, -tone)), 1.0),
+                return v3(math.cos(a + w) * (r + out), y0 + y + out * .6, math.sin(a + w) * (r + out))
+            m.sheet(pt, 5 if s > 1.5 else 3, 5 if s > 1.5 else 3, "bark", lambda u, v: np.append(mix(mix(col, "#e0b880", max(0, .18 + tone + .5 * v)), "#4a3222", .45 * (1 - v) + .6 * max(0, -tone)), 1.0),
                     lambda u, v: (k * .37 + u * .12 * s, i * .23 + v * .16 * s))
 
 
@@ -146,5 +146,5 @@ def husk(seed):
 
 if __name__ == "__main__":
     export("rocks", {"grit_a": stone(5, .62, 10, 6), "grit_b": stone(6, .75, 10, 6), "grit_c": stone(7, .5, 10, 6), "crumbs_a": crumbs(31, 26, .50), "crumbs_b": crumbs(32, 20, .36), "crumbs_c": crumbs(33, 30, .7), "stone_a": stone(1, .62), "stone_b": stone(2, .45), "stone_c": stone(3, .75), "stone_d": stone(4, .55),
-                     "leaf_dry_a": dry_leaf(5, 2.4, "#8a5a2c", "#c08a44"), "leaf_dry_b": dry_leaf(6, 1.7, "#7a4426", "#b5673a"),
+                     "leaf_dry_a": dry_leaf(5, 2.4, "#a8662f", "#d6a052"), "leaf_dry_b": dry_leaf(6, 1.7, "#97502b", "#cf7f45"),
                      "twig_a": twig(7, 2.6, .10), "twig_b": twig(8, 1.7, .07), "acorn": acorn(9), "husk": husk(10)})
