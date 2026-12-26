@@ -12,6 +12,11 @@
 - Godot 4.3 passed all 84 area-branch checks. The new tests cover pond depth, both triangle slopes and all four lawn seams. A separate Pip-sized capsule reached y = −1.2497 cm and climbed the far bank. The water has no swimming mechanic. Check the follow camera at the waterline in S5.
 - No new visual verdict. The COMMONS sign triggered two TextMesh decomposition errors per load. Sampling glyphs at 80 px with half the pixel size preserves the physical spacing and removes those errors. Check the sign close up in the next render. Headless dummy mesh errors remain. The area branch has 13 scale flags in scripts owned by other areas.
 
+## 26 December · Astra · Moved loads and lily beds
+- Checked all 22 loads against mission commit 249023c. Ten positions lacked the full 1.6 cm clearance. The earth, collision and shader now include those patches. The planting pass samples the original trail layout and masks out the new patches after drawing the random numbers, so a local change does not reroll the whole garden. Small dirt crumbs remain.
+- Whole acorns stay off the trail and keep at least 90% of the 1.70 cm model. Seven pads have their own positions on open water, within the natural size range. Their full rippled rims clear one another and the sloping bank.
+- All 87 standalone checks passed on Godot 4.3, no script errors. The headless dummy mesh messages persist. The scale checker reports 13 old findings outside the environment files. Visual sign-off is pending. Check S5 from the landing, the two adjusted clearings for pencil and honey, and the S1/S2 sightlines. The older load list below is superseded by mission/places.gd.
+
 ## Judge round 1 (lighting, S1), commit 6027551
 Light / colour / materials / form / depth / density / clean / identity / craft: S1 8 7 6 7 8 8 7 8 6 (wow 7); follow camera 7 7 6 7 7 8 7 8 6; look-back 7 7 6 7 7 7 7 8 6. Every score must reach 8.
 1. Surfaces up close: bark was stretched streaks, nest clay smooth, soil blurry. Fix: sculpted `bark` and `pellets` textures (height tone, cavity, worn edges), mapping that does not stretch along limbs, crumb-scale ground detail, mesh crumbs by the trails.

@@ -14,7 +14,7 @@ uniform vec4 trails[16];
 uniform float widths[16];
 uniform int trail_count = 0;
 uniform int neutral_from = 6;
-uniform vec3 clearings[32];
+uniform vec3 clearings[48];
 uniform int clearing_count = 0;
 uniform vec2 track_center;
 uniform vec2 track_radii;

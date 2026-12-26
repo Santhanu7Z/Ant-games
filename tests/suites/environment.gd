@@ -10,6 +10,32 @@ const SPOTS = {
 	"bridge peg": Vector2(-22.5, 9.5), "Tansy": Vector2(-10.5, -14.9), "Mint": Vector2(14, -17), "Lisle": Vector2(-4.4, -27.1), "nest mouth": Vector2(-6.4, -4),
 }
 
+# Shared mission coordinates, also exercised on a standalone yard checkout.
+const LOADS = {
+	"twig_frame": Vector2(-9, -14),
+	"feather": Vector2(-2.4, -20.5),
+	"button": Vector2(15.2, -16.2),
+	"rubber_band": Vector2(6.2, -9.8),
+	"band_drive": Vector2(2.8, -17.4),
+	"wrap_sail": Vector2(-3, -26),
+	"match_frame": Vector2(-1.2, -32.6),
+	"paperclip": Vector2(1.4, -29.6),
+	"bottle_cap": Vector2(4.2, -28),
+	"spoon": Vector2(-15, -26),
+	"cocktail_stick": Vector2(-12.6, -27.8),
+	"tube_cap": Vector2(-2.4, -42),
+	"washer": Vector2(22, -36),
+	"burr": Vector2(8.4, -31.6),
+	"toy_wheel": Vector2(30, 8),
+	"toy_brick": Vector2(28.4, 9.6),
+	"pencil": Vector2(-6.4, 2.6),
+	"coin": Vector2(-13.4, 6.2),
+	"tin_lid": Vector2(-20.0, 6.6),
+	"honey": Vector2(25.4, -4.9),
+	"windup_motor": Vector2(37.4, -15.2),
+	"seed_propeller": Vector2(42, -15),
+}
+
 func run(t, tree: SceneTree) -> void:
 	var yard = Yard.new()
 	yard.quality = 0
@@ -27,6 +53,8 @@ func run(t, tree: SceneTree) -> void:
 			solid = solid and not _drop(space, Vector2(x, z)).is_empty()
 	t.check(solid, "ground is solid across the yard")
 	_check_floor(t, yard, space)
+	_check_loads(t, yard, space)
+	_check_pads(t, yard)
 
 	var level := true
 	for spot in SPOTS:
@@ -100,3 +128,43 @@ func _blocked(space: PhysicsDirectSpaceState3D, p: Vector2) -> bool:
 	query.shape = body
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(p.x, 0.78, p.y))
 	return not space.intersect_shape(query, 1).is_empty()
+
+func _check_loads(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
+	var loads := LOADS.duplicate()
+	if ResourceLoader.exists("res://src/mission/places.gd"):
+		for part in load("res://src/mission/places.gd").PARTS:
+			loads[part.id] = Vector2(part.at.x, part.at.z)
+	var fail := []
+	for id in loads:
+		var p: Vector2 = loads[id]
+		if Layout.trail_distance(p) > -1.599 or _blocked(space, p):
+			fail.append(id)
+			continue
+		for i in 12:
+			var q := p + Vector2.from_angle(i * TAU / 12.0) * 1.3
+			if absf(yard.ground_height(q.x, q.y)) > 0.02:
+				fail.append(id)
+				break
+	t.check(fail.is_empty(), "all loads have flat 1.6 cm clearings, failures %s" % [fail])
+
+func _check_pads(t, yard: Yard) -> void:
+	var pads: Array = yard.parts.pond.PADS
+	var sizes_ok := true
+	var separate := true
+	var afloat := true
+	# foliage.py builds 1.5 cm pads with a three percent ripple at the rim.
+	const RADIUS := 1.545
+	for i in pads.size():
+		var pad: Vector3 = pads[i]
+		sizes_ok = sizes_ok and pad.z >= 0.75 and pad.z <= 1.3
+		var p := Vector2(pad.x, pad.y)
+		for j in i:
+			var other: Vector3 = pads[j]
+			if p.distance_to(Vector2(other.x, other.y)) < RADIUS * (pad.z + other.z):
+				separate = false
+		for j in 24:
+			var edge := p + Vector2.from_angle(j * TAU / 24.0) * RADIUS * pad.z
+			if yard.ground_height(edge.x, edge.y) >= -0.05:
+				afloat = false
+	t.check(pads.size() == 7 and sizes_ok, "seven lily pads grow at natural sizes")
+	t.check(separate and afloat, "floating lily rims clear each other and the banks")

@@ -103,11 +103,13 @@ func _material() -> ShaderMaterial:
 	var clear := PackedVector3Array()
 	for c in Layout.CLEARINGS:
 		clear.append(c)
+	for pos: Vector2 in Layout.LOADS:
+		clear.append(Vector3(pos.x, pos.y, Layout.LOAD_RADIUS))
 	var soils := PackedVector4Array()
 	for s in Layout.SOILS:
 		soils.append(s)
 	var counts := [trails.size(), clear.size(), soils.size()]
-	trails.resize(16); widths.resize(16); clear.resize(32); soils.resize(16)
+	trails.resize(16); widths.resize(16); clear.resize(48); soils.resize(16)
 	m.set_shader_parameter("trails", trails)
 	m.set_shader_parameter("widths", widths)
 	m.set_shader_parameter("trail_count", counts[0])

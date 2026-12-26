@@ -30,6 +30,21 @@ const CLEARINGS = [
 	Vector3(-20,6.6,1.6), Vector3(-13.4,6.2,1.6), Vector3(-6.4,2.6,1.3), Vector3(9.4,-10.2,1.6), Vector3(1.4,-29.6,1.6), Vector3(9.6,-29.8,1.6),
 	Vector3(25.4,-6.2,1.6), Vector3(35.4,-15.4,1.6), Vector3(19.5,-36,1.6), Vector3(30,8,1.8), Vector3(28.4,9.6,1.6)
 ]
+## Moved loads from mission/places.gd. Keep the original clearings in the
+## planting seed pass so moving one item does not reseed the entire garden.
+const LOAD_RADIUS := 1.6
+const LOADS := [
+	Vector2(-2.4, -20.5), Vector2(15.2, -16.2), Vector2(6.2, -9.8),
+	Vector2(2.8, -17.4), Vector2(4.2, -28), Vector2(-12.6, -27.8),
+	Vector2(22, -36), Vector2(8.4, -31.6), Vector2(-6.4, 2.6), Vector2(25.4, -4.9)
+]
+
+static func load_distance(p: Vector2) -> float:
+	var d := INF
+	for load_at: Vector2 in LOADS:
+		d = minf(d, p.distance_squared_to(load_at))
+	return sqrt(d) - LOAD_RADIUS
+
 ## Fallen leaves that lead the eye along the first path: model, x, z, scale.
 const BIG_LEAVES = [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.8], ["leaf_dry_b", -1.9, -2.6, 0.6], ["leaf_dry_a", 1.6, -7.6, 0.7], ["leaf_dry_a", -2.3, 9.0, 0.9]]
 const TRACK_CENTER := Vector2(20,-19.5)
@@ -75,6 +90,9 @@ static func overlook(p: Vector2) -> bool:
 	return false
 
 static func trail_distance(p: Vector2) -> float:
+	return minf(_original_trail_distance(p), load_distance(p))
+
+static func _original_trail_distance(p: Vector2) -> float:
 	## Signed distance to the nearest walkable route or clearing; negative inside.
 	var d := 1e9
 	for t in TRAILS:
@@ -98,7 +116,11 @@ static func pond_distance(p: Vector2) -> float:
 
 static func clearance(p: Vector2) -> float:
 	## Distance from p to anything plants must stay off. Negative means blocked.
-	var d := minf(trail_distance(p), pond_distance(p) - 0.5)
+	return minf(planting_distance(p), load_distance(p))
+
+static func planting_distance(p: Vector2) -> float:
+	## The deterministic scatter pass excludes moved loads after sampling.
+	var d := minf(_original_trail_distance(p), pond_distance(p) - 0.5)
 	for s: Vector3 in SOLIDS:
 		d = minf(d, p.distance_to(Vector2(s.x, s.y)) - s.z)
 	for s: Vector3 in SIGNS:
