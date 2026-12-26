@@ -320,6 +320,8 @@ func face_pip(at: Vector3) -> void:
 	pip.visual.rotation.y = atan2(-line.x, -line.z)
 
 func _on_spotted() -> void:
+	if mishaps.down:
+		return
 	if state == "explore" and quest.started and not story.talking() and not hud.result.visible and not story.flag("patrol"):
 		Audio.sfx(&"horn", encounters.people.burl.global_position)
 		story.begin("patrol", "burl")

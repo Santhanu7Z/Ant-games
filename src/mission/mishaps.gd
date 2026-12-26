@@ -19,30 +19,37 @@ func on_slain(species: StringName) -> void:
 
 ## Let him fall before he wakes at home.
 func on_defeated() -> void:
-	if world.state != "explore" or down:
+	if world.state != "explore" or down or world.story.talking():
 		return
 	down = true
 	world.pip.can_move = false
+	var dropped := _drop_load()
 	await get_tree().create_timer(1.4, false).timeout
 	down = false
 	if world.state == "explore" and not world.story.talking():
 		world.pip.can_move = true
-		_send_home("I'm all right. I need to sit down.")
+		_send_home("I'm all right. I need to sit down.", dropped)
 
 func on_caught(species: StringName) -> void:
 	# When creatures wound Pip instead, `defeated` is what sends him home.
 	if world.state != "explore" or down or world.story.talking() or world.pip.health < world.pip.max_health:
 		return
-	_send_home({&"scorpion": "That was too close.", &"spider": "I can't get this web off."}.get(species, "It's faster than it looks."))
+	var lines := {&"scorpion": "That was too close.", &"spider": "I can't get this web off."}
+	_send_home(lines.get(species, "It's faster than it looks."), _drop_load())
 
-func _send_home(line: String) -> void:
-	if world.state != "explore":
-		return
-	if not world.quest.cargo.is_empty():
-		var kind := str(world.quest.cargo[-1])
-		world.quest.remove(kind)
-		world.quest.restock()
-		line += " I dropped the %s." % Finds.load_name(kind)
+## Commit the loss before the fall timer so a restart cannot restore it.
+func _drop_load() -> String:
+	if world.quest.cargo.is_empty():
+		return ""
+	var kind := str(world.quest.cargo[-1])
+	world.quest.remove(kind)
+	world.quest.restock()
+	world._save()
+	return kind
+
+func _send_home(line: String, dropped: String) -> void:
+	if not dropped.is_empty():
+		line += " I dropped the %s." % Finds.load_name(dropped)
 	world.hud.blink()
 	world._put_pip(HOME)
 	world.pip.reset_vitals()
