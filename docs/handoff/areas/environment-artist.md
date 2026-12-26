@@ -80,3 +80,8 @@ Round 4 wants only ground, hill, workshop, wide, and passed views only where the
 ## 26 December · Astra · Software preview
 - Godot 4.3 Forward+ on Mesa llvmpipe 19.1.7 whites out the yard with glow. Skip that effect only for llvmpipe. Verified the Q2 close-up at 960×640, with 742 calls and 5.79M triangles including extra passes. This is a portrait, not the home performance benchmark. All 388 combined checks passed again.
 - Review still blocked by black speckles in foliage and its reflection. Inspect the pond at (-19, 1, -10.5) towards (-26, 0.6, -20) with 55° FOV. Check on hardware before altering hardware settings.
+
+## 26 December · Astra · Render diagnostics
+- Run tests/yard_views.gd with world=1 views=pip,rear,pond to reproduce the close-up, reverse and pond angles. It reports the percentage of all-zero RGB pixels and of pixels at least 250/255 in every channel. These are diagnostics, not acceptance thresholds.
+- Godot 4.3 checked the script and measured saved captures. Q2 portrait near white 57.040% before, 0.000% after the software workaround. Pure black 1.297% front, 2.013% rear, 1.776% Q1 pond. Clamping vertex colour and guarding the interpolated normal did not help (1.878% pond, discarded).
+- Judge FAIL on foliage and reflected speckles. Cleanliness 4/10 in both views. Keep this branch out of integration pending another render review.

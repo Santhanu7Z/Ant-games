@@ -1,7 +1,11 @@
 extends SceneTree
 ## Renders several yard viewpoints in one run and reports draw calls and triangles.
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script tests/yard_views.gd -- --ant-game-test [views=home,wide] [size=960x540] [world=1]
+## For the character views use world=1 views=pip,rear.
+const Exposure = preload("res://tests/yard_exposure.gd")
 const VIEWS = {
+	"pip": [Vector3(0.59,1.52,-0.24), Vector3(0,1.22,1.50), 33.0],
+	"rear": [Vector3(-0.75,1.53,3.61), Vector3(0,1.17,1.50), 38.0],
 	"home": [Vector3(0,1.9,6), Vector3(0,1.6,-10), 68.0],
 	"nest": [Vector3(-3.6,1.2,-2.6), Vector3(-11,1.6,-5.0), 60.0],
 	"workshop": [Vector3(10.6,1.7,-0.9), Vector3(8.3,1.15,-5.6), 50.0],
@@ -56,7 +60,13 @@ func run() -> void:
 		for i in int(opts.get("wait", "5")):
 			await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://build/v_%s.png" % view)
+		var frame := root.get_texture().get_image()
+		if frame.save_png("res://build/v_%s.png" % view) != OK:
+			push_error("Could not write yard view " + view)
+			quit(1)
+			return
+		var exposure := Exposure.measure(frame)
+		print("EXPOSURE %s: %.3f%% pure black, %.3f%% near white" % [view, exposure.black, exposure.white])
 		print("VIEW %s: %d draw calls, %d objects, %d triangles" % [view, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 	quit()
