@@ -28,11 +28,11 @@ Parts now come loose from repeated hits only (`WORK` 0.8 in `cart_body.gd`). All
 Nothing to change: the seated pose, fists and cape look right in the cart. The rivals' own models are still needed; Ember's stands in for all four.
 
 ## Next
-1. Spoon cart with the wrap sail was submitted to the visual judge at 4f45d2d (round 1): review the revised cart against that verdict. Then the rest of set 1.
-2. Race course models are built (`track_*.glb`, build_track.py) and look good in `tests/dev/race_view.gd`; not judged yet. Signature view 7.
-3. Tillers for the four rivals once character-artist gives grip points.
-4. `chassis_twig` is 92k triangles, over budget; it is the oldest model.
-5. Set 2 towards 40 finds. Tell mission-designer each new id.
+1. Act on the judge's verdict for the frames above.
+2. Known weak points: the motor hides most of the driver from the chase camera; a big cart beside you can fill a third of the picture; one maple key looks like a plank edge-on.
+3. Check that each rival's fists meet the bar and pegs once their own models exist (`seat_points()`).
+4. Set 2 towards 40 finds. Tell mission-designer each new id.
+`chassis_twig` is 92k triangles; the owner prefers quality over savings, so leave it.
 
 ## Traps
 - A script error in a headless script leaves Godot running for ever: use `timeout`.
