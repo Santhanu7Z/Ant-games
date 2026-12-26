@@ -57,7 +57,7 @@ func _ready() -> void:
 	_build_prompt()
 	hints = Control.new()
 	explore.add_child(hints)
-	var row := Look.key_row(hints, [["WASD", "Walk"], ["Shift", "Run"], ["C", "Follow the scent"], ["J", "Journal"], ["Esc", "Pause"]], 0, 0, Look.CREAM, "explore")
+	var row := Look.key_row(hints, [["WASD", "Walk"], ["Shift", "Run"], ["G", "Follow the scent"], ["J", "Journal"], ["Esc", "Pause"]], 0, 0, Look.CREAM, "explore")
 	for child in row.get_children():
 		if child is Label:
 			child.add_theme_color_override("font_shadow_color", Color(0.06, 0.03, 0.01, 0.7))

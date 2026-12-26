@@ -50,7 +50,7 @@ func on_key(key: int) -> void:
 		set_paused(true)
 	elif world.state == "explore" and key == KEY_E:
 		world._interact()
-	elif world.state == "explore" and key == KEY_C:
+	elif world.state == "explore" and key == KEY_G:
 		world.guide.breathe()
 	elif world.state == "explore" and key == KEY_J:
 		open_journal()
