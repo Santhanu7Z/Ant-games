@@ -209,7 +209,7 @@ def button_thread(p, r=.34, x=.045):
                           V(x + .018 + i * .010, -sy * o * .62, -sz * o * .62), V(x + .002, -sy * o * .97, -sz * o * .97), V(x - .06, -sy * o, -sz * o)])
             t = np.linspace(0, 6, 25)
             path = np.stack([np.interp(t, np.arange(7), q[:, a]) for a in range(3)], 1) + V(0, k * sz, -k * sy) * .8 + p.rng.normal(0, .0015, (25, 3))
-            p.cord(path, .0215, (1, 1, 1), 60)
+            p.cord(path, .0215, (1, 1, 1), 12)
 
 
 def cap_wheel(p, r=.36):

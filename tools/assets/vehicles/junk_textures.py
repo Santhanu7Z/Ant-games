@@ -48,19 +48,19 @@ def main():
     ink = np.zeros(x.shape + (3,))
     def dab(shape, colour, streak, body):
         nonlocal layer, ink
-        m = np.clip(shape, 0, 1) * np.clip(body + (streak - .5) * 1.5, .12, 1) * (1 - crack * .85)
+        m = np.clip(shape, 0, 1) * np.clip(body + (streak - .5) * 1.0, .12, 1) * (1 - crack * .85)
         ink = ink * (1 - m[..., None]) + hexc(colour) * m[..., None]
         layer = np.maximum(layer, m)
     edge = lambda q, soft=.010: smooth(-q, -soft, soft)
-    dab(edge(rad - .255 - shaky * .075 - (hairs - .5) * .06), "#d23c25", hairs, .74)
+    dab(edge(rad - .255 - shaky * .075 - (hairs - .5) * .06), "#d23c25", hairs, .84)
     dab(edge(rad - .150 - shaky * .09), "#e8662f", hairs, .30)
-    dab(edge(np.abs(rad - .330 - shaky * .05) - .017 - shaky * .02), "#efa529", sweep, .72)
+    dab(edge(np.abs(rad - .330 - shaky * .05) - .017 - shaky * .02), "#efa529", sweep, .82)
     for i in range(9):          # rays: one loaded stroke each, running dry
         t = i / 9 * math.tau + .1
         r2, a2 = rad - .465, (ang - t + math.pi) % math.tau - math.pi
         across = np.abs(a2 * rad + shaky * .05) - .030 * (1.25 - (r2 + .07) * 4.5)
         dry = np.clip(1.15 - (r2 + .07) * 4.2, 0, 1)
-        dab(edge(across, .007) * edge(np.abs(r2) - .085 - shaky * .05), "#d23c25" if i % 2 else "#efa529", sweep * .6 + dry * .45, .55)
+        dab(edge(across, .007) * edge(np.abs(r2) - .085 - shaky * .05), "#d23c25" if i % 2 else "#efa529", sweep * .6 + dry * .45, .68)
     for dx, L in ((-.08, .19), (.10, .11), (.03, .26)):     # it ran a little
         run = edge(np.abs(px - dx - shaky * .03) - .008, .004) * smooth(py, .18, .22) * (1 - smooth(py, .22 + L, .23 + L))
         dab(run, "#d23c25", hairs, .5)

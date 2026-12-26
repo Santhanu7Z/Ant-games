@@ -280,11 +280,11 @@ class Part:
             u, w = frame(t)
             a = rng.random() * TAU
             o = u * math.cos(a) + w * math.sin(a)
-            L = r * rng.uniform(1.0, 3.6) * reach
+            L = r * rng.uniform(.8, 2.6) * reach
             curl = np.cross(t, o) * rng.normal(0, .9) * L + rng.normal(0, .3, 3) * L
             lay = t * rng.uniform(-1.1, 1.1)
             q = np.array([P[i] + o * r * .8 + (o * .55 + lay) * L * k + curl * k * k - V(0, L * .25 * k * k, 0) for k in (0, .3, .65, 1)])
-            self.tube(q, np.array([.17, .15, .12, .05]) * r, "fuzz", lin("#ffd36a") * np.asarray(color) * rng.uniform(.7, 1.1), 3, ends=False)
+            self.tube(q, np.array([.13, .12, .10, .05]) * r, "fuzz", lin("#ffd36a") * np.asarray(color) * rng.uniform(.7, 1.1), 3, ends=False)
 
     def fray(self, end, d, r, color=(1, 1, 1), strands=11, length=5.0):
         """Unravelled end: three plies part, then split into fibres."""
