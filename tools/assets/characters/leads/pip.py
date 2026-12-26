@@ -58,13 +58,43 @@ class Pip(Body):
             eye=dict(x=0.094, y=0.016, a=0.079, up=0.053, dn=0.037, slant=0.24, iris="#e0780f", lid=0.10, scowl=0.10, cock=0.010),
             brow=dict(r=0.0125, len=0.064, y=0.080, drop=0.014, tilt=-0.010, col="#15100f", bristle=True),
             mouth=dict(y=-0.082, w=0.074, curve=0.016, smirk=0.007),
-            antenna=(0.165, 0.175, 0.150), ant_dir=((0.34, 1, 0.10), (0.80, 0.95, 0.30), (0.95, -0.12, -0.25)), ant_r=1.22,
+            antenna=(0.165, 0.170, 0.135), ant_dir=((0.34, 1, 0.10), (0.59, 1.03, 0.30), (0.95, -0.12, -0.25)), ant_r=1.22,
             mandible=0.10, claw="#c9ad7c",
             shell="#403d43", face="#454248", dark="#15100f", accent="#f2ac12"))
+        self.hair = self._hair()
         self._scarf()
         self._cape()
         self._kit()
         self._staff()
+
+    def _hair(self):
+        """Four overlapping sweeps of chestnut setae, combed back and to one side."""
+        rng = np.random.default_rng(751)
+        strands = []
+        t = np.linspace(0, 1, 15)
+        # Each lock starts with a dark core. Short flyaways break up the outline.
+        for x, z, lift, bend, length in [(-.026, .018, .079, .039, .17),
+                                         (.022, .025, .071, .081, .152),
+                                         (-.015, -.018, .119, .088, .172),
+                                         (.012, -.008, .097, .093, .163)]:
+            for j in range(19):
+                angle = j * 2.39996
+                spread = .024 * np.sqrt(j / 18)
+                u, v = spread * np.cos(angle), spread * np.sin(angle)
+                # Keep roots inside the moving antennae until the hair clears the scalp.
+                lean = .78*bend + rng.uniform(-.015, .015)
+                tip = lift + rng.uniform(-.012, .009)
+                path = np.stack([x + u * .6 + lean * t**1.7 + u*t,
+                                 1.447 + tip * (2.9*t - 1.98*t*t) + v*t,
+                                 z + v + (length + rng.uniform(-.026,.021)) * t**1.45], 1)
+                radius = .018 if j == 0 else rng.uniform(.0032, .0074)
+                root = srgb(rng.choice(["#482317", "#592614", "#683018", "#713417"]))
+                end = srgb("#efa742" if j in (8, 15) else "#a55826")
+                hair = sweep(path, radius*(1-t**1.65)+.00045, root, YARN, "head", sides=8, caps=False)
+                fade = smooth(.42, 1, hair.suv[:, 1] / hair.suv[:, 1].max())
+                hair.c[:, :3] = root + (end-root) * fade[:, None]
+                strands.append(hair)
+        return strands
 
     # -- sculpt ----------------------------------------------------------
     def torso_sdf(self):
@@ -383,6 +413,15 @@ class Pip(Body):
         parts += wrap(vec(-0.012, y1 - 0.115, 0.002), vec(-0.002, y1 - 0.030, 0), 0.0375, 0.0405, 5, 0.0090, TWINE, "hand_r", seed=3)
         self.light = dict(bone="hand_r", color="#ffa544", energy=0.10, range=1.0, at=a)
         parts += wrap(vec(0.010, -0.80, -0.004), vec(0.016, -0.745, -0.008), 0.0245, 0.0270, 4, 0.0075, TWINE, "hand_r", seed=5, spill=False)
+        # Grow the fork away from the antenna arc. Keep the grip, planted end
+        # and two-handed contact untouched, and carry the amber light with it.
+        bend = vec(.253, 0, .147)
+        for part in parts:
+            u = np.clip((part.v[:, 1] - .105) / .43, 0, 1)
+            part.v += np.outer(u*u*(3 - 2*u), bend)
+            part.n[:, 1] -= (part.n @ bend) * 6*u*(1-u) / .43
+            part.n /= np.maximum(np.linalg.norm(part.n, axis=1, keepdims=True), 1e-9)
+        self.light["at"] = a + bend
         in_hand(self, parts)
 
 
