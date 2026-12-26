@@ -412,10 +412,10 @@ def film(p, w=.95, h=1.40, deep=.80, nu=70, nv=50):
                 line.append(f(u, v, .010 + .006 * math.sin(t * 60 + k * 4) * k))
             strip.append(line)
         p.grid(strip, "wrap", (1, 1, 1), closed=False, uvscale=(.05, .9), uvoffset=(.02, .02))
-        for t in np.arange(.05, .97, .055):
+        for t in np.arange(.05, .97, .072) + p.rng.normal(0, .006, 13):
             u, v = (fixed + inner * H / w * 1.5, t) if along == "v" else (-1 + 2 * t, 1 - H / h * 1.5)
             u2, v2 = (u, v + .018) if along == "v" else (u + .030, v)
-            p.tube([f(u, v, .014), f((u + u2) / 2, (v + v2) / 2, .024), f(u2, v2, .014)], .0060, "thread", RUST * 1.1, 5)
+            p.tube([f(u, v, .014), f((u + u2) / 2, (v + v2) / 2, .024), f(u2, v2, .014)], .0055, "thread", V(1.1, 1, .85), 5)
     # A mended tear: a square of leaf sewn over it.
     patch = [[f(.55 + a * .13 + b * .03, .74 + b * .085, -.012) for a in np.linspace(-1, 1, 6)] for b in np.linspace(-1, 1, 6)]
     p.grid(patch, "leaf", lin("#ffffff"), closed=False, uvscale=(.4, .4))
