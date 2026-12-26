@@ -9,7 +9,7 @@
 - Judge round 2: five of eight frames pass; see below. Spider and centipede not submitted yet.
 
 ## Next
-1. Spider round 2 (threat, death, fur, jaw colour reworked) and centipede round 1: get the judge's verdicts and act on them.
+1. Spider round 2 (c0000d13) is with the judge. Centipede (b0a520b2) is reworked but its frames are not rendered yet: do that, then submit it for round 1.
 
 ## Judge: scorpion PASS (round 3, b3653ea, scorpion.glb md5 b913982c)
 Order: colour / materials / form / depth / clean / character / identity / craft.
