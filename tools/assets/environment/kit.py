@@ -101,6 +101,13 @@ class Mesh:
         """Round limb along points. radii may be a number or list spread along the length."""
         seed = self.rng.uniform(0, 50) if seed is None else seed
         segs = segs or max(2, len(points))
+        if mat == "thread":
+            uv = 1 / (np.max(radii) * 10)  # one twist of the plies every few thicknesses
+        across = None
+        if mat == "bark":
+            around = TAU * np.max(radii)
+            across = max(1, round(around / .9))
+            uv = across / around
         path = curve(points, segs)
         radii = np.interp(np.linspace(0, 1, segs), np.linspace(0, 1, np.size(radii)), np.atleast_1d(radii)) \
             if np.size(radii) > 1 else np.full(segs, float(radii if np.isscalar(radii) else radii[0]))
@@ -125,12 +132,13 @@ class Mesh:
                 tone = ca * (1 - min(max(0.5 - n * 0.9, 0), 1)) + cb * min(max(0.5 - n * 0.9, 0), 1)
                 rc.append(np.append(tone, alpha))
             for k in range(sides + 1):
-                ru.append((k / sides * max(1, round(TAU * max(radii) * uv)), dist * uv))
+                ru.append((k / sides * (across or max(1, round(TAU * max(radii) * uv))), dist * uv))
             pos.append(ring); uvs.append(ru); cols.append(rc)
         self.grid(pos, uvs, cols, mat, wrap=True, smooth=smooth)
         if caps:
             e = np.append(rgb(ends) if isinstance(ends, str) else ends, alpha)
             t0, t1 = unit(path[1] - path[0]), unit(path[-1] - path[-2])
+            mat = "wood" if mat == "bark" else mat  # a cut shows the wood inside
             self.fan(pos[0], path[0] - t0 * radii[0] * 0.18, e, mat, 0.6, True)
             self.fan(pos[-1], path[-1] + t1 * radii[-1] * 0.18, e, mat, 0.6)
         return path
@@ -145,7 +153,9 @@ class Mesh:
         for _ in range(knots):
             k = self.rng.integers(1, segs - 1)
             d = unit(np.cross(b - a, self.rng.normal(size=3))) * 0.8 + unit(b - a) * 0.6
-            self.tube([path[k], path[k] + unit(d) * r * 2.3], [r * .55, r * .34], col=col, sides=6, segs=3, rough=0.2)
+            # A swollen collar, then a tapering shoot snapped off to pale wood.
+            c2 = kw.get("col2")
+            self.tube([path[k], path[k] + unit(d) * r * 1.2, path[k] + unit(d) * r * 1.9 + unit(b - a) * r * .5], [r * .78, r * .50, r * .36, r * .30], col=col, col2=c2, sides=12, segs=7, rough=0.3)
         return path
 
     def plank(self, a, b, width, thick, mat="wood", col="#94704a", col2=None, up=UP, wobble=0.02, segs=6, chamfer=0.22, uv=0.4, point=0.0):
@@ -157,7 +167,7 @@ class Mesh:
         L = np.linalg.norm(b - a)
         c = thick * chamfer
         w, h = width / 2, thick / 2
-        shape = [(w, -h + c), (w, h - c), (w - c, h), (w * .33, h), (-w * .33, h), (-w + c, h), (-w, h - c), (-w, -h + c), (-w + c, -h), (w - c, -h)]
+        shape = [(w, -h + c), (w, h - c), (w - c, h), (w * .33, h), (-w * .33, h), (-w + c, h), (-w, h - c), (-w, -h + c), (-w + c, -h), (w - c, -h)][::-1]
         seed = self.rng.uniform(0, 90)
         ca = rgb(col) if isinstance(col, str) else col
         cb = (rgb(col2) if isinstance(col2, str) else col2) if col2 is not None else ca * 0.78
@@ -248,7 +258,12 @@ class Mesh:
         n = turns * 9
         pts = [np.asarray(p) + (s * math.cos(i / 9 * TAU) + t * math.sin(i / 9 * TAU)) * (r + thick * .6) + axis * (i / n - .5) * turns * thick * 2.0
                + self.rng.normal(size=3) * thick * .16 for i in range(n + 1)]
-        self.tube(pts, thick, "thread", col, mix(col, "#8a5a14", .6), sides=5, segs=n + 1, ends=col)
+        self.tube(pts, thick, "thread", col, mix(col, "#8a5a14", .6), sides=6, segs=n + 1, ends=col)
+        for i in range(turns * 3):  # stray fibres roughen the outline
+            q = pts[self.rng.integers(len(pts))]
+            o = unit(q - np.asarray(p) - axis * axis.dot(q - np.asarray(p)))
+            e = unit(np.cross(axis, o) + self.rng.normal(size=3) * .5)
+            self.tube([q + o * thick * .8, q + o * thick * 2.0 + e * thick * 1.6, q + o * thick * 1.7 + e * thick * 4.0], [thick * .13, thick * .05], "thread", mix(col, "#fff0c8", .35), None, 3, 4, caps=False)
 
     def add(self, other, offset=(0, 0, 0), yaw=0.0, scale=1.0, basis=None):
         base = len(self.v)

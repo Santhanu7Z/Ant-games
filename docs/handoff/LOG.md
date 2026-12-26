@@ -22,3 +22,28 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-26 06:25 **astra** took vehicle-engineer
 - 2026-12-26 06:25 **astra** took combat-designer
 - 2026-12-26 06:25 **astra** took mission-designer
+- 2026-12-26 06:31 **astra** released vehicle-engineer: Resolved close nectar crossings and gum after contact. Review the second cart pass on track.
+- 2026-12-26 06:31 **astra** released combat-designer: Recovered creature autosave and fixed dodge momentum. Review scorpion in game.
+- 2026-12-26 06:31 **astra** released mission-designer: Recovered UI autosave and restored Juniper's rescue acknowledgement across reloads. Combined suite passed 358 checks. Visual review pending.
+- 2026-12-26 06:34 **astra** took lead
+- 2026-12-26 06:35 **astra** took environment-artist
+- 2026-12-26 09:41 **claude** took lead
+- 2026-12-26 09:41 **claude** took environment-artist
+- 2026-12-26 09:41 **claude** took character-artist
+- 2026-12-26 09:41 **claude** took vehicle-engineer
+- 2026-12-26 09:41 **claude** took mission-designer
+- 2026-12-26 09:41 **claude** took combat-designer
+- 2026-12-26 09:41 **claude** took cinematic-director
+- 2026-12-26 11:18 **astra** took lead
+- 2026-12-26 11:18 **astra** took character-artist
+- 2026-12-26 11:18 **astra** took environment-artist
+- 2026-12-26 11:32 **astra** released character-artist: Pip has a swept crown tuft. Check motion and the small silhouette against a clear background.
+- 2026-12-26 11:32 **astra** released environment-artist: Cleared cart finds, separated lily pads, added water wakes, software glow fallback and render diagnostics. Resolve foliage speckles before review.
+- 2026-12-26 11:32 **astra** released lead: 388 checks passed together. Visual review failed. Keep the coordinated race grid changes together.
+- 2026-12-26 13:47 **astra** took lead
+- 2026-12-26 13:47 **astra** took character-artist
+- 2026-12-26 13:47 **astra** took environment-artist
+- 2026-12-26 14:56 **claude** took combat-designer
+- 2026-12-26 15:23 **claude** took character-artist
+- 2026-12-26 15:26 **claude** took lead
+- 2026-12-26 15:26 **claude** took environment-artist

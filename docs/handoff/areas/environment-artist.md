@@ -1,15 +1,92 @@
 # environment-artist
 
 ## State
-New golden-hour light, sky, haze, terrain, planting, ant nest and the first settlements are in. No judge verdict yet.
+- In and working: golden-hour light, painted sky, haze, textured terrain with relief, planting, leafcutter settlement, pond with real reflections, ice cream, soda can, flowerpot, house, fence, trees, rival colonies, carved signs. Every part is a file in `src/environment/`, loaded by `src/yard.gd` from its `PARTS` list.
+- Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
+- Judge round 1 at 6027551: FAIL (scores and fixes below). Rounds 2 and 3 are below. Lighting, S1 and S2 have PASSED at 78ad875.
+- Everything follows docs/SCALE.md: 1 unit is 1 cm. The house, fence and trees stand 450 to 1500 units away with their own haze (`shaders/backdrop.gdshader`). Play ends at brick edging, the patio and the garage step 112 units out.
+- Cost at quality 2, home view, shadow passes included: about 1250 draw calls and 3.6M triangles (1850 and 4.2M at round 1). Workshop 690 and 2.2M, hill 600 and 1.6M, wide 955 and 1.5M.
+
+## 26 December · Astra · Pond collision
+- Kept Claude’s new workshop trail and grid. The flat lawn used to cover the whole pond at y = 0. It now surrounds the heightfield. Ground queries interpolate the same two triangles per cell as the mesh and physics.
+- Godot 4.3 passed all 84 area-branch checks. The new tests cover pond depth, both triangle slopes and all four lawn seams. A separate Pip-sized capsule reached y = −1.2497 cm and climbed the far bank. The water has no swimming mechanic. Check the follow camera at the waterline in S5.
+- No new visual verdict. The COMMONS sign triggered two TextMesh decomposition errors per load. Sampling glyphs at 80 px with half the pixel size preserves the physical spacing and removes those errors. Check the sign close up in the next render. Headless dummy mesh errors remain. The area branch has 13 scale flags in scripts owned by other areas.
+
+## 26 December · Astra · Moved loads and lily beds
+- Checked all 22 loads against mission commit 249023c. Ten positions lacked the full 1.6 cm clearance. The earth, collision and shader now include those patches. The planting pass samples the original trail layout and masks out the new patches after drawing the random numbers, so a local change does not reroll the whole garden. Small dirt crumbs remain.
+- Whole acorns stay off the trail and keep at least 90% of the 1.70 cm model. Seven pads have their own positions on open water, within the natural size range. Their full rippled rims clear one another and the sloping bank.
+- All 87 standalone checks passed on Godot 4.3, no script errors. The headless dummy mesh messages persist. The scale checker reports 13 old findings outside the environment files. Visual sign-off is pending. Check S5 from the landing, the two adjusted clearings for pencil and honey, and the S1/S2 sightlines. The older load list below is superseded by mission/places.gd.
+
+## Judge round 1 (lighting, S1), commit 6027551
+Light / colour / materials / form / depth / density / clean / identity / craft: S1 8 7 6 7 8 8 7 8 6 (wow 7); follow camera 7 7 6 7 7 8 7 8 6; look-back 7 7 6 7 7 7 7 8 6. Every score must reach 8.
+1. Surfaces up close: bark was stretched streaks, nest clay smooth, soil blurry. Fix: sculpted `bark` and `pellets` textures (height tone, cavity, worn edges), mapping that does not stretch along limbs, crumb-scale ground detail, mesh crumbs by the trails.
+2. Intermittent white blooms when turning left at spawn. Fix, cause unproven: soft pollen that fades near the lens, a luminance cap on glow, a guard against broken normals in the shaders.
+3. Pip sinks into the shaded path. Fix: sun turned so the shelter's shadow ends beside spawn.
+4. Colour: bunting muted, flax instead of yellow thread, warmer haze and soil, less violet.
+5. Form: faceted stub at the lower left of view `path`, angular far trees, lime shrubs, uniform clover, lashings crossing sign letters.
+Keep: sun through the clover, the diagonal path shadow, the glowing canopy, lanterns, the framed path to the house, puddle reflections, thread reels.
+Round 2 wants S1, the follow camera, look-back, the ground view, the left turn (`0,1.9,1.5 > -10,1.6,2` fov 68), 200% crops and the `tools/check_scale.py` output.
+
+## Judge round 2 (26f13f7): FAIL, very close
+Same score order. S1 8 8 7 7 8 8 7 8 7 (wow 7); follow 8 8 7 7 8 8 8 8 7; look-back 8 8 7 8 8 8 7 8 7; left turn 8 8 7 8 8 8 8 8 8; `path` PASS (all 8); ground 7 8 6 7 8 8 6 8 6; nest mouth 8 7 6 6 7 7 6 8 6; right turn 7 8 7 6 8 8 7 8 7; south 8 8 7 7 8 8 6 8 7.
+Required, in order:
+1. Ground seen low: raised crumbs, moss tufts at patch borders, detail that stays crisp at grazing angles.
+2. Puddles: fewer, larger, smooth outline, dark wet rim 0.2 wide, then the reflection.
+3. Nest interior: fungus garden as chewed-leaf crumb with holes and mycelium threads; caps with gills, speckle, rim wear; spores soft, uneven, a third of the number.
+4. Acorn-cap roofs: overlapping scales, broken rim.
+5. S1 foreground: smoother tapered clover stems with hairs; dead leaves with raised veins, torn curled edges, insect holes; red caps as in 3.
+6. Shadow speckle on thin cloth and leaves. Cause was the sun's angular size and shadow bias; fixed after 26f13f7.
+7. S1 focal point: light on the middle of the path near the sign; soft leaf shadow or more haze at the base of the house.
+Round 3 wants S1, follow camera, look-back, ground, nest mouth, right turn (`0,1.9,1.5 > 10,1.4,1` fov 68), south (`0,1.9,-3 > 0,1.6,12` fov 68). Do not lose what passed: `path`, canopy, bark, pellet walls, lanterns.
+
+## Judge round 3 (78ad875): lighting, S1 and S2 PASS
+Same score order. S1 all 8 (wow 8), follow camera all 8, look-back 9 8 8 8 8 8 8 9 8, left 8 8 8 8 8 9 8 9 8, right 8 8 8 8 8 8 8 9 8, south all 8, S2 nest 8 8 9 8 8 8 8 9 9 (wow 8): PASS. S3 workshop 8 8 7 8 8 8 8 9 7, S4 hill 9 8 7 6 8 9 7 8 7, ground seen low 8 8 6 7 8 8 8 8 7, wide 6 6 5 6 6 7 6 8 5 (wow 5): FAIL.
+Work order from the lead:
+1. S3: thimble with rows of real dimples, rolled rim, scratches, clear metal reflection. Blue button with moulding ring, scratches, worn edge, to match the vehicle engineer's button wheels.
+2. S4: clover with a smooth rim, slight notch and wavy edge, no straight edges against the sky. Daisies with a scaled green cup, curved overlapping petals and light through them. Violets with separate petals, tilted heads, varied height.
+3. Ground seen low, third fail: stop tuning the texture. Within 3 units of the trails cover moss with mesh cushions over the whole patch and soil with overlapping crumb plates. Until it passes, no cinematic camera below about 1 unit.
+4. Wide opening shot: a lower camera or other framing with a clear subject; leave its values here for cinematic-director. Slabs look like wood planks, the lawn past the edging and the flowerpot soil are flat green.
+No cost limit: the owner decided performance is fine as it is and that visual quality comes before savings.
+Polish: nearest dead leaf in S1 is soft; keep the house hazy; the puddle by the sign is pale from spawn.
+Round 4 wants only ground, hill, workshop, wide, and passed views only where they change. Do not lose: S1, S2, the look-back sky, fungus comb, scaled roofs, sun behind the dandelions, long shadows.
 
 ## Next
-1. Fix: path near spawn too dark, flat sky, weak haze layers, house and fence not reading, grainy clover, noisy grass.
-2. Submit lighting and signature view S1.
-3. Then views S2 to S4 in `docs/VISUAL_CALIBRATION.md`.
+1. Round 4: the work order above.
+2. Then S5 pond, S6 ice cream, S7 race, and one unposed follow-camera frame per area.
+3. Landmark places, positions agreed with mission-designer. True scale, no brands. Keep ground flat and clear for 1.6 around each load.
+   - Picnic: centre (-22,-32.5), radius 6 to 7, clear patch (-15,-26). Keep (-14.2,-15.5) to (-14.2,-24.5) and (-9,-26.2) open.
+   - Shed spill: garden trowel, moved off the wider road to centre (23,-36), clear patch (19.5,-36); a spider hunts around (22,-35.5), agree both with mission-designer.
+   - Track moved to centre (20,-19.5), half width 4.6: merge this branch and `agent/vehicle-engineer` together. `world.gd` GRID and Mint (14,-17) are for the lead and mission-designer.
+   - Lost toys: half-buried dumper, centre (34,11), clear patches (30,8) and (28.4,9.6); walkable from (25,-7.5) to (30,8).
+   - Other loads that need 1.6 clear: tin lid (-20,6.6), pennies (-13.4,6.2), pencil (-6.4,2.6), rubber band (9.4,-10.2), band winder (3.6,-17.4), feather (-2.4,-20.5), paperclips (1.4,-29.6), burr (9.6,-29.8), honey (25.4,-6.2), toy motor (35.4,-15.4). List: `src/mission/places.gd`.
 
 ## Tools
-`tests/yard_views.gd` renders several cameras in one run.
+- `tests/yard_views.gd` renders several cameras in one load: `xvfb-run -a -s "-screen 0 1280x720x24" godot --audio-driver Dummy --path . --script tests/yard_views.gd -- --ant-game-test views=home,nest size=1280x720` writes `build/v_<view>.png` and prints draw calls and triangles.
+- Models: `/opt/anttools/venv/bin/python tools/assets/environment/<foliage|rocks|settlement|landmarks|colonies>.py`, then re-import. Textures: `textures.py` in the same folder.
+- `--yard-quality=0|1|2` forces a quality level.
+- All positions are in `src/environment/layout.gd`: trails, clearings, solids, hills, open views (`VISTAS`) and hand-placed plants.
 
 ## Watch out
-Depth of field with MSAA blurs everything in Godot 4.3. AgX does not exist in 4.3. World coordinates in `docs/ARCHITECTURE.md` must not move. Other areas merged an early version of this branch.
+- MSAA leaves an empty depth buffer in shaders on the software renderer. It broke pond reflections and made depth of field blur everything. `atmosphere.gd` turns MSAA off and uses supersampling with FXAA.
+- AgX does not exist in 4.3. Nested ternaries in shaders fail to parse.
+- Trails, clearings and the track must stay at height 0; the test checks this. World coordinates in `docs/ARCHITECTURE.md` must not move.
+- Material names in the `.glb` files select shaders in `src/environment/kit.gd`.
+- The test log repeats `Parameter "m" is null` from the headless renderer; it is harmless.
+
+## 26 December · Astra · Water contact
+- Pond entry and wading leave expanding rings. Trail puddles get a gentler wake. Four shared contact slots expire in 0.76 seconds, with no new meshes or render passes. The water shader and Wake.LIFE must stay in sync.
+- Captured the pond and a simulated contact at 0.25 s in Forward+. All 388 combined checks passed including 9 wake checks. Next verify movement in the player camera and review the bank reflections with the visual judge.
+
+## 26 December · Astra · Software preview
+- Godot 4.3 Forward+ on Mesa llvmpipe 19.1.7 whites out the yard with glow. Skip that effect only for llvmpipe. Verified the Q2 close-up at 960×640, with 742 calls and 5.79M triangles including extra passes. This is a portrait, not the home performance benchmark. All 388 combined checks passed again.
+- Review still blocked by black speckles in foliage and its reflection. Inspect the pond at (-19, 1, -10.5) towards (-26, 0.6, -20) with 55° FOV. Check on hardware before altering hardware settings.
+
+## 26 December · Astra · Render diagnostics
+- Run tests/yard_views.gd with world=1 views=pip,rear,pond to reproduce the close-up, reverse and pond angles. It reports the percentage of all-zero RGB pixels and of pixels at least 250/255 in every channel. These are diagnostics, not acceptance thresholds.
+- Godot 4.3 checked the script and measured saved captures. Q2 portrait near white 57.040% before, 0.000% after the software workaround. Pure black 1.297% front, 2.013% rear, 1.776% Q1 pond. Clamping vertex colour and guarding the interpolated normal did not help (1.878% pond, discarded).
+- Judge FAIL on foliage and reflected speckles. Cleanliness 4/10 in both views. Keep this branch out of integration pending another render review.
+
+## Astra · Filter isolation and independent Q1 review
+- On Godot 4.3 Forward+ llvmpipe, the original pond clipped 1.959% to pure black at 432×270. With only max roughness and zero specular it was 1.822%, no sun shadows 1.873%, SSAO off 2.304%, adjustment off 2.319%, fog off 3.511%, FXAA off 7.605%. Glow on the broken input propagated the problem across the whole frame.
+- Stems and hairs sample one atlas point. Switching the foliage atlas from anisotropic to trilinear filtering cleared the artefact without altering S1/S2 lighting. At 576×360 Q1 the pond, pads, wake and waterline each measured 0.000% pure black and 0.000% near white. Home 0.000/0.002, nest 0.002/0.000, workshop 0.000/0.012, hill 0.000/0.256 (sun), sign 0.028/0.008. Different resolutions, no hardware GPU verification.
+- Independent visual judge Q1 scores in order light, colour, material, form, depth, density, cleanliness, wow, identity, craft. S1 8 8 8 8 8 8 8 8 9 8 PASS. S2 9 8 8 8 9 8 8 8 9 8 PASS. S3 8 8 8 8 8 9 8 8 9 8 PASS. S4 8 8 7 7 8 9 6 7 8 7. S5 8 8 7 7 8 8 8 7 8 7. Secondary shots omit wow. Waterline 8 8 7 6 6 8 6 7 6. Pads 7 8 6 6 7 8 7 7 6. Wake 7 7 6 7 6 7 6 6 6. Commons 8 8 7 8 8 8 8 8 7, legible. Review preceded the second Blender pass.

@@ -2,9 +2,9 @@
 from kit import *
 from rocks import acorn_cap
 
-BARK, BARK2 = "#8a5f3d", "#4d3524"
+BARK, BARK2 = "#80644a", "#483729"
 PEEL, PEEL2 = "#c99a62", "#8f6238"
-YELLOW, YELLOW2 = "#e0a42c", "#9a6a14"
+YELLOW, YELLOW2 = "#b98a48", "#7a5626"  # undyed flax; the strongest yellow belongs to Pip's scarf
 
 
 def rot(ax, deg):
@@ -31,18 +31,25 @@ def root_limb(m, pts, radii, seed, sides=30, segs=70, col="#8b5b44", col2="#4a2d
         ring, rc = [], []
         for k in range(sides):
             a = -k / sides * TAU
-            w = a + twist * dist * .22 + .5 * fbm(v3(dist * .4, seed, 3), 1, 2)
-            around = v3(math.cos(a), math.sin(a), dist * .35)
-            cord = abs(math.sin(w * 3.0 + .8 * fbm(around, 1, 2, seed))) ** .65
-            fine = abs(math.sin(w * 9 + 2.4 * fbm(around * v3(2, 2, 2.6), 1, 2, seed + 4))) ** .8
-            f = r * knuckle * (1 - gnarl + gnarl * cord + .07 * (fine - .5))
+            # Three big cords of uneven width, then cracks and flakes: bold shape first, fine detail last.
+            around = v3(math.cos(a), math.sin(a), dist * .30)
+            w = a + twist * dist * .13 + 1.1 * fbm(around * .8, 1, 2, seed)
+            cord = abs(math.sin(w * 1.5 + .4)) ** .55
+            split = abs(fbm(v3(math.cos(a) * 2.4, math.sin(a) * 2.4, dist * .55), 1, 3, seed + 4))
+            crack = min(1, split / .10) ** .6
+            flake = fbm(v3(math.cos(a) * 3, math.sin(a) * 3, dist * 1.7), 1, 2, seed + 8)
+            fine = min(1, max(0, .5 * crack + .5 + .6 * flake))
+            plate = fbm(v3(math.cos(a) * 1.7, math.sin(a) * 1.7, dist * 1.1), 1, 2, seed + 21) * 5
+            step = plate - math.floor(plate)
+            f = r * knuckle * (1 + .045 * (min(1, step / .18) - .5)) * (1 - gnarl + gnarl * cord - .10 * (1 - crack) + .07 * flake)
             ring.append(path[i] + (side * math.cos(a) + up * math.sin(a)) * f)
-            tone = min(1, max(0, .07 + .62 * cord + .30 * fine))
+            tone = min(1, max(0, .05 + .50 * cord + .45 * fine - .25 * (1 - crack)))
             c = b0 * (1 - tone) + a0 * tone
             rc.append(np.append(c + (hi - c) * max(0, cord * fine - .62) * 1.2, 1.0))
         pos.append(ring)
         cols.append(rc)
-        uvs.append([(k / sides * max(2, round(TAU * max(rr) * .30)), dist * .30) for k in range(sides + 1)])
+        across = max(1, round(TAU * max(rr) / 1.1))
+        uvs.append([(k / sides * across, dist * across / (TAU * max(rr))) for k in range(sides + 1)])
     m.grid(pos, uvs, cols, mat, wrap=True)
     for ring, c, fl in ((pos[0], path[0], True), (pos[-1], path[-1], False)):
         m.fan(ring, c, a0 * .7, mat, .4, fl)
@@ -98,11 +105,27 @@ def lantern(m, p, s=1.0):
 
 
 def button(m, p, r, basis=None, col="#e6d6b4", thick=.12, holes=4):
+    """Moulded button: worn chipped rim, a groove, a raised ring, then the dished well."""
     b = Mesh(9)
     t = r * thick * 2
-    prof = [(.001, 0), (.4, 0), (.92, 0), (.98, .08), (1, .25), (1, .75), (.98, .92), (.92, 1), (.85, 1), (.79, .92), (.72, .68), (.62, .52), (.55, .5), (.30, .5)]
-    b.lathe([(q * r, y * t) for q, y in prof], "paint", col, 44)
-    b.fan([v3(math.cos(-k / 44 * TAU), 0, math.sin(-k / 44 * TAU)) * r * .30 + UP * t * .5 for k in range(44)], v3(0, t * .5, 0), rgb(col) if isinstance(col, str) else col, "paint")
+    prof = [(.001, 0), (.5, 0), (.90, 0), (.965, .08), (.992, .22), (1, .5), (.992, .78), (.965, .94), (.92, 1.02), (.87, 1.02), (.835, .95), (.815, .80), (.79, .72), (.765, .74),
+            (.745, .84), (.715, .90), (.685, .86), (.665, .72), (.64, .57), (.59, .50), (.45, .46), (.30, .46)]
+    c0 = rgb(col) if isinstance(col, str) else col
+    chips = [(b.rng.uniform(0, TAU), b.rng.uniform(.03, .09)) for _ in range(9)]
+
+    def chip(a, y):
+        if y < t * .7:
+            return 0
+        return -.02 * max(max(0, 1 - abs(math.atan2(math.sin(a - q), math.cos(a - q))) / w) for q, w in chips) ** .5
+
+    def tint(a, y, rr, n):
+        q, up = rr / r, y > t * .3
+        worn = math.exp(-((q - .945) / .045) ** 2) * (.45 + .9 * fbm(v3(math.cos(a) * 3, 2, math.sin(a) * 3), 1, 3)) + .30 * math.exp(-((q - .715) / .02) ** 2)
+        dirt = (math.exp(-((q - .79) / .025) ** 2) * .6 + math.exp(-((q - .64) / .03) ** 2) * .45) * (.7 + .3 * math.sin(a * 5 + 1)) + .25 * (q < .5)
+        c = mix(c0 * (1 + .10 * n), "#fff4dc", min(.6, max(0, worn)) * up)
+        return mix(c, "#4a3322", min(.7, dirt) * up)
+    b.lathe([(q * r, y * t) for q, y in prof], "button", col, 84, col_fn=tint, wave=chip)
+    b.fan([v3(math.cos(-k / 84 * TAU), 0, math.sin(-k / 84 * TAU)) * r * .30 + UP * t * .46 for k in range(84)], v3(0, t * .46, 0), mix(c0, "#4a3322", .25), "button")
     for i in range(holes):
         a = i / holes * TAU + .78
         b.blob((math.cos(a) * r * .20, t * .5, math.sin(a) * r * .20), (r * .075, t * .10, r * .075), "paint", "#2a1c14", None, 12, 6, 0)
@@ -127,13 +150,30 @@ def spool(m, p, s, col=YELLOW, basis=None):
 
 
 def thimble(m, p, r):
-    prof = [(.90, 0), (.97, .01), (1.01, .05), (1.02, .11), (1.0, .17), (.96, .21), (.93, .26)] + [(.93 - .20 * t - .05 * t ** 6, .26 + 1.55 * t) for t in np.linspace(.03, 1, 22)] + [(.64, 1.90), (.52, 1.98), (.35, 2.02), (.001, 2.04)]
+    """Steel thimble: rolled rim, a chased band, then rows of pressed dimples up to the crown."""
+    side = [(.93 - .20 * t - .05 * t ** 6, .30 + 1.50 * t) for t in np.linspace(.03, 1, 54)]
+    prof = [(.90, .02), (.95, -.005), (1.01, .01), (1.05, .05), (1.06, .10), (1.05, .15), (1.01, .19), (.965, .205), (.935, .225), (.945, .245), (.955, .262), (.945, .28), (.93, .30)]
+    prof += side + [(.655, 1.87), (.60, 1.93), (.52, 1.975), (.42, 2.005), (.28, 2.03), (.14, 2.045), (.001, 2.05)]
     b = Mesh(3)
+    lo, step, around = .52, .152, 26
 
-    def dimple(a, y):
+    def pit(a, y):
         t = y / r
-        return -.035 * max(0, math.sin(a * 13 + (int(t * 7) % 2) * math.pi) * math.sin(t * 7 * math.pi)) if .35 < t < 1.85 else 0
-    b.lathe([(q * r, y * r) for q, y in prof], "metal", "#c9b99a", 91, wave=dimple)
+        row = round((t - lo) / step)
+        if row < 0 or row > 8:
+            return 0
+        u = (a / TAU * around + .5 * (row % 2)) % 1 - .5
+        q = math.hypot(u * TAU * .84 / around, t - lo - row * step) / .068
+        return max(0, 1 - q * q)
+
+    def tint(a, y, rr, n):
+        k = pit(a, y)
+        c = mix("#cbc4b8", "#b3aa9b", min(1, max(0, .5 + n)))
+        c = mix(c, "#54483c", min(1, k * 1.2) * .62)
+        t = y / r
+        seam = math.exp(-((t - .215) / .02) ** 2) + .6 * math.exp(-((t - .30) / .02) ** 2) + max(0, 1 - t / .05) * .5
+        return mix(c, "#57493a", min(.75, seam * .7))
+    b.lathe([(q * r, y * r) for q, y in prof], "steel", "#c9c2b6", 208, col_fn=tint, wave=lambda a, y: -.045 * pit(a, y) ** .6)
     m.add(b, p, .4)
 
 
@@ -150,11 +190,31 @@ def window(m, o, d, s, fill="#ffb95a"):
         m.twig(o + d * .04 - q * s, o + d * .04 + q * s, s * .09, BARK, 7, 5, .04, 0)
 
 
+def gills(m, r, y_in, y_out, drop, n, col, col2, mat="cap"):
+    for i in range(n):
+        a = i / n * TAU
+        d = v3(math.cos(a), 0, math.sin(a))
+        k = len(m.v)
+        r0 = r * (.15 if i % 2 == 0 else .45)
+        m.v += [d * r0 + UP * y_in, d * r * .95 + UP * y_out, d * r * .9 + UP * (y_out - drop * .6), d * (r0 + r * .08) + UP * (y_in - drop)]
+        m.c += [np.append(rgb(c), 1.0) for c in (col, col, col2, col2)]
+        for f in ((k, k + 1, k + 2, k + 3), (k + 3, k + 2, k + 1, k)):
+            m.f.append(f); m.uv.append([(.985, .02)] * 4); m.m.append(mat); m.s.append(False)
+
+
 def fungus(m, p, r, basis, warm, wob=0):
-    c0, c1 = ("#ff9b3a", "#ffe3a8") if warm else ("#2fb8a8", "#b8fff0")
+    """Bracket cap: ribbed underneath, speckled and worn on top, only the rim glows through."""
+    c0, c1 = ("#d9854a", "#ffe3a8") if warm else ("#2a9488", "#b8fff0")
+    g = np.random.default_rng(wob + 50)
     b = Mesh(1)
-    prof = [(.15, -.40), (.55, -.30), (.85, -.16), (.97, -.04), (1, .08), (.95, .19), (.80, .29), (.45, .37), (.001, .40)]
-    b.lathe([(q * r, y * r) for q, y in prof], "glow", c0, 20, col_fn=lambda a, y, rr, n: mix(c0, c1, min(1, max(0, rr / r * .9))), wave=lambda a, y: .10 * math.sin(a * 5 + wob))
+    prof = [(.15, -.36), (.55, -.10), (.90, -.03), (1, .04), (.97, .13), (.84, .23), (.62, .31), (.32, .37), (.001, .39)]
+    b.lathe([(q * r, y * r) for q, y in prof], "glowcap", c0, 17, col_fn=lambda a, y, rr, n: mix(mix(c0, c1, min(1, max(0, (rr / r) ** 2 * .95 + .25 * math.sin(a * 7 + wob) * .5))), "#5a4028", .35 * max(0, math.sin(a * 3 + wob * 2)) * (rr > r * .9)),
+            wave=lambda a, y: .10 * math.sin(a * 5 + wob) + .05 * math.sin(a * 11 + wob * 3))
+    gills(b, r, -.13 * r, -.02 * r, .13 * r, 14, "#9c7a58", "#f4e4c4")
+    for i in range(7):
+        a, t = i * 2.4 + wob, g.uniform(.15, .8)
+        z = r * g.uniform(.05, .10)
+        b.blob((t * r * math.cos(a), r * (.38 - .22 * t * t), t * r * math.sin(a)), (z, z * .35, z), "cap", "#fff1d0", None, 6, 3, .3)
     m.add(b, p, basis=basis)
 
 
@@ -162,4 +222,10 @@ def glow_mushroom(m, x, z, h, warm, y=0.0):
     c0, c1 = ("#ff9b3a", "#ffe3a8") if warm else ("#2fb8a8", "#c8fff2")
     m.tube([v3(x, y, z), v3(x + .06 * h, y + h * .5, z), v3(x, y + h, z)], [h * .10, h * .06], "plant", "#e6d9bd", "#b8a888", 9, 7, alpha=.6)
     prof = [(.06, .92), (.25, .905), (.40, .90), (.44, .94), (.43, .99), (.37, 1.10), (.27, 1.19), (.14, 1.255), (.001, 1.28)]
-    m.lathe([(q * h, t * h) for q, t in prof], "glow", c0, 22, (x, y, z), col_fn=lambda a, yy, r, n: mix(c1, c0, min(1, max(0, (yy / h - .9) * 2.6))))
+    k = Mesh(1)
+    gills(k, .43 * h, .985 * h, .935 * h, .09 * h, 28, "#8a7c60", "#f2ead0")
+    for i in range(9):
+        a, t = i * 2.4, .1 + .32 * ((i * .618) % 1)
+        k.blob((t * h * math.cos(a), h * (1.275 - 1.15 * t * t), t * h * math.sin(a)), (.024 * h,) * 3, "cap", "#fff6de", None, 6, 3, .3)
+    m.add(k, (x, y, z))
+    m.lathe([(q * h, t * h) for q, t in prof], "glowcap", c0, 26, (x, y, z), col_fn=lambda a, yy, r, n: mix(c1, c0, min(1, max(0, (yy / h - .9) * 2.6))))
