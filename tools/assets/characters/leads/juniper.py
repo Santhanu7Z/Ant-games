@@ -94,14 +94,18 @@ class Juniper(Body):
             d = base(p)
             # Heart: two lobes on the crown, high cheekbones, a neat pointed chin.
             d = union(d, ellipsoid(a, vec(0.070, 0.070, 0.030), vec(0.098, 0.098, 0.120)), 0.05)
-            d = d + 0.022 * np.exp(-(a[:, 0] / 0.040) ** 2) * smooth(0.07, 0.15, q[:, 1])
+            # The heart shows from the front only; behind, the lobes close into one smooth burr.
+            d = union(d, ellipsoid(a, vec(0, 0.062, 0.062), vec(0.128, 0.112, 0.122)), 0.05)
+            d = d + 0.022 * np.exp(-(a[:, 0] / 0.040) ** 2) * smooth(0.07, 0.15, q[:, 1]) * smooth(0.02, -0.06, q[:, 2])
             d = union(d, ellipsoid(a, vec(0.104, -0.052, -0.098), vec(0.036, 0.024, 0.036)), 0.030)
             d = union(d, ellipsoid(a, vec(0, -0.166, -0.100), vec(0.030, 0.024, 0.030)), 0.035)
             # Planes left by the knife along the jaw.
             d = d + 0.0035 * smooth(0.0, 0.006, a[:, 0] * 0.75 - q[:, 1] * 0.55 - 0.142 + 0.2 * q[:, 2])
             if carve:
-                seam = np.where(q[:, 2] > 0.010, q[:, 1] - 0.035 - 0.25 * a[:, 0], 1)
-                d = groove(d, seam, 0.0045, 0.0050)
+                # Whittled bands that sweep back to a twist, like a turned knob.
+                for k in (0.050, -0.010, -0.066):
+                    seam = np.where(q[:, 2] > 0.030, q[:, 1] - k + 0.30 * a[:, 0] - 0.10 * q[:, 2], 1)
+                    d = groove(d, seam, 0.0045, 0.0045)
             return d
         return f
 

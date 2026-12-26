@@ -1,28 +1,35 @@
 # character-artist
 
 ## State
-- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; all six fixes below are built and round 2 is with the judge (no verdict yet). 69,334 triangles: 61,194 on him, 8,140 in the staff, so the pair is still over the 60,000 budget.
+- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; round 2 also failed, more narrowly; round 3 is under way. 69,334 triangles with the staff.
 - **Juniper**: sculpted, dressed and in the engine (`leads/juniper.py`, skin `chestnut`); looks good in the studio; next is the yard light, then the judge.
 - **Ember**: first sculpt written (`leads/ember.py`, skin `copper`, coal glow through gaps between plates); reads well in the studio after two passes. Next: yard light, hands, mandibles.
 - **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. Not yet built: Moss, Thistle, Onyx, Vale, Mint and the five rank-and-file roles. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
-- Judge verdicts: **Pip round 1, commit a68032b: FAIL, but close** (needs 8 everywhere, 9 for design).
+- Judge verdicts: Pip round 1 (a68032b) FAIL, mostly 7s. **Pip round 2 (fb640c4): FAIL, one clear step short** (needs 8 everywhere, 9 for design).
 
-| Frame | colour | materials | form | clean | character | identity | craft | design |
+| Round 2 frame | colour | materials | form | clean | character | identity | craft | design |
 |---|---|---|---|---|---|---|---|---|
-| Bust, determined | 8 | 7 | 7 | 7 | 8 | 8 | 7 | 7 |
-| Bust, happy | 8 | 7 | 7 | 6 | 7 | 8 | 7 | 7 |
-| Idle, follow camera | 8 | 7 | 7 | 8 | 8 | 8 | 7 | 7 |
-| Idle, three-quarter | 8 | 7 | 7 | 7 | 8 | 8 | 7 | 7 |
-| Run, behind | 8 | 7 | 7 | 7 | 7 | 8 | 7 | 7 |
-| Attack t=.27 | 8 | 7 | 7 | 7 | 6 | 8 | 7 | 7 |
-| Judge's sunlit shot | 6 | 6 | 7 | 7 | 8 | 8 | 6 | 7 |
+| Bust, determined | 8 | 8 | 8 | 8 | 9 | 8 | 8 | 8 |
+| Bust, happy | 8 | 7 | 7 | 7 | 8 | 8 | 8 | 8 |
+| Follow camera, idle | 9 | 8 | 8 | 8 | 8 | 9 | 8 | 8 |
+| Three-quarter | 8 | 7 | 7 | 8 | 8 | 9 | 8 | 8 |
+| Run, behind | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 8 |
+| Strike t=.10 | 8 | 8 | 7 | 7 | 6 | 8 | 8 | 7 |
+| Back of head | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 |
+| Feet | 8 | 9 | 9 | 8 | 8 | 8 | 9 | 8 |
+| Amber | 8 | 7 | 8 | 7 | - | 8 | 7 | 7 |
+| Judge: neutral bust | 7 | 8 | 7 | 7 | 7 | 8 | 8 | 7 |
+| Judge: walk, front right | 8 | 7 | 7 | 7 | 7 | 8 | 8 | 7 |
+| Judge: strike from left | 8 | 8 | 6 | 6 | 5 | 8 | 8 | 6 |
+| Judge: strike from right | 8 | 8 | 7 | 7 | 6 | 8 | 8 | 7 |
 
-Required, in order: (1) shell reads as vinyl and turns tan in low sun: darker neutral albedo, tight satin highlight, visible thumb facets, scrapes, plate seams, scratches, dust in creases; (2) head is a plain ball from behind: tapered back, occipital ridge or plate, cheek plates, small mandibles, tapered thorax, pauldron and needle that read; (3) sculpted clawed feet that press into the ground, check foot height; (4) face: jagged inner eye corner, pale dashed seams at brow and mouth, flat eye whites; (5) quicker, clearer strike with wind-up, and staff never across his face; (6) amber deep honey with a dark core, an inclusion and a sharp highlight; also 60,000 triangles.
-Keep: brow and half-smile, low stance, scarf tails, bindings, backlit cape veins, silhouette from behind.
-Round 2 frames: the same six with the new strike, plus back of head, low sun from the front, foot close-up, 100 px black silhouette; yard quality 2 for at least the bust. Other leads wait for the shell and head method, except their black silhouettes.
+Required for round 3, in order: (1) mandibles read as a second pair of lips: dark horn near shell value, amber tips only, hinged at the cheek, off the chin, pointing forward and in; (2) strike: wind up with the staff back over the right shoulder, hit with the amber end low and forward at arm's length, both hands on the shaft, staff clear of the face and a line pointing at the target in silhouette; (3) limbs are plain tubes: swollen femur, narrow joints with collars, tapering shin, a few spines, and belly parted from thighs by plate edges and lighter wear; (4) front of the head still a ball: crest down to the brow, flat temples, cheek plates that break the outline; (5) stair-step edge of white against lower lid, brows are glossy slugs: bristles or a raised plate edge; (6) pauldron a third larger with a lighter worn rim, needle breaking the outline; (7) amber: dark core, one clear inclusion, one sharp highlight, lighter thin edges. Also carry the staff outside the face line when walking. Do not darken the sunlit side further.
+Keep: scarf, brow and half-smile, clawed feet, occipital plates, leaf cape, bindings, follow-camera silhouette, shell surface.
+Round 3 frames: neutral and happy busts at quality 2, three-quarter in sun, walk (`cam=1.6,1.1,-1.9 look=0,.85,0 speed=1`), strike wind-up, hit and recovery from both sides, amber close-up, silhouettes including the hit.
+**Approved for other leads now**: shell, feet, plates and scarf methods. **On hold until Pip passes**: mandibles, limbs, strike.
 
 ## Next
-1. Pip round 2: record the judge's verdict here, then fix what it names. The strike is posed at t=.10 and reads best from his right (`cam=2.5,.85,-1.7`); from his left the staff head covers his face.
+1. Pip round 3, following the list above. His budget is 70,000 triangles including the staff (Pip only; other leads 60,000). He also needs a lighter version for distance and crowded race shots.
 2. Driving pose is agreed with the vehicle engineer: do not change the `drive` clip. `AntModel.seat_points()` gives grip, sole and abdomen reach per character (from `cast.json`), `set_steer(-1..1)` leans.
 3. Finish Juniper (narrator, on screen in the opening), then Ember, then Moss, Thistle, Onyx, Vale, Mint from `docs/CHARACTERS.md` and the materials table in `docs/STYLE_GUIDE.md`.
 4. Rank and file (`Body` with `rank=True`, under about 5k triangles).

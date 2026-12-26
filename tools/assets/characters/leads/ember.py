@@ -24,7 +24,7 @@ class Ember(Body):
             limbs=dict(arm1=(0.0230, 0.0270, 0.0235, 0.0185, 0.0190), arm2=(0.0190, 0.0275, 0.0260, 0.0180, 0.0165),
                        leg1=(0.0270, 0.0370, 0.0340, 0.0230, 0.0220), leg2=(0.0210, 0.0320, 0.0270, 0.0175, 0.0165)),
             eye=dict(x=0.078, y=0.008, r=0.112, a=0.060, up=0.034, dn=0.027, slant=0.40, iris="#ff7a10", white="#f2d6a8", lid=0.16, scowl=0.20),
-            brow=dict(r=0.0105, len=0.056, y=0.052, drop=0.006, tilt=-0.030, col="#1c1412"),
+            brow=dict(r=0.0105, len=0.056, y=0.074, drop=0.006, tilt=-0.016, col="#1c1412"),
             mouth=dict(y=-0.084, w=0.052, curve=-0.012, lip=0.0042),
             mandible=0.150, mandible_open=0.55, mandible_col="#2a211f",
             antenna=(0.120, 0.170, 0.150), ant_dir=((0.42, 1, 0.45), (0.70, 0.55, 1.0), (0.80, -0.25, 0.75)), ant_r=0.90,
@@ -128,6 +128,12 @@ class Ember(Body):
                 d = self.split(d, np.where(q[:, 1] > 0.02, ax - 0.052 - 0.10 * (q[:, 2] + 0.15), 1), 0.0040)
                 d = self.split(d, np.maximum(np.abs(q[:, 1] + 0.052 - 0.30 * (ax - 0.10)), 0.085 - ax), 0.0045)
                 d = self.split(d, np.maximum(np.abs(q[:, 2] - 0.062 + 0.25 * q[:, 1]), 0.06 - ax), 0.0050)
+            # Behind, the helm is lapped plates under a hard keel.
+            behind = smooth(0.055, 0.085, q[:, 2])
+            lap = (0.115 - q[:, 1] - 0.55 * ax) / 0.058
+            step = lap - np.floor(lap)
+            d = d - behind * 0.0100 * np.where(step < 0.14, step / 0.14, 1 - 0.9 * (step - 0.14) / 0.86) * smooth(-0.1, 0.2, lap) * smooth(4.6, 4.2, lap)
+            d = d - behind * 0.0170 * np.exp(-(ax / 0.016) ** 2) * smooth(-0.13, -0.03, q[:, 1])
             # Melted ruin over his left eye.
             for u, v, w in SCARS:
                 d = d + w * np.exp(-(capsule(q, u, v, 0.0) / 0.0060) ** 2)
