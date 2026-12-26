@@ -211,7 +211,7 @@ func _hitch() -> void:
 	# Stand far enough back to see over whatever is being pulled.
 	pip.pitch_pivot.spring_length = 8.6
 	pip.pitch_pivot.position.x = 2.2
-	pip.pitch = minf(pip.pitch, -0.62)
+	pip.pitch = minf(pip.pitch, -0.52)
 	pip.pitch_pivot.rotation.x = pip.pitch
 	if quest.built:
 		trolley.set_design(quest.design)

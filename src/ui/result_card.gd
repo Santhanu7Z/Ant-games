@@ -37,7 +37,7 @@ func open(place: int, seconds: float, best: bool, land: int, change: int, coloni
 			tween.tween_property(leaf, "modulate", Color.WHITE if change > 0 else Color(0.62, 0.2, 0.1, 0.35), 0.5).set_delay(0.5)
 			tween.tween_property(leaf, "scale", Vector2.ONE, 0.5).from(Vector2.ONE * (1.5 if change > 0 else 1.0)).set_delay(0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var ground := Look.label(body, Look.sans(), 20, Look.INK)
-	ground.text = "The Commons holds %d plots of nine." % land if change != 0 and land > 1 else ("The Commons holds one plot of nine." if change != 0 else "We're down to the nest, and nobody can take that.")
+	ground.text = "The Commons holds %d of its 9 plots." % land if change != 0 else "We're down to the nest, and nobody can take that."
 	ground.position = Vector2(53, 186)
 	for i in range(Colonies.RIVALS.size()):
 		var id: String = Colonies.RIVALS[i]

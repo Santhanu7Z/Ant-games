@@ -78,7 +78,7 @@ func _table(campaign) -> void:
 	var ours := Look.label(grid, Look.sans(), 19, Look.INK)
 	Look.put(ours, 0, 308, 480, 52)
 	ours.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ours.text = "The Clover Commons holds %d plot%s of nine. %s" % [campaign.land, "" if campaign.land == 1 else "s", _worst(campaign)]
+	ours.text = "The Clover Commons holds %d of its 9 plots. %s" % [campaign.land, _worst(campaign)]
 	for i in range(9):
 		var leaf := Look.picture(grid, "plot", 48)
 		leaf.position = Vector2(-4 + i * 44, 366)

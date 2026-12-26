@@ -118,7 +118,7 @@ func _show_countdown(left: float, delta: float) -> void:
 			countdown.scale = Vector2.ONE * 1.35  # scale-ok: lettering
 			_go = 1.0 if count > 0 else 0.8
 		_count = count
-	_go -= delta
+	_go -= minf(delta, 0.05)
 	countdown.scale = countdown.scale.lerp(Vector2.ONE, minf(1.0, delta * 9.0))  # scale-ok: lettering
 	countdown.modulate.a = clampf(_go * 3.0, 0.0, 1.0)
 
