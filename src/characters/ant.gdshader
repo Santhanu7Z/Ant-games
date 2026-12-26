@@ -8,7 +8,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D skin_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D weave_map : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D yarn_map : filter_linear_mipmap_anisotropic, repeat_enable;
+// Small fleece tufts can have constant UVs. Anisotropic taps at zero gradients produce black patches on llvmpipe.
+uniform sampler2D yarn_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D bark_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float skin_scale = 2.0;
 uniform float skin_rough = 0.50;
