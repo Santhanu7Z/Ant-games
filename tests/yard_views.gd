@@ -4,7 +4,7 @@ extends SceneTree
 const VIEWS = {
 	"home": [Vector3(0,1.9,6), Vector3(0,1.6,-10), 68.0],
 	"nest": [Vector3(-3.6,1.2,-2.6), Vector3(-11,1.6,-5.0), 60.0],
-	"workshop": [Vector3(11.5,1.7,-1.5), Vector3(8,1.2,-5.5), 50.0],
+	"workshop": [Vector3(10.6,1.7,-0.9), Vector3(8.3,1.15,-5.6), 50.0],
 	"hill": [Vector3(7.4,2.2,15.8), Vector3(17.6,6.1,7.6), 60.0],
 	"pond": [Vector3(-19,1,-10.5), Vector3(-26,0.6,-20), 55.0],
 	"icecream": [Vector3(-17,1.2,-25), Vector3(-25,3.2,-34), 55.0],

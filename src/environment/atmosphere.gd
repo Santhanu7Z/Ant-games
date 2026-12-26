@@ -1,6 +1,7 @@
 extends Node3D
 ## Golden-hour sun, sky, haze and tone. The sun hangs low beside the house, so the
 ## player looks into it along the main trail: leaves glow and characters get a rim.
+const FOG := 0.0052
 const SUN_TOWARD := Vector3(0.52, 0.45, -0.79)
 var kit
 var sun: DirectionalLight3D
@@ -15,6 +16,16 @@ func _ready() -> void:
 	_make_environment(q)
 	if q > 0:
 		_add_motes()
+
+func _process(_delta: float) -> void:
+	## Seen from above, as in the opening flight, shadows must reach further and the
+	## ground haze thins, or the whole yard goes flat.
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var rise := smoothstep(6.0, 40.0, cam.global_position.y)
+	sun.directional_shadow_max_distance = lerpf([35.0, 50.0, 60.0][kit.quality], 220.0, rise)
+	environment.fog_density = lerpf(FOG, FOG * 0.36, rise)
 
 func _smooth_edges(q: int) -> void:
 	## MSAA leaves shaders an empty depth buffer in our renderer, which kills pond
@@ -33,11 +44,11 @@ func _make_sun(q: int) -> void:
 	sun.light_color = Color("#ffcb86")
 	sun.light_energy = 3.3
 	sun.light_specular = 0.9
-	sun.light_angular_distance = 0.5 if q == 2 else 0.0
+	sun.light_angular_distance = 0.0  # a wider sun dithers and leaves a woven speckle on smooth shapes
 	sun.shadow_enabled = true
-	sun.shadow_blur = 1.2
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
+	sun.shadow_blur = 1.0
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 2.4
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = [35.0, 50.0, 60.0][q]
 	sun.directional_shadow_split_1 = 0.24
@@ -45,8 +56,8 @@ func _make_sun(q: int) -> void:
 	sun.light_volumetric_fog_energy = 1.0
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
 	add_child(sun)
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][q], true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][q], q < 2)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
 
 func _make_backdrop_fill() -> void:
 	## The house and fence face away from the sun; sky bounce alone leaves them flat.
@@ -83,7 +94,7 @@ func _make_environment(q: int) -> void:
 	env.fog_light_color = Color("#b49cb4")
 	env.fog_light_energy = 0.56
 	env.fog_sun_scatter = 0.14
-	env.fog_density = 0.0052
+	env.fog_density = FOG
 	env.fog_aerial_perspective = 0.15
 	env.fog_sky_affect = 0.0
 	# Haze pools low over the lawn, so each hedge fades before the one behind it.

@@ -7,6 +7,7 @@ uniform vec3 sunward : source_color = vec3(1.0, 0.74, 0.50);
 uniform vec3 sun_dir = vec3(0.6, 0.4, -0.7);
 uniform float thickness = 0.00068;
 uniform float lit = 0.0;
+uniform float paved = 0.0; // slab size in units; 0 for none
 uniform vec3 plain : source_color = vec3(1.0);
 uniform sampler2D leaves : filter_linear_mipmap, repeat_enable;
 uniform float leafy = 0.0; // 1 breaks a crown's outline and surface into leaves
@@ -21,6 +22,18 @@ void fragment() {
 	float air = 1.0 - exp(-far * thickness * (1.0 + 0.7 * exp(-max(world.y, 0.0) / 110.0)));
 	float toward = pow(max(dot(normalize(to), normalize(sun_dir)), 0.0), 5.0);
 	vec3 base = pow(COLOR.rgb, vec3(2.2)) * plain;
+	if (paved > 0.0) {
+		// Real slabs: uneven tone, stained faces, dark mossy joints.
+		vec2 cell = world.xz / paved;
+		cell.x += 0.5 * mod(floor(cell.y), 2.0);
+		vec2 id = floor(cell);
+		vec2 e = 0.5 - abs(fract(cell) - 0.5);
+		float tone = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5);
+		float stain = texture(leaves, world.xz * 0.0031).a * 0.6 + texture(leaves, world.zx * 0.017).a * 0.4;
+		base *= (0.74 + 0.42 * tone) * (0.62 + 0.72 * stain);
+		float joint = smoothstep(0.045, 0.018, min(e.x, e.y));
+		base = mix(base, vec3(0.075, 0.085, 0.035), joint * 0.85);
+	}
 	if (leafy > 0.0) {
 		vec3 k = pow(abs(normalize(wn)), vec3(3.0));
 		k /= k.x + k.y + k.z;

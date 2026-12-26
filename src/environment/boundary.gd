@@ -54,7 +54,7 @@ func _patio() -> void:
 		kit.place(self, kit.mesh(&"edging", &"step"), kit.at(31.0 + i * 60.6, front - 3.0))
 	var slab := PlaneMesh.new()
 	slab.size = Vector2(420, 860)
-	slab.material = kit.shader("backdrop", {"plain": Color("#8f8576")})
+	slab.material = kit.shader("backdrop", {"plain": Color("#b8a68c"), "paved": 45.2, "leaves": kit.texture("litter")})
 	kit.place(self, slab, Transform3D(Basis.IDENTITY, Vector3(0, 8.6, front - 60.0 - 430.0)), 0.0, false)
 	kit.block(self, Vector3(EDGE * 2.0, 40, 12), Transform3D(Basis.IDENTITY, Vector3(0, 20, front - 6.0)))
 

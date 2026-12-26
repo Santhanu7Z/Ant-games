@@ -347,5 +347,5 @@ if __name__ == "__main__":
     export("backdrop", {"picket_a": picket(2, 93), "picket_b": picket(5, 97), "picket_c": picket(7, 90), "rail": rail(), "house": grown(house(), H),
                         "tree_green": grown(tree(11, 46, 24, ("#4e7434", "#8fb04a", "#c8c25a")), T), "tree_gold": grown(tree(14, 40, 21, ("#a85a28", "#e0983c", "#f0c258")), T), "tree_red": grown(tree(17, 36, 18, ("#8a3030", "#cc5a38", "#e88a48")), T),
                         "shrub": grown(shrub(21, 11, 8, ("#3f6a3a", "#7fa548", "#b8c25a")), 7), "shrub_mauve": grown(shrub(23, 9, 7, ("#6a4470", "#b070a0", "#e0a0b8")), 7.5)})
-    export("edging", {"paver_a": paver(3, 44.6, 44.6, 9.5, "#b0a698", "#857c70"), "paver_b": paver(8, 44.6, 44.6, 9.2, "#b8aa94", "#8f8270"), "step": paver(12, 60, 32, 14.5, "#a09a92", "#77716a"),
+    export("edging", {"paver_a": paver(3, 44.6, 44.6, 9.5, "#c4ad8c", "#93806a"), "paver_b": paver(8, 44.6, 44.6, 9.2, "#cbb290", "#9c8768"), "step": paver(12, 60, 32, 14.5, "#b8a68e", "#857660"),
                       "brick_a": brick(3), "brick_b": brick(4), "brick_c": brick(5)})

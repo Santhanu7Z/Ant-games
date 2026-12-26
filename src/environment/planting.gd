@@ -77,7 +77,7 @@ func _borders() -> void:
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
-		if d < 0.35:
+		if d < 0.35 or Layout.overlook(p):
 			continue
 		var n := patches.get_noise_2d(p.x, p.y)
 		# Dandelion hill keeps a mown crown so the seed heads stand against the sky.
@@ -100,7 +100,7 @@ func _borders() -> void:
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
 		var open := Layout.vista(p)
-		if d < 0.5 or d > 7.0:
+		if d < 0.5 or d > 7.0 or Layout.overlook(p):
 			continue
 		var kind := patches.get_noise_2d(p.x * 0.8 + 500.0, p.y * 0.8)
 		var size := rng.randf_range(0.65, 1.0) * (0.55 if open else 0.7 + minf(d, 3.0) * 0.12)

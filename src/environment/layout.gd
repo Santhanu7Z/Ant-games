@@ -50,7 +50,7 @@ const SIGNS = [
 ]
 
 ## Views kept open: from x, z, to x, z. Only low cover grows along them.
-const VISTAS = [Vector4(8.0,15.2,17,8.6), Vector4(-17,-25,-24,-33), Vector4(-18.6,-10,-24,-16), Vector4(25.5,-5.8,22,-3)]
+const VISTAS = [Vector4(7.4,15.8,17,8.6), Vector4(-17,-25,-24,-33), Vector4(-18.6,-10,-24,-16), Vector4(25.5,-5.8,22,-3)]
 
 static func vista(p: Vector2) -> bool:
 	for v: Vector4 in VISTAS:
@@ -59,6 +59,13 @@ static func vista(p: Vector2) -> bool:
 		var q := Geometry2D.get_closest_point_to_segment(p, a, b)
 		# The view widens away from the eye.
 		if p.distance_to(q) < 1.5 + 0.22 * a.distance_to(q):
+			return true
+	return false
+
+static func overlook(p: Vector2) -> bool:
+	## Right at a viewpoint, where one stalk would fill the lens.
+	for v: Vector4 in VISTAS:
+		if p.distance_to(Vector2(v.x, v.y)) < 2.4:
 			return true
 	return false
 
@@ -139,6 +146,7 @@ const SPECIMENS = [
 	["daisy_a", -9.6, 5.4, 1.0], ["daisy_b", -12.0, 7.0, 1.0], ["daisy_b", 12.0, 5.4, 0.95], ["daisy_a", 30.5, -31.0, 1.0],
 	["daisy_b", -7.5, -32.0, 1.0], ["daisy_a", 38, 3, 1.2], ["daisy_a", -33, -6, 1.2], ["daisy_b", 19.0, -22.0, 0.62],
 	["dandelion", 22.5, 2.0, 1.0], ["dandelion", -13.5, 12.0, 1.0], ["dandelion", 6.6, -34.4, 0.9], ["dandelion", 21.4, -17.0, 0.45],
+	["daisy_b", 13.6, 11.8, 0.5], ["daisy_b", 15.6, 11.4, 0.6], ["daisy_a", 18.8, 12.0, 0.55], ["daisy_b", 12.2, 9.4, 0.55], ["violet", 11.6, 13.2, 1.0], ["violet", 12.5, 12.5, 0.9], ["violet", 14.6, 12.6, 1.0], ["violet", 16.8, 12.2, 1.0], ["violet", 13.2, 10.6, 0.9],
 	["dandelion_puff", 17.5, 7.0, 1.15], ["dandelion_puff", 20.2, 5.0, 0.9], ["dandelion_puff", 14.8, 8.8, 0.95], ["dandelion_puff", 21.0, 9.6, 1.05], ["dandelion_puff", 12.6, 8.6, 0.8], ["dandelion_puff", 23.6, 7.0, 0.95], ["dandelion", 16.0, 4.4, 0.9], ["dandelion", 13.0, 6.0, 0.8],
 	["dandelion_puff", -20.0, -3.4, 1.0], ["dandelion_puff", 24.5, -34.5, 1.0], ["dandelion_puff", 34.5, -5.6, 1.0],
 	["shrooms_a", -4.6, -7.6, 0.62], ["plum_a", -3.6, -12.9, 0.7], ["plum_a", 4.9, -13.6, 0.8], ["shrooms_a", 5.6, 3.4, 0.7], ["broad_a", -5.4, 1.2, 0.8], ["plum_a", -5.2, 8.0, 0.8],

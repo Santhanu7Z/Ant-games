@@ -19,8 +19,8 @@ def crumbs(seed, n, spread):
         a, r = g.uniform(0, TAU), spread * math.sqrt(g.random())
         s = .012 + .042 * g.random() ** 2.4
         stone_ = g.random() < .16
-        c = mix("#a3978a", "#6f655a", g.random()) if stone_ else mix("#4a3122", "#86643f", g.random())
-        m.blob((r * math.cos(a), s * .12, r * math.sin(a)), (s, s * g.uniform(.45, .8), s * g.uniform(.55, 1)), "stone_plain" if stone_ else "soil_plain", c, None, 5, 3, .55)
+        c = mix("#a3978a", "#6f655a", g.random()) if stone_ else mix("#64452f", "#94714a", g.random())
+        m.blob((r * math.cos(a), s * .12, r * math.sin(a)), (s, s * g.uniform(.45, .8), s * g.uniform(.55, 1)), "stone_plain" if stone_ else "soil_plain", c, None, 6, 4, .4)
     for i in range(5):
         a, r, y = g.uniform(0, TAU), spread * g.random(), g.uniform(0, TAU)
         p, d = v3(r * math.cos(a), .015, r * math.sin(a)), v3(math.cos(y), 0, math.sin(y)) * g.uniform(.06, .16)
