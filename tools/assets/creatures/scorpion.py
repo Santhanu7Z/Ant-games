@@ -351,8 +351,10 @@ def death(p, t):
     jolt = math.sin(math.pi * min(1, t / .35))
     p.turn("root", x=.35 * jolt * (1 - t), z=.10 * k, move=(0, .10 * jolt - .42 * k, .2 * k))
     carry(p, t, tail=.6 * jolt + 1.25 * k, claws=.6 * jolt - .3 * k, open_=.8 * jolt)
+    p.turn("tail1", x=.29 * k)  # the lash drops flat and curls round on the ground
     for i in range(1, 6):
-        p.turn("tail%d" % i, z=.16 * k)
+        p.turn("tail%d" % i, z=.30 * k)
+    p.turn("sting", x=.10 * k)
     for leg in rig.legs:  # legs curl in
         p.feet[leg["name"]] = leg["joints"][3] * V(1 - .38 * k, 1, 1 - .3 * k) + V(0, .02 * k, 0)
 
