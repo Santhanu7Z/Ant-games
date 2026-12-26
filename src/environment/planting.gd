@@ -52,7 +52,7 @@ func _pose(p: Vector2, size: float, squash: float = 0.0, tilt: float = 0.06, hug
 
 func _carpet() -> void:
 	## Ankle-high cover, dense but only drawn nearby.
-	var low := Scatter.new(8.0, 19.0 if kit.quality > 0 else 15.0, false)
+	var low := Scatter.new(12.0, 16.0 if kit.quality > 0 else 13.0, false)
 	for i in int(11000 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
@@ -72,8 +72,8 @@ func _carpet() -> void:
 	instances += low.flush(self)
 
 func _borders() -> void:
-	var mid := Scatter.new(12.0, 60.0, true)
-	var tall := Scatter.new(16.0, 130.0, true)
+	var mid := Scatter.new(20.0, 55.0, true)
+	var tall := Scatter.new(24.0, 130.0, true)
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
@@ -113,11 +113,11 @@ func _borders() -> void:
 	instances += mid.flush(self) + tall.flush(self)
 
 func _specimens() -> void:
-	var feature := Scatter.new(30.0, 0.0, true)
+	var feature := Scatter.new(48.0, 0.0, true)
 	for f in Layout.SPECIMENS:
 		feature.add(_m(f[0]), _pose(Vector2(f[1], f[2]), f[3], 0.05), _tint())
 	instances += feature.flush(self)
-	var small := Scatter.new(12.0, 55.0, false)
+	var small := Scatter.new(24.0, 50.0, false)
 	for i in int(130 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
@@ -126,23 +126,25 @@ func _specimens() -> void:
 	instances += small.flush(self)
 
 func _stones() -> void:
-	var grit := Scatter.new(12.0, 34.0, false)
-	var rock := Scatter.new(20.0, 90.0, true)
+	var grit := Scatter.new(18.0, 26.0, false)
+	var rock := Scatter.new(28.0, 80.0, true)
 	var names := ["stone_a", "stone_b", "stone_c", "stone_d"]
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
-		if Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.1:
+		if Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.1 or Layout.on_big_leaf(p):
 			continue
 		# Feet and wheels push pebbles to the sides of a trail.
 		var edge := exp(-pow((d + 0.35) / 0.9, 2.0))
 		if rng.randf() > 0.13 + edge * 0.8:
 			continue
 		var s := rng.randf_range(0.05, 0.14) if d < -0.7 else rng.randf_range(0.07, 0.30)
-		grit.add(kit.mesh(&"rocks", ["grit_a", "grit_b", "grit_c"][rng.randi() % 3]), _pose(p, s, 0.25, 0.3), _stone_tint())
+		grit.add(kit.mesh(&"rocks", ["grit_a", "grit_c"][rng.randi() % 2]), _pose(p, s, 0.25, 0.3), _stone_tint())
 	for i in 260:
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
+		if Layout.on_big_leaf(p):
+			continue
 		if d > -0.15 and d < 1.4 and rng.randf() < 0.55:
 			rock.add(kit.mesh(&"rocks", names[rng.randi() % 4]), _pose(p, rng.randf_range(0.32, 0.85) * (0.6 if d < 0.25 else 1.0), 0.2, 0.2, 0.7), _stone_tint())
 	for i in int(230 * density):
@@ -152,7 +154,7 @@ func _stones() -> void:
 			rock.add(kit.mesh(&"rocks", ["leaf_dry_a", "leaf_dry_b", "twig_a", "twig_b", "acorn", "husk"][rng.randi() % 6]),
 				_pose(p, rng.randf_range(0.6, 1.1) * (0.5 if d < 0.4 else 1.0), 0.0, 0.15, 1.0), _tint(1.0))
 	# Fallen leaves placed by hand where the first path needs a shape to lead the eye.
-	for l in [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.8], ["leaf_dry_b", -1.9, -2.6, 0.6], ["leaf_dry_a", 1.6, -7.6, 0.7], ["leaf_dry_a", -2.3, 9.0, 0.9]]:
+	for l in Layout.BIG_LEAVES:
 		rock.add(kit.mesh(&"rocks", l[0]), _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0), Color.WHITE)
 	# Crushed leaf and twig trodden into the trails.
 	for i in int(1500 * density):
@@ -160,7 +162,7 @@ func _stones() -> void:
 		var d := Layout.clearance(p)
 		if d > 0.1 or Layout.track_distance(p) < 0.2 or Layout.pond_distance(p) < 0.3 or rng.randf() > exp(d * 0.55):
 			continue
-		grit.add(kit.mesh(&"rocks", ["leaf_dry_a", "leaf_dry_b", "twig_b"][rng.randi() % 3]), _pose(p, rng.randf_range(0.10, 0.28), 0.0, 0.2, 1.0), _tint(1.0))
+		grit.add(kit.mesh(&"rocks", ["leaf_dry_a", "twig_b"][rng.randi() % 2]), _pose(p, rng.randf_range(0.10, 0.28), 0.0, 0.2, 1.0), _tint(1.0))
 	instances += grit.flush(self) + rock.flush(self)
 
 func _stone_tint() -> Color:
@@ -169,14 +171,14 @@ func _stone_tint() -> Color:
 
 func _crumbs() -> void:
 	## Loose earth along the trails: real geometry, so the ground holds up at an ant's eye.
-	var loose := Scatter.new(6.0, 11.0, false)
+	var loose := Scatter.new(12.0, 9.0, false)
 	for i in int(5200 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
 		if d > 0.6 or Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.2 or rng.randf() > 0.25 + exp(-absf(d + 0.3) * 1.4):
 			continue
 		var v := rng.randf_range(0.75, 1.15)
-		loose.add(kit.mesh(&"rocks", ["crumbs_a", "crumbs_b", "crumbs_c"][rng.randi() % 3]), _pose(p, rng.randf_range(0.75, 1.25), 0.2, 0.0, 1.0), Color(v, v, v))
+		loose.add(kit.mesh(&"rocks", ["crumbs_a", "crumbs_c"][rng.randi() % 2]), _pose(p, rng.randf_range(0.75, 1.25), 0.2, 0.0, 1.0), Color(v, v, v))
 	instances += loose.flush(self)
 
 func _drifting_seeds() -> void:
@@ -207,8 +209,8 @@ func _drifting_seeds() -> void:
 	add_child(p)
 
 func _lawn() -> void:
-	var far := Scatter.new(30.0, 0.0, false)
-	var accents := Scatter.new(40.0, 190.0, false)
+	var far := Scatter.new(48.0, 0.0, false)
+	var accents := Scatter.new(60.0, 190.0, false)
 	var yard := Rect2(-110, -103, 220, 213)
 	for i in int(9000 * density):
 		var p := _spot(yard)

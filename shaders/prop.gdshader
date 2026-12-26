@@ -47,8 +47,8 @@ void fragment() {
 		base *= mix(1.0, 0.16 + 0.98 * gr.g, sculpt);
 		base = mix(base, base * 1.55 + vec3(0.055, 0.042, 0.028), gr.b * sculpt);
 		// Grey-green lichen in scattered patches.
-		float li = smoothstep(0.66, 0.74, texture(noise_tex, UV * 0.21 + world.xz * 0.08).g * 0.7 + gr.r * 0.35) * float(!triplanar);
-		base = mix(base, vec3(0.30, 0.34, 0.24) * (0.5 + 0.7 * gr.r), li * 0.75);
+		float li = smoothstep(0.69, 0.80, texture(noise_tex, UV * 0.21 + world.xz * 0.08).g * 0.62 + texture(noise_tex, UV * 1.7).r * 0.22 + gr.r * 0.22) * float(!triplanar);
+		base = mix(base, vec3(0.27, 0.29, 0.15) * (0.4 + 0.8 * gr.r) * gr.g, li * 0.6);
 	}
 	float cover = 0.0;
 	if (moss_amount > 0.0) {

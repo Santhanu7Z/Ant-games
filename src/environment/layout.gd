@@ -30,6 +30,8 @@ const CLEARINGS = [
 	Vector3(-20,6.6,1.6), Vector3(-13.4,6.2,1.6), Vector3(-6.4,2.6,1.3), Vector3(9.4,-10.2,1.6), Vector3(1.4,-29.6,1.6), Vector3(9.6,-29.8,1.6),
 	Vector3(25.4,-6.2,1.6), Vector3(35.4,-15.4,1.6), Vector3(20.5,-29.5,1.6), Vector3(30,8,1.8), Vector3(28.4,9.6,1.6)
 ]
+## Fallen leaves that lead the eye along the first path: model, x, z, scale.
+const BIG_LEAVES = [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.8], ["leaf_dry_b", -1.9, -2.6, 0.6], ["leaf_dry_a", 1.6, -7.6, 0.7], ["leaf_dry_a", -2.3, 9.0, 0.9]]
 const TRACK_CENTER := Vector2(18,-18)
 const TRACK_RADII := Vector2(12,10)
 const TRACK_HALF := 2.8
@@ -144,3 +146,10 @@ const SPECIMENS = [
 	["mushroom_a", -6.5, -12.9, 0.9], ["mushroom_b", -7.6, -12.6, 1.0], ["mushroom_a", 10.8, 1.9, 1.1], ["mushroom_b", 11.7, 1.4, 1.2],
 	["mushroom_a", -13.2, -21.2, 1.0], ["mushroom_b", -12.6, -22.0, 1.0], ["mushroom_b", 4.4, 14.0, 1.1], ["mushroom_a", 37.0, -9.0, 1.4], ["mushroom_a", 7.2, -30.0, 1.0], ["mushroom_b", 6.4, -29.4, 1.0]
 ]
+
+static func on_big_leaf(p: Vector2) -> bool:
+	## Stones would poke through the leaf.
+	for l in BIG_LEAVES:
+		if p.distance_to(Vector2(l[1], l[2])) < 1.7 * l[3]:
+			return true
+	return false
