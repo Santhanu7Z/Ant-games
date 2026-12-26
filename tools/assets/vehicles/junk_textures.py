@@ -12,12 +12,18 @@ def main():
     # straight folds, each with a sharp crest, crossing one another.
     rng = np.random.default_rng(201)
     h, line = np.zeros_like(x), np.zeros_like(x)
-    for i in range(420):
-        big = i < 46
+    for i in range(520):
+        big = i < 20
+        corner = 20 <= i < 130
         cx, cy = rng.random(2) * 1.2 - .1
         ang = rng.normal(math.pi / 2, .42) if rng.random() < .62 else rng.random() * math.pi
         if big and rng.random() < .6:      # long pulls fan out from the ties along the top
             cx, cy = (rng.integers(0, 11) + .5) / 11, rng.uniform(.80, 1.0)
+        if corner:      # short gathers running out of the two tied corners
+            sx, far = int(rng.random() < .5), rng.uniform(.03, .34)
+            ang = rng.uniform(.12, 1.45)
+            ang = math.pi - ang if sx else ang
+            cx, cy = sx + math.cos(ang) * far, math.sin(ang) * far
         c, s_ = math.cos(ang), math.sin(ang)
         d, t = -(x - cx) * s_ + (y - cy) * c, (x - cx) * c + (y - cy) * s_
         half = rng.uniform(.16, .48) if big else rng.uniform(.03, .15)
@@ -27,7 +33,7 @@ def main():
         sign = 1 if rng.random() < .6 else -1
         side = np.where(d > 0, w, w * rng.uniform(.25, .8))
         h += sign * w * 9 * np.exp(-np.abs(d) / side) * run
-        line += np.exp(-(d / (.0011 + .0022 * run * big)) ** 2) * run * (.8 if big else .42) * rng.uniform(.3, 1)
+        line += np.exp(-(d / (.0011 + .0022 * run * big)) ** 2) * run * (.55 if big else .46) * rng.uniform(.3, 1)
     gy, gx = np.gradient(h)
     slope = np.clip(np.hypot(gx, gy) * 26, 0, 1)
     fold = np.clip(line, 0, 1)

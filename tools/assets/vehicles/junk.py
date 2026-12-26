@@ -258,6 +258,18 @@ def tiller(p):
     p.lash(V(.006, -.20, -.18), V(1, 0, 0), V(0, 1, 0), .034, .040, 3, .009, tail=False)
 
 
+def grab(p):
+    """Hand hold beside the seat: a bent peg lashed to the deck with a fat
+    cord grip. Origin: the middle of the grip, inside a closed fist. Made for
+    the right hand; the left one is mirrored."""
+    p.twig(V(.050, -.150, .030), V(-.004, .062, -.012), .020, .012, .9, 11)
+    p.twig(V(.050, -.135, -.075), V(.012, -.030, -.008), .013, .006, .8, 9)
+    a = np.linspace(0, TAU * 6, 110)
+    k = np.linspace(-.036, .036, 110)
+    p.cord(np.stack([.024 * np.cos(a) - k * .25, k, .024 * np.sin(a) - k * .2], 1), .0072, (1, 1, 1), 6)
+    p.lash(V(.030, -.085, .018), V(1, 0, 0), V(0, 0, 1), .026, .030, 3, .0075, tail=False)
+
+
 def footrest(p):
     """Peg bar under the driver's soles. Origin: its upper side."""
     p.twig(V(-.25, -.028, 0), V(.25, -.026, 0), .026, .004, .92, 11)
@@ -357,15 +369,15 @@ def cocktail_stick(p):
     for i in range(44):
         t = i * 2.39996
         d, w = V(math.cos(t), 0, math.sin(t)), V(-math.sin(t), 0, math.cos(t))
-        L, lift = p.rng.uniform(.26, .42), p.rng.uniform(.25, 1.0)
-        y0 = 2.64 + .05 * (i % 3)
+        L, lift = p.rng.uniform(.18, .50), p.rng.uniform(.10, 1.1)
+        y0, turn = 2.64 + .05 * (i % 3), p.rng.uniform(1.2, 5.5) * (1 if i % 2 else -1)
         tone = (lin("#e0402f"), lin("#f2b233"), lin("#e0402f"), lin("#f7e2bd"))[i % 4]
         strip = []
         for k in np.linspace(0, 1, 13):
             th = k * p.rng.uniform(3.6, 3.62) + .1
             out = .05 + L * (.62 * k + .10 * math.sin(th * 1.6))
             up = L * (lift * math.sin(k * 2.2) * .9 - .55 * k * k) + .04 * math.cos(th * 2.2) * k
-            tw = .55 * math.sin(k * 3 + i)
+            tw = k * turn
             strip.append([V(0, y0 + up, 0) + d * out + (w * math.cos(tw) + V(0, 1, 0) * math.sin(tw)) * h * .024 * (1 - .3 * k) for h in (-1, 0, 1)])
         p.grid(strip, "frill", tone, closed=False, uvscale=(.1, .4))
     p.lash(V(0, 2.665, 0), V(1, 0, 0), V(0, 0, 1), .072, .072, 4, .013, tail=False)
@@ -674,7 +686,7 @@ def fit_middle(p):
 # -- feather, brick, motor, coats -------------------------------------------
 def feather(p, length=1.0, lean=.30):
     """Blue barred wing feather, vane split in places."""
-    shaft = lambda t: V(.05 * math.sin(t * 2.2), t * length, lean * t ** 1.7)
+    shaft = lambda t: V(.05 * math.sin(t * 2.2), t * length, lean * max(t, 0) ** 1.7)
     p.tube([shaft(t) for t in np.linspace(-.02, 1, 22)], np.linspace(.017, .004, 22), "feather", lin("#efe2c4"), 7)
     n = 74
     blue, deep, pale = lin("#4f9fce"), lin("#16202e"), lin("#e9eef0")
@@ -690,20 +702,20 @@ def feather(p, length=1.0, lean=.30):
             t1 = .20 + .80 * (i + 1.0) / n
             # Neighbours share their edge except where the vane has split.
             d1 = drops[i] * .80 if i + 1 in (19, 43, 58) else drops[i + 1]
-            row0, row1, col = [], [], []
-            for k in np.linspace(0, 1, 6):
-                for t, out, drop in ((t1, row1, d1), (t0, row0, drops[i])):
+            rows, cols, tone = ([], [], []), ([], [], []), p.rng.uniform(.90, 1.08)
+            for k in np.linspace(0, 1, 7):
+                # Three rows a barb, the middle one raised, so each catches light.
+                for j, (t, drop) in enumerate(((t1, d1), ((t0 + t1) / 2, (drops[i] + d1) / 2), (t0, drops[i]))):
                     W = width(t)
                     sweep = .34 * k ** 1.3 * W / wide * .5
                     c = shaft(min(1.0, t))
-                    out.append(c + V(side * W * k, sweep * .62 - drop * k, .035 * math.sin(k * 2.4) + .012 * math.sin(k * 6 + t * 20) + sweep * .25))
-                bar = ss(math.sin((t0 + sweep * .3) * 62), .15, .55)
-                c = (blue * (1 - bar) + deep * bar) if side > 0 else (deep * .8 + pale * .1) * (1 - .5 * bar) + pale * .25 * bar
-                c = c * (1 - ss(k, .86, 1) * .4) + pale * ss(k, .86, 1) * .4
-                if t0 < .27:
-                    c = pale
-                col.append(c)
-            p.grid([row0, row1], "feather", np.array([col, col]), closed=False)
+                    rows[j].append(c + V(side * W * k * (1 + (.03 if j == 1 else 0)), sweep * .62 - drop * k, .035 * math.sin(k * 2.4) + .012 * math.sin(k * 6 + t * 20) + sweep * .25 - (.0022 if j == 1 else 0)))
+                    bar = ss(math.sin((t - k * .035 * side) * 62), .10, .50)
+                    q = (blue * (1 - bar) + deep * bar) if side > 0 else (deep * .8 + pale * .1) * (1 - .5 * bar) + pale * .25 * bar
+                    q = q * (1 - ss(k, .80, 1) * .45) + pale * ss(k, .80, 1) * .45
+                    young = ss(t, .24, .32)
+                    cols[j].append((pale * (1 - young) + q * young) * tone * (1.10 if j == 1 else .92))
+            p.grid(rows, "feather", np.array(cols), closed=False)
     for i in range(14):     # down at the base
         a, h = i * 2.4, p.rng.uniform(.10, .20)
         d = V(math.cos(a), .35, math.sin(a))
