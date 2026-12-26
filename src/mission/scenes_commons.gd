@@ -36,7 +36,7 @@ const SCENES := {
 		{"id": "wheels", "who": "juniper", "say": "Buttons are the easy option. Toy wheels grip better. Pennies are fast but you'll slide about on moss. They don't have to match.", "to": "menu"},
 		{"id": "drives", "who": "juniper", "say": "There's a rubber band near here that winds up. There's a motor out of a toy as well, but it's by the scorpion. Or get something thin and flat, and the wind can do it.", "to": "menu"},
 		{"id": "after", "if": ["last_place=1"], "who": "juniper", "say": "I keep going back to check the cart and there's nothing wrong with it. I had a spare wheel under my arm the whole race.", "mood": "happy", "act": "celebrate", "set": {"talked_after": "yes"}},
-		{"if": ["last_place=1", "stake=captives"], "who": "juniper", "say": "The seven are home. Two of them fell asleep under my bench, so I'm trying not to use the hammer.", "mood": "happy"},
+		{"if": ["last_place=1", "captives_home", "!homecoming_told"], "who": "juniper", "say": "The seven are home. Two of them fell asleep under my bench, so I'm trying not to use the hammer.", "mood": "happy", "set": {"homecoming_told": true}},
 		{"if": ["last_place=1", "land=4"], "who": "juniper", "say": "The east trail's ours now, so you can get at the winged seed. The scorpion walks right past them. Please watch where it is."},
 		{"if": ["last_place=1"], "to": "end"},
 		{"who": "juniper", "say": "Are you hurt? The cart's fine. I looked at that first, sorry, I should have asked you first.", "mood": "neutral", "set": {"talked_after": "yes"}},

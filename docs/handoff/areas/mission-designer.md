@@ -12,6 +12,11 @@ The first mission plays start to finish: ten conversations with lasting choices,
 - **Places moved with the track:** its centre is now (20, -19.5), so `GRID` is (20, 0, -9.5) and the grid side, the leaders, Juniper's spot and Thistle moved with it. Mint and her buttons stand inside the loop, the washers at (22, -36). Nothing lies on the road. This branch, vehicle-engineer and environment-artist must be merged together.
 - While Pip pulls the cart, `world._hitch` moves the follow camera back, up and to one side, because a true-size cart hides him otherwise.
 
+## Race consequences and saves
+Juniper now acknowledges the seven workers after a winning wager, including across a save and reload. The result screen clears the temporary stake, so her conversation reads the lasting `captives_home` flag and sets `homecoming_told` once. Existing saves need no migration. Five checks in `_homecoming` exercise the result screen, a temporary campaign file, the east trail hint and a second victory. The return line failed before this change. Godot 4.3 now passes all 196 checks on this branch without script errors. The headless renderer still logs null mesh errors and missing vehicle parts.
+
+Recovered the UI autosave including the wider hide and shot changes. Round 2 visual review is still pending. The world script leaves attack input to Player.
+
 ## Defeat and saves
 Recovered the mission autosave. Pip now drops and saves the last load at defeat, before the 1.4 s fall. A full-health catch uses the same path. Patrol dialogue waits until recovery so it cannot interrupt the return home. The remaining cargo, inventory and restocked pickup survive reloading. The save format is unchanged.
 
