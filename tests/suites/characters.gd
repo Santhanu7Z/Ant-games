@@ -17,6 +17,7 @@ func run(t, tree: SceneTree) -> void:
 	t.check(odd.skeleton != null, "unknown roles fall back")
 	odd.free()
 
+	_check_riding(t, tree)
 	var pip = _spawn(tree, "pip")
 	await tree.process_frame
 	for action in AntModel.ACTIONS:
@@ -74,3 +75,21 @@ func _check_feet(t, ant) -> void:
 			worst = maxf(worst, absf((z - last) - stride * 0.02))
 		last = z
 	t.check(worst < 0.006, "planted foot does not slide (%.4f)" % worst)
+
+## A queued action alone can still leave the rider standing on the seat.
+func _check_riding(t, tree: SceneTree) -> void:
+	for role in ["pip", "juniper", "ember"]:
+		var rider := _spawn(tree, role) as AntModel
+		var sk := rider.skeleton
+		var hips := sk.find_bone("hips")
+		var foot := sk.find_bone("foot_r")
+		rider.play_action(&"drive")
+		var seated := sk.get_bone_global_pose(hips).origin
+		var toes := sk.get_bone_global_pose(foot).origin
+		t.check(seated.y < 0.3 and toes.z < seated.z - 0.3, role + " sits with feet forward before the first frame")
+		rider.play_action(&"wave")
+		rider._blend.update(0.3)
+		rider._blend.tree.advance(0.3)
+		rider.play_action(&"drive")
+		t.check(sk.get_bone_global_pose(hips).origin.is_equal_approx(seated) and sk.get_bone_global_pose(foot).origin.is_equal_approx(toes), role + " mounts immediately from a gesture")
+		rider.free()
