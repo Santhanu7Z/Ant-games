@@ -9,15 +9,14 @@ Decisions so far, newest last. Later ones win.
 5. Target: **It Takes Two, at least as good.** References are a floor. Improve on them and never copy characters or places.
 6. Pip must look seriously cool, and every named character needs a unique design.
 7. **The music is approved. Do not change it.**
-8. Narration script and voice rejected three times: first as bad, then as "too AI, too rhyming and poetic", then as needing more polish. The owner gave the opening of Avatar: The Last Airbender as inspiration (identified from a fan page; the video could not be opened). The current script is version 4 in `docs/NARRATION.md`. **The owner has not approved it.** Its writing rules cover all dialogue.
+8. Narration script and voice rejected three times: first as bad, then as "too AI, too rhyming and poetic", then as needing more polish. The owner gave the opening of Avatar: The Last Airbender as inspiration (identified from a fan page; the video could not be opened). The current script is version 4 in `docs/NARRATION.md`. **Accepted for now** (26 December): leave it alone until a build is done, then the owner will update it. Its writing rules cover all dialogue.
 9. Claude and ChatGPT Astra take turns and must not collide. See `AGENTS.md`.
 10. Vehicles are built from things found in a backyard. The owner's examples (plastic spoon base, broken toy parts, plastic wrap as a sail) are **only examples; do not limit finds to them**. Collected parts and how they are assembled both shape the vehicle, with a lot of variation. Design: `docs/VEHICLES.md`. This replaces the fixed three-slot carts.
 11. Only run an agent while it has work. Start it when a task is ready, let it stop when done or waiting, and never keep one running to wait or poll.
 12. The size of everything must make sense and stay consistent. 1 unit = 1 cm: `docs/SCALE.md`.
-13. Narrator voice (Juniper): **Bella, "for now"** (26 December). Heart and Sarah remain as auditions. This does not approve the script.
+13. Narrator voice (Juniper): **Bella, "for now"** (26 December). Heart and Sarah remain as auditions.
 
 ## Open questions
-- Whether the owner approves script version 4.
 - Whether co-op split screen is wanted. Assumed no.
 
 ## Reference pictures
