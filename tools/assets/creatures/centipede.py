@@ -221,7 +221,7 @@ def lift_front(p, heights, slide=0.0):
         if i < len(heights):
             d = p.world["seg%d" % i]
             free = np.array(d @ Vector(leg["joints"][3] * V(.82, 1, 1) + V(0, -.02, -.16)))
-            k = min(1.0, heights[0] * 3 * (1 - i / len(heights)) + .0)
+            k = min(1.0, max(heights) * 3 * (1 - i / len(heights)) + .0)
             p.feet[leg["name"]] = lerp(p.feet.get(leg["name"], leg["joints"][3] + V(0, 0, slide)), free, smooth(k))
         elif slide:
             p.feet[leg["name"]] = leg["joints"][3] + V(0, 0, slide * .6)
@@ -250,7 +250,7 @@ def walk(stride, lift, duty, sway, claws):
 
 RISE = (.95, .90, .74, .55, .36, .20, .08)
 COIL = (1.22, 1.10, .86, .58, .32, .12, .02)
-THROW = (-.10, .06, .12, .12, .08, .04, .01)
+THROW = (-.42, -.20, .22, .48, .46, .28, .10)  # arches up and drives the head down
 
 
 def threat(p, t):
@@ -269,16 +269,20 @@ def windup(p, t):
 
 def strike(p, t):
     hit = keys(t, (0, 0), (.24, 1), (.55, 1), (1, .8))
-    lift_front(p, [max(0, lerp(a, b, hit)) for a, b in zip(COIL, THROW)], slide=lerp(.30, -.55, hit))
-    head_pose(p, t, claws=keys(t, (0, 1.4), (.16, 1.4), (.30, -.25), (1, -.1)), feel=lerp(.75, .95, hit), x=lerp(-1.32, .10, hit), sweep=0)
+    for i in range(6, COUNT):  # the body behind bunches into bends as it drives forward
+        p.turn("seg%d" % i, y=.17 * math.cos((i - 6) * .95) * hit)
+    lift_front(p, [lerp(a, b, hit) for a, b in zip(COIL, THROW)], slide=lerp(.30, -.55, hit))
+    head_pose(p, t, claws=keys(t, (0, 1.4), (.26, 1.5), (.42, -.25), (1, -.1)), feel=lerp(.75, 1.15, hit), x=lerp(-1.32, .28, hit), sweep=0)
 
 
 def recover(p, t):
     k = 1 - smooth(t)
     sag = math.sin(math.pi * t)
+    for i in range(6, COUNT):
+        p.turn("seg%d" % i, y=.136 * math.cos((i - 6) * .95) * k)
     ripple(p, t, .06 * sag)
-    lift_front(p, [max(0, h * k) for h in THROW], slide=-.37 * k)
-    head_pose(p, t, claws=.35 * sag, feel=.80 * k - .15 * sag, x=.08 * k - .14 * sag, sweep=1 - k)
+    lift_front(p, [h * k for h in THROW], slide=-.37 * k)
+    head_pose(p, t, claws=.35 * sag, feel=.95 * k - .15 * sag, x=.24 * k - .14 * sag, sweep=1 - k)
 
 
 def hurt(p, t):
@@ -313,9 +317,11 @@ def death(p, t):
         d = p.delta("seg%d" % i)
         hip = leg["joints"][0]
         rigid = np.array(d @ Vector(leg["joints"][3]))
-        curl = np.array(d @ Vector(V(x * .16, hip[1] - .34, hip[2] + .12)))
-        live = lerp(leg["joints"][3], rigid, k)
-        p.feet[leg["name"]] = lerp(live, curl, f)
+        p.feet[leg["name"]] = lerp(leg["joints"][3], rigid, k)
+        turn, vary = d.to_3x3(), _hash(i, x, 11)
+        ankle = np.array(d @ Vector(V(x * (.20 + .22 * vary), hip[1] - .24 - .10 * vary, hip[2] + .10 + .12 * vary)))
+        p.folds[leg["name"]] = (ankle, np.array(turn @ Vector(V(-x, .1 + .5 * vary, .3))), f)
+        p.poles[leg["name"]] = lerp(V(0, 1, 0), np.array(turn @ Vector(V(x * (.15 + .35 * vary), -.25 + .2 * vary, 1.0))), f)
 
 
 build("centipede", s, rig, {

@@ -300,9 +300,15 @@ def death(p, t):
         x = math.copysign(1, leg["joints"][3][0])
         i = int(leg["name"][-1])
         rest = np.array(d @ Vector(leg["joints"][3]))
-        curl = np.array(d @ Vector(V(x * .30, -.35 - .06 * i, -.62 + .30 * i)))
         lively = V(0, .12 * math.sin(t * 40 + i * 2 + x), 0) * (1 - fold) * roll
-        p.feet[leg["name"]] = lerp(lerp(leg["joints"][3], rest, roll), curl, fold) + lively
+        p.feet[leg["name"]] = lerp(leg["joints"][3], rest, roll) + lively
+        # Curled over the belly: knees out to the sides, shins and toes drawn in, no two alike.
+        late = smooth((t - .32 - .05 * ((3 * i + 2 * (x > 0)) % 5)) / .42)
+        turn = d.to_3x3()
+        hip = leg["joints"][0]
+        ankle = np.array(d @ Vector(V(x * (.34 + .05 * (i % 2)), .16 - .07 * ((i + (x > 0)) % 3), hip[2] * 1.15 + .04 * x)))
+        p.folds[leg["name"]] = (ankle, np.array(turn @ Vector(V(-x * .8, .35, .15 * (i - 1.5)))), late)
+        p.poles[leg["name"]] = lerp(V(0, 1, 0), np.array(turn @ Vector(V(x, -.55, (i - 1.5) * .45))), late)
 
 
 build("spider", s, rig, {
