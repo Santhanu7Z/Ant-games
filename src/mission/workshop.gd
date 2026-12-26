@@ -12,7 +12,8 @@ const Picker = preload("res://src/mission/bench_picker.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Places = preload("res://src/mission/places.gd")
 const BENCH := Places.BENCH
-const TOP := BENCH + Vector3(0, 0.68, 0)
+## Carts are longer than the bench, so they are built on the ground before it.
+const STAND := BENCH + Vector3(0, 0, 4.0)
 const SNAP := 74.0
 const MIDDLE := Rect2(340, 60, 622, 600)
 
@@ -61,7 +62,7 @@ func open() -> bool:
 	world.pip.can_move = false
 	world.pip.hide()
 	world.trolley.follow_enabled = false
-	world.trolley.position = TOP
+	world.trolley.position = world._on_ground(STAND)
 	world.trolley.rotation = Vector3(0, PI / 2, 0)
 	world.show_cargo()
 	_undo.clear()
@@ -464,7 +465,7 @@ func push() -> void:
 		tween.tween_property(cart, "rotation:z", 0.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tween.tween_property(cart, "position", home.origin, 0.8).set_trans(Tween.TRANS_SINE)
 		tween.parallel().tween_property(cart, "rotation:y", cart.rotation.y, 0.8)
-	Audio.sfx(&"cart_bump", TOP)
+	Audio.sfx(&"cart_bump", STAND)
 	panel.say(problems[0] if not problems.is_empty() else Juniper.push_words(world.quest.design))
 	tween.finished.connect(func():
 		if world.state == "build":

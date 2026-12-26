@@ -2,7 +2,7 @@ extends Camera3D
 ## The camera at the bench.
 const Icons = preload("res://src/ui/find_icons.gd")
 
-var _yaw: float = 0.16
+var _yaw: float = 0.42
 var _pitch: float = 0.24
 ## 1 shows the whole cart between the two papers; less is closer.
 var _zoom: float = 1.0
@@ -49,7 +49,7 @@ func frame(cart: Node3D, may_refit: bool, delta: float) -> void:
 	var tall := _half.dot(up.abs())
 	var deep := _half.dot(back.abs())
 	var span := tan(deg_to_rad(fov * 0.5))
-	var far := (maxf(wide / (span * 0.86), tall / (span * 0.72)) + deep) * _zoom
+	var far := (maxf(wide / (span * 0.86), tall / (span * 0.8)) + deep) * _zoom
 	near = maxf(0.05, far - deep - 0.45)
 	position = _middle + back * far
 	look_at(_middle)

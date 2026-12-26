@@ -10,6 +10,7 @@ func setup(new_world: Node3D) -> void:
 
 func set_paused(value: bool) -> void:
 	get_tree().paused = value
+	world.hud.race.modulate.a = 0.0 if value else 1.0
 	world.hud.journal.hide()
 	world.hud.pause.hide()
 	if value:
