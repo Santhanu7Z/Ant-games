@@ -48,7 +48,7 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 				if file == &"edging" and label == "stone":
 					label = "paving"
 				if file == &"backdrop":
-					label = "far_lit" if label in ["window", "glow"] else "far"
+					label = "far_lit" if label in ["window", "glow"] else ("far_leaf" if label == "plant" else "far")
 				m.surface_set_material(i, material(label))
 			_meshes["%s/%s" % [file, node.name]] = m
 		scene.free()
@@ -83,6 +83,8 @@ func _create(name: String) -> Material:
 			return shader("water", {"ripple_n": texture("ripple_n"), "noise_tex": texture("noise")})
 		"far", "far_lit":
 			return shader("backdrop", {"lit": 3.2 if name == "far_lit" else 0.0})
+		"far_leaf":
+			return shader("backdrop", {"leafy": 1.0, "leaves": texture("litter")})
 		"window":
 			return shader("glow", {"noise_tex": texture("noise"), "energy": 7.0})
 		"glow":

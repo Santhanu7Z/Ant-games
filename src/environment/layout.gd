@@ -9,7 +9,7 @@ const TRAILS = [
 	[Vector2(-18,-13),Vector2(16,-13),2.55],
 	[Vector2(-17,-26),Vector2(14,-26),2.35],
 	[Vector2(-14,-12),Vector2(-14,-26),1.7],
-	[Vector2(8,-5),Vector2(18,-8),2.4],
+	[Vector2(8,-5),Vector2(20,-9.5),2.4],
 	[Vector2(-15,-26),Vector2(-19.5,-29.5),1.7],
 	[Vector2(25.4,-6.2),Vector2(30,8),1.1],
 	[Vector2(28,-15),Vector2(48,-15),2.5],
@@ -25,14 +25,16 @@ const CLEARINGS = [
 	Vector3(-15,-26,2.4), Vector3(13,-26,2.4), Vector3(42,-15,3.0), Vector3(-7.2,-3.4,2.0), Vector3(46,-18,5.0), Vector3(33,-5,1.2),
 	# Mission spots: caps and Rue, matchstick, washers, bridge peg, Tansy, Mint, rival line-up.
 	Vector3(4.8,-28.3,2.0), Vector3(-1.2,-32.8,2.8), Vector3(18.5,-30.6,1.6), Vector3(-22.5,9.5,1.6),
-	Vector3(-10.5,-14.9,1.8), Vector3(11.8,-15.3,1.6), Vector3(18.2,-7.2,2.6),
+	Vector3(-10.5,-14.9,1.8), Vector3(14,-17,1.6), Vector3(20.2,-8.7,2.6),
 	# Loads Pip can collect.
 	Vector3(-20,6.6,1.6), Vector3(-13.4,6.2,1.6), Vector3(-6.4,2.6,1.3), Vector3(9.4,-10.2,1.6), Vector3(1.4,-29.6,1.6), Vector3(9.6,-29.8,1.6),
-	Vector3(25.4,-6.2,1.6), Vector3(35.4,-15.4,1.6), Vector3(20.5,-29.5,1.6), Vector3(30,8,1.8), Vector3(28.4,9.6,1.6)
+	Vector3(25.4,-6.2,1.6), Vector3(35.4,-15.4,1.6), Vector3(19.5,-36,1.6), Vector3(30,8,1.8), Vector3(28.4,9.6,1.6)
 ]
-const TRACK_CENTER := Vector2(18,-18)
+## Fallen leaves that lead the eye along the first path: model, x, z, scale.
+const BIG_LEAVES = [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.8], ["leaf_dry_b", -1.9, -2.6, 0.6], ["leaf_dry_a", 1.6, -7.6, 0.7], ["leaf_dry_a", -2.3, 9.0, 0.9]]
+const TRACK_CENTER := Vector2(20,-19.5)
 const TRACK_RADII := Vector2(12,10)
-const TRACK_HALF := 2.8
+const TRACK_HALF := 4.6
 const POND_CENTER := Vector2(-25,-17)
 const POND_RADII := Vector2(5.4,7.2)
 ## Models that plants must not grow through: x, z, radius.
@@ -98,7 +100,7 @@ const SOILS = [
 ]
 ## Rises: x, z, radius, height. The first is dandelion hill.
 const HILLS = [
-	Vector4(18,7.5,9.5,4.4), Vector4(-15,15,9,2.6), Vector4(-19,-3,6,1.6), Vector4(9,24,8,1.8), Vector4(-10,-35,9,2.2), Vector4(15,-37,9,2.0), Vector4(32,-26,7,1.6)
+	Vector4(18,7.5,9.5,4.4), Vector4(-15,15,9,2.6), Vector4(-19,-3,6,1.6), Vector4(9,24,8,1.8), Vector4(-10,-35,9,2.2), Vector4(15,-37,9,2.0), Vector4(41,-28,7,1.6)
 ]
 
 static func relief(p: Vector2, lump: float, roll: float) -> float:
@@ -131,16 +133,23 @@ static func relief(p: Vector2, lump: float, roll: float) -> float:
 ## Hand-placed plants: model, x, z, size.
 const SPECIMENS = [
 	["mound_b", -5.9, -11.9, 0.62], ["mound_a", -7.2, 2.6, 0.9], ["mound_b", 9.4, 1.0, 0.85], ["mound_a", 5.2, 14.4, 1.0], ["mound_c", 4.6, 1.3, 0.8],
-	["mound_a", -6.2, 14.8, 1.1], ["mound_b", -11.2, -20.2, 0.7], ["mound_a", 18, -17, 1.0], ["mound_c", 15.0, -19.5, 1.2], ["mound_c", 21.5, -16.5, 1.4],
+	["mound_a", -6.2, 14.8, 1.1], ["mound_b", -11.2, -20.2, 0.7], ["mound_a", 20, -19, 1.0], ["mound_c", 17.4, -21, 1.0], ["mound_c", 23.3, -18, 1.1],
 	["mound_a", 6.0, -31.0, 1.1], ["mound_b", 26.4, -4.0, 1.1], ["mound_a", 38.0, -10.0, 1.2], ["mound_b", 36.0, -21.5, 1.0],
 	["mound_a", -17.0, 2.5, 1.2], ["mound_c", -16.6, -7.9, 0.9],
 	["daisy_a", -9.6, 5.4, 1.0], ["daisy_b", -12.0, 7.0, 1.0], ["daisy_b", 12.0, 5.4, 0.95], ["daisy_a", 30.5, -31.0, 1.0],
-	["daisy_b", -7.5, -32.0, 1.0], ["daisy_a", 38, 3, 1.2], ["daisy_a", -33, -6, 1.2], ["daisy_b", 17.0, -20.5, 0.62],
-	["dandelion", 22.5, 2.0, 1.0], ["dandelion", -13.5, 12.0, 1.0], ["dandelion", 6.6, -34.4, 0.9], ["dandelion", 19.2, -15.0, 0.45],
+	["daisy_b", -7.5, -32.0, 1.0], ["daisy_a", 38, 3, 1.2], ["daisy_a", -33, -6, 1.2], ["daisy_b", 19.0, -22.0, 0.62],
+	["dandelion", 22.5, 2.0, 1.0], ["dandelion", -13.5, 12.0, 1.0], ["dandelion", 6.6, -34.4, 0.9], ["dandelion", 21.4, -17.0, 0.45],
 	["dandelion_puff", 17.5, 7.0, 1.15], ["dandelion_puff", 20.2, 5.0, 0.9], ["dandelion_puff", 14.8, 8.8, 0.95], ["dandelion_puff", 21.0, 9.6, 1.05], ["dandelion_puff", 12.6, 8.6, 0.8], ["dandelion_puff", 23.6, 7.0, 0.95], ["dandelion", 16.0, 4.4, 0.9], ["dandelion", 13.0, 6.0, 0.8],
 	["dandelion_puff", -20.0, -3.4, 1.0], ["dandelion_puff", 24.5, -34.5, 1.0], ["dandelion_puff", 34.5, -5.6, 1.0],
 	["shrooms_a", -4.6, -7.6, 0.62], ["plum_a", -3.6, -12.9, 0.7], ["plum_a", 4.9, -13.6, 0.8], ["shrooms_a", 5.6, 3.4, 0.7], ["broad_a", -5.4, 1.2, 0.8], ["plum_a", -5.2, 8.0, 0.8],
-	["fern", -9.4, -21.2, 0.8], ["fern", 21.6, 14.0, 0.9], ["fern", -15.4, -32.2, 0.9], ["fern", -17.5, 7.0, 1.2], ["fern", 27, -28, 1.0], ["fern", 6.6, 20.0, 1.0],
+	["fern", -9.4, -21.2, 0.8], ["fern", 21.6, 14.0, 0.9], ["fern", -15.4, -32.2, 0.9], ["fern", -17.5, 7.0, 1.2], ["fern", 34.5, -31.5, 1.0], ["fern", 6.6, 20.0, 1.0],
 	["mushroom_a", -6.5, -12.9, 0.9], ["mushroom_b", -7.6, -12.6, 1.0], ["mushroom_a", 10.8, 1.9, 1.1], ["mushroom_b", 11.7, 1.4, 1.2],
 	["mushroom_a", -13.2, -21.2, 1.0], ["mushroom_b", -12.6, -22.0, 1.0], ["mushroom_b", 4.4, 14.0, 1.1], ["mushroom_a", 37.0, -9.0, 1.4], ["mushroom_a", 7.2, -30.0, 1.0], ["mushroom_b", 6.4, -29.4, 1.0]
 ]
+
+static func on_big_leaf(p: Vector2) -> bool:
+	## Stones would poke through the leaf.
+	for l in BIG_LEAVES:
+		if p.distance_to(Vector2(l[1], l[2])) < 1.7 * l[3]:
+			return true
+	return false

@@ -22,7 +22,8 @@ Round 2 wants S1, the follow camera, look-back, the ground view, the left turn (
 2. S2 nest mouth, S3 workshop, S4 dandelion hill. Then S5 pond, S6 ice cream, S7 race, and one unposed follow-camera frame per area.
 3. Landmark places, positions agreed with mission-designer. True scale, no brands. Keep ground flat and clear for 1.6 around each load.
    - Picnic: centre (-22,-32.5), radius 6 to 7, clear patch (-15,-26). Keep (-14.2,-15.5) to (-14.2,-24.5) and (-9,-26.2) open.
-   - Shed spill: garden trowel, centre (24,-29), clear patch (20.5,-29.5); a spider hunts around (22,-35.5).
+   - Shed spill: garden trowel, moved off the wider road to centre (23,-36), clear patch (19.5,-36); a spider hunts around (22,-35.5), agree both with mission-designer.
+   - Track moved to centre (20,-19.5), half width 4.6: merge this branch and `agent/vehicle-engineer` together. `world.gd` GRID and Mint (14,-17) are for the lead and mission-designer.
    - Lost toys: half-buried dumper, centre (34,11), clear patches (30,8) and (28.4,9.6); walkable from (25,-7.5) to (30,8).
    - Other loads that need 1.6 clear: tin lid (-20,6.6), pennies (-13.4,6.2), pencil (-6.4,2.6), rubber band (9.4,-10.2), band winder (3.6,-17.4), feather (-2.4,-20.5), paperclips (1.4,-29.6), burr (9.6,-29.8), honey (25.4,-6.2), toy motor (35.4,-15.4). List: `src/mission/places.gd`.
 4. Cut draw calls and triangles: moss tufts, small stones, shadow casters.

@@ -47,7 +47,7 @@ def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb
     m = Mesh(seed)
     g = m.rng
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
-    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, 6, 7)
+    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, *((6, 7) if na > 9 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
     y0, age, sag = g.uniform(0, TAU), g.random(), g.uniform(-.15, .35)
     for i in range(leaves):
         k = g.uniform(0, 1)
@@ -465,7 +465,7 @@ if __name__ == "__main__":
         "plum_a": rosette(73, 8, 1.9, .22, ("#4a2f4c", "#96567a", "#e2a0a8"), (.6, 1.2), .05), "plum_b": rosette(74, 7, 1.1, .26, ("#52344e", "#a8627c", "#f0b4a8"), (.5, 1.0), .05),
         "shrooms_a": mushroom_ring(75, 6, 1.1, "#a8482a", "#e08a4c", .6, 2.3), "shrooms_b": mushroom_ring(80, 8, .8, "#b07a3a", "#ecc67c", .3, 1.2),
         "grass_far": far_grass(14, 16, 5.0, 1.9),
-        "moss_a": moss_patch(21, .5, 170, .075), "moss_b": moss_patch(22, .8, 330, .10),
+        "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),
         "mound_a": moss_mound(23, 1.5, 1.5, 1500), "mound_b": moss_mound(24, 2.3, 2.4, 2300), "mound_c": moss_mound(25, .8, .6, 700),
         "daisy_a": daisy(31, 6.5), "daisy_b": daisy(32, 4.6), "dandelion": dandelion(33, 5.6, False), "dandelion_puff": dandelion(34, 6.4, True),
         "violet": violet(35), "parachute": parachute(37), "fern": fern(36, 8, 4.2),

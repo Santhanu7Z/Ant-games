@@ -22,6 +22,7 @@ func _smooth_edges(q: int) -> void:
 	var view := get_viewport()
 	view.msaa_3d = Viewport.MSAA_DISABLED
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	view.mesh_lod_threshold = [4.0, 3.0, 2.0][q]
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	view.scaling_3d_scale = [0.85, 1.0, 1.3][q]
 
@@ -37,11 +38,9 @@ func _make_sun(q: int) -> void:
 	sun.shadow_blur = 1.2
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q > 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = [45.0, 80.0, 120.0][q]
-	sun.directional_shadow_split_1 = 0.08 if q > 0 else 0.25
-	sun.directional_shadow_split_2 = 0.20
-	sun.directional_shadow_split_3 = 0.45
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = [35.0, 50.0, 60.0][q]
+	sun.directional_shadow_split_1 = 0.24
 	sun.directional_shadow_blend_splits = q == 2
 	sun.light_volumetric_fog_energy = 1.0
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY

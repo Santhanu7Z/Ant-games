@@ -21,7 +21,6 @@ const PIECES = [
 	["fence", 4.7, 7.6, 1.68, 1.0],
 	["fence", -4.7, 16.6, 1.5, 1.0],
 	["fence", 11.6, -1.9, 0.25, 0.9],
-	["fence", 4.9, -20.6, 1.62, 1.0],
 ]
 ## Bunting spans: ends in world space.
 const LINES = [

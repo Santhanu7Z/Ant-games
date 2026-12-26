@@ -298,8 +298,11 @@ def fence(seed, L):
 
 def lamp_post(seed):
     m = Mesh(seed)
-    post(m, (0, -.15, 0), (.10, 1.9, 0), .075, wraps=(.8,))
-    h = m.tube([v3(.09, 1.75, 0), v3(.25, 2.15, .02), v3(.55, 2.2, .04), v3(.68, 2.02, .05)], [.06, .05, .04, .03], "bark", BARK, BARK2, 8, 12, rough=.25)
+    # One crooked stick, bent over at the top like a shepherd's crook.
+    h = m.tube([v3(0, -.15, 0), v3(.05, .5, .03), v3(-.01, 1.1, -.02), v3(.05, 1.7, 0), v3(.22, 2.12, .02), v3(.52, 2.2, .04), v3(.68, 2.02, .05)],
+               [.088, .078, .072, .064, .052, .040, .028], "bark", BARK, BARK2, 14, 30, rough=.24)
+    m.wrap(h[13], h[14] - h[12], .076, 5, .016)
+    m.tube([h[8], h[8] + v3(-.05, .05, .06), h[8] + v3(-.08, .13, .09)], [.045, .032, .022], "bark", BARK, BARK2, 9, 6, rough=.25)
     lantern(m, h[-1] - UP * .48, 1.0)
     m.blob((.12, .02, .1), (.22, .14, .2), "stone", "#9a8f86", None, 14, 9, .25, facet=.3)
     m.bake_ao(.6, .6, 12)
@@ -310,14 +313,14 @@ def bunting(seed, L, sag):
     """Thread along x hung with petal and leaf flags; ends at y 0."""
     m = Mesh(seed)
     thread_line(m, (-L / 2, 0, 0), (L / 2, 0, 0), sag, .02)
-    cols = ["#b58a45", "#a34f3c", "#cfc09a", "#4f7f80", "#b07a80", "#7f9450"]
+    cols = ["#8f7038", "#7e3d30", "#b3a582", "#46696a", "#8e6066", "#66793f"]
     n = int(L / .62)
     for i in range(n):
         t = (i + .5) / n
         o = v3((t - .5) * L, -sag * 4 * t * (1 - t), 0)
         c, w, h, tw = cols[i % 6], .21, m.rng.uniform(.42, .52), m.rng.uniform(-.25, .25)
         m.sheet(lambda u, v: o + v3((u - .5) * 2 * w * (1 - v ** 1.6), -.01 - v * h, .10 * math.sin(v * 2.4 + u * 2 + i) * v + (u - .5) * tw), 7, 7, "plant",
-                lambda u, v: np.append(mix(c, "#fff2d0", .22 * v), .95), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .9 + .05))
+                lambda u, v: np.append(mix(c, "#fff2d0", .22 * v), .55), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .9 + .05))
     return m
 
 

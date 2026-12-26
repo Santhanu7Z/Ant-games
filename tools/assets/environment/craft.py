@@ -2,7 +2,7 @@
 from kit import *
 from rocks import acorn_cap
 
-BARK, BARK2 = "#8a5f3d", "#4d3524"
+BARK, BARK2 = "#80644a", "#483729"
 PEEL, PEEL2 = "#c99a62", "#8f6238"
 YELLOW, YELLOW2 = "#b98a48", "#7a5626"  # undyed flax; the strongest yellow belongs to Pip's scarf
 
