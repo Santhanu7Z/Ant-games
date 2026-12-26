@@ -17,6 +17,7 @@ func run(t, tree) -> void:
 	t.check(film.running and film.camera.current, "opening takes the camera")
 	t.check(is_equal_approx(film.duration, 150.0), "opening lasts 150 seconds")
 	t.check(not pip.visible and not world.trolley.visible, "gameplay cast and trolley are off the set")
+	_captions(t, film)
 	var ok := true
 	for i in range(film.shots.size()):
 		film.seek(film.shot_start(i) + film.shots[i].len * 0.5)
@@ -47,14 +48,17 @@ func run(t, tree) -> void:
 
 	# Skip at awkward moments: first frame, mid-dissolve, war, last instant.
 	var clean := true
+	var cleared := true
 	for moment in [0.0, 9.2, 58.0, 84.0, 88.0, 112.4, 149.9]:
 		film.begin()
+		cleared = cleared and film.overlay._caption.text.is_empty() and is_zero_approx(film.overlay._caption.modulate.a)
 		film.seek(moment)
 		await tree.process_frame
 		film.skip()
 		clean = clean and not film.running and pip.camera.current and pip.visible and film.stages.is_empty()
 		clean = clean and _look(world) == before and _visibility(world) == children and not film.overlay.visible
 		await tree.process_frame
+	t.check(cleared, "replays start with no stale caption")
 	t.check(clean, "skipping at any time leaves nothing behind")
 	t.check(ended[0] == 8, "each run completes exactly once")
 	var key := InputEventKey.new()
@@ -98,3 +102,23 @@ func _visibility(world) -> Array:
 		if child != world.cinematic and child is Node3D:
 			seen.append([child.name, child.visible, child.process_mode])
 	return seen
+
+func _captions(t, film) -> void:
+	var enabled: bool = film.subtitles
+	film.subtitles = true
+	var label: Label = film.overlay._caption
+	var synced := true
+	for cue in Opening.LINES:
+		film.seek(cue[0] + cue[1] * 0.5)
+		synced = synced and label.text == cue[2] and is_equal_approx(label.modulate.a, 1.0)
+	t.check(synced, "all captions are visible immediately when seeking to mid-line")
+	film.seek(4.0)
+	film.subtitles = false
+	film._process(0.01)
+	t.check(label.text.is_empty() and is_zero_approx(label.modulate.a), "disabling subtitles clears the current line")
+	film.subtitles = true
+	film._process(0.01)
+	t.check(label.text == Opening.LINES[0][2] and is_equal_approx(label.modulate.a, 1.0), "enabling subtitles restores the current line")
+	film.seek(11.7)
+	t.check(label.text.is_empty() and is_zero_approx(label.modulate.a), "seeking between lines leaves no previous caption")
+	film.subtitles = enabled

@@ -4,12 +4,12 @@
     "since": 1798238235
   },
   "character-artist": {
-    "holder": "claude",
-    "since": 1798260216
+    "holder": "astra",
+    "since": 1798265717
   },
   "environment-artist": {
-    "holder": "claude",
-    "since": 1798260218
+    "holder": "astra",
+    "since": 1798265717
   },
   "vehicle-engineer": {
     "holder": "claude",
@@ -24,8 +24,8 @@
     "since": 1798260215
   },
   "cinematic-director": {
-    "holder": "claude",
-    "since": 1798238235
+    "holder": "astra",
+    "since": 1798265718
   },
   "audio-composer": {
     "holder": "claude",

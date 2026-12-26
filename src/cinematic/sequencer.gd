@@ -104,9 +104,14 @@ func begin() -> void:
 func seek(t: float) -> void:
 	if not running:
 		return
-	elapsed = clampf(t, 0.0, duration - 0.001)
-	index = -1
 	silent = true
+	if index >= 0:
+		stages[index].leave()
+	index = -1
+	overlay.clear_picture()
+	if voice_prefix != "":
+		Audio.stop_voice()
+	elapsed = clampf(t, 0.0, duration - 0.001)
 	_evaluate(0.0, true)
 	silent = false
 
@@ -260,15 +265,17 @@ func _narrate() -> void:
 	for n in range(lines.size()):
 		if elapsed >= lines[n][0] and elapsed < lines[n][0] + lines[n][1]:
 			now = n
-	if now == _line:
-		return
+	# The voice fires once on entry. Caption opacity follows film time so a
+	# seek or a settings change never has to restart the recording.
+	if now >= 0 and now != _line and not silent and voice_prefix != "":
+		Audio.voice(StringName("%s%d" % [voice_prefix, now + 1]))
 	_line = now
-	if now < 0:
+	if now < 0 or not subtitles:
 		overlay.say("")
 		return
-	overlay.say(lines[now][2] if subtitles else "")
-	if not silent and voice_prefix != "":
-		Audio.voice(StringName("%s%d" % [voice_prefix, now + 1]))
+	var age: float = elapsed - lines[now][0]
+	var remaining: float = lines[now][1] - age
+	overlay.say(lines[now][2], smoothstep(0.0, 0.2, minf(age, remaining)))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not running:

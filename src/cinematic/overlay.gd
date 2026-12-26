@@ -7,11 +7,7 @@ var _bottom := ColorRect.new()
 var _veil := ColorRect.new()
 var _held := TextureRect.new()
 var _caption := Label.new()
-var _held_left: float = 0.0
-var _held_time: float = 1.0
-var _open: float = 0.0
-var _wanted: float = 0.0
-var _last: float = 0.0
+var _held_time := 0.0
 
 func _init() -> void:
 	layer = 8
@@ -38,21 +34,24 @@ func _init() -> void:
 	_caption.add_theme_constant_override("outline_size", 4)
 
 func start() -> void:
-	visible = true
-	_held.visible = false
-	_held_left = 0.0
+	clear_picture()
 	say("")
+	visible = true
 
 func finish() -> void:
 	visible = false
-	_held.texture = null
+	clear_picture()
 	say("")
 
-func say(text: String) -> void:
-	_wanted = 1.0 if text != "" else 0.0
-	if text != "":
+func clear_picture() -> void:
+	_held_time = 0.0
+	_held.visible = false
+	_held.texture = null
+
+func say(text: String, opacity: float = 0.0) -> void:
+	if _caption.text != text:
 		_caption.text = text
-		_open = 0.0
+	_caption.modulate.a = opacity
 
 ## Freeze the outgoing picture and let the next shot rise through it.
 func hold_picture(view: Viewport, seconds: float) -> void:
@@ -64,19 +63,14 @@ func hold_picture(view: Viewport, seconds: float) -> void:
 	_held.texture = ImageTexture.create_from_image(image)
 	_held.visible = true
 	_held_time = seconds
-	_held_left = seconds
 
 func frame(t: float, length: float, shot: Dictionary) -> void:
-	var dt := clampf(t - _last, 0.0, 0.1)
-	_last = t
-	if _held_left > 0.0:
-		_held_left = maxf(0.0, _held_left - dt)
-		_held.modulate.a = smoothstep(0.0, 1.0, _held_left / _held_time)
-		_held.visible = _held_left > 0.0
-	else:
-		_held.visible = false
-	_open = move_toward(_open, _wanted, dt * 4.0)
-	_caption.modulate.a = _open
+	# Dissolves start on the cut. A slow frame must not prolong the old image.
+	if _held.visible:
+		if t >= _held_time:
+			clear_picture()
+		else:
+			_held.modulate.a = 1.0 - smoothstep(0.0, _held_time, t)
 	# fade_in / fade_out: [seconds, colour]
 	var veil := Color(0, 0, 0, 0)
 	if shot.has("fade_in"):

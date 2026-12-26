@@ -3,7 +3,9 @@
 ## State
 The opening is cut to narration version 4: 33 shots, exactly 150 s, tests pass. The first low-quality contact sheet of this cut is being checked; framing and light of the new shots are first drafts. Not submitted to the judge.
 
-Only Pip has a finished model. Other roles show whatever `src/characters/ant_library.gd` falls back to, so shots that depend on who is who cannot be judged yet.
+Astra, 26 December. Captions now follow the cue clock during playback and seeks. Changing the subtitle setting updates the current line without triggering another voice. Seeking leaves the previous stage, cancels any held dissolve frame and stops the old recording. Replays clear captions. All 136 branch checks passed in Godot 4.3. No in-engine visual PASS yet.
+
+The separate character branch has Pip, Juniper and Ember. Check framing with those rigs in the combined build. Other leads still use fallbacks.
 
 ## The cut
 | Time | Shots | File in `src/cinematic/opening/` |
@@ -30,6 +32,6 @@ Everything is data in `src/cinematic/opening.gd`: `len`, camera keys, light, gra
 `tools/reel.sh out=build/x size=640x360 settle=3 at=0.25,0.8 cols=4 --yard-quality=0` renders the whole opening and `build/x/sheet.png`. Add `shots=a,b` or `times=84.0,84.1 run=1` for motion.
 
 ## Watch out
-- The voice files in `assets/audio/voice/opening_*.ogg` are recordings of an older script and play against the wrong lines until audio-composer replaces them.
+- Integration now includes Bella reading version 4. Leave the script and music unchanged pending the owner’s build review.
 - Godot 4.3 blurs the whole frame when MSAA and depth of field are both on; the sequencer turns MSAA off during the film and restores it at the end and on skip.
 - `seek(t)` shows any moment; cues are silent while seeking.
