@@ -183,7 +183,8 @@ func _stones() -> void:
 		rock.add(shape, pose, Color.WHITE)
 		var leaf := shape.create_trimesh_shape()
 		leaf.backface_collision = true
-		kit.solid(self, leaf, pose)
+		var body := kit.solid(self, leaf, pose) as StaticBody3D
+		body.add_to_group(&"fallen_leaf")
 	# Crushed leaf and twig trodden into the trails.
 	for i in int(1500 * density):
 		var p := _spot(Layout.HERO)
