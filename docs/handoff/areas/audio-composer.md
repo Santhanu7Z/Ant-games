@@ -1,13 +1,11 @@
 # audio-composer
 
 ## State
-Score, effects, ambience and the audio system are finished and merged. **The score is approved; do not change it.**
-The files in `assets/audio/voice/` are still the rejected first script in the wrong voice. `tools/audio/narration.py` has been rewritten for script version 4 (docs/NARRATION.md) and four candidate voices. Auditions are being recorded.
+Score, effects, ambience, audio system and script version 4 narration are finished and merged. **The score is approved; do not change it.**
+Three auditions are in `docs/handoff/auditions/`: heart, bella, sarah. The owner has them and has not chosen. The game plays heart until then. Neither the script nor the voice is approved.
 
 ## Next
-1. Set the pace or seed per line in `VOICES`, then `narration.py MODELS audition` writes `docs/handoff/auditions/audition_<voice>.ogg`. The owner chooses.
-2. Set `FINAL`, run `narration.py MODELS final`, delete `opening_14` to `opening_21` with their `.import` files.
-3. Update `LINE_WINDOWS` in `tests/suites/audio_api.gd` and the voice row in `docs/CREDITS.md`; import; run the tests.
+Nothing until the owner answers. Then set `FINAL` in `tools/audio/narration.py`, run `narration.py MODELS final`, update `docs/CREDITS.md`, import and run the tests. If the wording changes, update `docs/NARRATION.md` first and `LINE_WINDOWS` in `tests/suites/audio_api.gd` afterwards.
 
 ## Tools
 `tools/audio/build.sh [MODELS]` rebuilds everything (needs `tools/setup_toolchain.sh`). Python packages: `tools/audio/requirements.txt`. Model links are at the top of `narration.py`.
