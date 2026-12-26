@@ -9,7 +9,8 @@
 - Judge round 2: five of eight frames pass; see below. Spider and centipede not submitted yet.
 
 ## Next
-1. Spider round 2 (c0000d13) is with the judge. Centipede (b0a520b2) is reworked but its frames are not rendered yet: do that, then submit it for round 1.
+1. Not rendered yet: the reworked death poses of spider and centipede, and the clouded eye in `creature_part.gdshader` (shared, so the scorpion's death changes too: show that frame again).
+2. Then send the judge the spider's death from both sides (round 3), the full centipede set (round 1) and the scorpion's death.
 
 ## Judge: scorpion PASS (round 3, b3653ea, scorpion.glb md5 b913982c)
 Order: colour / materials / form / depth / clean / character / identity / craft.
@@ -41,6 +42,24 @@ Standard views: with Pip, quarter, face, rear, wind-up, strike from both sides, 
 
 Required: in the threat, jaws apart and down with fangs in profile, eyes and brows clear, bare jaw dark; in death, legs in an uneven curl crossing over a visible belly, one fallen open, a dulled eye showing. Polish: finer tufted fur with worn patches; a broken red to pale border on the abdomen. All done for round 2.
 Keep: the face, green eyes, banded legs, rim light on the fur, feet, the airborne pounce.
+
+## Judge: wolf spider round 2 (93bd4fb, md5 c0000d13): FAIL on the death pose only
+| Frame | Scores |
+|---|---|
+| with Pip | 8 9 8 8 8 9 8 9 |
+| quarter | 8 9 8 8 8 8 8 9 |
+| face | 9 9 9 8 8 9 9 9 |
+| rear | 9 9 8 8 8 8 8 9 |
+| wind-up | 8 9 8 8 8 9 8 9 |
+| strike, both sides | 8 throughout |
+| front threat | 9 9 8 8 8 9 9 9 |
+| threat, further back | 9 9 8 8 8 8 9 9 |
+| death left | 8 7 7 8 6 7 8 7, fail |
+| death right | 7 7 6 7 6 6 8 7, fail |
+
+Required: dead eyes stay dark and wet under a thin film, small eyes black; the body and two knees press into the soil. Polish: front legs aside so face and belly show; fang tips inward or the belly edge darker, so the far threat does not grin.
+Measured cause: the pose was tilted, abdomen 0.46 under the ground and the front legs 0.5 above it. Corrected.
+Keep: the threat, the fur, the deep red jaws, the open rear leg.
 
 ## How it fits together
 - `src/player.gd` moves Pip; `src/combat/staff.gd` decides swings, dodge, flinch; `follow_camera.gd` is the camera rig. `player.apply_xp(total)` sets level from `progression.gd`.

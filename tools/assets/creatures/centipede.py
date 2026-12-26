@@ -313,8 +313,10 @@ def death(p, t):
         at = V(0, HIGH, i * STEP)
         coil = coil @ translate(at) @ rotate(y=(.10 + .013 * i) * smooth((t - i * .018) / .6)) @ translate(-at)
         roll = 1.75 * smooth((t - i * .02) / .5)
-        p.world["seg%d" % i] = coil @ translate(at + V(0, -.05 * smooth(t), 0)) @ rotate(z=roll) @ translate(-at)
+        p.world["seg%d" % i] = coil @ translate(at + V(0, -.05 * smooth(t) + .20 * k, 0)) @ rotate(z=roll) @ translate(-at)
     head_pose(p, t, claws=.8 * (1 - k), feel=-.3 * k, x=-.3 * k, sweep=1 - k)
+    p.turn("feelL0", y=-.19 * k)  # the lower feeler lies along the ground
+    p.turn("feelL1", y=-.10 * k)
     for leg in rig.legs:
         i, x = int(leg["name"][4:]), 1 if leg["name"][3] == "R" else -1
         f = smooth((t - .25 - i * .02) / .3)

@@ -34,13 +34,15 @@ void fragment() {
 		vec3 bounce = reflect(-VIEW, NORMAL);
 		vec3 spot = normalize(up * 0.75 + vec3(-0.42, 0.0, 0.55));
 		float glint = smoothstep(0.970, 0.982, dot(bounce, spot));
-		EMISSION += vec3(1.0, 0.97, 0.9) * glint * 0.9 * (1.0 - dull);
-		ROUGHNESS = mix(0.32, 0.6, dull);  // soft body, so no hard horizon line; the coat is sharp
-		SPECULAR = mix(0.45, 0.25, dull);
-		CLEARCOAT = 0.6 * (1.0 - dull);
-		CLEARCOAT_ROUGHNESS = 0.03;
-		ALBEDO = mix(ALBEDO, vec3(0.20, 0.185, 0.165), dull * 0.62);
-		EMISSION *= 1.0 - dull * 0.9;
+		EMISSION += vec3(1.0, 0.97, 0.9) * glint * 0.9;
+		ROUGHNESS = mix(0.32, 0.5, dull);  // soft body, so no hard horizon line; the coat is sharp
+		SPECULAR = mix(0.45, 0.35, dull);
+		CLEARCOAT = 0.6 * (1.0 - 0.6 * dull);
+		CLEARCOAT_ROUGHNESS = mix(0.03, 0.2, dull);
+		// In death the light inside goes out under a thin film; the ball stays dark and wet.
+		float film = 0.35 + 0.65 * smoothstep(0.25, 0.95, facing);
+		ALBEDO = mix(ALBEDO, ALBEDO * 0.45 + vec3(0.050, 0.054, 0.052) * film, dull * step(0.004, max(paint.r, max(paint.g, paint.b))));
+		EMISSION *= 1.0 - dull * 0.55;
 	}
 	ALBEDO = mix(ALBEDO, vec3(1.0, 0.86, 0.7), flash * 0.7);
 }
