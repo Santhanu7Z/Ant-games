@@ -4,13 +4,13 @@
 - Astra, 26 December: a successful dodge now discards the previous swing's remaining forward impulse. Both light and heavy cancellations previously pulled Pip back into reach after the dodge. Seven regression checks cover movement, unlock level and rejected cancellation in `tests/suites/combat.gd`.
 - Recovered Claude's round-two scorpion textures, shader changes and creature generator edits from autosave `05dbdb8`. Round two still needs visual review.
 - Player, camera, staff combat, creature senses, AI and progression work; `tests/suites/combat.gd` covers them. Jump, staff reach and camera range follow `docs/SCALE.md`.
-- Scorpion, wolf spider and centipede: sculpted, rigged, ten baked clips each. Spider and scorpion have final maps; the centipede has quick `BAKE=768` maps and still needs a final bake.
+- Scorpion, wolf spider and centipede: sculpted, rigged, ten baked clips each, all with final 2048 maps.
 - Checked only in a throwaway merge with `agent/character-artist`: a fight with the new Pip works from the follow camera. This branch still shows the old primitive Pip.
 - Judge round 2: five of eight frames pass; see below. Spider and centipede not submitted yet.
 
 ## Next
-1. Judge: scorpion, spider, then centipede, beside the new Pip.
-2. Final bake of the centipede (`tools/assets/creatures/centipede.py` without `BAKE`), import, commit.
+1. Scorpion round 3 was submitted to the judge (all four round 2 items answered). Act on the verdict.
+2. Submit the spider, then the centipede; neither has been judged. Shots: threat with Pip, quarter, face, rear, wind-up, strike, death.
 
 ## Judge: scorpion round 2 (2026-12-26): FAIL, one step short
 Order: colour / materials / form / depth / clean / character / identity / craft; 8 is needed everywhere.
@@ -43,6 +43,7 @@ Round 1 (all fixed except as above): brow and eyes, leg joints, strike reach, te
 - Models: `creature_lib.py` (sculpt, rig, clip baking), `chitin.py` (Cycles bake to albedo, normal, ORM), one script per creature. `BAKE=768` in the environment gives a quick bake; leave it out for the final 2048 maps (about 8 minutes on a busy machine).
 
 ## Tools
+- A creature script with `--nobake` rewrites only the `.glb`: use it when just the clips change. If any shape changes, bake again or the textures no longer fit.
 - `tests/stages/creature_stage.gd` stages one creature; with `set=place:Vector3(46,0,-18)` it stands in the real yard (then use `set=eye:`, `set=aim:`, `set=turn:`, `set=lens:`). Add `--yard-quality=1` for speed.
 - `tests/stages/duel.gd` plays a scripted fight and saves frames from Pip's camera; its header has the command.
 - `tests/run_one.gd -- --ant-game-test suite=combat` runs one suite.
