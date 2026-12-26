@@ -8,9 +8,12 @@ Vehicles are built from junk: catalogue, assembly rules, statistics, simulation,
 - The band drive now runs backwards from the stub, clear of the seated driver. `CartVisual.add_controls()` adds a tiller and footrest at character-artist's hand and foot points (tiller bar x +-0.15, y 0.28, z -0.33 from the seat; soles y 0.13, z -0.54).
 - The matchstick base uses 4.5 cm matches.
 
+## Merge together, not alone
+The course centre moved from (18, -18) to (20, -19.5) so that the road clears the workshop. `race_course.gd` has it here; `layout.gd` (TRACK_CENTER, TRACK_HALF 4.6) is on `agent/environment-artist`, and GRID (20, 0, -9.5), in `src/mission/places.gd`, is on `agent/mission-designer`. The lead merges the three branches at once and updates ARCHITECTURE.md. Approved by the lead.
+
 ## Next
-1. Judge (visual-judge) for the spoon cart with the wrap sail. Then the rest of set 1.
-2. Race course models are built (`track_*.glb`, build_track.py) but not yet looked at or judged. Signature view 7.
+1. Spoon cart with the wrap sail was submitted to the visual judge at 4f45d2d (round 1): act on the verdict. Then the rest of set 1.
+2. Race course models are built (`track_*.glb`, build_track.py) and look good in `tests/dev/race_view.gd`; not judged yet. Signature view 7.
 3. Tillers for the four rivals once character-artist gives grip points.
 4. `chassis_twig` is 92k triangles, over budget; it is the oldest model.
 5. Set 2 towards 40 finds. Tell mission-designer each new id.
