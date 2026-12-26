@@ -240,7 +240,10 @@ static func stats(design: Dictionary, rider: String = "pip") -> Dictionary:
 static func random(seed_value: int, up_to_set: int = 9, owned: Variant = null) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var ties := Catalogue.LASHINGS.keys().filter(func(id): return Catalogue.LASHINGS[id].set <= up_to_set)
+	var ties := Catalogue.LASHINGS.keys().filter(func(id):
+		return Catalogue.LASHINGS[id].set <= up_to_set and (owned == null or id == "thread" or int(owned.get(id, 0)) > 0))
+	if ties.is_empty():
+		return {}
 	for attempt in range(80):
 		var bases := Catalogue.ids("base", up_to_set).filter(func(id): return owned == null or int(owned.get(id, 0)) > 0)
 		if bases.is_empty():
@@ -262,6 +265,9 @@ static func random(seed_value: int, up_to_set: int = 9, owned: Variant = null) -
 
 static func _add_any(design: Dictionary, kind: String, rng: RandomNumberGenerator, up_to_set: int, owned: Variant) -> Dictionary:
 	var used := bill(design)
+	# Reserve the tie before picking any fittings made from the same find.
+	if design.lashing != "thread":
+		used[design.lashing] = int(used.get(design.lashing, 0)) + 1
 	var pool := Catalogue.ids(kind, up_to_set).filter(func(id): return owned == null or int(owned.get(id, 0)) > int(used.get(id, 0)))
 	if pool.is_empty():
 		return design

@@ -200,7 +200,7 @@ func _on_gate(who: int, gate: int, gum: bool) -> void:
 
 func _on_shed(who: int, keys: Array, before: Dictionary) -> void:
 	var cart = drivers[who]
-	_litter.drop(cart, keys, sim.bodies[who])
+	_litter.drop(cart, keys, sim.debris.pieces)
 	Audio.sfx(&"clash", cart.global_position, -3.0)
 	if who == 0:
 		var names := Build.Assembly.keys(before)

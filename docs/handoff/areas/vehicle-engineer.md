@@ -1,18 +1,17 @@
 # vehicle-engineer
 
 ## State
-All nine parts and their pickups are modelled; the twig cart is the most refined. New driving simulation, race course and rival drivers exist in `src/vehicles/`, unfinished. No judge verdict yet.
+Recovered Claude's vehicle autosave 2c79f61, including models, import files and lineup changes. CartVisual builds from Assembly.layout. Rival builds, wind, sail toggle, damage and shedding are in place. Astra adjusted steering damping and cap rolling resistance, fixed lapped traffic and finish contacts, and moved dropped-part physics out of the renderer. RaceSim now supplies debris positions to RaceLitter, including when no model is loaded.
 
-Building from finds works as data: `src/vehicles/catalogue/`, `assembly.gd`, `assembly_stats.gd`, with `tests/suites/vehicles.gd`. `Build` converts old three-slot designs. The models for the new finds do not exist yet and `cart_visual.gd` still draws only the old slots.
+Assembly.random now checks owned lashings and reserves the tie before picking fittings. Thread stays free. QA reproduced Juniper recommending a missing tie on mission's autosave.
+
+## Checks
+Godot 4.3 import and tests/run_tests.gd reported 0 failures and no SCRIPT ERROR. Headless dummy renderer still logs null mesh errors at teardown. tests/suites/racing.gd covers debris, crossings, traffic, replay and a 60 Hz spoon run. Inside line 26.53 s first, throttle only 41.84 s fifth. The old cap-wheel campaign win and braked loss pass. This is one deterministic course, not proof of overall balance.
 
 ## Next
-1. `cart_visual.gd` from `Assembly.layout()`.
-2. Finish the driving simulation on the computed statistics, including wind and sail.
-3. Model set 1. Submit the plastic spoon cart with a wrap sail to the judge before the rest.
-4. Parts falling off, rival builds, race balance, then set 2.
+1. Visual gate failed. The rear band_drive/static intersects Pip around y 1.19–1.53 cm and z 0.61–1.17. Reroute it behind or beside the seat. Coordinate a seated pose with character-artist. All three starter wheels touch within 0.001 cm.
+2. Rebuild the matchstick chassis to fit the actual 4–5 cm match length (currently 5.31). No rescaling. The branch scale check has 24 problems overall, 67 models unlisted. Render the spoon and wrap sail in Godot and get a judge PASS. Xvfb could not open a display here.
+3. Check steering and debris with a human driver, more builds and multiple frame rates before balancing set 2. Mission QA also found dropped cargo can return on reload. Mission-designer should save after Mishaps._send_home removes it.
 
 ## Tools
-`tools/assets/vehicles/build_parts.py` rebuilds; `tests/dev/cart_lineup.gd` shows every option.
-
-## Watch out
-Keep the `Cart`, `Build` and `Race` contracts.
+Use tools/assets/vehicles/build_parts.py to rebuild and tests/dev/cart_lineup.gd for the lineup. Preserve Cart, Build and Race contracts.
