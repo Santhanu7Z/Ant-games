@@ -174,6 +174,7 @@ static func tint(root: Node, kind: String, color: Color) -> void:
 		copy.albedo_color = color
 		_materials[key] = copy
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		mi.lod_bias = 2.5   # carts are looked at closely; keep the painted detail
 		for s in range(mi.mesh.get_surface_count()):
 			if mi.mesh.surface_get_material(s) == source:
 				mi.set_surface_override_material(s, _materials[key])

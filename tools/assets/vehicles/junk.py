@@ -340,15 +340,19 @@ def cocktail_stick(p):
     n = 22
     a = np.arange(n) / n * TAU
     red, teal, cream = lin("#c8362a"), lin("#2f8f8a"), lin("#f6ead0")
-    rows, cols = [], []
-    for y, r in fine:
-        rows.append(np.stack([r * np.cos(a), np.full(n, y), r * np.sin(a)], 1))
-        c = np.array([lin("#f0d6a4") * (.97 + .05 * math.sin(j * 2.3) + .03 * math.sin(j * 5.1 + y * 1.5)) for j in range(n)])
-        for y0, y1, paint in ((.86, 1.12, red), (1.16, 1.20, red), (1.24, 1.42, teal), (1.46, 1.50, red)):
-            if y0 <= y <= y1:
-                c = np.array([paint * (.92 + .1 * math.sin(j * 1.7 + y * 60)) for j in range(n)])
-        cols.append(c)
-    solid(p, rows, "turned", np.array(cols), vlen=np.array([q[0] for q in fine]))
+    # Each colour is its own skin: the engine's simplified distant versions
+    # keep skin edges but smear colours painted across one.
+    def turned(ys, tone):
+        yy, rr = np.array([q[0] for q in fine]), np.array([q[1] for q in fine])
+        rows = [np.stack([r * np.cos(a), np.full(n, y), r * np.sin(a)], 1) for y, r in ((y, np.interp(y, yy, rr)) for y in ys)]
+        cols = np.array([[tone * (.96 + .05 * math.sin(j * 2.3) + .03 * math.sin(j * 5.1 + y * 1.5)) for j in range(n)] for y in ys])
+        solid(p, rows, "turned", cols, vlen=np.array(ys), caps=False)
+    birch, y = lin("#f0d6a4"), -.06
+    for y0, y1, paint in ((.84, 1.10, red), (1.14, 1.18, red), (1.22, 1.44, teal), (1.48, 1.52, red), (2.36, 2.50, red)):
+        turned(np.linspace(y, y0, 8), birch)
+        turned(np.linspace(y0, y1, 5), paint)
+        y = y1
+    turned(np.concatenate([[2.50], [q[0] for q in fine if q[0] > 2.505]]), birch)
     # Frill: strips cut in film, curled over a blade, held by a thread collar.
     for i in range(44):
         t = i * 2.39996
