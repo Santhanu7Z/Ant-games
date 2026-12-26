@@ -18,6 +18,7 @@ func _shot(name: String, seconds: float = 0.9) -> void:
 	for i in range(4):
 		await process_frame
 	await RenderingServer.frame_post_draw
+	root.scaling_3d_scale = 0.25
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/ui"))
 	root.get_texture().get_image().save_png("res://build/ui/%s.png" % name)
 	print("SHOT: " + name)
@@ -34,8 +35,9 @@ func run() -> void:
 	wanted.erase("hd")
 	world = load("res://world.tscn").instantiate()
 	root.add_child(world)
+	root.scaling_3d_scale = 0.25
 	await process_frame
-	for name in ["explore", "dialogue", "choices", "tow", "aside", "workshop", "confront", "countdown", "race", "result", "journal", "pause"]:
+	for name in ["explore", "dialogue", "choices", "tow", "aside", "confront", "countdown", "race", "result", "journal", "pause", "workshop"]:
 		if wanted.is_empty() or name in wanted:
 			await call("_" + name)
 	quit()
@@ -84,6 +86,7 @@ func _workshop() -> void:
 	world.start_build()
 	world.workshop.act("help")
 	world.workshop.panel._speech_time = 0.0
+	root.scaling_3d_scale = 0.25
 	while not world.hud.icons._queue.is_empty():
 		await process_frame
 	await _shot("bench", 1.6)

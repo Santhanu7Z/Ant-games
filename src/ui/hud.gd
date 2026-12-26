@@ -162,7 +162,7 @@ func _build_prompt() -> void:
 func _build_bark() -> void:
 	bark = _plane()
 	bark.modulate.a = 0.0
-	bark_scrap = Look.scrap(bark)
+	bark_scrap = Look.scrap(bark, "scrap_wide")
 	bark_name = Look.label(bark, Look.serif(), 21, Look.GOLD, true)
 	bark_name.size = Vector2(100, 26)
 	bark_text = Look.label(bark, Look.sans(), 24, Look.CREAM, true)
