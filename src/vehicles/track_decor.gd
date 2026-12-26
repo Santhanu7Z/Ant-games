@@ -47,15 +47,15 @@ func _kerbs() -> void:
 			var tight: bool = Course.bend(d) > 0.72 and side > 0.0
 			var gap: bool = d < 1.0 or d > Course.LENGTH - 1.0
 			if tight:
-				sticks.append(_at(d, side * _rng.randf_range(4.05, 4.25), _rng.randf_range(-0.10, 0.02), _rng.randf_range(-0.25, 0.25), Vector3.ONE, -side * _rng.randf_range(0.12, 0.42)))
+				sticks.append(_at(d, side * _rng.randf_range(4.66, 4.80), _rng.randf_range(-0.10, 0.02), _rng.randf_range(-0.25, 0.25), Vector3.ONE, side * _rng.randf_range(0.04, 0.26)))
 				d += _rng.randf_range(0.26, 0.40)
 			else:
 				if not gap:
 					var s := _rng.randf_range(0.24, 0.46) * (1.5 if _rng.randf() < 0.12 else 1.0)
-					stones[_rng.randi() % 4].append(_at(d, side * _rng.randf_range(3.95, 4.20), -s * 0.12, _rng.randf() * TAU, Vector3(s, s * _rng.randf_range(0.8, 1.1), s), _rng.randf_range(-0.2, 0.2)))
+					stones[_rng.randi() % 4].append(_at(d, side * _rng.randf_range(4.60, 4.85), -s * 0.12, _rng.randf() * TAU, Vector3(s, s * _rng.randf_range(0.8, 1.1), s), _rng.randf_range(-0.2, 0.2)))
 					if _rng.randf() < 0.6:
 						var t := _rng.randf_range(0.08, 0.17)
-						stones[_rng.randi() % 4].append(_at(d + 0.12, side * _rng.randf_range(3.60, 3.85), 0.0, _rng.randf() * TAU, Vector3(t, t * 0.8, t)))
+						stones[_rng.randi() % 4].append(_at(d + 0.12, side * _rng.randf_range(4.30, 4.50), 0.0, _rng.randf() * TAU, Vector3(t, t * 0.8, t)))
 				d += _rng.randf_range(0.5, 0.8)
 	for i in range(4):
 		_scatter("track_pebbles", "pebble%d" % i, stones[i])

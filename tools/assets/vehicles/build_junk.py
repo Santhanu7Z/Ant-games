@@ -45,7 +45,7 @@ BUILD = {
     "cocktail_stick": lambda: simple("part_cocktail_stick", 332, J.cocktail_stick, None),
     "wrap_sail": lambda: [two("part_wrap_sail", 312, J.sail_rig, J.sail_cloth, "sail", V(0, -.15, -.13), also=(J.sail_sheets, "sheets"), reach=.25, strength=.6),
                           two("part_wrap_sail_mast", 314, mast_sail, lambda p: J.sail_cloth(p, .70, .92, .32), "sail", V(0, .97, -.12), also=(lambda p: J.sail_sheets(p, .70, .92, .32, V(-.06, -.12, .34)), "sheets"), reach=.25, strength=.6)],
-    "band_drive": lambda: two("part_band_drive", 316, lambda p: (J.band_frame(p), p.grow(1.3)), J.band_stub, "spin_x", V(0, .60, .10), reach=.25),
+    "band_drive": lambda: two("part_band_drive", 316, lambda p: (J.band_frame(p), p.grow(1.3)), J.band_stub, "spin_x", V(0, .46, .10), reach=.25),
     "toy_wheel": lambda: simple("part_toy_wheel", 318, J.toy_wheel, None, reach=.12, strength=.8),
     "coin": lambda: [simple("part_coin", 319, lambda p: (J.coin(p), J.coin_strap(p)), None, reach=.08, strength=.7)],
     "paperclip": lambda: [simple("part_paperclip", 321, lambda p: (J.clip_runner(p), p.grow(1.3)), None, reach=.15), simple("part_paperclip_side", 322, J.clip_outrigger, None, reach=.15)],

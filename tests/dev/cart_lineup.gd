@@ -1,6 +1,8 @@
 extends Node3D
 ## Vehicle contact sheet for tools/shoot.sh. Everything at true size.
 ## set=mode:one|carts|rear|rivals|finds   one: set=who:starter|onyx|ember|mint|vale
+## set=mode:outlines  the five builds in black on white, side on
+## finds: set=only:pencil,honey shows just those
 ## set=pip:true seats Pip.   finds: set=page:0|1
 const Cart = preload("res://src/cart.gd")
 const Build = preload("res://src/build_design.gd")
@@ -11,16 +13,35 @@ var mode := "one"
 var who := "starter"
 var pip := false
 var page := 0
+var only := ""
 
 func _ready() -> void:
 	_stage()
 	if mode == "finds":
 		var ids: Array = Build.Catalogue.all().keys() + ["rubber_band"]
 		ids = ids.filter(func(id): return not Build.Catalogue.part(id).has("mounts")).slice(page * 12, page * 12 + 12)
+		if only != "":
+			ids = Array(only.split(","))
 		for i in range(ids.size()):
 			var item := Visual.lying(ids[i])
 			add_child(item)
 			item.position = Vector3((i % 4 - 1.5) * 3.6, 0, (floori(i / 4.0) - 1) * 3.6)
+	elif mode == "outlines":
+		var ink := StandardMaterial3D.new()
+		ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ink.albedo_color = Color.BLACK
+		ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+		for i in range(5):
+			_cart(_design(["starter", "onyx", "ember", "mint", "vale"][i]), (i - 2) * 8.4, 1.15)
+		for mesh in find_children("*", "MeshInstance3D", true, false):
+			if mesh.get_parent() == self:
+				mesh.visible = false
+			else:
+				mesh.material_override = ink
+		for env in find_children("*", "WorldEnvironment", true, false):
+			env.environment = Environment.new()
+			env.environment.background_mode = Environment.BG_COLOR
+			env.environment.background_color = Color.WHITE
 	elif mode == "one":
 		_cart(_design(who), 0.0, 0.0)
 	elif mode == "rivals":

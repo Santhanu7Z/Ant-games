@@ -177,6 +177,7 @@ func _show(dt: float, snap: bool = false) -> void:
 	_track.live(dt, sim)
 	if is_instance_valid(camera):
 		camera.chase(dt, sim.bodies[0], countdown, snap)
+		camera.clear_view(drivers)
 	_skid = maxf(0.0, _skid - dt)
 	if sim.bodies[0].sliding() and _skid <= 0.0 and speed > 3.0:
 		_skid = 0.35
