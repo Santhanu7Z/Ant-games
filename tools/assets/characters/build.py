@@ -21,7 +21,7 @@ ARM = ["arm1_r", "arm2_r", "hand_r", "fing1_r", "fing2_r", "thumb_r"]
 
 
 def seat_points(solver, body, clip, k):
-    """Where the driving pose puts the right fist, right sole and the back of the abdomen."""
+    """Where the driving pose puts the right fists (grip: upper, rest: middle pair), right sole and the back of the abdomen."""
     q, hips = solver.solve(clip(0.0))
     X, W = {}, {}
     for n, p, _ in body.bones:
@@ -40,7 +40,8 @@ def seat_points(solver, body, clip, k):
         v = part.v[w > 0.9]
         if len(v):
             back = max(back, float((((v / k - solver.rest["hips"]) @ W["hips"].T) + X["hips"])[:, 2].max()))
-    return dict(grip=at("hand_r", (-0.052 * s["hand"], -0.080 * s["hand"], 0)), sole=at("foot_r", (0, -s["ankle"], -0.05)), behind=round(back * k, 3))
+    low = (0.88 * s["arm_r"]) ** 0.5 * s["hand"] * 0.80
+    return dict(rest=at("lowhand_r", (-0.052 * low, -0.080 * low, 0)), grip=at("hand_r", (-0.052 * s["hand"], -0.080 * s["hand"], 0)), sole=at("foot_r", (0, -s["ankle"], -0.05)), behind=round(back * k, 3))
 
 
 def build(role):
