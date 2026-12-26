@@ -4,6 +4,8 @@ extends RefCounted
 var chunk: float
 var reach: float
 var shadow: bool
+## Above 1 keeps detail longer: small open shapes break when the engine simplifies them.
+var detail: float = 1.0
 var _cells: Dictionary = {}
 
 func _init(chunk_size: float, visible_to: float, casts_shadow: bool) -> void:
@@ -37,6 +39,7 @@ func flush(parent: Node3D) -> int:
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = batch
 		node.position = centre
+		node.lod_bias = detail
 		if reach > 0.0:
 			# Ranges are measured from the chunk centre.
 			node.visibility_range_end = reach + chunk * 0.7

@@ -56,7 +56,7 @@ func _carpet() -> void:
 	for i in int(11000 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
-		if d < -1.4 or Layout.pond_distance(p) < 0.3 or Layout.track_distance(p) < 0.15 or Layout.on_big_leaf(p):
+		if d < -1.4 or Layout.pond_distance(p) < 0.3 or Layout.track_distance(p) < 0.15 or Layout.on_big_leaf(p) or Layout.overlook(p):
 			continue
 		var n := patches.get_noise_2d(p.x * 3.0, p.y * 3.0)
 		# Stray cushions reach into the edge of the dirt.
@@ -73,6 +73,7 @@ func _carpet() -> void:
 
 func _borders() -> void:
 	var mid := Scatter.new(20.0, 55.0, true)
+	mid.detail = 4.0
 	var tall := Scatter.new(24.0, 130.0, true)
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
@@ -171,7 +172,8 @@ func _stone_tint() -> Color:
 
 func _crumbs() -> void:
 	## Loose earth along the trails: real geometry, so the ground holds up at an ant's eye.
-	var loose := Scatter.new(12.0, 9.0, false)
+	var loose := Scatter.new(8.0, 9.0, false)
+	loose.detail = 20.0
 	for i in int(5200 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)

@@ -195,26 +195,30 @@ def workshop():
         m.tube([c + UP * .1, c - UP * (.22 + .03 * (i % 2))], .009, "thread", YELLOW, None, 5, 3)
     spool(m, (-2.35, 0, .25), .72, YELLOW)
     button(m, (2.95, .50, -.42), .52, rot("y", 24) @ rot("x", 70), "#3f7f9c")
-    button(m, (3.55, .45, -.80), .46, rot("y", 48) @ rot("x", 66), "#e6d6b4")
+    button(m, (3.72, .44, -1.45), .46, rot("y", 62) @ rot("x", 66), "#e6d6b4")
     button(m, (-1.95, .42, -1.62), .45, rot("y", 20) @ rot("x", 72), "#c9473a")
     thimble(m, (2.62, 0, -1.28), .84)
     for i in range(5):
         m.twig((-2.75 + .13 * (i % 3), .12 + .16 * (i // 3), -1.6), (-2.6 + .13 * (i % 3), .12 + .16 * (i // 3), .1 - .1 * i), .075, PEEL if i % 2 else BARK, 9, 9, .03, 1, col2=BARK2)
-    for i in range(46):
-        shaving(m, g)
     lantern(m, (-1.75, 2.35, -.4), 1.2)
     lantern(m, (1.65, 2.62, -.9), 1.0)
     m.bake_ao(.8, 1.3, 20)
+    for i in range(46):
+        shaving(m, g)
     return m
 
 
 def shaving(m, g):
-    a, r = g.uniform(0, TAU), g.uniform(.6, 2.6)
-    c = v3(r * math.cos(a) * 1.1, .035, r * math.sin(a) * .8)
-    w, s, y0 = g.uniform(.02, .05), g.uniform(.05, .11), g.uniform(0, TAU)
+    """A thin curl of planed wood, dropped at the working end of the bench."""
+    a, r = g.uniform(0, TAU), abs(g.normal()) * .55
+    c = v3(1.35 + r * math.cos(a) * 1.2, .012, 1.15 + r * math.sin(a) * .7)
+    w, s, y0, turns = g.uniform(.03, .06), g.uniform(.04, .075), g.uniform(0, TAU), g.uniform(5, 9)
     d, e = v3(math.cos(y0), 0, math.sin(y0)), v3(-math.sin(y0), 0, math.cos(y0))
-    m.sheet(lambda u, v: c + d * (s * math.sin(v * 5) + v * .06) + UP * (s - s * math.cos(v * 5)) * .7 + e * (u - .5) * w * 2, 2, 8, "plant",
-            lambda u, v: np.append(mix("#d9a867", "#f0cf95", v), .635), lambda u, v: (.985, .02))
+
+    def pt(u, v):
+        k = s * (1.15 - .6 * v)
+        return c + d * (k * math.sin(v * turns)) + UP * (s - k * math.cos(v * turns)) + e * ((u - .5) * w * 2 + v * .07)
+    m.sheet(pt, 2, 16, "plant", lambda u, v: np.append(mix("#e0b478", "#f6dcaa", v), .5), lambda u, v: (.985, .02))
 
 
 def tools(m, z):

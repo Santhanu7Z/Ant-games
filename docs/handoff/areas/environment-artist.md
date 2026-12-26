@@ -5,7 +5,7 @@
 - Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
 - Judge round 1 at 6027551: FAIL (scores and fixes below). Round 2 submitted, frames rendered with `tests/yard_views.gd`.
 - Everything follows docs/SCALE.md: 1 unit is 1 cm. The house, fence and trees stand 450 to 1500 units away with their own haze (`shaders/backdrop.gdshader`). Play ends at brick edging, the patio and the garage step 112 units out.
-- Cost at quality 2, home view, shadow passes included: about 1850 draw calls and 4.2M triangles. Too heavy; reduce it.
+- Cost at quality 2, home view, shadow passes included: about 1230 draw calls and 3.0M triangles, down from 1850 and 4.2M. Workshop 690 and 1.8M, hill 590 and 1.5M, wide 905 and 1.2M.
 
 ## Judge round 1 (lighting, S1), commit 6027551
 Light / colour / materials / form / depth / density / clean / identity / craft: S1 8 7 6 7 8 8 7 8 6 (wow 7); follow camera 7 7 6 7 7 8 7 8 6; look-back 7 7 6 7 7 7 7 8 6. Every score must reach 8.
@@ -17,8 +17,20 @@ Light / colour / materials / form / depth / density / clean / identity / craft: 
 Keep: sun through the clover, the diagonal path shadow, the glowing canopy, lanterns, the framed path to the house, puddle reflections, thread reels.
 Round 2 wants S1, the follow camera, look-back, the ground view, the left turn (`0,1.9,1.5 > -10,1.6,2` fov 68), 200% crops and the `tools/check_scale.py` output.
 
+## Judge round 2 (26f13f7): FAIL, very close
+Same score order. S1 8 8 7 7 8 8 7 8 7 (wow 7); follow 8 8 7 7 8 8 8 8 7; look-back 8 8 7 8 8 8 7 8 7; left turn 8 8 7 8 8 8 8 8 8; `path` PASS (all 8); ground 7 8 6 7 8 8 6 8 6; nest mouth 8 7 6 6 7 7 6 8 6; right turn 7 8 7 6 8 8 7 8 7; south 8 8 7 7 8 8 6 8 7.
+Required, in order:
+1. Ground seen low: raised crumbs, moss tufts at patch borders, detail that stays crisp at grazing angles.
+2. Puddles: fewer, larger, smooth outline, dark wet rim 0.2 wide, then the reflection.
+3. Nest interior: fungus garden as chewed-leaf crumb with holes and mycelium threads; caps with gills, speckle, rim wear; spores soft, uneven, a third of the number.
+4. Acorn-cap roofs: overlapping scales, broken rim.
+5. S1 foreground: smoother tapered clover stems with hairs; dead leaves with raised veins, torn curled edges, insect holes; red caps as in 3.
+6. Shadow speckle on thin cloth and leaves. Cause was the sun's angular size and shadow bias; fixed after 26f13f7.
+7. S1 focal point: light on the middle of the path near the sign; soft leaf shadow or more haze at the base of the house.
+Round 3 wants S1, follow camera, look-back, ground, nest mouth, right turn (`0,1.9,1.5 > 10,1.4,1` fov 68), south (`0,1.9,-3 > 0,1.6,12` fov 68). Do not lose what passed: `path`, canopy, bark, pellet walls, lanterns.
+
 ## Next
-1. Act on the round 2 verdict.
+1. Round 3: the list above. S2 to S4 are rendered and close; submit them with or right after it.
 2. S2 nest mouth, S3 workshop, S4 dandelion hill. Then S5 pond, S6 ice cream, S7 race, and one unposed follow-camera frame per area.
 3. Landmark places, positions agreed with mission-designer. True scale, no brands. Keep ground flat and clear for 1.6 around each load.
    - Picnic: centre (-22,-32.5), radius 6 to 7, clear patch (-15,-26). Keep (-14.2,-15.5) to (-14.2,-24.5) and (-9,-26.2) open.

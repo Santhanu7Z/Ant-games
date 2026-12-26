@@ -6,7 +6,7 @@ from kit import *
 
 def stone(seed, flat, seg=26, rings=16):
     m = Mesh(seed)
-    m.blob((0, flat * .55, 0), (1, flat, .8), "stone", "#a3978a", "#857a6e", seg, rings, .30, .9, facet=.45, floor=-.05)
+    m.blob((0, flat * .55, 0), (1, flat, .8), "stone", "#b8ab9c", "#92877a", seg, rings, .30, .9, facet=.45, floor=-.05)
     m.bake_ao(.7, 1.0, 16)
     return m
 
@@ -19,7 +19,7 @@ def crumbs(seed, n, spread):
         a, r = g.uniform(0, TAU), spread * math.sqrt(g.random())
         s = .012 + .042 * g.random() ** 2.4
         stone_ = g.random() < .16
-        c = mix("#a3978a", "#6f655a", g.random()) if stone_ else mix("#64452f", "#94714a", g.random())
+        c = mix("#a3978a", "#6f655a", g.random()) if stone_ else mix("#5a483a", "#85705a", g.random())
         m.blob((r * math.cos(a), s * .12, r * math.sin(a)), (s, s * g.uniform(.45, .8), s * g.uniform(.55, 1)), "stone_plain" if stone_ else "soil_plain", c, None, 6, 4, .4)
     for i in range(5):
         a, r, y = g.uniform(0, TAU), spread * g.random(), g.uniform(0, TAU)

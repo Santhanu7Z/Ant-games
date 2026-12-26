@@ -65,7 +65,7 @@ static func vista(p: Vector2) -> bool:
 static func overlook(p: Vector2) -> bool:
 	## Right at a viewpoint, where one stalk would fill the lens.
 	for v: Vector4 in VISTAS:
-		if p.distance_to(Vector2(v.x, v.y)) < 2.4:
+		if p.distance_to(Vector2(v.x, v.y)) < 3.2:
 			return true
 	return false
 
