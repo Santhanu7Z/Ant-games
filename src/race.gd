@@ -85,6 +85,12 @@ func start(design: Dictionary) -> void:
 		cart.rider_mount().add_child(model)
 		model.name = "Rider"
 		model.position = cart.seat()
+		if model.has_method("play_action"):
+			model.play_action(&"drive")
+		if model.has_method("set_prop_visible"):
+			model.set_prop_visible(false)
+		if i == 0:
+			cart.visual().add_controls()
 		drivers.append(cart)
 	camera = Chase.new()
 	add_child(camera)

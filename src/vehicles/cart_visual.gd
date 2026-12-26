@@ -159,6 +159,14 @@ func _fit_axles(here: Array) -> void:
 		elif row == "m" and Kit.has("fit_middle"):
 			_body.add_child(Kit.part("fit_middle"))
 
+## Something to hold and somewhere to put the feet, sized for Pip.
+func add_controls() -> void:
+	for id in ["fit_tiller"] if design.base == "spoon" else ["fit_tiller", "fit_footrest"]:
+		if Kit.has(id):
+			var bit := Kit.part(id)
+			bit.position = seat()
+			_body.add_child(bit)
+
 # -- what others may ask ----------------------------------------------------
 func body() -> Node3D:
 	return _body

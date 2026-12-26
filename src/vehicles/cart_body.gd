@@ -17,7 +17,7 @@ const BRAKE := 9.0
 const BRAKED_PACE := 0.40    # brake and throttle together: a crawl
 const HIKE := 0.22           # g of cornering the driver saves by leaning out
 const SPILL_TIME := 1.5      # seconds to set it back on its wheels
-const WORK := 2.6            # how much faster knots work loose than wood breaks
+const WORK := 2.0            # how much faster knots work loose than wood breaks
 const NECTAR := 6.0          # extra push from a drop
 
 var design: Dictionary = {}
@@ -83,9 +83,9 @@ func _read(value: Dictionary) -> void:
 func condition() -> float:
 	return clampf(1.0 - damage / toughness, 0.0, 1.0)
 
-## A battered cart loses pull: nothing until a third gone, then up to 30%.
+## A battered cart loses pull: nothing until a third gone, then up to 18%.
 func wear() -> float:
-	return 0.30 * smoothstep(0.35, 1.0, damage / toughness)
+	return 0.18 * smoothstep(0.35, 1.0, damage / toughness)
 
 func surface_grip(on: int) -> float:
 	return lerpf(Course.GRIP[on], 1.0, stats.bite * 0.85)
@@ -189,7 +189,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		lane = side * Course.WALL
 		heading *= -0.25
 		slip *= -0.25
-		speed *= 1.0 - minf(0.22, hit * 0.07)
+		speed *= 1.0 - minf(0.22, hit * 0.07 + 0.007)   # the kerb also drags
 		if hit > 0.8:   # leaning on the pebbles costs speed, not parts
 			hurt(hit * 1.8, Vector3(side, 0, -0.6))
 	_suspend(dt, yaw)

@@ -45,6 +45,10 @@ func _cart(value: Dictionary, x: float, yaw: float) -> void:
 		var ant = load("res://src/ant_model.gd").new()
 		cart.rider_mount().add_child(ant)
 		ant.position = cart.seat()
+		for step in [["play_action", &"drive"], ["set_prop_visible", false]]:
+			if ant.has_method(step[0]):
+				ant.call(step[0], step[1])
+		cart.visual().add_controls()
 
 ## Late sun through leaves on trodden earth, with a dark garden behind.
 func _stage() -> void:

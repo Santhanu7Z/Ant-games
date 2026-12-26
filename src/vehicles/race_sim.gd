@@ -7,11 +7,12 @@ const Build = preload("res://src/build_design.gd")
 const Rivals = preload("res://src/vehicles/rival_builds.gd")
 const LAPS := 3
 const SNUG := 0.86           # ragged shapes can overlap a little before they touch
+const BUMP := 1.4            # damage for each m/s of closing speed
 const SHOULDER := 2.4        # cm/s that carts nose to tail squeeze past each other
 const REFILL := 4.0          # seconds before a nectar drop swells again
 const BAND := 0.02           # most a rival's pace shifts with the gap to Pip
 const RIVALS := ["onyx", "ember", "mint", "vale"]
-const GRID := [Vector2(0.0, 1.7), Vector2(10.6, -1.7), Vector2(10.6, 1.7), Vector2(5.3, 1.7), Vector2(5.3, -1.7)]
+const GRID := [Vector2(5.3, 1.7), Vector2(10.6, -1.7), Vector2(10.6, 1.7), Vector2(5.3, -1.7), Vector2(0.0, 1.7)]   # Pip starts in the middle
 
 signal clash(a: int, b: int, strength: float)
 signal took_gate(who: int, gate: int, gum: bool)
@@ -102,6 +103,8 @@ func _gates(who: int, before: float) -> void:
 
 ## Carts are blunt boxes; weight decides who moves.
 func _contacts(dt: float) -> void:
+	# The shuffle off the line is forgiven: nobody loses a mast at the first post.
+	var bump := BUMP * smoothstep(1.0, 6.0, elapsed)
 	for i in range(bodies.size()):
 		for j in range(i + 1, bodies.size()):
 			var a := bodies[i]
@@ -129,8 +132,8 @@ func _contacts(dt: float) -> void:
 				a.distance -= front * deep * share
 				b.distance += front * deep * (1.0 - share)
 				var closing := maxf(0.0, front * (a.speed - b.speed))
-				a.speed = maxf(0.0, a.speed - front * closing * 1.2 * share)
-				b.speed = maxf(0.0, b.speed + front * closing * 1.2 * (1.0 - share))
+				a.speed = maxf(0.0, a.speed - front * closing * 1.05 * share)
+				b.speed = maxf(0.0, b.speed + front * closing * 1.05 * (1.0 - share))
 				# Glancing nose-to-tail contact slides off to the free side.
 				var side := 1.0 if across >= 0.0 else -1.0
 				a.lane -= side * SHOULDER * share * dt
@@ -140,8 +143,8 @@ func _contacts(dt: float) -> void:
 			b.lane = clampf(b.lane, -Course.WALL, Course.WALL)
 			if force > 0.8:
 				var way := Vector3(across, 0, -along * 0.6).normalized()
-				_knock(a, b, way, (force - 0.5) * 3.2 * share)
-				_knock(b, a, -way, (force - 0.5) * 3.2 * (1.0 - share))
+				_knock(a, b, way, (force - 0.5) * bump * share)
+				_knock(b, a, -way, (force - 0.5) * bump * (1.0 - share))
 				clash.emit(i, j, force)
 
 ## One cart takes a hit from another; way points at the other. A lance or a

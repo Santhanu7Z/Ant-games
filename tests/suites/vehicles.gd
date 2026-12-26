@@ -53,10 +53,10 @@ func _editing(t) -> void:
 	var start := Build.starter()
 	var before := JSON.stringify(start)
 	t.check(Assembly.is_legal(start), "the first spoon cart is legal %s" % [Assembly.problems(start)])
-	t.check("pencil/top" in Assembly.mounts(start).map(func(m): return m.id), "a pencil mast adds a mount")
+	t.check("cocktail_stick/top" in Assembly.mounts(start).map(func(m): return m.id), "a mast adds a mount")
 	t.check(not Assembly.can_attach(start, "wrap_sail", "seat"), "a sail does not fit the seat")
 	t.check(not Assembly.can_attach(start, "button", "axle_rl"), "a full mount takes nothing more")
-	var bare := Assembly.detach(start, "pencil")
+	var bare := Assembly.detach(start, "cocktail_stick")
 	t.check(bare.parts.size() == start.parts.size() - 2, "taking the mast takes the sail with it")
 	var fewer := Assembly.detach(Assembly.attach(start, "honey", "button#3/coat"), "button")
 	t.check(Assembly.layout(fewer).size() == fewer.parts.size() and fewer.parts[-1].mount == "button#2/coat", "repeats keep what is on them after a removal")
@@ -81,7 +81,7 @@ func _problems(t) -> void:
 			var old := Build.defaults()
 			old[slot] = kind
 			t.check(Assembly.is_legal(Build.modern(old)), "old %s design still races" % kind)
-	var bag := {"spoon": 1, "button": 3, "pencil": 1, "wrap_sail": 1, "band_drive": 1}
+	var bag := {"spoon": 1, "button": 3, "cocktail_stick": 1, "wrap_sail": 1, "band_drive": 1}
 	t.check(Build.validate(Build.starter(), bag), "the spoon cart can be built from its own parts")
 	bag.button = 2
 	t.check(Build.missing(Build.starter(), bag) == {"button": 1}, "missing parts are counted")

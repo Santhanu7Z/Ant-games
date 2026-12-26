@@ -29,6 +29,7 @@ def undercarriage(p, reach=.66):
 
 def twig_chassis(p):
     """Open wagon: corner posts, two crooked rails a side, a slatted bed."""
+    p.detail = .55
     undercarriage(p)
     rng = p.rng
     # Bed slats: uneven, one short, one split-off thin.
@@ -142,10 +143,10 @@ def match_chassis(p):
     undercarriage(p, .947)
     for i, x in enumerate(np.linspace(-.36, .36, 6)):
         j = .06 * math.sin(i * 2.7)
-        match(p, V(x, .515, 1.47 + j), V(x + .006, .515, -1.49 + j), .064, burnt=i == 4)
+        match(p, V(x, .515, 1.36 + j), V(x + .006, .515, -1.38 + j), .064, burnt=i == 4)
     for s in (-1, 1):
-        match(p, V(s * .53, .60, 1.45), V(s * .55, .59, -1.56), .068)
-        match(p, V(s * .55, .84, -1.42), V(s * .55, .82, 1.56), .066, burnt=s > 0)
+        match(p, V(s * .53, .60, 1.40), V(s * .55, .59, -1.42), .068)
+        match(p, V(s * .55, .84, -1.42), V(s * .55, .82, 1.42), .066, burnt=s > 0)
     for z, y, head in ((-1.10, .725, 0), (1.06, .72, 1)):   # snapped short: no head
         a, b = V(-.68, y, z), V(.70, y + .01, z + .02)
         match(p, a, b, .064, head=lin("#d9aa6a"))

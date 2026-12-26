@@ -1,7 +1,7 @@
 extends RefCounted
 ## Structure, extras, coatings, lashings, and pairs of parts that react.
 const PARTS := {
-	"cocktail_stick": {"name": "Cocktail stick", "set": 1, "place": "picnic", "mass": 0.030, "strength": 20.0,
+	"cocktail_stick": {"name": "Cocktail stick", "set": 1, "place": "picnic", "mass": 0.030, "strength": 30.0,
 		"note": "A tall, thin mast. Sails like the height. Sticks like this do not like being hit.",
 		"as": {
 			"mast": {"role": "mast", "drag": 0.0005, "com": Vector3(0, 1.9, 0), "mounts": {"top": ["top", Vector3(0, 3.9, 0)], "half": ["top", Vector3(0, 2.7, 0)]}},

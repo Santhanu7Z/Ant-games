@@ -237,6 +237,22 @@ def fit_spoon_nose(p):
     loop(p, V(0, .20, -1.19), V(1, 0, 0), V(0, 1, 0), .200, .095, .065, 3, .019, tail=False)
 
 
+def tiller(p):
+    """Whittled bar on a bent post, where the driver's fists are. Origin: the
+    seat. docs/VEHICLES.md has the hand positions."""
+    p.twig(V(.01, -.02, -.47), V(0, .175, -.222), .022, .018, .85, 11)
+    p.twig(V(-.165, .187, -.220), V(.170, .187, -.222), .0175, .004, .95, 11, 0, None, .7, paint=[(.02, .28, "#c4502f"), (.72, .98, "#c4502f")])
+    p.cross_lash(V(0, .182, -.222), V(0, 0, 1), V(1, 0, 0), V(0, 1, 0), .036, .030, .0085, 3)
+    p.lash(V(.008, .02, -.42), V(1, 0, 0), V(0, 1, 0), .034, .040, 3, .009, tail=False)
+
+
+def footrest(p):
+    p.twig(V(-.25, .055, -.36), V(.25, .057, -.362), .026, .004, .92, 11)
+    for s in (-1, 1):
+        p.twig(V(s * .19, -.03, -.33), V(s * .185, .075, -.365), .022, .002, .9, 10)
+        p.lash(V(s * .187, .055, -.36), V(1, 0, 0), V(0, 1, 0), .034, .034, 2, .0085, tail=False)
+
+
 # -- pencil mast ------------------------------------------------------------
 def hexrod(p, y0, y1, r, tint, gnaw=(), bare="#e0b57c", mat="pencil", axis=1, sides=30, step=.022, twist=.0):
     """Hexagonal pencil along +Y with worn edges and tooth-marked dents."""
@@ -426,27 +442,29 @@ BAND = lin("#b8412f")
 
 
 def band_frame(p):
+    """The band runs back from the stub, away from whoever sits in front."""
+    Z = lambda z: .14 - .72 * z
     for s in (-1, 1):
-        p.twig(V(s * .27, .015, -.42), V(s * .28, .02, .36), .042, .008, .92, 13)
-        p.twig(V(s * .275, .0, .17), V(s * .285, .47, .15), .044, .010, .9, 13, paint=[(.80, .90, "#f2e3c0")])
-        p.twig(V(s * .275, .02, -.12), V(s * .285, .33, .13), .030, .008, .85, 10)
-        p.lash(V(s * .275, .03, .165), V(0, 1, 0), V(0, 0, 1), .10, .10, 3, .017, tail=s > 0)
-        p.lash(V(s * .282, .30, .145), V(1, 0, 0), V(0, 0, 1), .10, .12, 3, .016, tail=False)
-    p.twig(V(-.34, .055, -.36), V(.34, .05, -.35), .046, .006, .92, 13)
-    p.twig(V(-.32, .015, .30), V(.32, .02, .31), .036, .006, .92, 12)
+        p.twig(V(s * .27, .015, Z(-.42)), V(s * .28, .02, Z(.36)), .042, .008, .92, 13)
+        p.twig(V(s * .275, .0, Z(.17)), V(s * .285, .47, Z(.15)), .044, .010, .9, 13, paint=[(.80, .90, "#f2e3c0")])
+        p.twig(V(s * .275, .02, Z(-.12)), V(s * .285, .33, Z(.13)), .030, .008, .85, 10)
+        p.lash(V(s * .275, .03, Z(.165)), V(0, 1, 0), V(0, 0, 1), .10, .10, 3, .017, tail=s > 0)
+        p.lash(V(s * .282, .30, Z(.145)), V(1, 0, 0), V(0, 0, 1), .10, .12, 3, .016, tail=False)
+    p.twig(V(-.34, .055, Z(-.36)), V(.34, .05, Z(-.35)), .046, .006, .92, 13)
+    p.twig(V(-.32, .015, Z(.30)), V(.32, .02, Z(.31)), .036, .006, .92, 12)
     for s in (-1, 1):
-        p.lash(V(s * .272, .035, -.355), V(1, 0, 1), V(0, 1, 0), .09, .09, 3, .016, tail=False)
+        p.lash(V(s * .272, .035, Z(-.355)), V(1, 0, 1), V(0, 1, 0), .09, .09, 3, .016, tail=False)
     # The band itself, twisted tight between hook and stub.
     for k in (0, math.pi):
         t = np.linspace(0, 1, 70)
         r = .030 + .035 * np.abs(2 * t - 1) ** 3
-        c = np.outer(1 - t, V(0, .075, -.36)) + np.outer(t, V(0, .345, .10))
-        d = unit(V(0, .27, .46))
+        c = np.outer(1 - t, V(0, .075, Z(-.36))) + np.outer(t, V(0, .345, Z(.10)))
+        d = unit(V(0, .27, -.33))
         u, w = V(1, 0, 0), np.cross(d, V(1, 0, 0))
         q = c + np.outer(np.cos(t * TAU * 4.5 + k) * r, u) + np.outer(np.sin(t * TAU * 4.5 + k) * r, w)
         ribbon(p, q, .020, .008, "rubber", BAND * (1.05 if k else .92), c)
     a = np.linspace(-.6, math.pi + 1.2, 18)
-    ribbon(p, np.stack([np.zeros(18), .055 + .064 * np.sin(a), -.355 - .064 * np.cos(a)], 1), .024, .008, "rubber", BAND, np.tile(V(0, .055, -.355), (18, 1)))
+    ribbon(p, np.stack([np.zeros(18), .055 + .064 * np.sin(a), Z(-.355) + .064 * np.cos(a)], 1), .024, .008, "rubber", BAND, np.tile(V(0, .055, Z(-.355)), (18, 1)))
 
 
 def band_stub(p):
