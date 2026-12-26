@@ -55,7 +55,7 @@ static func _box(p: GPUParticles3D, extents: Vector3) -> ParticleProcessMaterial
 	return move
 
 static func rain(area: Vector3 = Vector3(11, 0.5, 11), amount: int = 1100) -> GPUParticles3D:
-	var p := _emitter(maxi(60, amount / 4), 0.5, Color(0.80, 0.88, 0.95, 0.30), Vector2(0.22, 3.2), false)
+	var p := _emitter(maxi(60, amount / 4), 0.5, Color(0.80, 0.88, 0.95, 0.20), Vector2(0.20, 3.0), false)
 	var move := _box(p, area)
 	move.direction = Vector3(0.10, -1, 0.05)
 	move.spread = 1.5
@@ -68,8 +68,8 @@ static func rain(area: Vector3 = Vector3(11, 0.5, 11), amount: int = 1100) -> GP
 	var m: StandardMaterial3D = p.draw_pass_1.material
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	m.distance_fade_min_distance = 2.5
-	m.distance_fade_max_distance = 7.0
+	m.distance_fade_min_distance = 4.0
+	m.distance_fade_max_distance = 11.0
 	p.preprocess = 1.0
 	p.position.y = 10.0
 	return p
