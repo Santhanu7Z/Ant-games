@@ -5,7 +5,7 @@
 - Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
 - Judge round 1 at 6027551: FAIL (scores and fixes below). Round 2 submitted, frames rendered with `tests/yard_views.gd`.
 - Everything follows docs/SCALE.md: 1 unit is 1 cm. The house, fence and trees stand 450 to 1500 units away with their own haze (`shaders/backdrop.gdshader`). Play ends at brick edging, the patio and the garage step 112 units out.
-- Cost at quality 2, home view, shadow passes included: about 1230 draw calls and 3.0M triangles, down from 1850 and 4.2M. Workshop 690 and 1.8M, hill 590 and 1.5M, wide 905 and 1.2M.
+- Cost at quality 2, home view, shadow passes included: about 1250 draw calls and 3.6M triangles (1850 and 4.2M at round 1). Workshop 690 and 2.2M, hill 600 and 1.6M, wide 955 and 1.5M. The nest model is 129k triangles, far over its budget.
 
 ## 26 December · Astra · Pond collision
 - Kept Claude’s new workshop trail and grid. The flat lawn used to cover the whole pond at y = 0. It now surrounds the heightfield. Ground queries interpolate the same two triangles per cell as the mesh and physics.
@@ -35,7 +35,7 @@ Required, in order:
 Round 3 wants S1, follow camera, look-back, ground, nest mouth, right turn (`0,1.9,1.5 > 10,1.4,1` fov 68), south (`0,1.9,-3 > 0,1.6,12` fov 68). Do not lose what passed: `path`, canopy, bark, pellet walls, lanterns.
 
 ## Next
-1. Round 3: the list above. S2 to S4 are rendered and close; submit them with or right after it.
+1. Round 3 (all seven points addressed) and S2, S3, S4, wide are with the judge. Act on the verdict.
 2. S2 nest mouth, S3 workshop, S4 dandelion hill. Then S5 pond, S6 ice cream, S7 race, and one unposed follow-camera frame per area.
 3. Landmark places, positions agreed with mission-designer. True scale, no brands. Keep ground flat and clear for 1.6 around each load.
    - Picnic: centre (-22,-32.5), radius 6 to 7, clear patch (-15,-26). Keep (-14.2,-15.5) to (-14.2,-24.5) and (-9,-26.2) open.
