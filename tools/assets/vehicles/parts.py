@@ -239,8 +239,8 @@ def cap_wheel(p, r=.36):
     for i in range(7):
         t = i / 7 * math.tau
         M = np.stack([V(1, 0, 0), V(0, math.cos(t), math.sin(t)), V(0, -math.sin(t), math.cos(t))], 1)
-        p.blob(V(.100, math.cos(t) * r * .33, math.sin(t) * r * .33), V(.011, r * .19, r * .10), "button", lin("#f7ebce"), 10, 6, axes=M)
-    p.blob(V(.103, 0, 0), V(.022, r * .12, r * .12), "button", lin("#e0a02c"), 12, 6)
+        p.blob(V(.100, math.cos(t) * r * .33, math.sin(t) * r * .33), V(.011, r * .19, r * .10), "button", lin("#f7ebce"), 24, 9, axes=M)
+    p.blob(V(.103, 0, 0), V(.022, r * .12, r * .12), "button", lin("#e0a02c"), 24, 9)
 
 
 def crown_cap(p):
