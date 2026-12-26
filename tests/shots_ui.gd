@@ -84,7 +84,7 @@ func _tow() -> void:
 	var feather: Vector3 = world.quest.pickup("feather").position
 	var back := Vector3(sin(0.8), 0, cos(0.8))
 	_at(feather + back * 1.6, 0.8)
-	world.trolley.position = world.pip.position + back * 4.9
+	world.trolley.position = world.pip.position + back * 7.0
 	world.trolley.rotation.y = 0.8
 	world.pip.take_damage(30)
 	world.hud.hush()
@@ -109,7 +109,7 @@ func _workshop() -> void:
 
 func _aside() -> void:
 	_at(Vector3(0, 0, -8.5), 0.0)
-	world.trolley.position = Vector3(0, 0, -4.4)
+	world.trolley.position = Vector3(0, 0, -1.5)
 	world.trolley.rotation.y = 0.0
 	world.hud.say("Moss", "The carpenters have moved their line up to the drain. Nobody asked the weavers about it.")
 	await _shot("aside", 0.8)

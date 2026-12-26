@@ -11,7 +11,8 @@ The first mission plays start to finish: ten conversations with lasting choices,
 - `cycle_slot(0..2)` steps through bases, wheels and drives, for tests and captures only.
 
 - **Places moved with the track:** its centre is now (20, -19.5), so `GRID` is (20, 0, -9.5) and the grid side, the leaders, Juniper's spot and Thistle moved with it. Mint and her buttons stand inside the loop, the washers at (22, -36). Nothing lies on the road. This branch, vehicle-engineer and environment-artist must be merged together.
-- While Pip pulls the cart, `world._hitch` moves the follow camera back, up and to one side, because a true-size cart hides him otherwise.
+- **Towing:** `ROPE` in `src/cart.gd` is 5 long so the follow camera stands between Pip and the cart; a true-size loaded cart hides him from any view behind it.
+- `tests/dev/play_mission.gd` plays the whole mission with keys only and prints it. Run it after changing places, dialogue or the course; try several seeds.
 
 ## Race consequences and saves
 Juniper now acknowledges the seven workers after a winning wager, including across a save and reload. The result screen clears the temporary stake, so her conversation reads the lasting `captives_home` flag and sets `homecoming_told` once. Existing saves need no migration. Five checks in `_homecoming` exercise the result screen, a temporary campaign file, the east trail hint and a second victory. The return line failed before this change. Godot 4.3 now passes all 196 checks on this branch without script errors. The headless renderer still logs null mesh errors and missing vehicle parts.

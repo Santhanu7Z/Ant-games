@@ -210,11 +210,6 @@ func _hitch() -> void:
 	trolley.target = pip
 	trolley.follow_enabled = true
 	pip.cart_attached = true
-	# Stand far enough back to see over whatever is being pulled.
-	pip.pitch_pivot.spring_length = 9.4
-	pip.pitch_pivot.position.x = 3.2
-	pip.pitch = minf(pip.pitch, -0.6)
-	pip.pitch_pivot.rotation.x = pip.pitch
 	if quest.built:
 		trolley.set_design(quest.design)
 
@@ -279,7 +274,7 @@ func story_call(action: String) -> void:
 		"escort":
 			encounters.escort()
 			pip.position = _on_ground(Places.PATROL_EXIT)
-			trolley.position = pip.position + Vector3(0.6, 0, 4.0)
+			trolley.position = pip.position + Vector3(0.6, 0, 7.0)
 			hud.blink()
 		"swap_cargo":
 			var kind := str(story.dialogue.values.part)
@@ -342,7 +337,7 @@ func _put_pip(at: Vector3) -> void:
 	pip.velocity = Vector3.ZERO
 	last_legal_position = pip.position
 	if trolley.follow_enabled:
-		trolley.position = _on_ground(at + Vector3(0, 0, 4.0))
+		trolley.position = _on_ground(at + Vector3(0, 0, 7.0))
 
 # --- The bench and the race ----------------------------------------------------
 

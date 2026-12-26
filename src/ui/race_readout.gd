@@ -15,7 +15,6 @@ var order_marks: Array = []
 var speed_clip: Control
 var speed_frame: Control
 var message: Label
-var message_wash: TextureRect
 var countdown: Label
 var _count: int = -1
 var _go: float = 0.0
@@ -44,8 +43,6 @@ func _ready() -> void:
 	Look.put(speed_clip, 21, 13, 260, 15)
 	Look.picture(speed_clip, "bar_stamina", 260)
 	speed_clip.custom_minimum_size = Vector2.ZERO
-	message_wash = Look.picture(self, "wash_mid", 640)
-	Look.put(message_wash, 340, 104, 600, 130)
 	message = Look.label(self, Look.serif(), 34, Look.GOLD, true)
 	Look.put(message, 240, 146, 800, 44)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -81,7 +78,6 @@ func update(race: Node, delta: float) -> void:
 	if text != "":
 		message.text = text if text != text.to_upper() else text.capitalize()
 	message.modulate.a = move_toward(message.modulate.a, 1.0 if text != "" else 0.0, delta * 6.0)
-	message_wash.modulate.a = message.modulate.a
 	_show_countdown(float(data.get("countdown", 0.0)), delta)
 
 ## The older race keeps these as plain fields.
