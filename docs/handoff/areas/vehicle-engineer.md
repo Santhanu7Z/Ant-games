@@ -21,6 +21,12 @@ Mint now drives a twig tricycle with a bottle cap behind and a maple-key propell
 Next submissions: the other parts as a line-up, then two or three builds, each recognisable in black at 100 px.
 Pictures with the new yard and Pip: a throwaway merge of the three branches in `build/shots` (never commit or push it). Painted bands need separate skins or `generate_lods=false`, or the engine's distant versions smear them.
 
+**With the judge now (a031a10):** seated Pip, race camera, start grid, four rival builds, the sheet of finds. No verdict yet.
+Parts now come loose from repeated hits only (`WORK` 0.8 in `cart_body.gd`). All vehicle and track meshes are in `docs/scale.json`.
+
+## For character-artist
+Nothing to change: the seated pose, fists and cape look right in the cart. The rivals' own models are still needed; Ember's stands in for all four.
+
 ## Next
 1. Spoon cart with the wrap sail was submitted to the visual judge at 4f45d2d (round 1): review the revised cart against that verdict. Then the rest of set 1.
 2. Race course models are built (`track_*.glb`, build_track.py) and look good in `tests/dev/race_view.gd`; not judged yet. Signature view 7.
