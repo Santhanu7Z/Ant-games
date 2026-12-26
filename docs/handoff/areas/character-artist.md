@@ -8,28 +8,22 @@
 - **Juniper**: sculpted, dressed and in the engine (`leads/juniper.py`, skin `chestnut`); looks good in the studio; next is the yard light, then the judge.
 - **Ember**: first sculpt written (`leads/ember.py`, skin `copper`, coal glow through gaps between plates); reads well in the studio after two passes. Next: yard light, hands, mandibles.
 - **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. Not yet built: Moss, Thistle, Onyx, Vale, Mint and the five rank-and-file roles. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
-- Judge verdicts: Pip round 1 (a68032b) FAIL, mostly 7s. **Pip round 2 (fb640c4): FAIL, one clear step short** (needs 8 everywhere, 9 for design).
+- Judge verdicts: Pip rounds 1 (a68032b) and 2 (fb640c4) FAIL. **Round 3 (e2e2efc): FAIL on the jaws only.** Body, strike, limbs, gear, eyes and brows pass.
 
-| Round 2 frame | colour | materials | form | clean | character | identity | craft | design |
+| Round 3 frame | colour | materials | form | clean | character | identity | craft | design |
 |---|---|---|---|---|---|---|---|---|
-| Bust, determined | 8 | 8 | 8 | 8 | 9 | 8 | 8 | 8 |
-| Bust, happy | 8 | 7 | 7 | 7 | 8 | 8 | 8 | 8 |
-| Follow camera, idle | 9 | 8 | 8 | 8 | 8 | 9 | 8 | 8 |
-| Three-quarter | 8 | 7 | 7 | 8 | 8 | 9 | 8 | 8 |
-| Run, behind | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 8 |
-| Strike t=.10 | 8 | 8 | 7 | 7 | 6 | 8 | 8 | 7 |
-| Back of head | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 |
-| Feet | 8 | 9 | 9 | 8 | 8 | 8 | 9 | 8 |
-| Amber | 8 | 7 | 8 | 7 | - | 8 | 7 | 7 |
-| Judge: neutral bust | 7 | 8 | 7 | 7 | 7 | 8 | 8 | 7 |
-| Judge: walk, front right | 8 | 7 | 7 | 7 | 7 | 8 | 8 | 7 |
-| Judge: strike from left | 8 | 8 | 6 | 6 | 5 | 8 | 8 | 6 |
-| Judge: strike from right | 8 | 8 | 7 | 7 | 6 | 8 | 8 | 7 |
+| Neutral bust | 8 | 8 | 8 | 8 | 9 | 9 | 8 | 8 |
+| Happy bust | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 |
+| Back three-quarter | 9 | 8 | 9 | 8 | 8 | 9 | 9 | 9 |
+| Three-quarter in sun | 8 | 8 | 8 | 8 | 9 | 9 | 8 | 8 |
+| Walk, front right | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 |
+| Follow camera | 9 | 8 | 8 | 8 | 8 | 9 | 8 | 9 |
+| Strike, all six | 8 | 8 | 9 | 8 | 9 | 9 | 8 | 9 |
+| Amber | 8 | 8 | 8 | 7 | - | 8 | 8 | 8 |
 
-Required for round 3, in order: (1) mandibles read as a second pair of lips: dark horn near shell value, amber tips only, hinged at the cheek, off the chin, pointing forward and in; (2) strike: wind up with the staff back over the right shoulder, hit with the amber end low and forward at arm's length, both hands on the shaft, staff clear of the face and a line pointing at the target in silhouette; (3) limbs are plain tubes: swollen femur, narrow joints with collars, tapering shin, a few spines, and belly parted from thighs by plate edges and lighter wear; (4) front of the head still a ball: crest down to the brow, flat temples, cheek plates that break the outline; (5) stair-step edge of white against lower lid, brows are glossy slugs: bristles or a raised plate edge; (6) pauldron a third larger with a lighter worn rim, needle breaking the outline; (7) amber: dark core, one clear inclusion, one sharp highlight, lighter thin edges. Also carry the staff outside the face line when walking. Do not darken the sunlit side further.
-Keep: scarf, brow and half-smile, clawed feet, occipital plates, leaf cape, bindings, follow-camera silhouette, shell surface.
-Round 3 frames: neutral and happy busts at quality 2, three-quarter in sun, walk (`cam=1.6,1.1,-1.9 look=0,.85,0 speed=1`), strike wind-up, hit and recovery from both sides, amber close-up, silhouettes including the hit.
-**Approved for other leads now**: shell, feet, plates and scarf methods. **On hold until Pip passes**: mandibles, limbs, strike.
+Required for round 4: short stout pincers low at the front corners of the mouth, thick at the base, forward and down, amber tips to the viewer, clear of the smile; two small tusks if they still compete. A clean face matters more than anatomy. Polish: shade the amber's bubble; rest one middle hand on the satchel. The hair tuft is new to the judge and is judged with round 4.
+Round 4 frames, quality 2: neutral and happy busts, head-on, walk front right, follow camera.
+**Approved for other leads**: shell, feet, plates, scarf, limbs, strike. Jaws wait for Pip.
 
 ## Next
 1. Pip round 3, following the list above. He also needs a lighter version for distance and crowded race shots.

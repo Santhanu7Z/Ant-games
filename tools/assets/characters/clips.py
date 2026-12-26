@@ -148,11 +148,16 @@ class Clips:
                     add(p, "arm_r", (0, 0.10 * a * sw, 0.22 * a * sw))
                 continue
             f = -a * sw
+            if y.get("cape") and s == "_l":
+                f = 0.42 + 0.45 * f  # keeps the elbow in front of the cape instead of through it
             bend = 0.18 + 0.30 * run
             p["arm" + s] = (0.30, -0.78 + bend * (0.75 + 0.5 * f), -0.16 - 0.10 * run - 0.52 * f)
             p["arm" + s + "_f"] = (-0.12, -0.9 + 0.9 * run * (0.6 + 0.4 * f), -0.35 - 0.6 * run)
             p["arm" + s + "_n"] = (-1, 0, 0.1)
             p["arm" + s + "_p"] = (0.55, -0.35, 1.0)
+            if y.get("cape") and s == "_l":
+                p["arm_l"] = (0.16, -0.62 + 0.14 * run + 0.05 * f, -0.52 - 0.10 * run - 0.12 * f)
+                p["arm_l_p"] = (0.25, -1.0, -0.15)
             p["grip" + s] = 0.45 + 0.4 * run
         for s, k in (("_r", 1), ("_l", -1)):
             f = k * c * sw
