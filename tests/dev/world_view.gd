@@ -1,15 +1,25 @@
 extends Node3D
-## Stages vehicles in the real yard light. set=mode:bench|corner
+## A vehicle in the real yard light. set=who:starter|onyx|ember|mint|vale
+## set=at:Vector3(3,0,-4)  set=yaw:0.5  set=pip:true
 const Cart = preload("res://src/cart.gd")
 const Build = preload("res://src/build_design.gd")
-var mode := "bench"
-var design: Dictionary = Build.defaults()
+const Rivals = preload("res://src/vehicles/rival_builds.gd")
+const Seating = preload("res://src/vehicles/seating.gd")
+var who := "starter"
+var at := Vector3(3.0, 0, -4.0)
+var yaw := 0.5
+var pip := false
 
 func _ready() -> void:
 	add_child(preload("res://src/yard.gd").new())
 	var cart := Cart.new()
 	cart.follow_enabled = false
-	cart.design = design
+	cart.design = Build.starter() if who == "starter" else Rivals.design(who)
 	add_child(cart)
-	cart.position = Vector3(3.0, 0, -4.0)
-	cart.rotation.y = 0.5
+	cart.position = at
+	cart.rotation.y = yaw
+	cart.visual().run_drive(0.0, 0.0, 0.0, 1.0, 0.75)
+	if pip:
+		var ant = preload("res://src/ant_model.gd").new()
+		cart.rider_mount().add_child(ant)
+		Seating.settle(cart, ant)
