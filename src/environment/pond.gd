@@ -8,6 +8,7 @@ const PADS := [
 	Vector3(-22.0, -14.3, 0.78), Vector3(-27.6, -14.3, 0.8),
 	Vector3(-22.5, -19.4, 0.75)
 ]
+const Mirror = preload("res://src/environment/pond_mirror.gd")
 const Wake = preload("res://src/environment/wake.gd")
 var wake := Wake.new()
 var _film: ShaderMaterial
@@ -24,7 +25,10 @@ func _ready() -> void:
 	sheet.size = Layout.POND_RADII * 2.3
 	_pool = kit.material("water")
 	sheet.material = _pool
-	kit.place(self, sheet, Transform3D(Basis.IDENTITY, Vector3(c.x, -0.05, c.y)), 0.0, false)
+	var surface := kit.place(self, sheet, Transform3D(Basis.IDENTITY, Vector3(c.x, -0.05, c.y)), 0.0, false) as MeshInstance3D
+	surface.layers = Mirror.WATER_LAYER
+	if kit.quality == 2 and DisplayServer.get_name() != "headless":
+		Mirror.new().setup(self, _pool, surface.position)
 	if kit.quality > 0:
 		var probe := ReflectionProbe.new()
 		probe.size = Vector3(26, 14, 28)
@@ -56,7 +60,7 @@ func _puddles() -> void:
 				st.set_uv(Vector2(v[1], 0))
 				st.add_vertex(v[0])
 		st.set_material(mat)
-		kit.place(self, st.commit(), Transform3D(Basis.IDENTITY, Vector3(q.x, 0.008, q.y)), 45.0, false)
+		kit.place(self, st.commit(), Transform3D(Basis.IDENTITY, Vector3(q.x, 0.008, q.y)), 45.0, false).layers = Mirror.WATER_LAYER
 
 func _on_rim(c: Vector2, a: float, k: float) -> Vector2:
 	return c + Vector2(cos(a) * Layout.POND_RADII.x, sin(a) * Layout.POND_RADII.y) * k

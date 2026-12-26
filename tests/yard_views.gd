@@ -4,14 +4,17 @@ extends SceneTree
 ## For the character views use world=1 views=pip,rear.
 const Exposure = preload("res://tests/yard_exposure.gd")
 const VIEWS = {
-	"pip": [Vector3(0.59,1.52,-0.24), Vector3(0,1.22,1.50), 33.0],
-	"rear": [Vector3(-0.75,1.53,3.61), Vector3(0,1.17,1.50), 38.0],
+	"pip": [Vector3(-0.42,1.35,-1.07), Vector3(0,1.04,1.50), 40.0],
+	"rear": [Vector3(0.29,1.75,4.25), Vector3(0,1.03,1.50), 39.0],
 	"home": [Vector3(0,1.9,6), Vector3(0,1.6,-10), 68.0],
 	"nest": [Vector3(-3.6,1.2,-2.6), Vector3(-11,1.6,-5.0), 60.0],
 	"workshop": [Vector3(10.6,1.7,-0.9), Vector3(8.3,1.15,-5.6), 50.0],
 	"hill": [Vector3(7.4,2.2,15.8), Vector3(17.6,6.1,7.6), 60.0],
 	"pond": [Vector3(-19,1,-10.5), Vector3(-26,0.6,-20), 55.0],
 	"icecream": [Vector3(-17,1.2,-25), Vector3(-25,3.2,-34), 55.0],
+	"commons": [Vector3(3.7,1.83,-6.5), Vector3(4.4,1.82,-10), 34.0],
+	"pads": [Vector3(-23,3.4,-15), Vector3(-26,0,-19), 50.0],
+	"wake": [Vector3(-23,1.45,-15.5), Vector3(-24,-0.05,-17.5), 48.0],
 	"waterline": [Vector3(-20.6,0.12,-14.6), Vector3(-27,0.35,-19), 60.0],
 	"rise_a": [Vector3(5.5,1.3,19), Vector3(-0.5,2.6,-12), 60.0],
 	"rise_b": [Vector3(3.6,4.6,14.5), Vector3(-0.5,2.6,-12), 60.0],
@@ -54,6 +57,13 @@ func run() -> void:
 	cam.make_current()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build"))
 	for view in str(opts.get("views", ",".join(VIEWS.keys()))).split(","):
+		# Exercise the same player-group contact and physics history as gameplay.
+		var contact: Node3D
+		if view == "wake" and not opts.has("world"):
+			contact = Node3D.new()
+			contact.position = Vector3(-24,-0.15,-17.5)
+			contact.add_to_group(&"player")
+			subject.add_child(contact)
 		var v: Array = VIEWS[view]
 		cam.fov = v[2]
 		cam.look_at_from_position(v[0], v[1])
@@ -65,6 +75,8 @@ func run() -> void:
 			push_error("Could not write yard view " + view)
 			quit(1)
 			return
+		if contact:
+			contact.free()
 		var exposure := Exposure.measure(frame)
 		print("EXPOSURE %s: %.3f%% pure black, %.3f%% near white" % [view, exposure.black, exposure.white])
 		print("VIEW %s: %d draw calls, %d objects, %d triangles" % [view, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
