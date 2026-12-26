@@ -35,6 +35,11 @@ const BIG_LEAVES = [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.
 const TRACK_CENTER := Vector2(20,-19.5)
 const TRACK_RADII := Vector2(12,10)
 const TRACK_HALF := 4.6
+## Rain left on the trodden earth: x, z, radius, phase of the outline.
+const PUDDLES = [
+	Vector4(1.55,-1.1,0.50,0.4), Vector4(-1.9,-3.4,0.62,2.1), Vector4(0.7,-8.6,0.95,4.0), Vector4(-1.4,-15.4,0.75,1.2), Vector4(6.2,-12.4,0.55,3.3),
+	Vector4(1.8,-20.6,0.8,5.1), Vector4(-8.6,-25.4,0.7,0.9), Vector4(-13.8,-20.0,0.7,2.8), Vector4(1.3,12.4,0.75,4.6), Vector4(-1.7,16.6,0.55,1.9), Vector4(28.8,-14.2,0.7,3.9)
+]
 const POND_CENTER := Vector2(-25,-17)
 const POND_RADII := Vector2(5.4,7.2)
 ## Models that plants must not grow through: x, z, radius.
@@ -159,5 +164,16 @@ static func on_big_leaf(p: Vector2) -> bool:
 	## Stones would poke through the leaf.
 	for l in BIG_LEAVES:
 		if p.distance_to(Vector2(l[1], l[2])) < 1.7 * l[3]:
+			return true
+	return false
+
+static func puddle_edge(q: Vector4, a: float) -> float:
+	## Same outline as in ground.gdshader.
+	return q.z * (1.0 + 0.20 * sin(a * 2.0 + q.w) + 0.10 * sin(a * 3.0 + q.w * 2.0) + 0.04 * sin(a * 5.0 + q.w))
+
+static func in_puddle(p: Vector2) -> bool:
+	for q: Vector4 in PUDDLES:
+		var v := p - Vector2(q.x, q.y)
+		if v.length() < puddle_edge(q, v.angle()) + 0.12:
 			return true
 	return false

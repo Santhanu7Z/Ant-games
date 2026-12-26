@@ -5,6 +5,7 @@ uniform sampler2D ripple_n : hint_normal, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+uniform float puddle = 0.0; // 1: a film of water on trodden earth, with its own outline
 varying vec3 world;
 void vertex() { world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float bed(vec2 uv, mat4 inv) {
@@ -48,6 +49,7 @@ void fragment() {
 	vec3 below = texture(screen, uv).rgb;
 	vec3 tint = exp(-bent * vec3(1.35, 0.62, 0.80));
 	vec3 deep = vec3(0.018, 0.055, 0.045);
+	if (puddle > 0.5) { slope *= 0.35; tint = vec3(0.42, 0.38, 0.33); deep = vec3(0.020, 0.017, 0.012); below = texture(screen, SCREEN_UV).rgb; }
 	float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	EMISSION = (below * tint + deep * (1.0 - tint.g)) * (1.0 - fres);
 	vec3 up = normalize((VIEW_MATRIX * vec4(slope.x * 0.10, 1.0, slope.y * 0.10, 0.0)).xyz);
@@ -61,5 +63,5 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 0.055;
 	ROUGHNESS = 0.03;
 	SPECULAR = 0.5 * (1.0 - seen.a);
-	ALPHA = smoothstep(0.0, 0.05, depth);
+	ALPHA = puddle > 0.5 ? smoothstep(0.0, 0.10, UV.x) : smoothstep(0.0, 0.05, depth);
 }

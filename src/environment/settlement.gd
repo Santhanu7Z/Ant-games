@@ -35,8 +35,8 @@ const CANOPY = [
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
 const GOBOS = [
-	[-1.8, -5.6, 9.0, 0.5, 0.9], [-3.6, 5.0, 8.0, 2.4, 0.7], [-10.9, 0.0, 8.0, 0.8, 0.75], [5.8, 5.6, 9.5, 2.2, 0.8], [-8.0, -1.0, 9.0, 1.4, 0.9], [7.5, -10.0, 10.0, 0.2, 1.0],
-	[0.5, -12.5, 10.0, 2.7, 1.1], [-14.0, -14.0, 9.0, 1.0, 1.0], [15.0, -8.0, 10.0, 1.9, 1.0], [-1.0, -20.5, 10.0, 0.4, 1.1],
+	[-5.4, -7.6, 9.0, 0.5, 0.9], [-3.6, 5.0, 8.0, 2.4, 0.7], [-10.9, 0.0, 8.0, 0.8, 0.75], [5.8, 5.6, 9.5, 2.2, 0.8], [-8.0, -1.0, 9.0, 1.4, 0.9], [7.5, -10.0, 10.0, 0.2, 1.0],
+	[-2.6, -15.0, 10.0, 2.7, 1.0], [-14.0, -14.0, 9.0, 1.0, 1.0], [15.0, -8.0, 10.0, 1.9, 1.0], [-1.0, -20.5, 10.0, 0.4, 1.1],
 	[27.0, -13.0, 10.0, 0.9, 1.1], [1.0, 12.5, 9.0, 1.2, 1.0],
 ]
 var kit
@@ -82,7 +82,7 @@ func _nest_light() -> void:
 
 func _spores(at: Transform3D) -> void:
 	var p := GPUParticles3D.new()
-	p.amount = 90
+	p.amount = 30
 	p.lifetime = 9.0
 	p.preprocess = 9.0
 	p.transform = at
@@ -95,6 +95,8 @@ func _spores(at: Transform3D) -> void:
 	process.initial_velocity_min = 0.12
 	process.initial_velocity_max = 0.45
 	process.gravity = Vector3(0, 0.012, 0)
+	process.scale_min = 0.35
+	process.scale_max = 1.25
 	process.turbulence_enabled = true
 	process.turbulence_noise_strength = 0.4
 	process.turbulence_noise_scale = 3.0

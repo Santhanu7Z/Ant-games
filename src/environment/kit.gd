@@ -82,11 +82,13 @@ func _create(name: String) -> Material:
 		"water":
 			return shader("water", {"ripple_n": texture("ripple_n"), "noise_tex": texture("noise")})
 		"far", "far_lit":
-			return shader("backdrop", {"lit": 3.2 if name == "far_lit" else 0.0})
+			return shader("backdrop", {"lit": 3.2 if name == "far_lit" else 0.0, "dapple": 1.0, "leaves": texture("litter")})
 		"far_leaf":
 			return shader("backdrop", {"leafy": 1.0, "leaves": texture("litter")})
 		"window":
 			return shader("glow", {"noise_tex": texture("noise"), "energy": 7.0})
+		"glowcap":
+			return shader("glow", {"noise_tex": texture("noise"), "energy": 1.1})
 		"glow":
 			return shader("glow", {"noise_tex": texture("noise")})
 	# Everything else shares one painted-prop shader with a different grain.
@@ -105,7 +107,15 @@ func _create(name: String) -> Material:
 		"thread":
 			grain = "thread"
 			p.merge({"roughness": 0.78, "normal_strength": 0.9, "contrast": 1.15, "uv_scale": 2.0, "subsurface": 0.15})
-		"soil_plain", "stone_plain":
+		"cap":
+			p.merge({"roughness": 0.52, "normal_strength": 0.35, "triplanar": true, "uv_scale": 1.3, "contrast": 0.55, "subsurface": 0.22})
+		"comb":
+			grain = "pellets"
+			p.merge({"roughness": 0.9, "normal_strength": 1.2, "triplanar": true, "uv_scale": 1.7, "contrast": 0.6, "sculpt": 0.75, "subsurface": 0.18})
+		"soil_plain":
+			grain = "pellets"
+			p.merge({"roughness": 0.95, "normal_strength": 0.8, "triplanar": true, "uv_scale": 1.3, "contrast": 0.6, "sculpt": 0.5})
+		"stone_plain":
 			p.merge({"roughness": 0.95, "normal_strength": 0.4, "triplanar": true, "uv_scale": 2.5, "contrast": 0.8})
 		"soil":
 			grain = "pellets"

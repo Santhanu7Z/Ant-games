@@ -157,11 +157,31 @@ def window(m, o, d, s, fill="#ffb95a"):
         m.twig(o + d * .04 - q * s, o + d * .04 + q * s, s * .09, BARK, 7, 5, .04, 0)
 
 
+def gills(m, r, y_in, y_out, drop, n, col, col2, mat="cap"):
+    for i in range(n):
+        a = i / n * TAU
+        d = v3(math.cos(a), 0, math.sin(a))
+        k = len(m.v)
+        r0 = r * (.15 if i % 2 == 0 else .45)
+        m.v += [d * r0 + UP * y_in, d * r * .95 + UP * y_out, d * r * .9 + UP * (y_out - drop * .6), d * (r0 + r * .08) + UP * (y_in - drop)]
+        m.c += [np.append(rgb(c), 1.0) for c in (col, col, col2, col2)]
+        for f in ((k, k + 1, k + 2, k + 3), (k + 3, k + 2, k + 1, k)):
+            m.f.append(f); m.uv.append([(.985, .02)] * 4); m.m.append(mat); m.s.append(False)
+
+
 def fungus(m, p, r, basis, warm, wob=0):
-    c0, c1 = ("#ff9b3a", "#ffe3a8") if warm else ("#2fb8a8", "#b8fff0")
+    """Bracket cap: ribbed underneath, speckled and worn on top, only the rim glows through."""
+    c0, c1 = ("#d9854a", "#ffe3a8") if warm else ("#2a9488", "#b8fff0")
+    g = np.random.default_rng(wob + 50)
     b = Mesh(1)
-    prof = [(.15, -.40), (.55, -.30), (.85, -.16), (.97, -.04), (1, .08), (.95, .19), (.80, .29), (.45, .37), (.001, .40)]
-    b.lathe([(q * r, y * r) for q, y in prof], "glow", c0, 20, col_fn=lambda a, y, rr, n: mix(c0, c1, min(1, max(0, rr / r * .9))), wave=lambda a, y: .10 * math.sin(a * 5 + wob))
+    prof = [(.15, -.36), (.55, -.10), (.90, -.03), (1, .04), (.97, .13), (.84, .23), (.62, .31), (.32, .37), (.001, .39)]
+    b.lathe([(q * r, y * r) for q, y in prof], "glowcap", c0, 22, col_fn=lambda a, y, rr, n: mix(mix(c0, c1, min(1, max(0, (rr / r) ** 2 * .95 + .25 * math.sin(a * 7 + wob) * .5))), "#5a4028", .35 * max(0, math.sin(a * 3 + wob * 2)) * (rr > r * .9)),
+            wave=lambda a, y: .10 * math.sin(a * 5 + wob) + .05 * math.sin(a * 11 + wob * 3))
+    gills(b, r, -.13 * r, -.02 * r, .13 * r, 22, "#9c7a58", "#f4e4c4")
+    for i in range(7):
+        a, t = i * 2.4 + wob, g.uniform(.15, .8)
+        z = r * g.uniform(.05, .10)
+        b.blob((t * r * math.cos(a), r * (.38 - .22 * t * t), t * r * math.sin(a)), (z, z * .35, z), "cap", "#fff1d0", None, 6, 3, .3)
     m.add(b, p, basis=basis)
 
 
@@ -169,4 +189,10 @@ def glow_mushroom(m, x, z, h, warm, y=0.0):
     c0, c1 = ("#ff9b3a", "#ffe3a8") if warm else ("#2fb8a8", "#c8fff2")
     m.tube([v3(x, y, z), v3(x + .06 * h, y + h * .5, z), v3(x, y + h, z)], [h * .10, h * .06], "plant", "#e6d9bd", "#b8a888", 9, 7, alpha=.6)
     prof = [(.06, .92), (.25, .905), (.40, .90), (.44, .94), (.43, .99), (.37, 1.10), (.27, 1.19), (.14, 1.255), (.001, 1.28)]
-    m.lathe([(q * h, t * h) for q, t in prof], "glow", c0, 22, (x, y, z), col_fn=lambda a, yy, r, n: mix(c1, c0, min(1, max(0, (yy / h - .9) * 2.6))))
+    k = Mesh(1)
+    gills(k, .43 * h, .985 * h, .935 * h, .09 * h, 28, "#8a7c60", "#f2ead0")
+    for i in range(9):
+        a, t = i * 2.4, .1 + .32 * ((i * .618) % 1)
+        k.blob((t * h * math.cos(a), h * (1.275 - 1.15 * t * t), t * h * math.sin(a)), (.024 * h,) * 3, "cap", "#fff6de", None, 6, 3, .3)
+    m.add(k, (x, y, z))
+    m.lathe([(q * h, t * h) for q, t in prof], "glowcap", c0, 26, (x, y, z), col_fn=lambda a, yy, r, n: mix(c1, c0, min(1, max(0, (yy / h - .9) * 2.6))))

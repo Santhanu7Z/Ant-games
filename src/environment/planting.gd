@@ -22,6 +22,7 @@ func _ready() -> void:
 	_stones()
 	if kit.quality > 0:
 		_crumbs()
+		_moss_borders()
 	_lawn()
 	if kit.quality > 0:
 		_drifting_seeds()
@@ -56,7 +57,7 @@ func _carpet() -> void:
 	for i in int(11000 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
-		if d < -1.4 or Layout.pond_distance(p) < 0.3 or Layout.track_distance(p) < 0.15 or Layout.on_big_leaf(p) or Layout.overlook(p):
+		if d < -1.4 or Layout.pond_distance(p) < 0.3 or Layout.track_distance(p) < 0.15 or Layout.on_big_leaf(p) or Layout.overlook(p) or Layout.in_puddle(p):
 			continue
 		var n := patches.get_noise_2d(p.x * 3.0, p.y * 3.0)
 		# Stray cushions reach into the edge of the dirt.
@@ -133,7 +134,7 @@ func _stones() -> void:
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
-		if Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.1 or Layout.on_big_leaf(p):
+		if Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.1 or Layout.on_big_leaf(p) or Layout.in_puddle(p):
 			continue
 		# Feet and wheels push pebbles to the sides of a trail.
 		var edge := exp(-pow((d + 0.35) / 0.9, 2.0))
@@ -177,11 +178,35 @@ func _crumbs() -> void:
 	for i in int(5200 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
-		if d > 0.6 or Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.2 or Layout.on_big_leaf(p) or rng.randf() > 0.25 + exp(-absf(d + 0.3) * 1.4):
+		if d > 0.6 or Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.2 or Layout.on_big_leaf(p) or Layout.in_puddle(p) or rng.randf() > 0.25 + exp(-absf(d + 0.3) * 1.4):
 			continue
 		var v := rng.randf_range(0.75, 1.15)
 		loose.add(kit.mesh(&"rocks", ["crumbs_a", "crumbs_c"][rng.randi() % 2]), _pose(p, rng.randf_range(0.75, 1.25), 0.2, 0.0, 1.0), Color(v, v, v))
 	instances += loose.flush(self)
+
+func _moss_borders() -> void:
+	## Raises tufts where the painted moss begins, so patches have a real edge.
+	var image: Image = kit.texture("noise").get_image()
+	if image.is_compressed():
+		image.decompress()
+	var size := image.get_width()
+	var paint := func(p: Vector2, scale: float) -> Color:
+		return image.get_pixel(posmod(int(p.x * scale * size), size), posmod(int(p.y * scale * size), size))
+	var tufts := Scatter.new(10.0, 10.0, false)
+	tufts.detail = 6.0
+	for i in int(30000 * density):
+		var p := _spot(Layout.HERO)
+		var near: Color = paint.call(p, 0.17)
+		var broad: Color = paint.call(p, 0.031)
+		var d := Layout.clearance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
+		if d > 1.0 or d < -4.2 or Layout.track_distance(p) < 0.15 or Layout.in_puddle(p) or Layout.on_big_leaf(p):
+			continue
+		var islands := smoothstep(0.53, 0.70, broad.g * 0.6 + near.r * 0.5) * smoothstep(-3.8, -0.9, d) * 0.95
+		var cover := maxf(smoothstep(-0.9, 0.7, d + (near.g - 0.5) * 2.2 + (broad.r - 0.5) * 1.3), islands)
+		if cover < 0.35 or (cover > 0.92 and rng.randf() < 0.55):
+			continue
+		tufts.add(_m("moss_edge"), _pose(p, rng.randf_range(0.7, 1.3), 0.3, 0.05, 1.0), _tint(0.9))
+	instances += tufts.flush(self)
 
 func _drifting_seeds() -> void:
 	## Seeds let go from the heads on dandelion hill and cross the settlement on the breeze.

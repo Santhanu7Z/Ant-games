@@ -23,6 +23,26 @@ func _ready() -> void:
 		probe.position = Vector3(c.x, 6.4, c.y)
 		add_child(probe)
 	_shore(c)
+	_puddles()
+
+func _puddles() -> void:
+	## Films of water lying a hair above the trail; UV.x runs from the rim inward.
+	var mat: ShaderMaterial = kit.shader("water", {"ripple_n": kit.texture("ripple_n"), "noise_tex": kit.texture("noise"), "puddle": 1.0})
+	for q: Vector4 in Layout.PUDDLES:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_normal(Vector3.UP)
+		var n := 40
+		for i in n:
+			var spots := []
+			for k in [i, i + 1]:
+				var a: float = k * TAU / n
+				spots.append(Vector3(cos(a), 0, sin(a)) * Layout.puddle_edge(q, a))
+			for v in [[Vector3.ZERO, 1.0], [spots[0], 0.0], [spots[1], 0.0]]:
+				st.set_uv(Vector2(v[1], 0))
+				st.add_vertex(v[0])
+		st.set_material(mat)
+		kit.place(self, st.commit(), Transform3D(Basis.IDENTITY, Vector3(q.x, 0.008, q.y)), 45.0, false)
 
 func _on_rim(c: Vector2, a: float, k: float) -> Vector2:
 	return c + Vector2(cos(a) * Layout.POND_RADII.x, sin(a) * Layout.POND_RADII.y) * k

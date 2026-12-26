@@ -16,6 +16,7 @@ func _ready() -> void:
 	_make_environment(q)
 	if q > 0:
 		_add_motes()
+		_add_shafts()
 
 func _process(_delta: float) -> void:
 	## Seen from above, as in the opening flight, shadows must reach further and the
@@ -170,7 +171,8 @@ static func mote(size: float, tint: Color, energy: float) -> QuadMesh:
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color.WHITE)
 	ramp.set_color(1, Color(1, 1, 1, 0))
-	ramp.add_point(0.35, Color(1, 1, 1, 0.55))
+	ramp.add_point(0.30, Color(1, 1, 1, 0.38))
+	ramp.add_point(0.65, Color(1, 1, 1, 0.08))
 	var disc := GradientTexture2D.new()
 	disc.gradient = ramp
 	disc.width = 32
@@ -193,3 +195,14 @@ static func mote(size: float, tint: Color, energy: float) -> QuadMesh:
 	quad.size = Vector2(size, size)
 	quad.material = m
 	return quad
+
+func _add_shafts() -> void:
+	## Beams through the canopy that land on the path in front of the Clover Commons sign.
+	var quad := QuadMesh.new()
+	quad.material = kit.shader("shaft", {"noise_tex": kit.texture("noise")})
+	var axis := SUN_TOWARD.normalized()
+	for b in [[Vector2(1.1, -8.4), 2.6, 13.0], [Vector2(-0.6, -9.8), 1.5, 12.0], [Vector2(2.7, -10.6), 1.7, 14.0], [Vector2(-9.2, -4.6), 1.8, 10.0]]:
+		var across := axis.cross(Vector3.UP).normalized()
+		var beam := Basis(across * b[1], axis * b[2], across.cross(axis))
+		var foot := Vector3(b[0].x, 0.0, b[0].y)
+		kit.place(self, quad, Transform3D(beam, foot + axis * b[2] * 0.42), 70.0, false)  # scale-ok: a beam of light

@@ -7,6 +7,7 @@ uniform vec3 sunward : source_color = vec3(1.0, 0.74, 0.50);
 uniform vec3 sun_dir = vec3(0.6, 0.4, -0.7);
 uniform float thickness = 0.00068;
 uniform float lit = 0.0;
+uniform float dapple = 0.0; // soft shade of trees outside the picture
 uniform float paved = 0.0; // slab size in units; 0 for none
 uniform vec3 plain : source_color = vec3(1.0);
 uniform sampler2D leaves : filter_linear_mipmap, repeat_enable;
@@ -19,7 +20,7 @@ void vertex() {
 void fragment() {
 	vec3 to = world - CAMERA_POSITION_WORLD;
 	float far = length(to);
-	float air = 1.0 - exp(-far * thickness * (1.0 + 0.7 * exp(-max(world.y, 0.0) / 110.0)));
+	float air = 1.0 - exp(-far * thickness * (1.0 + 1.9 * exp(-max(world.y, 0.0) / 75.0)));
 	float toward = pow(max(dot(normalize(to), normalize(sun_dir)), 0.0), 5.0);
 	vec3 base = pow(COLOR.rgb, vec3(2.2)) * plain;
 	if (paved > 0.0) {
@@ -33,6 +34,11 @@ void fragment() {
 		base *= (0.74 + 0.42 * tone) * (0.62 + 0.72 * stain);
 		float joint = smoothstep(0.045, 0.018, min(e.x, e.y));
 		base = mix(base, vec3(0.075, 0.085, 0.035), joint * 0.85);
+	}
+	if (dapple > 0.0) {
+		vec2 q = vec2(world.x + world.z * 0.4, world.y) * 0.00105;
+		float cast = texture(leaves, q).a * 0.55 + texture(leaves, q * 2.3 + 0.4).a * 0.45;
+		base *= mix(0.42, 1.18, smoothstep(0.30, 0.46, cast + world.y * 0.00012));
 	}
 	if (leafy > 0.0) {
 		vec3 k = pow(abs(normalize(wn)), vec3(3.0));

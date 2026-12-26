@@ -47,7 +47,19 @@ def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb
     m = Mesh(seed)
     g = m.rng
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
-    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, *((6, 7) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
+    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, *((12, 26) if na > 20 else (6, 7) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
+    if na > 20:  # fine hairs that catch the light on the big foreground stems
+        path = curve([v3(0, -.05, 0), v3(-lean * h * .12, h * .45, 0), top], 40)
+        for i in range(150):
+            t = g.integers(2, 39)
+            a = g.uniform(0, TAU)
+            d = v3(math.cos(a), g.uniform(-.1, .5), math.sin(a))
+            p = path[t] + d * (.03 * L * (1 - t / 40 * .3) + .012)
+            b = len(m.v)
+            sd = np.cross(d, UP) * .004
+            m.v += [p - sd, p + sd, p + d * g.uniform(.05, .11)]
+            m.c += [np.append(rgb("#b9cf7a"), .75)] * 3
+            m.f.append((b, b + 1, b + 2)); m.uv.append([NEUTRAL] * 3); m.m.append("plant"); m.s.append(False)
     y0, age, sag = g.uniform(0, TAU), g.random(), g.uniform(-.15, .35)
     for i in range(leaves):
         k = g.uniform(0, 1)
@@ -342,19 +354,44 @@ def violet(seed):
 
 
 def mushroom(seed, h, cap, col, col2):
+    """Capped mushroom with real gills, a torn worn rim and pale scales left from its veil."""
     m = Mesh(seed)
+    g = m.rng
     r = cap
-    m.lathe([(h * .16, -.1), (h * .13, h * .2), (h * .10, h * .6), (h * .11, h * .82)], "plant", "#e8dcc0", 14, rough=.03 * h, seed=seed)
-    prof = [(h * .1, h * .80), (r * .55, h * .77), (r * .97, h * .74), (r, h * .78), (r * .93, h * .87), (r * .72, h * .97), (r * .4, h * 1.05), (r * .12, h * 1.08), (.001, h * 1.085)]
+    m.lathe([(h * .17, -.1), (h * .135, h * .12), (h * .11, h * .4), (h * .10, h * .66), (h * .12, h * .82)], "cap", "#d8c8a6", 12, rough=.05 * h, seed=seed,
+            col_fn=lambda a, y, rr, n: mix("#a08c6a", "#efe3c6", min(1, max(0, .25 + y / h + .5 * n + .12 * math.sin(a * 9)))))
+    prof = [(h * .1, h * .835), (r * .6, h * .815), (r * .93, h * .775), (r, h * .765), (r * 1.01, h * .80), (r * .97, h * .86), (r * .88, h * .925), (r * .74, h * .985), (r * .56, h * 1.03), (r * .36, h * 1.062), (r * .16, h * 1.08), (.001, h * 1.085)]
+    q = seed * 1.7
 
     def cf(a, y, rr, n):
-        if y < h * .775 and rr < r * .98:
-            return mix("#cbb892", "#f0e4c8", .5 + .5 * math.sin(a * 24))
-        return mix(col, col2, min(max((y / h - .78) * 3 + n * .3, 0), 1))
-    m.lathe(prof, "plant", col, 24, rough=.02, seed=seed, col_fn=cf)
-    fix_neutral(m)
-    for c in m.c:
-        c[3] = .3
+        if y < h * .83 and rr < r * .96 and y < h * .84 and rr < r * .95 and y - h * .76 < h * .08 and rr <= r * .935:
+            return mix("#7d5c44", "#b89a78", rr / r)
+        t = min(1, max(0, (y / h - .78) / .30))
+        c = mix(col, col2, min(1, max(0, .15 + .55 * (1 - t) + .35 * math.sin(a * 13 + q) * (1 - t) * .5 + .8 * n)))
+        c = mix(c, mix(col, "#2a1210", .5), .45 * t * t)
+        worn = max(0, 1 - (y / h - .765) / .05) * (.5 + .5 * math.sin(a * 5 + q) * math.sin(a * 11 + 2 * q))
+        return mix(c, "#f0d8b0", min(.8, worn))
+    m.lathe(prof, "cap", col, 30, rough=.03, seed=seed, col_fn=cf, wave=lambda a, y: (.035 * math.sin(a * 3 + q) + .02 * math.sin(a * 8 + q) - .06 * max(0, math.sin(a * 2.0 + q)) ** 14) * (1 if y < h * .9 else .4))
+    n = 34
+    for i in range(n):  # gills
+        a = i / n * TAU
+        d, sd = v3(math.cos(a), 0, math.sin(a)), v3(-math.sin(a), 0, math.cos(a)) * .004 * h
+        k = len(m.v)
+        r0 = r * (.14 if i % 2 == 0 else .45)
+        m.v += [d * r0 + UP * h * .84, d * r * .95 + UP * h * .785, d * r * .90 + UP * h * .745, d * (r0 + r * .1) + UP * h * .765]
+        m.c += [np.append(rgb(c), 1.0) for c in ("#a98a68", "#cdb48e", "#f2e4c6", "#e2cda6")]
+        for f in ((k, k + 1, k + 2, k + 3), (k + 3, k + 2, k + 1, k)):
+            m.f.append(f); m.uv.append([NEUTRAL] * 4); m.m.append("cap"); m.s.append(False)
+    ys = [p[1] for p in prof[4:]]
+    rs = [p[0] for p in prof[4:]]
+    for i in range(13):  # flat scales
+        t = g.uniform(.12, .95) ** .8
+        rr = r * t * .94
+        y = np.interp(rr, rs[::-1], ys[::-1])
+        a = i * 2.39996 + g.uniform(-.3, .3)
+        z = r * g.uniform(.035, .085)
+        tilt = math.atan2(h * .14 * t * t * 2, r)
+        m.blob((rr * math.cos(a), y - r * .004, rr * math.sin(a)), (z, z * .28, z * g.uniform(.6, 1)), "cap", "#f0dcb8", "#c9a882", 7, 4, .4)
     m.bake_ao(.6, h, 14)
     return m
 
@@ -465,7 +502,7 @@ if __name__ == "__main__":
         "plum_a": rosette(73, 8, 1.9, .22, ("#4a2f4c", "#96567a", "#e2a0a8"), (.6, 1.2), .05), "plum_b": rosette(74, 7, 1.1, .26, ("#52344e", "#a8627c", "#f0b4a8"), (.5, 1.0), .05),
         "shrooms_a": mushroom_ring(75, 6, 1.1, "#a8482a", "#e08a4c", .6, 2.3), "shrooms_b": mushroom_ring(80, 8, .8, "#b07a3a", "#ecc67c", .3, 1.2),
         "grass_far": far_grass(14, 16, 5.0, 1.9),
-        "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),
+        "moss_edge": moss_patch(26, .30, 80, .052), "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),
         "mound_a": moss_mound(23, 1.5, 1.5, 1500), "mound_b": moss_mound(24, 2.3, 2.4, 2300), "mound_c": moss_mound(25, .8, .6, 700),
         "daisy_a": daisy(31, 6.5), "daisy_b": daisy(32, 4.6), "dandelion": dandelion(33, 5.6, False), "dandelion_puff": dandelion(34, 6.4, True),
         "violet": violet(35), "parachute": parachute(37), "fern": fern(36, 8, 4.2),

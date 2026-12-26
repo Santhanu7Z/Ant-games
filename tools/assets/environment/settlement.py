@@ -17,7 +17,7 @@ def nest():
         base.blob((r * math.cos(a) - .5, .1, r * math.sin(a)), (g.uniform(.7, 1.5), g.uniform(.5, 1.6), g.uniform(.7, 1.4)), "soil", seg=14, rings=9, rough=.35)
     for z in (-2.3, 2.3):
         base.blob((2.5, .5, z), (1.5, 2.3, 1.1), "soil", seg=18, rings=12, rough=.3)
-    m = remeshed(base, .14, 2, "soil")
+    m = remeshed(base, .165, 2, "soil")
 
     def carve(p):
         """Press the chamber in, then sculpt ledges and pellets."""
@@ -60,14 +60,35 @@ def nest():
         y = g.uniform(-.1, 2.0)
         z = g.uniform(-1.25, 1.25) * math.sqrt(max(.1, 1 - ((y - .8) / 1.7) ** 2))
         comb.blob((-1.15 + .5 * abs(z) + g.uniform(-.1, .2), y, z), (g.uniform(.3, .5), g.uniform(.25, .42), g.uniform(.3, .5)), "silk", seg=12, rings=8, rough=.2)
-    comb = remeshed(comb, .085, 1, "silk")
-    comb.shift(lambda p: p + unit(p - v3(-2.5, .8, 0)) * (.10 * fbm(p, 2.2, 2, 3) - .13 * max(0, .25 - abs(fbm(p, 3.4, 1, 7))) * 3))
-    comb.c = [np.append(mix("#b98a5e", "#fbe6c0", min(1, max(0, .55 + 2.2 * (abs(fbm(p, 3.4, 1, 7)) - .16)))), 1.0) for p in comb.v]
+    comb = remeshed(comb, .062, 1, "comb")
+    comb.shift(lambda p: p + unit(p - v3(-2.5, .8, 0)) * (.13 * fbm(p, 2.2, 3, 3)))
+    # Galleries the gardeners keep open: round holes pressed deep into the comb.
+    face = [p for p in comb.v if p[0] > -1.05 + .5 * abs(p[2])]
+    pits = [(face[g.integers(len(face))].copy(), g.uniform(.07, .19)) for _ in range(75)]
+    P, Q = np.array([p for p, _ in pits]), np.array([q for _, q in pits])
+    for i, p in enumerate(comb.v):
+        d = np.linalg.norm(P - p, axis=1) / Q
+        k = min(1, d.min())
+        press = (1 - k * k) ** .6
+        lip = math.exp(-((d.min() - 1.08) / .16) ** 2)
+        comb.v[i] = p + unit(p - v3(-2.5, .8, 0)) * (.035 * lip - 1.35 * Q[d.argmin()] * press)
+        n = fbm(p, 6.5, 2, 9)
+        c = mix("#8b7a4a", "#cdb483", min(1, max(0, .5 + 1.2 * n)))
+        c = mix(c, "#f3ead2", min(1, .75 * lip + max(0, fbm(p, 2.1, 2, 30)) * 1.3))  # white threads thicken on the ridges
+        comb.c[i] = np.append(mix(c, "#2e2114", min(.92, press * 1.1)), 1.0)
     front = [p for p in comb.v if p[0] > -1.1 + .5 * abs(p[2])]
     m.add(comb)
+    for i in range(420):  # chewed leaf, some still green
+        p = front[g.integers(len(front))]
+        s = g.uniform(.018, .05)
+        m.blob(p + v3(.01, 0, 0), (s, s * g.uniform(.4, .9), s * g.uniform(.6, 1.2)), "comb", mix("#5f6b2c", "#b9a468", g.random()) if g.random() < .7 else rgb("#efe6cc"), None, 5, 3, .5)
+    for i in range(90):  # mycelium strung across the hollows
+        p = front[g.integers(len(front))]
+        q = p + v3(g.uniform(-.02, .06), g.uniform(-.30, .12), g.uniform(-.26, .26))
+        m.tube([p, (p + q) / 2 + v3(g.uniform(.02, .07), -.02, 0), q], [.010, .005, .009], "cap", "#fbf6e6", None, 3, 6, caps=False)
     for i in range(30):
         p = front[g.integers(len(front))]
-        fungus(m, p + v3(.03, 0, 0), g.uniform(.10, .30), rot("z", -16), g.random() < .66, i)
+        fungus(m, p + v3(.03, 0, 0), .09 + .26 * g.random() ** 2, rot("z", -16), g.random() < .66, i)
     for x, z, h, warm in ((1.5, 1.05, .75, 0), (1.9, 1.28, .48, 0), (1.35, -1.12, .62, 1), (1.85, -1.3, .40, 1), (.9, -1.0, .9, 0)):
         glow_mushroom(m, x, z, h, warm)
 

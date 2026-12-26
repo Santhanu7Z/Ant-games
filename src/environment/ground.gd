@@ -109,6 +109,12 @@ func _material() -> ShaderMaterial:
 	m.set_shader_parameter("soil_count", counts[2])
 	m.set_shader_parameter("track_center", Layout.TRACK_CENTER)
 	m.set_shader_parameter("track_radii", Layout.TRACK_RADII)
+	m.set_shader_parameter("track_half", Layout.TRACK_HALF)
+	var pools := PackedVector4Array(Layout.PUDDLES)
+	var pool_count := pools.size()
+	pools.resize(16)
+	m.set_shader_parameter("puddles", pools)
+	m.set_shader_parameter("puddle_count", pool_count)
 	m.set_shader_parameter("pond_center", Layout.POND_CENTER)
 	m.set_shader_parameter("pond_radii", Layout.POND_RADII)
 	return m
