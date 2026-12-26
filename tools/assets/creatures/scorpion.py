@@ -429,8 +429,8 @@ def death(p, t):
         hip = leg["joints"][0]
         x = math.copysign(1, hip[0])
         back = -1 if i == 0 else 1
-        p.folds[leg["name"]] = (V(x * (.62 + .20 * j), .075, hip[2] + .2 + back * (.30 + .16 * j)), V(-x * (.25 + .3 * j), 0, back), f)
-        p.poles[leg["name"]] = lerp(V(0, 1, 0), V(x, .10 + .22 * j, -back * .15), f)
+        p.folds[leg["name"]] = (V(x * (.62 + .20 * j), .075, hip[2] + .2 + back * (.50 + .42 * j)), V(-x * (.1 + .9 * j), 0, back), f)
+        p.poles[leg["name"]] = lerp(V(0, 1, 0), V(x, .06 + .55 * (1 - j), 0), f)
 
 
 build("scorpion", s, rig, {

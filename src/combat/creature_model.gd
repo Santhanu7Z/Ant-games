@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 		_hold -= delta
 		if _hold <= 0.0:
 			player.speed_scale = _speed
-	var want := 1.0 if player.current_animation == &"death" or current == &"death" else 0.0
+	var want := 1.0 if current == &"death" else 0.0
 	if _dull != want and _eye:
 		_dull = move_toward(_dull, want, delta * (0.8 if want > 0.0 else 9.0))
 		_eye.set_shader_parameter("dull", _dull)
@@ -128,6 +128,7 @@ func _process(delta: float) -> void:
 ## For stills and tests: freeze a clip at a time, "clip,seconds".
 func pose(spec: String) -> void:
 	var parts := spec.split(",")
+	current = StringName(parts[0])
 	player.play(parts[0])
 	_dull = 1.0 if parts[0] == "death" else 0.0
 	if _eye:
