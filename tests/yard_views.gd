@@ -8,6 +8,7 @@ const VIEWS = {
 	"hill": [Vector3(7.4,2.2,15.8), Vector3(17.6,6.1,7.6), 60.0],
 	"pond": [Vector3(-19,1,-10.5), Vector3(-26,0.6,-20), 55.0],
 	"icecream": [Vector3(-17,1.2,-25), Vector3(-25,3.2,-34), 55.0],
+	"waterline": [Vector3(-20.6,0.12,-14.6), Vector3(-27,0.35,-19), 60.0],
 	"race": [Vector3(28,1.1,-8.4), Vector3(16,1.2,-11), 55.0],
 	"ground": [Vector3(3,0.35,1), Vector3(0.5,0.4,-4), 45.0],
 	"mouth": [Vector3(-5,1,-2.8), Vector3(-9.5,1.3,-4.5), 50.0],

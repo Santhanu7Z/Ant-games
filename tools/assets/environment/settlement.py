@@ -44,9 +44,9 @@ def nest():
     n_mound = len(m.v)
     # Root arch around the mouth, asymmetric, with side roots gripping the mound.
     root_limb(m, [v3(3.9, -.4, 3.2), v3(3.0, 1.1, 2.35), v3(2.65, 2.9, 1.5), v3(2.75, 3.75, -.1), v3(2.8, 3.1, -1.7), v3(3.1, 1.3, -2.45), v3(4.2, -.4, -3.4)],
-              [.62, .50, .44, .50, .46, .52, .72], 3, 34, 90)
-    root_limb(m, [v3(2.75, 3.6, -.2), v3(1.4, 4.5, .3), v3(-.4, 5.0, 1.3), v3(-2.2, 3.9, 2.8), v3(-3.2, 1.2, 4.0), v3(-3.6, -.3, 4.6)], [.40, .40, .36, .32, .28, .22], 7, 24, 60)
-    root_limb(m, [v3(2.7, 3.2, -1.5), v3(1.3, 3.9, -2.2), v3(-.8, 3.6, -3.2), v3(-2.4, 1.6, -4.1), v3(-2.9, -.3, -4.6)], [.32, .30, .26, .22, .16], 11, 20, 50)
+              [.62, .50, .44, .50, .46, .52, .72], 3, 30, 76)
+    root_limb(m, [v3(2.75, 3.6, -.2), v3(1.4, 4.5, .3), v3(-.4, 5.0, 1.3), v3(-2.2, 3.9, 2.8), v3(-3.2, 1.2, 4.0), v3(-3.6, -.3, 4.6)], [.40, .40, .36, .32, .28, .22], 7, 20, 46)
+    root_limb(m, [v3(2.7, 3.2, -1.5), v3(1.3, 3.9, -2.2), v3(-.8, 3.6, -3.2), v3(-2.4, 1.6, -4.1), v3(-2.9, -.3, -4.6)], [.32, .30, .26, .22, .16], 11, 16, 38)
     root_limb(m, [v3(3.0, 1.6, 2.3), v3(3.7, 1.25, 3.0), v3(4.1, .35, 3.9), v3(5.0, .10, 4.4), v3(5.9, -.15, 4.3)], [.24, .22, .20, .15, .08], 15, 16, 36)
     for i in range(9):
         z = -1.5 + i * .37
@@ -60,7 +60,7 @@ def nest():
         y = g.uniform(-.1, 2.0)
         z = g.uniform(-1.25, 1.25) * math.sqrt(max(.1, 1 - ((y - .8) / 1.7) ** 2))
         comb.blob((-1.15 + .5 * abs(z) + g.uniform(-.1, .2), y, z), (g.uniform(.3, .5), g.uniform(.25, .42), g.uniform(.3, .5)), "silk", seg=12, rings=8, rough=.2)
-    comb = remeshed(comb, .062, 1, "comb")
+    comb = remeshed(comb, .076, 1, "comb")
     comb.shift(lambda p: p + unit(p - v3(-2.5, .8, 0)) * (.13 * fbm(p, 2.2, 3, 3)))
     # Galleries the gardeners keep open: round holes pressed deep into the comb.
     face = [p for p in comb.v if p[0] > -1.05 + .5 * abs(p[2])]
@@ -78,7 +78,7 @@ def nest():
         comb.c[i] = np.append(mix(c, "#2e2114", min(.92, press * 1.1)), 1.0)
     front = [p for p in comb.v if p[0] > -1.1 + .5 * abs(p[2])]
     m.add(comb)
-    for i in range(420):  # chewed leaf, some still green
+    for i in range(300):  # chewed leaf, some still green
         p = front[g.integers(len(front))]
         s = g.uniform(.018, .05)
         m.blob(p + v3(.01, 0, 0), (s, s * g.uniform(.4, .9), s * g.uniform(.6, 1.2)), "comb", mix("#5f6b2c", "#b9a468", g.random()) if g.random() < .7 else rgb("#efe6cc"), None, 5, 3, .5)
@@ -94,10 +94,10 @@ def nest():
 
     # Earth pellets the diggers stacked, and stones wedged into the mound.
     surf = [p for p in m.v[:n_mound] if p[1] > .1 and p[0] < 3.2 and not (p[0] > -2 and abs(p[2]) < 1.7 and p[1] < 3.0)]
-    for i in range(420):
+    for i in range(340):
         p = surf[g.integers(len(surf))]
         s = .04 + .13 * g.random() ** 2.2
-        m.blob(p, (s, s * .85, s), "soil", mix("#6b442c", "#b88a5c", g.random()), None, 6, 4, .25)
+        m.blob(p, (s, s * .85, s), "soil", mix("#6b442c", "#b88a5c", g.random()), None, 6, 3, .25)
     for i in range(16):
         p = surf[g.integers(len(surf))]
         s = g.uniform(.22, .5)
