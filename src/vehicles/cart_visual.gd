@@ -100,7 +100,7 @@ func build(value: Dictionary) -> void:
 						_sails.append(node)
 	if livery != null:
 		var flag := Kit.part("pennon")
-		flag.position = Vector3(-0.60, 0.45, float(Assembly.Catalogue.part(design.base).size.z) * 0.36)
+		flag.position = Vector3(-0.66, 0.45, float(Assembly.Catalogue.part(design.base).size.z) * 0.46)   # behind the driver, never across him
 		Kit.tint(flag, "cloth", livery)
 		_body.add_child(flag)
 

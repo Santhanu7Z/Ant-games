@@ -10,7 +10,7 @@ const STYLES := {
 	# Late on the brakes, slides wide, leans on whoever is alongside.
 	"ember": {"pace": 5.05, "nerve": 1.22, "line": 0.75, "nectar": 0.55, "avoid": 0.1, "block": 0.0, "lunge": 0.8, "flick": 0.0, "last": 1.0},
 	# Darts from drop to drop and never keeps a line.
-	"mint": {"pace": 4.50, "nerve": 1.0, "line": 0.5, "nectar": 1.0, "avoid": 0.9, "block": 0.0, "lunge": 0.0, "flick": 0.5, "last": 0.985},
+	"mint": {"pace": 4.46, "nerve": 1.0, "line": 0.5, "nectar": 1.0, "avoid": 0.9, "block": 0.0, "lunge": 0.0, "flick": 0.5, "last": 0.985},
 	# Clean inside line, no contact, saves the cart for the final lap.
 	"vale": {"pace": 4.20, "nerve": 0.95, "line": 1.0, "nectar": 0.35, "avoid": 1.0, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.03},
 	# Reference driver for balance tests: competent, no quirks.
