@@ -15,21 +15,24 @@ The course centre moved from (18, -18) to (20, -19.5) so that the road clears th
 
 ## Judge
 **Spoon cart: PASS in round 2** (3966a5b; 8 or 9 on everything). It is the quality mark for every other part. Keep: button wheels with bored rope holes, handle repair, thread-reel motor, match, sail patch, rope, translucent spoon edge. Best angle: `cam=20.4,2.0,-14.4 look=16.4,2.4,-8.6 fov=56` with the cart at (16,0,-8.3), yaw -1.2.
-Open: Pip's seated pose failed (forearm through the cape, one idle hand on the plastic). I supply the grips (`cart_visual.gd` `grips()`), character-artist the arms and cape. Then send the judge seated Pip and one frame from the real race camera while driving.
-character-artist's pose is in (e2e2efc) and closes on the pegs.
-Mint now drives a twig tricycle with a bottle cap behind and a maple-key propeller, so all four rivals differ in outline; paces are 5.00, 5.05, 4.50 and 4.20 (a careful driver always wins, a clumsy one nearly always).
-Next submissions: the other parts as a line-up, then two or three builds, each recognisable in black at 100 px.
-Pictures with the new yard and Pip: a throwaway merge of the three branches in `build/shots` (never commit or push it). Painted bands need separate skins or `generate_lods=false`, or the engine's distant versions smear them.
+**Round 3 (a031a10): PASS** seated Pip, start grid, Vale's build, Mint's build. **FAIL** race camera, Onyx's build, Ember's build. No size faults. Scores colour/materials/form/composition/clean/identity/craft: seated 8 8 8 8 8 9 9; grid 8 8 8 8 8 9 9; chase 8 8 8 4-6 5-7 9 8; Vale 8 8 8 - 8 9 8; Mint 8 9 8 - 8 9 9; Ember 8 7 7 - 8 9 7; Onyx 8 7 6 - 7 9 7.
+Required, and what was done since:
+1. Race camera: rivals out of the way, never inside a cart; Pip visible and about an eighth of frame height; his cart the clearest thing; next bend in view; wheels clear of the fence. Done: camera follows the road from above (`race_camera.gd`), `clear_view()` fades carts in front of him or at the lens, motor moved down and back (`deck_rear` of the spoon), kerb moved out to 4.6 and `Course.WALL` in to 3.2.
+2. Bottle cap: 21 even flutes, rolled metal edge, crisp chips. Done (`cap_wheel`).
+3. Pencil: scalloped paint edge, grain, flat sides, stamp, tooth marks. Done (`stub`).
+4. Maple key: papery, veined, light through it (`samara`). Honey: sagging, glossy (`honey_dab`). Done.
+Do not lose: arch and banner, button start line, stone-edged track, Vale's leaf hull and feather, Mint's lashed twigs and burr, wind-up key motor, tyres.
+Rival paces 5.00, 5.05, 4.46, 4.20. The kerb must drag (0.013 in `cart_body.gd`) or a cart leaning on it all the way round wins.
+Painted bands need separate skins or `generate_lods=false`, or the engine's distant versions smear them.
 
-**With the judge now (a031a10):** seated Pip, race camera, start grid, four rival builds, the sheet of finds. No verdict yet.
 Parts now come loose from repeated hits only (`WORK` 0.8 in `cart_body.gd`). All vehicle and track meshes are in `docs/scale.json`.
 
 ## For character-artist
 Nothing to change: the seated pose, fists and cape look right in the cart. The rivals' own models are still needed; Ember's stands in for all four.
 
 ## Next
-1. Act on the judge's verdict for the frames above.
-2. Known weak points: the motor hides most of the driver from the chase camera; a big cart beside you can fill a third of the picture; one maple key looks like a plank edge-on.
+1. Round 4 goes to the judge: chase camera at 9, 13, 17, 19 s, close-ups of the four parts, Onyx, Ember, the silhouette row (`cart_lineup.gd set=mode:outlines`).
+2. For environment-artist: a moss cushion near (33.5, 0, -11) lies in the outer edge of the track; carts lean into it at 17 s.
 3. Check that each rival's fists meet the bar and pegs once their own models exist (`seat_points()`).
 4. Set 2 towards 40 finds. Tell mission-designer each new id.
 `chassis_twig` is 92k triangles; the owner prefers quality over savings, so leave it.
