@@ -22,7 +22,7 @@ func _ready() -> void:
 	_stones()
 	if kit.quality > 0:
 		_crumbs()
-		_moss_borders()
+		_near_ground()
 	_lawn()
 	if kit.quality > 0:
 		_drifting_seeds()
@@ -76,6 +76,7 @@ func _borders() -> void:
 	var mid := Scatter.new(20.0, 55.0, true)
 	mid.detail = 4.0
 	var tall := Scatter.new(24.0, 130.0, true)
+	tall.detail = 1.6
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
@@ -116,6 +117,7 @@ func _borders() -> void:
 
 func _specimens() -> void:
 	var feature := Scatter.new(48.0, 0.0, true)
+	feature.detail = 2.0
 	for f in Layout.SPECIMENS:
 		feature.add(_m(f[0]), _pose(Vector2(f[1], f[2]), f[3], 0.05), _tint())
 	instances += feature.flush(self)
@@ -184,39 +186,43 @@ func _crumbs() -> void:
 		loose.add(kit.mesh(&"rocks", ["crumbs_a", "crumbs_c"][rng.randi() % 2]), _pose(p, rng.randf_range(0.75, 1.25), 0.2, 0.0, 1.0), Color(v, v, v))
 	instances += loose.flush(self)
 
-func _moss_borders() -> void:
-	## Raises tufts where the painted moss begins, so patches have a real edge.
+func _near_ground() -> void:
+	## Beside the trails the painted ground is covered by models: moss cushions where the
+	## shader paints moss, crumb plates where it paints bare earth.
 	var image: Image = kit.texture("noise").get_image()
 	if image.is_compressed():
 		image.decompress()
 	var size := image.get_width()
 	var paint := func(p: Vector2, scale: float) -> Color:
 		return image.get_pixel(posmod(int(p.x * scale * size), size), posmod(int(p.y * scale * size), size))
-	var tufts := Scatter.new(7.0, 7.0, false)
-	tufts.detail = 3.0
-	var reach := 0.0
-	for t in Layout.TRAILS:
-		reach += t[0].distance_to(t[1])
-	var tries := int(15000 * density)
-	var spots := PackedVector2Array()
-	for t in Layout.TRAILS:
-		var side: Vector2 = (t[1] - t[0]).normalized().orthogonal()
-		for i in int(tries * t[0].distance_to(t[1]) / reach):
-			spots.append(t[0].lerp(t[1], rng.randf()) + side * rng.randf_range(-1.0, 1.0) * (float(t[2]) + 1.4))
-	for p in spots:
-		if not Layout.HERO.has_point(p):
-			continue
-		var near: Color = paint.call(p, 0.17)
-		var broad: Color = paint.call(p, 0.031)
-		var d := Layout.clearance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
-		if d > 1.0 or d < -4.2 or Layout.track_distance(p) < 0.15 or Layout.in_puddle(p) or Layout.on_big_leaf(p):
-			continue
-		var islands := smoothstep(0.53, 0.70, broad.g * 0.6 + near.r * 0.5) * smoothstep(-3.8, -0.9, d) * 0.95
-		var cover := maxf(smoothstep(-0.9, 0.7, d + (near.g - 0.5) * 2.2 + (broad.r - 0.5) * 1.3), islands)
-		if cover < 0.35 or (cover > 0.92 and rng.randf() < 0.55):
-			continue
-		tufts.add(_m("moss_edge"), _pose(p, rng.randf_range(0.7, 1.3), 0.3, 0.05, 1.0), _tint(0.9))
-	instances += tufts.flush(self)
+	var mats := Scatter.new(6.0, 11.0, false)
+	mats.detail = 5.0
+	var earth := Scatter.new(6.0, 8.0, false)
+	earth.detail = 6.0
+	var gap := 0.62 / sqrt(density)
+	var cells := Vector2i(Layout.HERO.size / gap)
+	for j in cells.y:
+		for i in cells.x:
+			var p := Layout.HERO.position + Vector2(i + (j % 2) * 0.5 + rng.randf_range(-0.2, 0.2), j + rng.randf_range(-0.2, 0.2)) * gap
+			var bare := Layout.clearance(p)
+			if bare > 2.4 or Layout.track_distance(p) < 0.3 or Layout.pond_distance(p) < 0.4 or Layout.in_puddle(p, 0.5) or Layout.in_soil(p):
+				continue
+			var near: Color = paint.call(p, 0.17)
+			var broad: Color = paint.call(p, 0.031)
+			var d := Layout.clearance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
+			var islands := smoothstep(0.53, 0.70, broad.g * 0.6 + near.r * 0.5) * smoothstep(-3.8, -0.9, d) * 0.95
+			var cover := maxf(smoothstep(-0.9, 0.7, d + (near.g - 0.5) * 2.2 + (broad.r - 0.5) * 1.3), islands)
+			if cover > 0.5:
+				mats.add(_m("moss_mat_a" if rng.randf() < 0.6 else "moss_mat_b"), _pose(p, rng.randf_range(0.85, 1.25), 0.25, 0.03, 1.0), _tint(0.9))
+			else:
+				# Trodden earth lies flat in the middle and breaks up toward the sides.
+				var press := smoothstep(-2.6, -0.4, d)
+				var pose := _pose(p, rng.randf_range(0.9, 1.15), 0.0, 0.02, 1.0)
+				pose.basis.y *= lerpf(0.30, 1.0, press)
+				pose.origin.y -= lerpf(0.004, 0.012, press)
+				var v := rng.randf_range(0.84, 1.10) * lerpf(1.02, 0.88, press)
+				earth.add(kit.mesh(&"rocks", "plates_a" if rng.randf() < 0.5 else "plates_b"), pose, Color(v, v, v))
+	instances += mats.flush(self) + earth.flush(self)
 
 func _drifting_seeds() -> void:
 	## Seeds let go from the heads on dandelion hill and cross the settlement on the breeze.

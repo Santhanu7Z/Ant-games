@@ -105,11 +105,27 @@ def lantern(m, p, s=1.0):
 
 
 def button(m, p, r, basis=None, col="#e6d6b4", thick=.12, holes=4):
+    """Moulded button: worn chipped rim, a groove, a raised ring, then the dished well."""
     b = Mesh(9)
     t = r * thick * 2
-    prof = [(.001, 0), (.4, 0), (.92, 0), (.98, .08), (1, .25), (1, .75), (.98, .92), (.92, 1), (.85, 1), (.79, .92), (.72, .68), (.62, .52), (.55, .5), (.30, .5)]
-    b.lathe([(q * r, y * t) for q, y in prof], "paint", col, 44)
-    b.fan([v3(math.cos(-k / 44 * TAU), 0, math.sin(-k / 44 * TAU)) * r * .30 + UP * t * .5 for k in range(44)], v3(0, t * .5, 0), rgb(col) if isinstance(col, str) else col, "paint")
+    prof = [(.001, 0), (.5, 0), (.90, 0), (.965, .08), (.992, .22), (1, .5), (.992, .78), (.965, .94), (.92, 1.02), (.87, 1.02), (.835, .95), (.815, .80), (.79, .72), (.765, .74),
+            (.745, .84), (.715, .90), (.685, .86), (.665, .72), (.64, .57), (.59, .50), (.45, .46), (.30, .46)]
+    c0 = rgb(col) if isinstance(col, str) else col
+    chips = [(b.rng.uniform(0, TAU), b.rng.uniform(.03, .09)) for _ in range(9)]
+
+    def chip(a, y):
+        if y < t * .7:
+            return 0
+        return -.02 * max(max(0, 1 - abs(math.atan2(math.sin(a - q), math.cos(a - q))) / w) for q, w in chips) ** .5
+
+    def tint(a, y, rr, n):
+        q, up = rr / r, y > t * .3
+        worn = math.exp(-((q - .945) / .045) ** 2) * (.45 + .9 * fbm(v3(math.cos(a) * 3, 2, math.sin(a) * 3), 1, 3)) + .30 * math.exp(-((q - .715) / .02) ** 2)
+        dirt = (math.exp(-((q - .79) / .025) ** 2) * .6 + math.exp(-((q - .64) / .03) ** 2) * .45) * (.7 + .3 * math.sin(a * 5 + 1)) + .25 * (q < .5)
+        c = mix(c0 * (1 + .10 * n), "#fff4dc", min(.6, max(0, worn)) * up)
+        return mix(c, "#4a3322", min(.7, dirt) * up)
+    b.lathe([(q * r, y * t) for q, y in prof], "button", col, 84, col_fn=tint, wave=chip)
+    b.fan([v3(math.cos(-k / 84 * TAU), 0, math.sin(-k / 84 * TAU)) * r * .30 + UP * t * .46 for k in range(84)], v3(0, t * .46, 0), mix(c0, "#4a3322", .25), "button")
     for i in range(holes):
         a = i / holes * TAU + .78
         b.blob((math.cos(a) * r * .20, t * .5, math.sin(a) * r * .20), (r * .075, t * .10, r * .075), "paint", "#2a1c14", None, 12, 6, 0)
@@ -134,13 +150,30 @@ def spool(m, p, s, col=YELLOW, basis=None):
 
 
 def thimble(m, p, r):
-    prof = [(.90, 0), (.97, .01), (1.01, .05), (1.02, .11), (1.0, .17), (.96, .21), (.93, .26)] + [(.93 - .20 * t - .05 * t ** 6, .26 + 1.55 * t) for t in np.linspace(.03, 1, 22)] + [(.64, 1.90), (.52, 1.98), (.35, 2.02), (.001, 2.04)]
+    """Steel thimble: rolled rim, a chased band, then rows of pressed dimples up to the crown."""
+    side = [(.93 - .20 * t - .05 * t ** 6, .30 + 1.50 * t) for t in np.linspace(.03, 1, 54)]
+    prof = [(.90, .02), (.95, -.005), (1.01, .01), (1.05, .05), (1.06, .10), (1.05, .15), (1.01, .19), (.965, .205), (.935, .225), (.945, .245), (.955, .262), (.945, .28), (.93, .30)]
+    prof += side + [(.655, 1.87), (.60, 1.93), (.52, 1.975), (.42, 2.005), (.28, 2.03), (.14, 2.045), (.001, 2.05)]
     b = Mesh(3)
+    lo, step, around = .52, .152, 26
 
-    def dimple(a, y):
+    def pit(a, y):
         t = y / r
-        return -.035 * max(0, math.sin(a * 13 + (int(t * 7) % 2) * math.pi) * math.sin(t * 7 * math.pi)) if .35 < t < 1.85 else 0
-    b.lathe([(q * r, y * r) for q, y in prof], "metal", "#c9b99a", 91, wave=dimple)
+        row = round((t - lo) / step)
+        if row < 0 or row > 8:
+            return 0
+        u = (a / TAU * around + .5 * (row % 2)) % 1 - .5
+        q = math.hypot(u * TAU * .84 / around, t - lo - row * step) / .068
+        return max(0, 1 - q * q)
+
+    def tint(a, y, rr, n):
+        k = pit(a, y)
+        c = mix("#cbc4b8", "#b3aa9b", min(1, max(0, .5 + n)))
+        c = mix(c, "#54483c", min(1, k * 1.2) * .62)
+        t = y / r
+        seam = math.exp(-((t - .215) / .02) ** 2) + .6 * math.exp(-((t - .30) / .02) ** 2) + max(0, 1 - t / .05) * .5
+        return mix(c, "#57493a", min(.75, seam * .7))
+    b.lathe([(q * r, y * r) for q, y in prof], "steel", "#c9c2b6", 208, col_fn=tint, wave=lambda a, y: -.045 * pit(a, y) ** .6)
     m.add(b, p, .4)
 
 

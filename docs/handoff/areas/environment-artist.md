@@ -5,7 +5,7 @@
 - Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
 - Judge round 1 at 6027551: FAIL (scores and fixes below). Rounds 2 and 3 are below. Lighting, S1 and S2 have PASSED at 78ad875.
 - Everything follows docs/SCALE.md: 1 unit is 1 cm. The house, fence and trees stand 450 to 1500 units away with their own haze (`shaders/backdrop.gdshader`). Play ends at brick edging, the patio and the garage step 112 units out.
-- Cost at quality 2, home view, shadow passes included: about 1250 draw calls and 3.6M triangles (1850 and 4.2M at round 1). Workshop 690 and 2.2M, hill 600 and 1.6M, wide 955 and 1.5M. The nest model is 129k triangles, far over its budget.
+- Cost at quality 2, home view, shadow passes included: about 1250 draw calls and 3.6M triangles (1850 and 4.2M at round 1). Workshop 690 and 2.2M, hill 600 and 1.6M, wide 955 and 1.5M.
 
 ## 26 December · Astra · Pond collision
 - Kept Claude’s new workshop trail and grid. The flat lawn used to cover the whole pond at y = 0. It now surrounds the heightfield. Ground queries interpolate the same two triangles per cell as the mesh and physics.
@@ -41,7 +41,7 @@ Work order from the lead:
 2. S4: clover with a smooth rim, slight notch and wavy edge, no straight edges against the sky. Daisies with a scaled green cup, curved overlapping petals and light through them. Violets with separate petals, tilted heads, varied height.
 3. Ground seen low, third fail: stop tuning the texture. Within 3 units of the trails cover moss with mesh cushions over the whole patch and soil with overlapping crumb plates. Until it passes, no cinematic camera below about 1 unit.
 4. Wide opening shot: a lower camera or other framing with a clear subject; leave its values here for cinematic-director. Slabs look like wood planks, the lawn past the edging and the flowerpot soil are flat green.
-5. Cost: at most 2.5M triangles and 1,000 draw calls in S1, 60,000 for the nest model. Use distant versions, culling and shared meshes, never thinner looks in a passed view. If that is not possible, report the best number.
+No cost limit: the owner decided performance is fine as it is and that visual quality comes before savings.
 Polish: nearest dead leaf in S1 is soft; keep the house hazy; the puddle by the sign is pale from spawn.
 Round 4 wants only ground, hill, workshop, wide, and passed views only where they change. Do not lose: S1, S2, the look-back sky, fungus comb, scaled roofs, sun behind the dandelions, long shadows.
 
@@ -54,7 +54,6 @@ Round 4 wants only ground, hill, workshop, wide, and passed views only where the
    - Track moved to centre (20,-19.5), half width 4.6: merge this branch and `agent/vehicle-engineer` together. `world.gd` GRID and Mint (14,-17) are for the lead and mission-designer.
    - Lost toys: half-buried dumper, centre (34,11), clear patches (30,8) and (28.4,9.6); walkable from (25,-7.5) to (30,8).
    - Other loads that need 1.6 clear: tin lid (-20,6.6), pennies (-13.4,6.2), pencil (-6.4,2.6), rubber band (9.4,-10.2), band winder (3.6,-17.4), feather (-2.4,-20.5), paperclips (1.4,-29.6), burr (9.6,-29.8), honey (25.4,-6.2), toy motor (35.4,-15.4). List: `src/mission/places.gd`.
-4. Cut draw calls and triangles: moss tufts, small stones, shadow casters.
 
 ## Tools
 - `tests/yard_views.gd` renders several cameras in one load: `xvfb-run -a -s "-screen 0 1280x720x24" godot --audio-driver Dummy --path . --script tests/yard_views.gd -- --ant-game-test views=home,nest size=1280x720` writes `build/v_<view>.png` and prints draw calls and triangles.

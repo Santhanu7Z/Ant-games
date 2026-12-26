@@ -167,10 +167,10 @@ def paver(seed, w, d, h, col, col2):
 
     def tint(u, v):
         p = pt(u, v)
-        c = mix(col, col2, min(1, max(0, .5 + 1.2 * fbm(p, .12, 4, seed))))
+        c = mix(col, col2, min(1, max(0, .5 + .5 * fbm(p, .5, 4, seed))))
         c = mix(c, "#6b7040", max(0, 1 - p[1] / 3.5) * .7)
-        return np.append(mix(c, "#54504a", max(0, fbm(p, .35, 2, seed + 9) - .22) * 1.6), 1.0)
-    m.sheet(pt, nx * 2 + 1, 28, "stone", tint, lambda u, v: (u * w * .3, v * (d + h) * .3))
+        return np.append(mix(c, "#54504a", max(0, fbm(p, 1.1, 2, seed + 9) - .25) * .8), 1.0)
+    m.sheet(pt, nx * 2 + 1, 64, "stone", tint, lambda u, v: (u * w * .3, v * (d + h) * .3))
     for sd in (-1, 1):
         ring = [v3(sd * w / 2, 0, 0), v3(sd * w / 2, h - .3, 0), v3(sd * w / 2, h - .3, -d), v3(sd * w / 2, 0, -d)]
         m.fan(ring if sd > 0 else ring[::-1], np.mean(ring, axis=0), rgb(col2), "stone")

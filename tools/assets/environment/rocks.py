@@ -31,6 +31,45 @@ def crumbs(seed, n, spread):
     return m
 
 
+def plates(seed, n, spread):
+    """Dried earth as overlapping crumb plates: broken edges, a dished face, each tipped its own way."""
+    m = Mesh(seed)
+    g = m.rng
+    for i in range(n):
+        a, r = i * 2.39996 + g.uniform(-.3, .3), spread * math.sqrt((i + .5) / n)
+        size = g.uniform(.020, .046) if g.random() < .84 else g.uniform(.046, .082)
+        k = int(g.integers(6, 9))
+        thick, yaw = size * g.uniform(.55, .85), g.uniform(0, TAU)
+        tip = v3(g.normal(0, .16), 1, g.normal(0, .16))
+        tip = unit(tip)
+        sx = unit(np.cross(tip, v3(0, 0, 1))); sz = np.cross(sx, tip)
+        at = v3(r * math.cos(a), thick * .20 + g.uniform(-.006, .012), r * math.sin(a))
+        c = mix("#66503a", "#80664b", g.random())
+        radii = [size * g.uniform(.78, 1.12) * (1 if q % 2 else .92) for q in range(k)]
+        def ring(scale, y):
+            return [at + (sx * math.cos(yaw - q / k * TAU) + sz * math.sin(yaw - q / k * TAU)) * radii[q] * scale + tip * y for q in range(k)]
+        rows = [ring(.86, -thick), ring(1.0, -.25 * thick), ring(.88, .28 * thick), ring(.50, .50 * thick)]
+        base = len(m.v)
+        cols = [mix(c, "#1c130c", .7), mix(c, "#2a1d12", .30), mix(c, "#c4a37c", .10), mix(c, "#c4a37c", .16)]
+        for row, cc in zip(rows, cols):
+            m.v += row
+            m.c += [np.append(cc * g.uniform(.93, 1.07), 1.0) for _ in row]
+        m.v.append(at + tip * thick * .54); m.c.append(np.append(cols[3], 1.0))
+        for j in range(3):
+            for q in range(k):
+                w = (q + 1) % k
+                m.f.append((base + j * k + q, base + j * k + w, base + (j + 1) * k + w, base + (j + 1) * k + q))
+                m.uv.append([(0, 0)] * 4); m.m.append("soil_plain"); m.s.append(True)
+        for q in range(k):
+            m.f.append((base + 3 * k + q, base + 3 * k + (q + 1) % k, base + 4 * k))
+            m.uv.append([(0, 0)] * 3); m.m.append("soil_plain"); m.s.append(True)
+    # Crumbs broken off the plates lie in the gaps.
+    for i in range(int(n * .8)):
+        a, r, s = g.uniform(0, TAU), spread * math.sqrt(g.random()), g.uniform(.008, .022)
+        m.blob((r * math.cos(a), s * .9, r * math.sin(a)), (s, s * .8, s * .9), "soil_plain", mix("#6a523c", "#a58a6a", g.random()), None, 5, 4, .4)
+    return m
+
+
 LEAF_TEX = None
 
 
@@ -145,6 +184,6 @@ def husk(seed):
 
 
 if __name__ == "__main__":
-    export("rocks", {"grit_a": stone(5, .62, 10, 6), "grit_b": stone(6, .75, 10, 6), "grit_c": stone(7, .5, 10, 6), "crumbs_a": crumbs(31, 26, .50), "crumbs_b": crumbs(32, 20, .36), "crumbs_c": crumbs(33, 30, .7), "stone_a": stone(1, .62), "stone_b": stone(2, .45), "stone_c": stone(3, .75), "stone_d": stone(4, .55),
+    export("rocks", {"grit_a": stone(5, .62, 10, 6), "grit_b": stone(6, .75, 10, 6), "grit_c": stone(7, .5, 10, 6), "plates_a": plates(61, 250, .48), "plates_b": plates(62, 250, .48), "crumbs_a": crumbs(31, 26, .50), "crumbs_b": crumbs(32, 20, .36), "crumbs_c": crumbs(33, 30, .7), "stone_a": stone(1, .62), "stone_b": stone(2, .45), "stone_c": stone(3, .75), "stone_d": stone(4, .55),
                      "leaf_dry_a": dry_leaf(5, 2.4, "#a8662f", "#d6a052"), "leaf_dry_b": dry_leaf(6, 1.7, "#97502b", "#cf7f45"),
                      "twig_a": twig(7, 2.6, .10), "twig_b": twig(8, 1.7, .07), "acorn": acorn(9), "husk": husk(10)})
