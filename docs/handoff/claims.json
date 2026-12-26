@@ -1,15 +1,15 @@
 {
   "lead": {
-    "holder": "astra",
-    "since": 1798283884
+    "holder": null,
+    "since": 1798284736
   },
   "character-artist": {
-    "holder": "astra",
-    "since": 1798283884
+    "holder": null,
+    "since": 1798284736
   },
   "environment-artist": {
-    "holder": "astra",
-    "since": 1798283884
+    "holder": null,
+    "since": 1798284736
   },
   "vehicle-engineer": {
     "holder": "claude",
