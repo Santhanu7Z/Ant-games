@@ -171,9 +171,16 @@ static func puddle_edge(q: Vector4, a: float) -> float:
 	## Same outline as in ground.gdshader.
 	return q.z * (1.0 + 0.20 * sin(a * 2.0 + q.w) + 0.10 * sin(a * 3.0 + q.w * 2.0) + 0.04 * sin(a * 5.0 + q.w))
 
-static func in_puddle(p: Vector2) -> bool:
+static func in_puddle(p: Vector2, margin: float = 0.12) -> bool:
 	for q: Vector4 in PUDDLES:
 		var v := p - Vector2(q.x, q.y)
-		if v.length() < puddle_edge(q, v.angle()) + 0.12:
+		if v.length() < puddle_edge(q, v.angle()) + margin:
+			return true
+	return false
+
+static func in_soil(p: Vector2) -> bool:
+	## Colony grounds have their own earth.
+	for s in SOILS:
+		if p.distance_to(Vector2(s.x, s.y)) < s.z * 0.9:
 			return true
 	return false

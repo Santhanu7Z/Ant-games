@@ -16,6 +16,7 @@ varying vec3 world;
 varying vec3 wn;
 varying vec3 local;
 varying vec3 ln;
+uniform float scratched = 0.0; // fine handling marks on metal and plastic
 uniform float sculpt = 0.0; // 1 when the grain also carries cavity (G) and worn edges (B)
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -50,6 +51,14 @@ void fragment() {
 		float li = smoothstep(0.69, 0.80, texture(noise_tex, UV * 0.21 + world.xz * 0.08).g * 0.62 + texture(noise_tex, UV * 1.7).r * 0.22 + gr.r * 0.22) * float(!triplanar);
 		base = mix(base, vec3(0.27, 0.29, 0.15) * (0.4 + 0.8 * gr.r) * gr.g, li * 0.6);
 	}
+	float mark = 0.0;
+	if (scratched > 0.0) {
+		vec2 q = vec2(atan(local.z, local.x) * 0.5 + local.x * 0.2, local.y + local.z * 0.3);
+		float s1 = texture(noise_tex, vec2(q.x * 0.5 + q.y * 0.35, q.y * 5.0)).g;
+		float s2 = texture(noise_tex, vec2(q.x * 4.0 - q.y * 3.0, q.y * 0.4 + q.x * 0.5) + 0.37).r;
+		mark = (smoothstep(0.62, 0.72, s1) * 0.7 + smoothstep(0.64, 0.74, s2)) * scratched;
+		base *= 1.0 + 0.22 * mark - 0.18 * smoothstep(0.45, 0.70, texture(noise_tex, q * 0.6).b) * scratched;
+	}
 	float cover = 0.0;
 	if (moss_amount > 0.0) {
 		vec3 nz = texture(noise_tex, world.xz * 0.21 + world.y * 0.13).rgb;
@@ -58,7 +67,7 @@ void fragment() {
 		base = mix(base, m.rgb * (0.5 + 0.7 * m.a) * mix(0.5, 1.0, COLOR.g), cover);
 	}
 	ALBEDO = base;
-	ROUGHNESS = mix(clamp(roughness + (0.5 - g) * 0.2, 0.05, 1.0), 0.95, cover);
+	ROUGHNESS = mix(clamp(roughness + (0.5 - g) * 0.2 + mark * 0.16, 0.05, 1.0), 0.95, cover);
 	METALLIC = metallic * (1.0 - cover);
 	SPECULAR = 0.35;
 	BACKLIGHT = base * subsurface;
