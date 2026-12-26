@@ -1,7 +1,7 @@
 # character-artist
 
 ## State
-- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; working through the fixes below for round 2.
+- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; all six fixes below are built and round 2 is with the judge (no verdict yet). 69,334 triangles: 61,194 on him, 8,140 in the staff, so the pair is still over the 60,000 budget.
 - **Juniper**: sculpted, dressed and in the engine (`leads/juniper.py`, skin `chestnut`); looks good in the studio; next is the yard light, then the judge.
 - **Ember**: first sculpt written (`leads/ember.py`, skin `copper`, coal glow through gaps between plates); reads well in the studio after two passes. Next: yard light, hands, mandibles.
 - **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. Not yet built: Moss, Thistle, Onyx, Vale, Mint and the five rank-and-file roles. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
@@ -22,7 +22,7 @@ Keep: brow and half-smile, low stance, scarf tails, bindings, backlit cape veins
 Round 2 frames: the same six with the new strike, plus back of head, low sun from the front, foot close-up, 100 px black silhouette; yard quality 2 for at least the bust. Other leads wait for the shell and head method, except their black silhouettes.
 
 ## Next
-1. Pip round 2: fixes in the order below, head and shell first.
+1. Pip round 2: record the judge's verdict here, then fix what it names. The strike is posed at t=.10 and reads best from his right (`cam=2.5,.85,-1.7`); from his left the staff head covers his face.
 2. Driving pose is agreed with the vehicle engineer: do not change the `drive` clip. `AntModel.seat_points()` gives grip, sole and abdomen reach per character (from `cast.json`), `set_steer(-1..1)` leans.
 3. Finish Juniper (narrator, on screen in the opening), then Ember, then Moss, Thistle, Onyx, Vale, Mint from `docs/CHARACTERS.md` and the materials table in `docs/STYLE_GUIDE.md`.
 4. Rank and file (`Body` with `rank=True`, under about 5k triangles).
@@ -38,6 +38,10 @@ Round 2 frames: the same six with the new strike, plus back of head, low sun fro
 `xvfb-run -a godot --fixed-fps 30 --audio-driver Dummy --path . --script tests/character_sheet.gd -- --ant-game-test out=build/x.png size=700x800 cols=3 "view=q" "view=bq action=wave t=.8" "view=face mood=angry"`; add `yard=1 --yard-quality=0` for the real garden (slow in software rendering: allow several minutes).
 
 ## Watch out
+- Amber (`RESIN`) turns pink if it mirrors the blue sky: keep its specular low and let the emission carry the gold.
+- Any geometry on a head that reaches past the sculpt bounds is cut open: raise `head_pad`.
+- `src/race.gd` line 115 still scales its ant models; the race owner must drop that, heights are already true.
+- The one failing test, "trails and race track are flat and clear", comes with the environment branch files, not from characters.
 - Heights are built in through `scale` in each lead's spec (table in `docs/SCALE.md`); never scale an AntModel node. Add each new model to `docs/scale.json`.
 - No button on Pip; it looked too close to an It Takes Two lead. Keep ornaments off the leaf cape.
 - Cloth springs run after animation; a chain's `stiff` below 2 lets tails sag through the abdomen.
