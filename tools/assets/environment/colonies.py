@@ -210,11 +210,32 @@ def sign(seed, w, h, post_h, planks=2):
         post(m, (x * 1.04, -.2, -.10), (x + .04, post_h + h + (.30 if sd < 0 else .12), -.12), .085, wraps=())
     for i in range(planks):
         y = post_h + (i + .5) * h / planks
-        m.plank((-w / 2 + g.uniform(-.12, .02), y + g.uniform(-.03, .03), .02), (w / 2 + g.uniform(-.02, .14), y + g.uniform(-.03, .03), .02), h / planks * .97, .13, "wood", "#b9854e", "#7c5434", v3(0, 0, 1), .02, 10, .3, .3)
+        first = len(m.v)
+        m.plank((-w / 2 + g.uniform(-.12, .02), y + g.uniform(-.03, .03), .02), (w / 2 + g.uniform(-.02, .14), y + g.uniform(-.03, .03), .02), h / planks * .97, .13, "wood", "#b9854e", "#7c5434", v3(0, 0, 1), .024, 64, .3, .86)
+        # Knife chips on opposite edges. Leave a flat land for the painted letters.
+        for vertex in m.v[first:]:
+            edge = vertex[1] - y
+            if abs(edge) > .16:
+                for x0, direction in ((-.73,1),(.28,-1),(.84,1),(-.54,-1)):
+                    if edge*direction > 0:
+                        chip = max(0,1-abs(vertex[0]-x0-.09*i)/.065)
+                        vertex[1] -= direction*.027*chip
+                        vertex[2] -= .018*chip
+        for j in range(9):
+            yy = y + (.166 + .008*(j//2)) * (-1 if j%2 else 1)
+            start = -.95 + .16*j
+            path = [v3(start+t, yy+.006*math.sin(t*12+j), .085) for t in np.linspace(0,.38,13)]
+            m.tube(path,[.001,.004,.001],"wood","#6c3c1b",None,5,13)
         for sd in (-1, 1):
             x = sd * w * .44
             for q in (-1, 1):
-                m.tube([v3(x - q * .10, y - .16, -.02), v3(x - q * .08, y - .12, .10), v3(x, y, .125), v3(x + q * .08, y + .12, .10), v3(x + q * .10, y + .16, -.02)], .024, "thread", YELLOW, YELLOW2, 6, 12)
+                for strand in range(3):
+                    path = []
+                    for t in np.linspace(-1, 1, 49):
+                        a = strand*TAU/3 + 4*math.pi*t
+                        z = .142 + .029*q*(1-t*t) - .142*t**6
+                        path.append(v3(x+q*.104*t+.014*math.cos(a), y+.17*t, z+.014*math.sin(a)))
+                    m.tube(path,.011,"thread",YELLOW,YELLOW2,7,49)
     for i in range(4):
         a = i / 4 * TAU + .5
         m.blob((math.cos(a) * .22, .03, -.1 + math.sin(a) * .2), (.17, .13, .15), "stone", "#9a8f86", None, 14, 9, .25, facet=.3)

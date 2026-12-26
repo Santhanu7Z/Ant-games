@@ -318,7 +318,7 @@ def daisy(seed, h):
     ray_petals(head, 13, 1.52, .235, .26, "#f0dfae", "#fffaf0", 0)
     ray_petals(head, 12, 1.42, .225, .46, "#f3e4ba", "#fffdf5", .03)
     # Green cup of overlapping scales that holds the rays; this is what an ant sees from below.
-    head.blob((0, -.10, 0), (.40, .20, .40), "plant", "#6f9438", "#4f7028", 14, 7, .05, alpha=.3)
+    head.blob((0, -.10, 0), (.40, .20, .40), "plant", "#6f9438", "#4f7028", 28, 15, .05, alpha=.3)
     for row, (n, y, r0, L, rise) in enumerate(((15, -.03, .37, .30, .75), (12, -.13, .30, .28, .45), (9, -.22, .18, .25, .15))):
         for i in range(n):
             a = (i + .5 * row) / n * TAU
@@ -327,7 +327,7 @@ def daisy(seed, h):
             def scale(u, v):
                 w = .082 * math.sin(min(1, v * .9 + .25) * math.pi) ** .7
                 return o * (r0 + L * v * .55 + .02) + UP * (y + L * v * rise - .02 * abs(u - .5)) + side * (u - .5) * 2 * w
-            head.sheet(scale, 3, 5, "plant", lambda u, v: np.append(mix(mix("#4c6d27", "#8db045", v), "#6a4a34", .5 * (v > .95)), .35), flat_uv)
+            head.sheet(scale, 7, 10, "plant", lambda u, v: np.append(mix(mix("#4c6d27", "#8db045", v), "#6a4a34", .5 * (v > .95)), .35), flat_uv)
     tilt = head.rng.uniform(.14, .30)
     m.add(head, top, head.rng.uniform(0, TAU), basis=turn(tilt))
     for i in range(110):
@@ -375,20 +375,31 @@ def dandelion(seed, h, puff):
             s = unit(np.cross(d, v3(.2, .9, .3)))
             t = np.cross(d, s)
             p = top + d * R * .82
-            b = len(m.v)
-            m.v += [top + d * .17 - s * .008, top + d * .17 + s * .008, p]
-            m.c += [np.append(rgb(c), .9) for c in ("#b9a87c", "#b9a87c", "#efe8d2")]
-            m.f.append((b, b + 1, b + 2))
-            for k in range(7):
-                q = k / 7 * TAU
-                e = s * math.cos(q) + t * math.sin(q)
-                sd = np.cross(d, e) * .013
+            # Crossed ribbons stay connected to the heart even at grazing angles.
+            for axis in (s, t):
                 b = len(m.v)
-                m.v += [p - sd, p + sd, p + e * .20 + d * R * .17]
-                m.c += [np.append(rgb("#fffaf0"), .9)] * 3
-                m.f.append((b, b + 1, b + 2))
-        added = len(m.f) - len(m.uv)
-        m.uv += [[NEUTRAL] * 3] * added; m.m += ["plant"] * added; m.s += [False] * added
+                foot = top + d * .14
+                m.v += [foot-axis*.016, foot+axis*.016, p+axis*.009, p-axis*.009]
+                m.c += [np.append(rgb(c), .95) for c in ("#aa9462", "#aa9462", "#eee2ca", "#eee2ca")]
+                m.f.append((b,b+1,b+2,b+3))
+                m.uv.append([NEUTRAL]*4)
+                m.m.append("plant")
+                m.s.append(False)
+            for k in range(10):
+                q = k / 10 * TAU
+                e = s * math.cos(q) + t * math.sin(q)
+                sd = np.cross(d, e) * .016
+                b = len(m.v)
+                mid = p + e*.095 + d*R*.113
+                tip = p + e*.20 + d*R*.17
+                m.v += [p-sd, p+sd, mid+sd*.75, mid-sd*.75, tip]
+                m.c += [np.append(rgb(col), .95) for col in
+                        ("#dbc998","#dbc998","#fff8db","#fff8db","#fffdf3")]
+                for face in [(b,b+1,b+2,b+3),(b+3,b+2,b+4)]:
+                    m.f.append(face)
+                    m.uv.append([NEUTRAL]*len(face))
+                    m.m.append("plant")
+                    m.s.append(False)
     else:
         m.blob(top - v3(0, .1, 0), (.24, .24, .24), "plant", "#6f8f35", None, 10, 7, .1)
         for k, (n, L, t) in enumerate(((26, .92, .10), (24, .82, .42), (20, .66, .75), (14, .46, 1.1))):
@@ -438,9 +449,9 @@ def violet(seed):
                 return v3(x * ca + r * sa, r * ca - x * sa, z)
 
             def tint(u, v):
-                c = mix("#f4e2f0", mix("#b48ad2", "#8f6cc0", v), min(1, max(0, (v - .10) * 3.6)))
+                c = mix("#f4e2f0", mix("#ce9de7", "#aa7bd8", v), min(1, max(0, (v - .10) * 3.6)))
                 return np.append(mix(c, "#48286e", .55 * (abs(u - .5) < .3) * math.exp(-((v - .34) / .16) ** 2)), .95)
-            head.sheet(pt, 5, 8, "plant", tint, flat_uv)
+            head.sheet(pt, 11, 14, "plant", tint, flat_uv)
         head.blob((0, 0, .05), (.034, .038, .05), "plant", "#f2b63c", None, 7, 5, 0)
         head.blob((0, .02, -.04), (.06, .07, .10), "plant", "#6f9438", None, 8, 5, .1, alpha=.3)
         # The face looks outward and a little up.
@@ -540,16 +551,33 @@ def lily(seed, r, flower):
     m = Mesh(seed)
 
     def pt(u, v):
-        a = .16 + u * (TAU - .32)
-        rr = r * v * (1 + .03 * math.sin(a * 7))
-        return v3(math.cos(a) * rr, .03 + .10 * r * v ** 7 + .015 * math.sin(a * 5) * v, -math.sin(a) * rr)
-    m.sheet(pt, 40, 8, "plant", lambda u, v: np.append(mix(mix("#a9bf58", "#4f8a3e", min(1, v * 2.2)), "#8a5a48", max(0, v - .92) * 6) * (1 - .14 * (abs(math.sin(u * TAU * 5.5)) > .97)), .55), flat_uv)
+        a = .075 + u * (TAU - .15) + .06 * math.sin(v * 4)
+        edge = 1 + .035*math.sin(a*7) + .012*math.sin(a*19) - .13*abs(2*u-1)**22
+        rr = r * v * edge
+        curl = (.027 + .019*math.sin(a*5) + .011*math.cos(a*13)) * v**6
+        return v3(math.cos(a)*rr, -.016 + .013*v + curl, -math.sin(a)*rr)
+
+    def shade(u, v):
+        green = mix("#9db752","#39743a", min(1,v*1.45))
+        return np.append(mix(green, "#984f32", max(0,v-.955)*13), .58)
+
+    m.sheet(pt, 117, 28, "plant", shade, flat_uv)
+    for i in range(15):
+        u = (i+.4)/15
+        def vein(t):
+            return pt(u+.008*math.sin(t*6+i),t) + UP*.004
+        m.tube([vein(t) for t in np.linspace(.018,.95,22)], [.014,.006,.001],
+               "plant","#bec968","#86a444",6,22,alpha=.65)
+        for t in (.34,.52,.72):
+            for sign in (-1,1):
+                m.tube([vein(t),pt(u+sign*.013,t+.09)+UP*.005,pt(u+sign*.029,t+.16)+UP*.003],
+                       [.006,.001],"plant","#9aad4b",None,5,6,alpha=.62)
     if flower:
-        c = v3(.35, .22, .2)
+        c = v3(.26, .058, .12)
         for n, L, w, t in ((9, 1.0, .24, .30), (8, .85, .22, .65), (7, .66, .19, 1.0)):
-            petals(m, c, n, L, w, t, "#f7a8c8", "#fff0f4", 0, 5, 7, .5)
+            petals(m, c, n, L, w, t, "#f7a8c8", "#fff0f4", 0, 13, 19, .48)
         m.blob(c + v3(0, .14, 0), (.16, .13, .16), "plant", "#f5c23c", "#d98a1e", 12, 8, .2)
-        fix_neutral(m)
+    fix_neutral(m)
     return m
 
 

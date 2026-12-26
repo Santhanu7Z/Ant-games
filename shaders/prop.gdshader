@@ -57,6 +57,14 @@ void fragment() {
 		float s1 = texture(noise_tex, vec2(q.x * 0.5 + q.y * 0.35, q.y * 5.0)).g;
 		float s2 = texture(noise_tex, vec2(q.x * 4.0 - q.y * 3.0, q.y * 0.4 + q.x * 0.5) + 0.37).r;
 		mark = (smoothstep(0.62, 0.72, s1) * 0.7 + smoothstep(0.64, 0.74, s2)) * scratched;
+		// A cut catches the key on one lip and breaks up the reflection on the other.
+		vec3 dpdx = dFdx(VERTEX);
+		vec3 dpdy = dFdy(VERTEX);
+		vec3 across = cross(dpdy, NORMAL);
+		vec3 along = cross(NORMAL, dpdx);
+		float area = dot(dpdx, across);
+		vec3 slope = across * dFdx(mark) + along * dFdy(mark);
+		NORMAL = normalize(NORMAL + clamp(slope * sign(area) * .003 / max(abs(area), 1e-8), vec3(-.2), vec3(.2)));
 		base *= 1.0 + 0.22 * mark - 0.18 * smoothstep(0.45, 0.70, texture(noise_tex, q * 0.6).b) * scratched;
 	}
 	float cover = 0.0;
