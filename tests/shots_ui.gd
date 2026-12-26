@@ -72,8 +72,8 @@ func _tow() -> void:
 	for kind in ["twig_frame", "button", "pencil"]:
 		if world.quest.pickup(kind) != null:
 			world.collect(world.quest.pickup(kind))
-	_at(Vector3(2.6, 0, -15.9), -0.1)
-	world.trolley.position = Vector3(2.4, 0, -11.9)
+	_at(Vector3(4.0, 0, -16.9), 0.25)
+	world.trolley.position = Vector3(5.0, 0, -13.0)
 	world.trolley.rotation.y = 0.0
 	world.pip.take_damage(30)
 	world.hud.hush()
