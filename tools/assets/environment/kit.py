@@ -138,6 +138,7 @@ class Mesh:
         if caps:
             e = np.append(rgb(ends) if isinstance(ends, str) else ends, alpha)
             t0, t1 = unit(path[1] - path[0]), unit(path[-1] - path[-2])
+            mat = "wood" if mat == "bark" else mat  # a cut shows the wood inside
             self.fan(pos[0], path[0] - t0 * radii[0] * 0.18, e, mat, 0.6, True)
             self.fan(pos[-1], path[-1] + t1 * radii[-1] * 0.18, e, mat, 0.6)
         return path
@@ -152,7 +153,9 @@ class Mesh:
         for _ in range(knots):
             k = self.rng.integers(1, segs - 1)
             d = unit(np.cross(b - a, self.rng.normal(size=3))) * 0.8 + unit(b - a) * 0.6
-            self.tube([path[k], path[k] + unit(d) * r * 2.3], [r * .55, r * .34], col=col, sides=6, segs=3, rough=0.2)
+            # A swollen collar, then a tapering shoot snapped off to pale wood.
+            c2 = kw.get("col2")
+            self.tube([path[k], path[k] + unit(d) * r * 1.2, path[k] + unit(d) * r * 1.9 + unit(b - a) * r * .5], [r * .78, r * .50, r * .36, r * .30], col=col, col2=c2, sides=12, segs=7, rough=0.3)
         return path
 
     def plank(self, a, b, width, thick, mat="wood", col="#94704a", col2=None, up=UP, wobble=0.02, segs=6, chamfer=0.22, uv=0.4, point=0.0):

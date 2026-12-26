@@ -113,11 +113,13 @@ void fragment() {
 	ALBEDO = col * (0.72 + 0.45 * dot(w, vec3(a.a, b.a, c.a)));
 	vec3 bump = (mix(vec4(0.5, 0.5, 1.0, 1.0), texture(dirt_n, p * 0.143) * 0.6 + texture(dirt_n, p.yx * 0.037 + 0.2) * 0.4, 0.95) * w.x + texture(moss_n, p * 0.27) * w.y + texture(litter_n, p * 0.13) * w.z).rgb;
 	bump = mix(bump, texture(pellets_n, p * 0.58).rgb, close * 0.55 * w.x);
-	NORMAL_MAP = bump;
+	// Damp earth is only darker; the lowest dips hold small clear puddles.
+	float dip = a.a * 0.6 + broad.b * 0.5 - rut * 0.10;
+	float damp = w.x * smoothstep(0.52, 0.30, dip) * (1.0 - neutral);
+	float puddle = w.x * smoothstep(0.315, 0.285, broad.b * 0.80 + a.a * 0.20) * (1.0 - neutral);
+	NORMAL_MAP = mix(bump, vec3(0.5, 0.5, 1.0), puddle);
 	NORMAL_MAP_DEPTH = 1.0 - away * 0.7;
-	// Damp hollows in the trodden earth catch the low sun.
-	float damp = w.x * smoothstep(0.52, 0.30, a.a * 0.6 + broad.b * 0.5 - rut * 0.10) * (1.0 - neutral);
-	ALBEDO *= 1.0 - damp * 0.30;
-	ROUGHNESS = mix(mix(0.93, 0.48, damp), 0.35, wet * 0.8);
-	SPECULAR = mix(0.2, 0.5, max(wet, damp * 0.8));
+	ALBEDO *= (1.0 - damp * 0.34) * (1.0 - puddle * 0.45);
+	ROUGHNESS = mix(mix(mix(0.93, 0.72, damp), 0.12, puddle), 0.35, wet * 0.8);
+	SPECULAR = mix(0.2, 0.5, max(wet, puddle));
 }

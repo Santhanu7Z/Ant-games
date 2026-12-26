@@ -38,10 +38,10 @@ func _make_sun(q: int) -> void:
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q > 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = [45.0, 80.0, 120.0][q]
-	sun.directional_shadow_split_1 = 0.08 if q > 0 else 0.25
-	sun.directional_shadow_split_2 = 0.20
-	sun.directional_shadow_split_3 = 0.45
+	sun.directional_shadow_max_distance = [40.0, 60.0, 75.0][q]
+	sun.directional_shadow_split_1 = 0.11 if q > 0 else 0.25
+	sun.directional_shadow_split_2 = 0.27
+	sun.directional_shadow_split_3 = 0.55
 	sun.directional_shadow_blend_splits = q == 2
 	sun.light_volumetric_fog_energy = 1.0
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
