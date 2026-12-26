@@ -26,3 +26,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-26 06:31 **astra** released combat-designer: Recovered creature autosave and fixed dodge momentum. Review scorpion in game.
 - 2026-12-26 06:31 **astra** released mission-designer: Recovered UI autosave and restored Juniper's rescue acknowledgement across reloads. Combined suite passed 358 checks. Visual review pending.
 - 2026-12-26 06:34 **astra** took lead
+- 2026-12-26 06:35 **astra** took environment-artist
