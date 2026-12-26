@@ -41,6 +41,7 @@ func run(t, tree: SceneTree) -> void:
 	pip.set_steer(0.0)
 	var seat: Dictionary = pip.seat_points()
 	t.check(seat.grip.is_equal_approx(Vector3(0.147, 0.280, -0.333)), "driving grip is where carts expect it")
+	t.check(seat.rest.z < -0.1 and seat.rest.x > 0.1 and seat.rest.y > 0.05, "middle hands hold a peg in front of him, clear of the cape")
 	pip.set_flash(1.0)
 	pip.set_flash(0.0)
 	t.check(pip.hand("l") != null, "hands accept attachments")

@@ -146,10 +146,10 @@ func set_steer(value: float) -> void:
 		_life.steer = clampf(value, -1.0, 1.0)
 
 ## Where a cart must meet this driver, from the seat surface at the model's origin:
-## grip (right upper fist), sole (right foot), behind (how far the abdomen reaches back). Mirror x for the left.
+## grip (right upper fist, on the tiller), rest (right middle fist, closed on an upright peg), sole (right foot), behind (how far the abdomen reaches back). Mirror x for the left.
 func seat_points() -> Dictionary:
 	var seat: Dictionary = Library.table()[Library.resolve(role)].seat
-	return {"grip": Vector3(seat.grip[0], seat.grip[1], seat.grip[2]), "sole": Vector3(seat.sole[0], seat.sole[1], seat.sole[2]), "behind": float(seat.behind)}
+	return {"rest": Vector3(seat.rest[0], seat.rest[1], seat.rest[2]), "grip": Vector3(seat.grip[0], seat.grip[1], seat.grip[2]), "sole": Vector3(seat.sole[0], seat.sole[1], seat.sole[2]), "behind": float(seat.behind)}
 
 func set_prop_visible(shown: bool) -> void:
 	if _prop:

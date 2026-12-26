@@ -1,7 +1,7 @@
 # character-artist
 
 ## State
-- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; round 2 also failed, more narrowly; round 3 is under way. 69,334 triangles with the staff.
+- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; round 2 also failed, more narrowly. Round 3 is built (all seven points below) and goes to the judge next. 82,791 triangles with the staff: budgets (70,000 Pip, 60,000 others) are guides since 26 December, because the owner prefers visual quality over simple savings; spend only where it shows.
 - **Drive entry, 26 December (Astra)**. The animation tree now samples the authored drive pose immediately when `play_action(&"drive")` is called. No clip edits or API changes. Vehicle seating still owns prop visibility, positioning and steering. Preserved the Ember and Juniper autosave.
 - In Godot 4.3 all 58 character checks pass. Six new checks failed before the fix and now pass for Pip, Juniper and Ember at spawn and when interrupting a wave. The standalone branch still fails its inherited trail check and reports six scale issues outside character code. A Blender inspection of Pip's sampled first frame confirms seated hips and raised feet. Check the tiller and footrest in the merged Godot scene before visual approval.
 - **Juniper**: sculpted, dressed and in the engine (`leads/juniper.py`, skin `chestnut`); looks good in the studio; next is the yard light, then the judge.
@@ -31,7 +31,7 @@ Round 3 frames: neutral and happy busts at quality 2, three-quarter in sun, walk
 **Approved for other leads now**: shell, feet, plates and scarf methods. **On hold until Pip passes**: mandibles, limbs, strike.
 
 ## Next
-1. Pip round 3, following the list above. His budget is 70,000 triangles including the staff (Pip only; other leads 60,000). He also needs a lighter version for distance and crowded race shots.
+1. Pip round 3, following the list above. He also needs a lighter version for distance and crowded race shots.
 2. Driving pose is agreed with the vehicle engineer: do not change the `drive` clip. `AntModel.seat_points()` gives grip, sole and abdomen reach per character (from `cast.json`), `set_steer(-1..1)` leans.
 3. Finish Juniper (narrator, on screen in the opening), then Ember, then Moss, Thistle, Onyx, Vale, Mint from `docs/CHARACTERS.md` and the materials table in `docs/STYLE_GUIDE.md`.
 4. Rank and file (`Body` with `rank=True`, under about 5k triangles).
@@ -47,6 +47,11 @@ Round 3 frames: neutral and happy busts at quality 2, three-quarter in sun, walk
 `xvfb-run -a godot --fixed-fps 30 --audio-driver Dummy --path . --script tests/character_sheet.gd -- --ant-game-test out=build/x.png size=700x800 cols=3 "view=q" "view=bq action=wave t=.8" "view=face mood=angry"`; add `yard=1 --yard-quality=0` for the real garden (slow in software rendering: allow several minutes).
 
 ## Watch out
+- `t` in `tests/character_sheet.gd` now means seconds from the start of the action to the saved frame. Before round 3 it was about 0.1 s (studio) or 0.3 s (yard) too early, so older notes name wrong strike times. Wind-up .14, overhead .20, hit .27.
+- Two-handed poses: `Clips.shaft()` plus the solver keys `both`, `both_at`, `both_f` keep the left hand on the staff.
+- In `drive` the upper fists hold the bar (`seat_points().grip`) and the middle fists an upright peg (`rest`). Carts read both; do not move them without telling the vehicle engineer.
+- Eyes get lid and gaze positions each frame (`lids`, `socket` in `ant_eye.gdshader`) for the soft shadow at the lid edge.
+- Hair: who gets it and why is in `docs/CHARACTERS.md`; it must look like insect setae. Pip's bristle brows are built, the others not yet.
 - Amber (`RESIN`) turns pink if it mirrors the blue sky: keep its specular low and let the emission carry the gold.
 - Any geometry on a head that reaches past the sculpt bounds is cut open: raise `head_pad`.
 - `src/race.gd` line 115 still scales its ant models; the race owner must drop that, heights are already true.

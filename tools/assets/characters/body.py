@@ -519,9 +519,9 @@ class Body:
     def plated(self, a, b, prof, bone, spines=(), deep=1.12):
         """A limb like a real ant's: swollen where the muscle sits, narrow at the hinge, a lipped collar over the next joint."""
         t, r = np.array(prof, float).T
-        u = np.unique(np.concatenate([np.linspace(0, 1, 9), t]))
+        u = np.unique(np.concatenate([np.linspace(0, 1, 13), t]))
         rr = np.interp(u, t, r)
-        part = sweep([a + (b - a) * x for x in u], rr, self.shell, self.kind, bone, sides=11, squash=(1.0, deep))
+        part = sweep([a + (b - a) * x for x in u], rr, self.shell, self.kind, bone, sides=16, squash=(1.0, deep))
         v = (part.v - a) @ (b - a) / ((b - a) @ (b - a))
         part.c[:, :3] *= (1 + 0.10 * noise(part.v, 30, 5))[:, None]
         # Rubbed lighter along the outer edge and on every raised lip.

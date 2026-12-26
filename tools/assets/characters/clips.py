@@ -232,9 +232,10 @@ class Clips:
                  ant_r=(6 * b + 12 * drive, 0), ant_l=(6 * np.sin(u * TAU + 1) + 12 * drive, 0))
         for s in ("_r", "_l"):
             if drive:
+                # Upper pair on the tiller; middle pair grips an upright peg on each side, well in front of any cape.
                 w = 0.05 * np.sin(u * TAU * 2 + (0 if s == "_r" else 2))
                 p["arm" + s], p["arm" + s + "_f"], p["arm" + s + "_n"], p["arm" + s + "_p"], p["grip" + s] = (0.16, -0.34 + w, -0.76), (-0.15, 0.05, -1), (-0.5, -1, 0), (1, -0.4, 0.4), 0.85
-                p["low" + s], p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (0.75, -0.55, -0.10), (0.3, -0.6, -0.7), (-0.5, -0.9, 0), (1, 0.3, 0.6)
+                p["low" + s], p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (0.68, -0.38, -0.58), (-0.35, -0.05, -1), (-1, 0, 0.35), (0.8, -0.8, 0.0)
             else:
                 p["arm" + s], p["arm" + s + "_f"], p["arm" + s + "_n"], p["arm" + s + "_p"], p["grip" + s] = (0.30, -0.80, -0.45), (-0.3, -0.5, -0.9), (-0.2, -1, 0), (1, -0.1, 0.5), 0.25
                 p["low" + s], p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (0.62, -0.62, 0.42), (0.4, -0.8, 0.4), (0, -0.6, -0.8), (1, 0.2, 0.8)

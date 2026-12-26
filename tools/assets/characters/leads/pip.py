@@ -44,7 +44,7 @@ class Pip(Body):
                         "foot_r": (0.105, 0, 0.115), "foot_r_a": (0, -34), "foot_l": (0.080, 0, -0.135), "foot_l_a": (0, -4)})
 
     def __init__(self):
-        super().__init__(spec(detail=0.60, torso_tris=4700, head_tris=7700, head_pad=0.12,
+        super().__init__(spec(detail=0.60, torso_tris=6500, head_tris=10500, head_pad=0.12,
             head_y=1.300, head_r=(0.218, 0.172, 0.208), muzzle=(0.0, -0.072, -0.045, 0.160, 0.104, 0.168),
             thorax_y=0.970, thorax_r=(0.140, 0.150, 0.108), waist=0.036, shoulder=(0.126, 1.040, 0.004), shoulder2=(0.100, 0.925, -0.004),
             gaster_c=(0.0, 0.712, 0.100), gaster_r=(0.145, 0.150, 0.270), gaster_tilt=0.10,
@@ -253,7 +253,7 @@ class Pip(Body):
             weigh = chain_weights(["chest"] + names, np.concatenate([[0.0], ts]))
             v = np.linspace(0, 1, 40)
             wide = half * (0.82 + 0.25 * smooth(0.1, 0.6, v))
-            parts = knit(p, a, o, wide, np.full(40, 0.0120), 5 if k else 6, yarn * 1.34, YELLOW, weigh, seed=seed, fly=18, ragged=0.45, sides=4)
+            parts = knit(p, a, o, wide, np.full(40, 0.0120), 5 if k else 6, yarn * 1.24, YELLOW, weigh, seed=seed, fly=30, ragged=0.45, sides=4)
             rng = np.random.default_rng(seed)
             m = 16
             root = p[-1] + a[-1] * (np.linspace(-1, 1, m) * wide[-1] * 0.9)[:, None] - (p[-1] - p[-2]) * rng.uniform(0, 1.5, m)[:, None]
@@ -284,7 +284,7 @@ class Pip(Body):
         self.spring(names, mid[-1], stiff=5.0, drag=3.0, weight=7.0, flutter=1.6)
         ch = chain_weights(["chest"] + names, (0.0,) + tops)
         bites = ((1, 0.60, 0.060), (1, 0.71, 0.048), (-1, 0.50, 0.055), (-1, 0.83, 0.050), (1, 0.86, 0.040), (-1, 0.40, 0.035))
-        self.body.append(leaf_panel(place, 21, 25, 0.0065, srgb("#68a82c"), lambda s, v: ch(v), veins=8, bites=bites, seed=2))
+        self.body.append(leaf_panel(place, 25, 31, 0.0065, srgb("#68a82c"), lambda s, v: ch(v), veins=8, bites=bites, seed=2))
         a = place(np.zeros(2), np.array([0.0, 0.08]))
         self.body.append(sweep([a[0] + [0.012, 0.030, 0.004], a[0] + [0.0, 0.014, 0.006], a[1]], [0.0085, 0.0095, 0.007], srgb("#9ab04a"), LEAF, "chest", sides=8))
 
@@ -337,10 +337,10 @@ class Pip(Body):
         # Three lapped seed husks guard the staff arm, like a leaf-roller's roof tiles.
         sh, el = self.pos("arm1_r"), self.pos("arm2_r")
         cream, dark = srgb("#ecd29a"), srgb("#a87b44")
-        self.body.append(husk(sh + vec(0.020, 0.010, 0.0), (0.104, 0.080, 0.122), frame(vec(0.55, 0.84, 0), (0.80, -0.55, 0)), cream, dark, "chest", ridges=8, point=0.10, tris=700))
+        self.body.append(husk(sh + vec(0.020, 0.010, 0.0), (0.104, 0.080, 0.122), frame(vec(0.55, 0.84, 0), (0.80, -0.55, 0)), cream, dark, "chest", ridges=8, point=0.10, tris=2200, hollow=False))
         for i, (t, k) in enumerate(((0.34, 0.80), (0.62, 0.66))):
             c = sh + (el - sh) * t + vec(0.004, 0, 0)
-            self.body.append(husk(c, vec(0.090, 0.070, 0.100) * k, frame(vec(0.94, 0.34, 0), (0.10, -1.0, 0)), cream, dark, "arm1_r", ridges=8, point=0.12, tris=520))
+            self.body.append(husk(c, vec(0.090, 0.070, 0.100) * k, frame(vec(0.94, 0.34, 0), (0.10, -1.0, 0)), cream, dark, "arm1_r", ridges=8, point=0.12, tris=1200, hollow=False))
         self.body += wrap(sh + (el - sh) * 0.70, sh + (el - sh) * 0.80, 0.0235, 0.0235, 3, 0.0050, TWINE, "arm1_r", seed=9)
         # Thread-bound forearms and ankles.
         for side, sx in (("_r", 1), ("_l", -1)):
@@ -360,7 +360,7 @@ class Pip(Body):
                     ([fork, fork + vec(0.084, 0.080, -0.01), fork + vec(0.122, 0.220, -0.02), fork + vec(0.100, 0.395, -0.03)], (0.034, 0.028, 0.023, 0.016)),
                     ([vec(-0.012, 0.30, 0.0), vec(0.050, 0.350, 0.028), vec(0.078, 0.408, 0.040)], (0.022, 0.016, 0.012))]
         knots = [((0.026, -0.42, 0.0), 0.022), ((-0.030, -0.66, 0.01), 0.018), ((0.022, 0.20, -0.02), 0.019), ((-0.03, y1 - 0.06, 0.0), 0.020)]
-        parts = [stick(trunk, rad, 2500, light, dark, "hand_r", branches, knots=knots, seed=4, step=0.0068)]
+        parts = [stick(trunk, rad, 3400, light, dark, "hand_r", branches, knots=knots, seed=4, step=0.0068)]
         # Amber: a rough lump caught in the fork, cradled by thread.
         a = fork + vec(0.004, 0.165, 0)
 
