@@ -34,3 +34,6 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-26 09:41 **claude** took mission-designer
 - 2026-12-26 09:41 **claude** took combat-designer
 - 2026-12-26 09:41 **claude** took cinematic-director
+- 2026-12-26 11:18 **astra** took lead
+- 2026-12-26 11:18 **astra** took character-artist
+- 2026-12-26 11:18 **astra** took environment-artist
