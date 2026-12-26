@@ -47,7 +47,7 @@ def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb
     m = Mesh(seed)
     g = m.rng
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
-    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, *((6, 7) if na > 9 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
+    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, *((6, 7) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
     y0, age, sag = g.uniform(0, TAU), g.random(), g.uniform(-.15, .35)
     for i in range(leaves):
         k = g.uniform(0, 1)
@@ -455,7 +455,7 @@ def far_grass(seed, n, h, spread):
 if __name__ == "__main__":
     out = {
         "clover_a": clover(1, 3.4, 1.25, .28, 13, 6), "clover_b": clover(2, 2.4, .95, .4, 13, 6), "clover_c": clover(3, 4.4, 1.5, .16, 13, 6, 4),
-        "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9, 8, 4), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1, 8, 3),
+        "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9, 10, 4), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1, 10, 3),
         "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 6, 3, ("#41672b", "#7a9c44")), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 6, 3, ("#41672b", "#7a9c44")),
         "clover_far": clover_patch(8, 9, 1.4, 3.6, .95, 2.2, 4, 2),
         "clover_giant_a": clover(51, 6.2, 2.7, .42, 25, 12), "clover_giant_b": clover(52, 5.0, 2.3, .55, 25, 12, 4), "clover_giant_c": clover(53, 7.4, 2.9, .30, 25, 12),
