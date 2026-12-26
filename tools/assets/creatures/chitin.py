@@ -98,7 +98,7 @@ def graph(tree, look):
     patch = g.ramp(mid, .40, .62)
     grains = g.math('MULTIPLY', g.math('ADD', g.math('MULTIPLY', big, patch), g.math('MULTIPLY', small, .42)), gran)
     # Growth lines and hairline scratches.
-    stretch = g.add("ShaderNodeMapping", {0: pos, 3: (9.0, 1.4, 9.0)}).outputs[0]
+    stretch = g.add("ShaderNodeMapping", {0: pos, 3: (8.0, 3.6, 8.0)}).outputs[0]
     lines = noise(5.0, 8, .7, .3, stretch)
     scratch = g.ramp(noise(16.0, 3, .5, 2.4, stretch), .705, .74)
     pits = g.ramp(g.add("ShaderNodeTexVoronoi", {"Vector": pos, "Scale": 15.0}).outputs[0], .13, .03)

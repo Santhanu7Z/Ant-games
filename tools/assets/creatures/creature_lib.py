@@ -102,6 +102,7 @@ class Sculpt:
     def __init__(self):
         self.verts, self.cols, self.bones, self.masks = [], [], [], []
         self.faces, self.uvs, self.mats = [], [], []
+        self.detail = 1.0  # texture density for what is sculpted next; raise it for faces and hands
 
     def _vert(self, p, colour, bone, mask):
         self.masks.append(mask)
@@ -117,11 +118,11 @@ class Sculpt:
         up = V(0, 1, 0) if up is None else up
         centres = [r[0] for r in rings]
         ids, dist = [], 0.0
-        girth = math.tau * max(max(r[1], r[2]) for r in rings) * 0.9
+        girth = math.tau * max(max(r[1], r[2]) for r in rings) * 0.9 * self.detail
         lengths = []
         for i, (c, rx, ry) in enumerate(rings):
             if i:
-                dist += np.linalg.norm(c - centres[i - 1])
+                dist += np.linalg.norm(c - centres[i - 1]) * self.detail
             lengths.append(dist)
             u = i / (len(rings) - 1)
             t = unit(centres[min(i + 1, len(rings) - 1)] - centres[max(i - 1, 0)])
@@ -178,8 +179,16 @@ class Sculpt:
                 continue
             other = rows[1][0] if end == 0 else rows[-2][0]
             out = unit(c - other) * min(rx, ry) * cap
-            extra = [(c + out * math.sin(a), rx * math.cos(a), ry * math.cos(a)) for a in (0.5, 1.0)] + [(c + out, 0, 0)]
+            extra = [(c + out * math.sin(a), rx * math.cos(a), ry * math.cos(a)) for a in ((0.35, 0.7, 1.05, 1.32) if cap >= .3 else (0.5, 1.0))] + [(c + out, 0, 0)]
             rows = extra[::-1] + rows if end == 0 else rows + extra
+        warp = kw.get("warp")
+        if warp and cap >= .3:  # grooves and keels fade out on the caps, so nothing pinches at the pole
+            last = len(rows) - 1
+
+            def calm(u, a):
+                i = u * last
+                return 1 + (warp(u, a) - 1) * smooth((min(i, last - i) - 2) / 5)
+            kw["warp"] = calm
         self.rings(rows, bone, colour, **kw)
 
     def blob(self, centre, radii, bone, colour, axis=None, n=14, **kw):
@@ -212,8 +221,15 @@ class Sculpt:
     def bead(self, p, n, r, bone, colour, mask=PLATE, sides=6):
         """Low rounded tubercle sitting on a surface."""
         n = unit(n)
-        rows = [(p - n * r * .5, r * 1.5, r * 1.5), (p + n * r * .12, r * .9, r * .9), (p + n * r * .45, 0, 0)]
+        rows = [(p - n * r * .6, r * 1.45, r * 1.45), (p + n * r * .15, r * 1.12, r * 1.12), (p + n * r * .62, r * .66, r * .66), (p + n * r * .82, 0, 0)]
         self.rings(rows, bone, colour, sides=sides, mask=mask, wobble=0, shade=.1, up=V(.3, .9, .2))
+
+    def knuckle(self, p, r, bone, colour, axis, skin, sides=16, mask=LIMB):
+        """Closed joint: a rounded cap over the bend and pleated skin bulging beneath it."""
+        axis = unit(axis)
+        self.blob(p, (r, r, r * 1.12), bone, colour, axis=axis, sides=sides, n=10, mask=mask)
+        self.blob(p + V(0, -r * .30, 0), (r * .90, r * .84, r * 1.30), bone, skin, axis=axis, sides=sides, n=16, mask=SKIN,
+                  warp=lambda u, a: 1 + .045 * math.sin(u * 44))
 
     def segment(self, path, radii, bone, colour, n=10, skin=None, ridges=(), ridge=0.07, start=0.60, lip=0.12, mask=LIMB, small=False, **kw):
         """Armoured limb segment: soft neck, flared rolled lips, a slight waist and keels.
@@ -221,9 +237,9 @@ class Sculpt:
         path = [np.asarray(p, float) for p in path]
         rad = [np.array(r if isinstance(r, tuple) else (r, r), float) for r in radii]
         shape = [(0, start * .9), (.045, start), (.06, 1.0), (.085, 1.0 + lip), (.12, 1.0 + lip * .8), (.17, 1.0), (.5, .93),
-                 (.80, 1.0), (.90, 1.0 + lip * .9), (.95, 1.0 + lip), (.975, 1.0 + lip * .6), (.99, .86), (1.0, .5)]
+                 (.78, 1.0), (.87, 1.0 + lip * .9), (.915, 1.0 + lip), (.945, 1.0 + lip * .3), (.97, .84), (.99, .60), (1.0, .34)]
         if small:  # same outline with fewer rings, for parts seen in dozens
-            shape = [(0, start), (.045, start), (.06, 1.0), (.10, 1.0 + lip), (.18, 1.0), (.82, 1.0), (.94, 1.0 + lip), (1.0, .55)]
+            shape = [(0, start), (.045, start), (.06, 1.0), (.10, 1.0 + lip), (.18, 1.0), (.80, 1.0), (.91, 1.0 + lip), (.97, .82), (1.0, .40)]
         ts = sorted(set([k for k, _ in shape] + [i / n for i in range(1, n) if .17 < i / n < .8]))
         ks, vs = zip(*shape)
         rows = []
@@ -244,7 +260,7 @@ class Sculpt:
             if t < .05:
                 return soft
             c = colour(t, a, p) if callable(colour) else colour
-            return c * (1 - .45 * (t > .985))
+            return c * (1 - .45 * (t > .96))
 
         def cover(u, a, p):
             return SKIN if at(u) < .05 else mask

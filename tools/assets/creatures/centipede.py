@@ -40,7 +40,9 @@ for i in range(COUNT):
 def plate(i):
     def paint(u, a, p):
         top, x = max(0.0, math.sin(a)), abs(math.cos(a))
-        c = lerp(BACK, SHEEN, .75 * marble(p, 5, .42, .66) * top)
+        c = lerp(BACK, SHEEN, .85 * marble(p, 5, .42, .66) * top)
+        c = lerp(c, rgb("#d9b45a"), .75 * marble(p + 9, 13, .60, .66) * top * smooth((x - .30) / .2))   # pale freckles
+        c = lerp(c, SHEEN * 1.5, .6 * bump(x, .34, .05) * top)
         band = smooth((u - .70) / .07) * smooth((.985 - u) / .03)
         edge = smooth((x - .80) / .09) * smooth((math.sin(a) + .45) / .3)
         c = lerp(c, BAND, min(1, band + edge) * (1 - .55 * marble(p, 11, .5, .62)))
@@ -59,10 +61,11 @@ for i in range(COUNT):
         k = 1 + .045 * bump(u, .92, .05) - .03 * bump(u, .80, .05)
         k -= .07 * bump(abs(ca), .34, .035) * top * smooth((u - .1) / .1)   # twin furrows
         k += .05 * bump(abs(ca), .93, .06) * smooth((.6 - abs(math.sin(a))) / .4)  # rolled side margin
+        k -= .022 * bump((u * 7 + i * .3) % 1, .5, .16) * smooth((abs(ca) - .42) / .2) * top   # wrinkles beside the furrows
         return k + .010 * math.sin(a * 17 + i * 2) * bump(u, .5, .4)
     s.blob(V(0, HIGH - .01, z + STEP * .98), (w * .80, h * .82, STEP * .42), bone, SKIN_C * .55, sides=22, n=8, mask=SKIN)
     s.tube([(0, HIGH - .022, z - .075), (0, HIGH + .004, z + STEP * .45), (0, HIGH + .022, z + long)],
-           [(w * .86, h * .86), (w * 1.0, h), (w * .97, h * 1.05)], bone, plate(i), n=13, sides=38, cap=.14, power=2.5, warp=ridged, mask=(.05, .30, .95))
+           [(w * .86, h * .86), (w * 1.0, h), (w * .97, h * 1.05)], bone, plate(i), n=13, sides=38, cap=.14, power=2.5, warp=ridged, mask=(.05, .75, .95))
     s.tube([(0, HIGH - h * .72, z - .02), (0, HIGH - h * .80, z + STEP * .5), (0, HIGH - h * .72, z + STEP * .95)],
            [(w * .55, .05), (w * .62, .065), (w * .55, .05)], bone, BAND * .55, n=7, sides=18, mask=LIMB)
     for side in (-1, 1):  # breathing pores
@@ -76,10 +79,10 @@ for i in range(COUNT):
         k = i / (COUNT - 1)
         reach = .66 + .12 * math.sin(math.pi * k) + .10 * k
         hip = V(side * w * .80, HIGH - .06, z)
-        foot = V(side * (w + reach * (.94 + .12 * _hash(i, side, 3))), 0, z - .16 + .50 * k + .12 * (_hash(i, side, 7) - .5))
+        foot = V(side * (w + reach * (.86 + .28 * _hash(i, side, 3))), 0, z - .16 + .50 * k + .30 * (_hash(i, side, 7) - .5))
         if last:
             foot = V(side * .50, .03, z + 1.35)
-        knee = lerp(hip, foot, .42) * V(1, 0, 1) + V(0, .60 if not last else .52, 0)
+        knee = lerp(hip, foot, .42) * V(1, 0, 1) + V(0, (.56 + .12 * _hash(i, side, 5)) if not last else .52, 0)
         ankle = lerp(hip, foot, .80) * V(1, 0, 1) + V(0, .20, 0)
         name = "leg%s%d" % (tag, i)
         # Waves run forward along the body; the two sides are half a step apart.
@@ -119,16 +122,16 @@ def head_paint(u, a, p):
 
 s.blob(NECK + V(0, -.01, -.02), (.33, .16, .20), "head", SKIN_C * .5, sides=22, n=10, mask=SKIN)
 s.tube([(0, HIGH + .01, -.80), (0, HIGH + .045, -.62), (0, HIGH + .06, -.36), (0, HIGH + .045, -.08)],
-       [(.20, .095), (.375, .165), (.44, .205), (.37, .185)], "head", head_paint, n=26, sides=46, cap=.45, power=2.4, warp=skull, mask=(.12, .22, 1.0))
+       [(.20, .095), (.375, .165), (.44, .205), (.37, .185)], "head", head_paint, n=26, sides=46, cap=.45, power=2.4, warp=skull, mask=(.12, .60, 1.0))
 s.tube([(0, HIGH - .11, -.70), (0, HIGH - .13, -.40), (0, HIGH - .12, -.10)], [(.20, .06), (.30, .09), (.30, .09)], "head", BAND * .7, n=10, sides=22, mask=LIMB)
 
 for side, tag in ((-1, "L"), (1, "R")):
-    look_at = unit(V(side * .85, .42, -.75))
-    e = V(side * .335, HIGH + .150, -.565)
-    s.blob(e - look_at * .035, (.118, .112, .09), "head", TIP * .7, axis=look_at, sides=22, n=12, mask=(0, .1, .9))
-    s.blob(e + look_at * .010, (.096, .096, .092), "head", IRIS, axis=look_at, sides=30, n=24, mat=EYE)
-    s.tube([e + V(-side * .11, .055, -.075), e + V(-side * .01, .105, -.03), e + V(side * .06, .085, .09)], [.024, .044, .024], "head", HEAD * .55, n=14, sides=12, mask=HORN)
-    for k, (dx, dy, dz) in enumerate(((.035, -.055, -.135), (.075, -.080, -.055), (.080, -.045, .055))):
+    look_at = unit(V(side * .70, .30, -.95))
+    e = V(side * .325, HIGH + .185, -.585)
+    s.blob(e - look_at * .035, (.158, .150, .11), "head", TIP * .7, axis=look_at, sides=22, n=12, mask=(0, .1, .9))
+    s.blob(e + look_at * .010, (.134, .134, .126), "head", IRIS, axis=look_at, sides=30, n=24, mat=EYE)
+    s.tube([e + V(-side * .14, .055, -.105), e + V(-side * .02, .145, -.05), e + V(side * .10, .115, .10)], [.030, .058, .030], "head", HEAD * .55, n=14, sides=12, mask=HORN)
+    for k, (dx, dy, dz) in enumerate(((.020, -.125, -.115), (.085, -.125, -.040), (.120, -.085, .070))):
         q = e + V(side * dx, dy, dz)
         s.blob(q, (.036, .036, .036), "head", BLACK * .6, sides=14, n=10, mat=EYE)
     # Feelers: eleven beads tapering in a long forward sweep, on three bones.
@@ -238,20 +241,20 @@ def threat(p, t):
     w = math.tau * t
     ripple(p, t, .045)
     lift_front(p, [h * (1 + .05 * math.sin(w)) for h in RISE])
-    head_pose(p, t, claws=.95 + .2 * math.sin(3 * w), feel=.25, x=-.72)
+    head_pose(p, t, claws=.95 + .2 * math.sin(3 * w), feel=.25, x=-1.02)
 
 
 def windup(p, t):
     k = smooth(t / .55)
     shake = .03 * math.sin(t * 70) * smooth((t - .5) / .3)
     lift_front(p, [lerp(a, b, k) + shake for a, b in zip(RISE, COIL)], slide=.30 * k)
-    head_pose(p, t, claws=.95 + .45 * k, feel=.25 + .5 * k, x=-.72 - .22 * k, sweep=1 - k)
+    head_pose(p, t, claws=.95 + .45 * k, feel=.25 + .5 * k, x=-1.02 - .30 * k, sweep=1 - k)
 
 
 def strike(p, t):
     hit = keys(t, (0, 0), (.24, 1), (.55, 1), (1, .8))
     lift_front(p, [max(0, lerp(a, b, hit)) for a, b in zip(COIL, THROW)], slide=lerp(.30, -.55, hit))
-    head_pose(p, t, claws=keys(t, (0, 1.4), (.16, 1.4), (.30, -.25), (1, -.1)), feel=lerp(.75, .95, hit), x=lerp(-.94, .10, hit), sweep=0)
+    head_pose(p, t, claws=keys(t, (0, 1.4), (.16, 1.4), (.30, -.25), (1, -.1)), feel=lerp(.75, .95, hit), x=lerp(-1.32, .10, hit), sweep=0)
 
 
 def recover(p, t):
@@ -303,4 +306,4 @@ build("centipede", s, rig, {
     "idle": (3.0, 1, idle), "walk": (.80, 1, walk(.44, .13, .60, .13, .15)), "run": (.36, 1, walk(.62, .16, .56, .20, .5)),
     "threat": (1.6, 1, threat), "windup": (.7, 0, windup), "strike": (.5, 0, strike), "recover": (1.1, 0, recover),
     "hurt": (.4, 0, hurt), "stagger": (1.3, 0, stagger), "death": (1.6, 0, death)},
-      look=dict(granule=30.0, relief=.006, dark=(.006, .008, .012, 1), warm=(.75, .22, .04, 1), edge=.25, dust=.03))
+      look=dict(granule=26.0, relief=.012, dark=(.006, .008, .012, 1), warm=(.75, .22, .04, 1), edge=.25, dust=.03))
