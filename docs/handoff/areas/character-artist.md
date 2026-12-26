@@ -1,7 +1,7 @@
 # character-artist
 
 ## State
-- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; round 2 also failed, more narrowly. Round 3 is built (all seven points below) and goes to the judge next. 82,791 triangles with the staff: budgets (70,000 Pip, 60,000 others) are guides since 26 December, because the owner prefers visual quality over simple savings; spend only where it shows.
+- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; round 2 also failed, more narrowly. Round 3 is built (all seven points below) and is with the judge (e2e2efc), no verdict yet. 82,791 triangles with the staff: budgets (70,000 Pip, 60,000 others) are guides since 26 December, because the owner prefers visual quality over simple savings; spend only where it shows.
 - **Drive entry, 26 December (Astra)**. The animation tree now samples the authored drive pose immediately when `play_action(&"drive")` is called. No clip edits or API changes. Vehicle seating still owns prop visibility, positioning and steering. Preserved the Ember and Juniper autosave.
 - In Godot 4.3 all 58 character checks pass. Six new checks failed before the fix and now pass for Pip, Juniper and Ember at spawn and when interrupting a wave. The standalone branch still fails its inherited trail check and reports six scale issues outside character code. A Blender inspection of Pip's sampled first frame confirms seated hips and raised feet. Check the tiller and footrest in the merged Godot scene before visual approval.
 - **Juniper**: sculpted, dressed and in the engine (`leads/juniper.py`, skin `chestnut`); looks good in the studio; next is the yard light, then the judge.
