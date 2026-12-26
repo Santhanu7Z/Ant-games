@@ -72,7 +72,7 @@ func _hands_on(t, tree) -> void:
 	bench.undo()
 	bench.undo()
 	t.check(world.design == before, "undo goes back step by step")
-	bench.lift("pencil")
+	bench.lift("cocktail_stick")
 	bench._aim_at("deck_front")
 	bench._let_go()
 	t.check(world.design.parts.any(func(p): return p.id == "wrap_sail") or not before.parts.any(func(p): return p.id == "wrap_sail"), "a mast that is moved keeps its sail")

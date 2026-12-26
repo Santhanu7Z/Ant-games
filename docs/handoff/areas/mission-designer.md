@@ -9,6 +9,9 @@ The first mission plays start to finish: ten conversations with lasting choices,
 - **Juniper's opinions:** `src/mission/juniper_builds.gd`: the cart she starts off, remarks on odd builds, words after a test push, and pairs of finds, which go into the journal.
 - `cycle_slot(0..2)` steps through bases, wheels and drives, for tests and captures only.
 
+- **Places moved with the track:** its centre is now (20, -19.5), so `GRID` is (20, 0, -9.5) and the grid side, the leaders, Juniper's spot and Thistle moved with it. Mint and her buttons stand inside the loop, the washers at (22, -36). Nothing lies on the road. This branch, vehicle-engineer and environment-artist must be merged together.
+- While Pip pulls the cart, `world._hitch` moves the follow camera back, up and to one side, because a true-size cart hides him otherwise.
+
 ## Defeat and saves
 Recovered the mission autosave. Pip now drops and saves the last load at defeat, before the 1.4 s fall. A full-health catch uses the same path. Patrol dialogue waits until recovery so it cannot interrupt the return home. The remaining cargo, inventory and restocked pickup survive reloading. The save format is unchanged.
 
