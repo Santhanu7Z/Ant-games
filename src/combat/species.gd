@@ -25,6 +25,7 @@ const DATA := {
 		"reach": 1.9, "arc": 80.0, "commit": 4.6, "advance": 4.4,
 		"windup": 0.75, "strike": 0.55, "impact": 0.34, "recover": 1.0, "pause": 1.5,
 		"walk_ref": 1.88, "run_ref": 5.6, "gloss": 0.05, "fur": 0.075, "fur_density": 640.0,
+		"rests": [["abdomen", 0.75, 2.0], ["front", 0.5, 1.5], ["legL0b", 0.0, 0.9], ["legL2b", 0.0, 0.9]],
 	},
 	&"centipede": {
 		"title": "Centipede", "model": "res://assets/models/creatures/centipede.glb", "threat": 3, "xp": 65,
@@ -34,6 +35,7 @@ const DATA := {
 		"reach": 2.1, "arc": 60.0, "commit": 3.3, "advance": 1.9,
 		"windup": 0.7, "strike": 0.5, "impact": 0.17, "recover": 1.15, "pause": 0.8,
 		"walk_ref": 0.92, "run_ref": 3.08, "gloss": 0.8, "chain": "seg",
+		"rests": [["head", 0.35, 1.2], ["seg0", 0.2, 1.4], ["seg3", 0.0, 1.4], ["seg5", 0.0, 1.4], ["seg7", 0.0, 1.4], ["seg9", 0.0, 1.4], ["seg11", 0.0, 1.4], ["seg13", 0.0, 1.4], ["seg15", 0.0, 1.2]],
 	},
 }
 

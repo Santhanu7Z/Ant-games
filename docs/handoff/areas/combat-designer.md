@@ -9,8 +9,8 @@
 - Judge round 2: five of eight frames pass; see below. Spider and centipede not submitted yet.
 
 ## Next
-1. Not rendered yet: the reworked death poses of spider and centipede, and the clouded eye in `creature_part.gdshader` (shared, so the scorpion's death changes too: show that frame again).
-2. Then send the judge the spider's death from both sides (round 3), the full centipede set (round 1) and the scorpion's death.
+1. Being rendered for the judge: spider round 3 (death), centipede round 1 (all views), scorpion death (the clouded eye is shared).
+2. Beaten creatures now darken the soil they lie on: `contact_shade.gd`, points in `species.gd` under `rests`. The scorpion has none, its pose already passed.
 
 ## Judge: scorpion PASS (round 3, b3653ea, scorpion.glb md5 b913982c)
 Order: colour / materials / form / depth / clean / character / identity / craft.
