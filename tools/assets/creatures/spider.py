@@ -52,7 +52,9 @@ def abdo_col(u, a, p):
     c = lerp(c, CREAM, min(1, (heart + bars) * (up > 0)))
     c = lerp(c, RUST, core * .9)
     c = lerp(c, RUST * .9, smooth((.30 - up) / .3) * (1 - .6 * marble(p, 11, .45, .6)))
-    return lerp(c, CREAM * .65, smooth((-.25 - up) / .3))
+    edge = -.30 + .55 * (noise(p * 5 + 2) - .5) + .40 * (noise(p * 17) - .5)  # broken, like a real coat
+    c = lerp(c, CREAM * .65, smooth((edge - up) / .22))
+    return lerp(c, DARK * 1.6, .7 * smooth((-.45 - up) / .3) * marble(p, 9, .56, .66))
 
 
 def carapace(u, a):
@@ -132,11 +134,11 @@ for side, tag in ((-1, "L"), (1, "R")):
     j0, j1 = V(side * .13, .74, -1.04), V(side * .145, .36, -1.22)
     rig.bone("jaw" + tag, "front", j0, j1)
     s.tube([j0, V(side * .155, .60, -1.20), V(side * .155, .46, -1.24), j1], [.13, .165, .145, .10], "jaw" + tag,
-           lambda u, a, p: lerp(lerp(JAW, RUST, bump(u, .25, .2)), DARK, smooth((u - .55) / .4)), n=24, sides=28, mask=lambda u, a, p: (.2, .5, .6, .6 * smooth((.62 - u) / .3)))
+           lambda u, a, p: lerp(lerp(JAW, RUST, bump(u, .22, .2)), BLACK * 1.6, smooth((u - .42) / .25)), n=24, sides=28, mask=lambda u, a, p: (.2, .5, .6, .6 * smooth((.80 - u) / .3)))
     s.hairs(on(V(side * .15, .56, -1.17), (.15, .20, .15), -.9), 40, .14, "jaw" + tag, RUST * .9, rng, lean=(0, -.4, -.2))
     rig.bone("fang" + tag, "jaw" + tag, j1, j1 + V(-side * .06, -.22, .06))
-    s.tube([j1 + V(0, .03, -.01), j1 + V(side * .03, -.12, -.05), j1 + V(side * -.01, -.25, -.01), j1 + V(-side * .06, -.33, .08)], [.068, .055, .034, .010], "fang" + tag,
-           lambda u, an, p: lerp(JAW * .6, BLACK, smooth(u / .4)), n=20, sides=16, cap=1.2, mask=HORN)
+    s.tube([j1 + V(0, .03, -.01), j1 + V(side * .02, -.12, -.075), j1 + V(side * .01, -.25, -.06), j1 + V(-side * .02, -.36, .02), j1 + V(-side * .05, -.42, .13)], [.070, .060, .046, .028, .008], "fang" + tag,
+           lambda u, an, p: lerp(BLACK * 1.6, BLACK, smooth(u / .4)), n=20, sides=16, cap=1.2, mask=HORN)
     # Feelers with cream clubs.
     a, b, c = V(side * .24, .70, -.98), V(side * .40, .88, -1.38), V(side * .33, .42, -1.68)
     rig.bone("palp" + tag, "front", a, b)
@@ -148,6 +150,12 @@ for side, tag in ((-1, "L"), (1, "R")):
 
 feet = [(1.26, -2.06, 1.46), (1.92, -.98, 1.45), (1.96, .55, 1.40), (1.46, 2.12, 1.55)]
 hips = [-.86, -.62, -.36, -.12]
+
+
+def worn(u, an, p):
+    """Coat that thins to skin in ragged patches where the legs bend."""
+    bare = smooth((abs(u - .5) - .24) / .2) * marble(p, 8, .50, .60)
+    return (.10, .10, .05, .75 * (1 - .8 * bare) * (.8 + .4 * noise(p * 6)))
 
 
 def leg_paint(u, an, p):
@@ -167,11 +175,11 @@ for i in range(4):
         out = unit((foot - hip) * V(1, 0, 1))
         s.tube([V(side * .14, .60, hips[i]), V(side * .28, .64, hips[i]), hip + out * .06 + V(0, .03, 0)], [.14, .16, .125], "front", lerp(FUR, DARK, .4), n=12, sides=20, mask=FURRY)
         k1, k2, k3 = lerp(hip, knee, .82), lerp(knee, ankle, .52), lerp(ankle, foot, .55)
-        s.segment([hip, lerp(hip, k1, .45) + V(0, .05, 0), k1], [.118, .165, .118], name + "a", leg_paint, skin=SKIN_C, sides=16, n=9, lip=.0, start=.86, mask=FURRY)
+        s.segment([hip, lerp(hip, k1, .45) + V(0, .05, 0), k1], [.118, .165, .118], name + "a", leg_paint, skin=SKIN_C, sides=16, n=9, lip=.0, start=.86, mask=worn)
         s.segment([k1 - unit(k1 - hip) * .02, lerp(k1, knee, .6) + V(0, .02, 0), knee], [.112, .125, .10], name + "a", lerp(FUR, DARK, .5), skin=SKIN_C, sides=15, n=6, lip=.0, start=.86, mask=FURRY)
-        s.segment([knee, lerp(knee, k2, .5) + out * .02, k2], [.100, .118, .092], name + "b", leg_paint, skin=SKIN_C, sides=15, n=9, lip=.0, start=.86, mask=FURRY)
-        s.segment([k2, lerp(k2, ankle, .5), ankle], [.086, .082, .068], name + "b", leg_paint, skin=SKIN_C, sides=14, n=9, lip=.0, start=.86, mask=FURRY)
-        s.segment([ankle, lerp(ankle, k3, .5), k3], [.064, .056, .048], name + "c", leg_paint, skin=SKIN_C, sides=16, n=8, lip=.0, start=.84, mask=FURRY)
+        s.segment([knee, lerp(knee, k2, .5) + out * .02, k2], [.100, .118, .092], name + "b", leg_paint, skin=SKIN_C, sides=15, n=9, lip=.0, start=.86, mask=worn)
+        s.segment([k2, lerp(k2, ankle, .5), ankle], [.086, .082, .068], name + "b", leg_paint, skin=SKIN_C, sides=14, n=9, lip=.0, start=.86, mask=worn)
+        s.segment([ankle, lerp(ankle, k3, .5), k3], [.064, .056, .048], name + "c", leg_paint, skin=SKIN_C, sides=16, n=8, lip=.0, start=.84, mask=worn)
         s.segment([k3, foot + V(0, .05, 0)], [.046, .036], name + "c", DARK * 1.3, skin=SKIN_C, sides=14, n=6, lip=.0, start=.84, mask=TRIM)
         for q, r0, b, ax, c in ((k1, .116, "a", knee - hip, FUR), (knee, .108, "a", k2 - k1, lerp(FUR, DARK, .5)), (k2, .092, "b", ankle - knee, DARK), (ankle, .068, "b", k3 - k2, DARK)):
             s.blob(q, (r0, r0, r0 * 1.15), name + b, c, axis=unit(ax), sides=14, n=10, mask=FURRY)  # no gaps in the bends
@@ -188,12 +196,13 @@ for i in range(4):
                 s.spike(q, q + across * c * .17 + out * .07 + V(0, -.02, 0), .011, name + bone, DARK, sides=5)
 
 
-def face(p, t, open_=0.0, palps=0.0):
+def face(p, t, open_=0.0, palps=0.0, bare=0.0):
+    """open_ swings the jaws forward to bite; bare hangs them down and apart, fangs in profile."""
     w = math.tau * t
     for side, tag in ((-1, "L"), (1, "R")):
-        p.turn("jaw" + tag, x=open_ * .55, y=-side * open_ * .22)
-        p.turn("fang" + tag, x=open_ * .9)
-        p.turn("palp" + tag, x=palps + .10 * math.sin(2 * w + side))
+        p.turn("jaw" + tag, x=open_ * .55 - bare * .62, y=-side * open_ * .22, z=side * bare * .42)
+        p.turn("fang" + tag, x=open_ * .9, y=-side * bare * 1.3, z=side * bare * .55)
+        p.turn("palp" + tag, y=-side * bare * .5, x=palps + .10 * math.sin(2 * w + side))
         p.turn("palpb" + tag, x=palps * .5 + .14 * math.sin(3 * w + side * 1.4))
 
 
@@ -224,8 +233,8 @@ def walk(stride, lift, duty, bob, low=0.0):
 
 def threat(p, t):
     w = math.tau * t
-    p.turn("root", x=.42, move=(0, .20 + .02 * math.sin(2 * w), .18))
-    face(p, t, 1.0 + .1 * math.sin(4 * w), .7)
+    p.turn("root", x=.34, move=(0, .20 + .02 * math.sin(2 * w), .18))
+    face(p, t, .10 + .08 * math.sin(4 * w), .25, 1.0 + .12 * math.sin(4 * w + 1))
     for leg in rig.legs:  # front legs held high
         i = int(leg["name"][-1])
         x = math.copysign(1, leg["joints"][3][0])
@@ -238,9 +247,9 @@ def threat(p, t):
 def windup(p, t):
     k = smooth(t / .5)
     shake = math.sin(t * 70) * smooth((t - .45) / .3)
-    p.turn("root", x=.42 * (1 - k) + .10 * k, y=.015 * shake, move=(.012 * shake, .20 * (1 - k) - .40 * k, .18 + .35 * k))
+    p.turn("root", x=.34 * (1 - k) + .10 * k, y=.015 * shake, move=(.012 * shake, .20 * (1 - k) - .40 * k, .18 + .35 * k))
     p.turn("abdomen", x=.25 * k + .02 * shake)
-    face(p, t, 1.0 - .4 * k, .7 * (1 - k))
+    face(p, t, .10 + .50 * k, .25 * (1 - k), 1 - k)
     for leg in rig.legs:
         i, x = int(leg["name"][-1]), math.copysign(1, leg["joints"][3][0])
         if i < 2:
@@ -293,23 +302,32 @@ def death(p, t):
     hop = math.sin(math.pi * min(1, t / .5))
     roll = smooth(t / .5)
     fold = smooth((t - .35) / .5)
-    p.turn("root", z=math.pi * roll, move=(.7 * roll, .55 * hop - .28 * roll, 0))
-    face(p, t, .6 * (1 - fold), 0)
+    slump = smooth((t - .45) / .3)
+    p.turn("root", x=.20 * slump, z=(math.pi - .30 * slump) * roll, move=(.7 * roll, .55 * hop - .26 * roll, 0))
+    p.turn("abdomen", x=.10 * slump, y=.16 * slump)
+    face(p, t, .6 * (1 - fold), -.5 * slump, .55 * slump)
     d = p.delta("root")
+    turn = d.to_3x3()
     for leg in rig.legs:
         x = math.copysign(1, leg["joints"][3][0])
         i = int(leg["name"][-1])
         rest = np.array(d @ Vector(leg["joints"][3]))
         lively = V(0, .12 * math.sin(t * 40 + i * 2 + x), 0) * (1 - fold) * roll
         p.feet[leg["name"]] = lerp(leg["joints"][3], rest, roll) + lively
-        # Curled over the belly: knees out to the sides, shins and toes drawn in, no two alike.
+        # Curled like a closing hand: knees out, shins over the belly, feet crossing. One leg falls open.
         late = smooth((t - .32 - .05 * ((3 * i + 2 * (x > 0)) % 5)) / .42)
-        turn = d.to_3x3()
-        hip = leg["joints"][0]
-        ankle = np.array(d @ Vector(V(x * (.34 + .05 * (i % 2)), .16 - .07 * ((i + (x > 0)) % 3), hip[2] * 1.15 + .04 * x)))
-        p.folds[leg["name"]] = (ankle, np.array(turn @ Vector(V(-x * .8, .35, .15 * (i - 1.5)))), late)
-        p.poles[leg["name"]] = lerp(V(0, 1, 0), np.array(turn @ Vector(V(x, -.55, (i - 1.5) * .45))), late)
+        ankle, toe, pole = CURL[leg["name"]]
+        p.folds[leg["name"]] = (np.array(d @ Vector(ankle)), np.array(turn @ Vector(toe)), late)
+        p.poles[leg["name"]] = lerp(V(0, 1, 0), np.array(turn @ Vector(pole)), late)
 
+
+# In the body's own frame, belly at -y: ankle, toe direction, knee direction.
+CURL = {
+    "legL0": (V(-.30, -.22, -1.00), V(.8, .1, .35), V(-1, -.35, -.75)), "legR0": (V(.20, -.10, -1.10), V(-.8, .1, .3), V(1, -.75, -.9)),
+    "legL1": (V(-.05, -.34, -.62), V(.8, .4, -.25), V(-1, -.50, -.25)), "legR1": (V(.42, -.30, -.50), V(-.9, .3, .3), V(1, -.05, -.25)),
+    "legL2": (V(-.34, -.20, -.22), V(.9, .1, -.4), V(-1, -.30, .25)), "legR2": (V(.08, -.42, -.18), V(-.6, .5, -.5), V(1, -.60, .35)),
+    "legL3": (V(-.10, -.34, .12), V(.7, .4, -.5), V(-1, -.55, .80)), "legR3": (V(1.75, .70, 1.25), V(.8, .5, .3), V(1, -.35, .5)),
+}
 
 build("spider", s, rig, {
     "idle": (3.2, 1, idle), "walk": (.74, 1, walk(.85, .30, .61, .015)), "run": (.40, 1, walk(1.25, .38, .56, .03, .08)),

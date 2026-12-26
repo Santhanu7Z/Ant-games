@@ -274,7 +274,7 @@ class Sculpt:
             return c * (1 - .45 * (t > .96))
 
         def cover(u, a, p):
-            return SKIN if at(u) < .05 else mask
+            return SKIN if at(u) < .05 else (mask(u, a, p) if callable(mask) else mask)
 
         def keel(u, a):
             t = at(u)
