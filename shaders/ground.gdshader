@@ -80,6 +80,9 @@ void fragment() {
 	// Crumb-sized detail for the first few centimetres in front of the lens.
 	float close = smoothstep(13.0, 3.0, dist);
 	vec3 crumb = texture(pellets, p * 0.58).rgb;
+	float touch = smoothstep(3.6, 1.0, dist);
+	vec3 grain = texture(pellets, p.yx * 2.3 + 0.2).rgb;
+	dirt_col *= mix(1.0, (0.30 + 0.88 * grain.g) * (0.75 + 0.5 * grain.r), touch * 0.8);
 	dirt_col *= mix(1.0, (0.22 + 0.98 * crumb.g) * (0.72 + 0.56 * crumb.r) * (1.0 + 0.5 * crumb.b), close * 0.85);
 	// Trodden centre is paler and warmer, edges are damp.
 	dirt_col *= mix(0.72, 1.08, smoothstep(0.6, -1.8, od.x));
@@ -113,10 +116,11 @@ void fragment() {
 	ALBEDO = col * (0.72 + 0.45 * dot(w, vec3(a.a, b.a, c.a)));
 	vec3 bump = (mix(vec4(0.5, 0.5, 1.0, 1.0), texture(dirt_n, p * 0.143) * 0.6 + texture(dirt_n, p.yx * 0.037 + 0.2) * 0.4, 0.95) * w.x + texture(moss_n, p * 0.27) * w.y + texture(litter_n, p * 0.13) * w.z).rgb;
 	bump = mix(bump, texture(pellets_n, p * 0.58).rgb, close * 0.55 * w.x);
+	bump = mix(bump, texture(pellets_n, p.yx * 2.3 + 0.2).rgb, touch * 0.45 * w.x);
 	// Damp earth is only darker; the lowest dips hold small clear puddles.
 	float dip = a.a * 0.6 + broad.b * 0.5 - rut * 0.10;
 	float damp = w.x * smoothstep(0.52, 0.30, dip) * (1.0 - neutral);
-	float puddle = w.x * smoothstep(0.126, 0.106, broad.b + (a.a - 0.45) * 0.06) * (1.0 - neutral);
+	float puddle = w.x * smoothstep(0.255, 0.240, texture(noise_tex, p * 0.012 + 0.31).b * 0.7 + near.b * 0.3 + a.a * 0.06 - 0.03) * (1.0 - neutral);
 	NORMAL_MAP = mix(bump, vec3(0.5, 0.5, 1.0), puddle);
 	NORMAL_MAP_DEPTH = 1.0 - away * 0.7;
 	ALBEDO *= (1.0 - damp * 0.34) * (1.0 - puddle * 0.45);

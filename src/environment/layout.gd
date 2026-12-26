@@ -9,7 +9,7 @@ const TRAILS = [
 	[Vector2(-18,-13),Vector2(16,-13),2.55],
 	[Vector2(-17,-26),Vector2(14,-26),2.35],
 	[Vector2(-14,-12),Vector2(-14,-26),1.7],
-	[Vector2(8,-5),Vector2(20,-9.5),2.4],
+	[Vector2(8,-3),Vector2(20,-9.5),2.4],
 	[Vector2(-15,-26),Vector2(-19.5,-29.5),1.7],
 	[Vector2(25.4,-6.2),Vector2(30,8),1.1],
 	[Vector2(28,-15),Vector2(48,-15),2.5],
