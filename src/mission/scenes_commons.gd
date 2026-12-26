@@ -63,7 +63,7 @@ const SCENES := {
 		{"id": "ember", "who": "moss", "say": "Once, in the flood. I had the raft out and I pulled someone in, and when the mud came off it was her.", "set": {"asked_ember": true}},
 		{"who": "pip", "say": "You never told anyone that.", "mood": "surprised"},
 		{"who": "moss", "say": "I told Thistle. Ember sat with her back to me the whole way, and when I put her ashore she told me to keep it quiet. So keep it quiet.", "set": {"heard_ferry": true}, "to": "menu"},
-		{"id": "scent", "who": "moss", "say": "I walked it this morning and left you a trail. Stop and press C, and you'll pick up the scent.", "set": {"asked_scent": true}, "call": "scent", "to": "menu"},
+		{"id": "scent", "who": "moss", "say": "I walked it this morning and left you a trail. Stop and press {scent_key}, and you'll pick up the scent.", "set": {"asked_scent": true}, "call": "scent", "to": "menu"},
 		{"id": "bye", "who": "moss", "say": "Go carefully. There's a loose stone by the big clover.", "to": "end"},
 	],
 	"moss_after": [

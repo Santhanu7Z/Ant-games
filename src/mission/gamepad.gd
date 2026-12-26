@@ -8,7 +8,7 @@ const REPEAT_FIRST := 0.36
 const REPEAT := 0.13
 
 const BUTTONS := {
-	"explore": {JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_B: KEY_Q, JOY_BUTTON_X: KEY_F, JOY_BUTTON_Y: KEY_E, JOY_BUTTON_LEFT_SHOULDER: KEY_C,
+	"explore": {JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_B: KEY_Q, JOY_BUTTON_X: KEY_F, JOY_BUTTON_Y: KEY_E, JOY_BUTTON_RIGHT_SHOULDER: KEY_G,
 		JOY_BUTTON_BACK: KEY_J, JOY_BUTTON_START: KEY_ESCAPE},
 	"race": {JOY_BUTTON_START: KEY_ESCAPE},
 	"menu": {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_ESCAPE, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_BACK: KEY_ESCAPE},
@@ -26,7 +26,7 @@ const TRIGGERS := {
 const ARROWS := {JOY_BUTTON_DPAD_UP: KEY_UP, JOY_BUTTON_DPAD_DOWN: KEY_DOWN, JOY_BUTTON_DPAD_LEFT: KEY_LEFT, JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT}
 ## What to draw in place of a key. An empty name hides it.
 const NAMES := {
-	"explore": {"WASD": "LS", "Mouse": "RS", "Shift": "RT", "Space": "A", "E": "Y", "C": "LB", "J": "Back", "Esc": "Start", "F": "X", "Q": "B"},
+	"explore": {"WASD": "LS", "Mouse": "RS", "Shift": "RT", "Space": "A", "E": "Y", "G": "RB", "J": "Back", "Esc": "Start", "F": "X", "Q": "B"},
 	"menu": {"E": "A", "J": "B", "W": "\u2191", "S": "\u2193", "Enter": "A", "Esc": "B"},
 	"bench": {"Q": "LB", "E": "RB", "Enter": "A", "X": "B", "Tab": "RT", "Esc": "B", "A": "RS", "D": "", "T": "X", "B": "Y", "H": "L3", "Z": "LT"},
 }
@@ -57,7 +57,12 @@ func _input(event: InputEvent) -> void:
 		var id := "b%d" % event.button_index
 		if event.pressed:
 			var here := place()
-			_press(id, int(ARROWS.get(event.button_index, BUTTONS[here].get(event.button_index, 0))) if here != "race" or event.button_index == JOY_BUTTON_START else 0)
+			var key: int = BUTTONS[here].get(event.button_index, 0)
+			if here != "race" and ARROWS.has(event.button_index):
+				key = ARROWS[event.button_index]
+			if here == "explore" and _native() and key in [KEY_SPACE, KEY_Q, KEY_F]:
+				key = 0
+			_press(id, key)
 		else:
 			_release(id)
 	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.35:
@@ -98,19 +103,21 @@ func _stick(axis: int) -> Vector2:
 	var at := Vector2(Input.get_joy_axis(0, axis as JoyAxis), Input.get_joy_axis(0, (axis + 1) as JoyAxis))
 	return at.normalized() * clampf((at.length() - DEAD) / (0.95 - DEAD), 0.0, 1.0) if at.length() > DEAD else Vector2.ZERO
 
+## Player reads the sticks, jump, dodge and strike by itself once it has its own actions.
+func _native() -> bool:
+	return InputMap.has_action(&"dodge")
+
 ## The left stick walks or moves the choice; the right one looks around.
 func steer(here: String, left: Vector2, right: Vector2, delta: float) -> void:
 	var walking := here == "explore"
-	if "stick" in world.pip:
-		world.pip.stick = left if walking else Vector2.ZERO
-	else:
+	if not _native():
 		for way in [["left", -left.x, KEY_A], ["right", left.x, KEY_D], ["up", -left.y, KEY_W], ["down", left.y, KEY_S]]:
 			if walking and way[1] > 0.35:
 				_press(way[0], way[2])
 			else:
 				_release(way[0])
-	if walking:
-		world.pip.look(right * delta * 2.6) if world.pip.has_method("look") else _look(right * delta * 2.6)
+	if walking and not _native():
+		_look(right * delta * 2.6)
 	elif here.begins_with("bench"):
 		world.workshop.camera.orbit(right * delta)
 	_step(Vector2.ZERO if walking or here == "race" else left, delta)

@@ -98,6 +98,7 @@ func query(name: String) -> Variant:
 				if campaign.journal[i].kind == "world":
 					return str(campaign.journal[i].text)
 			return "It's been quiet along the trails. I haven't seen anyone for a while."
+		"scent_key": return "RB" if world.gamepad.in_use else "G"
 		"tansy_line":
 			if not campaign.flags.has("first_race"):
 				return "Is it on the cart yet? I want to come and see."

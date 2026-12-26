@@ -5,7 +5,7 @@ const Audio = preload("res://src/audio/audio.gd")
 const Settings = preload("res://src/ui/settings.gd")
 const CONTROLS := [
 	["Mouse", "Look around"], ["WASD", "Move, steer"], ["Shift", "Run"], ["Space", "Jump"], ["E", "Talk, pick up"],
-	["C", "Follow the scent"], ["J", "Journal"], ["F", "Strike"], ["Q", "Dodge"],
+	["G", "Follow the scent"], ["J", "Journal"], ["F", "Strike"], ["Q", "Dodge"],
 ]
 signal resumed
 signal journal_wanted

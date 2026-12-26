@@ -100,17 +100,20 @@ const SPEAKERS := {
 	"mint": {"name": "Mint", "colony": "trapjaw"},
 }
 
+## The woven back wall of the workshop, from end to end.
+const WALL := [Vector2(4.6, -7.15), Vector2(11.2, -7.15)]
+
 ## Trail junctions and the walks between them, for the scent trail.
 const NODES := [
 	Vector2(0, 1.5), Vector2(0, -5), Vector2(0, -13), Vector2(0, -26), Vector2(-0.5, -31.5),
 	Vector2(-9, -13), Vector2(-14, -13.5), Vector2(-14.2, -25), Vector2(-8, -26), Vector2(4, -26.5),
 	Vector2(7.5, -8.8), Vector2(14.5, -7), Vector2(10, -13), Vector2(25, -7.5), Vector2(31, -15),
 	Vector2(42, -15), Vector2(11, -31), Vector2(-7, 4), Vector2(-16, 8), Vector2(-4, -13), Vector2(29.5, 7), Vector2(-2.2, -41), Vector2(21, -35),
-	Vector2(8, -2.6), Vector2(3.6, -2.0)   # the open side of the workshop
+	Vector2(8, -2.6), Vector2(3.6, -2.0), Vector2(12.5, -3.0), Vector2(12.6, -5.0)   # round the open side of the workshop
 ]
 const LINKS := [
 	[0, 1], [1, 2], [2, 3], [3, 4], [2, 19], [19, 5], [5, 6], [6, 7], [7, 8], [8, 3], [3, 9], [1, 10],
-	[10, 11], [2, 12], [10, 12], [11, 13], [13, 14], [14, 15], [9, 16], [0, 17], [17, 18], [11, 12], [13, 20], [4, 21], [16, 22], [1, 24], [24, 23]
+	[10, 11], [2, 12], [10, 12], [11, 13], [13, 14], [14, 15], [9, 16], [0, 17], [17, 18], [11, 12], [13, 20], [4, 21], [16, 22], [1, 24], [24, 23], [23, 25], [25, 26], [26, 11]
 ]
 
 static func part(id: String) -> Dictionary:

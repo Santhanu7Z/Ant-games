@@ -49,14 +49,14 @@ func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var start := Vector2(from.x, from.z)
 	var finish := Vector2(to.x, to.z)
 	var points: Array = [start]
-	if start.distance_to(finish) > 6.0:
-		var walk := Array(_graph.get_point_path(_graph.get_closest_point(start), _graph.get_closest_point(finish)))
+	if start.distance_to(finish) > 6.0 or _walled(start, finish):
+		var walk := Array(_graph.get_point_path(_joins(start), _joins(finish)))
 		# Do not walk back to a junction already passed, or beyond the goal.
-		while walk.size() > 1 and start.distance_to(walk[1]) < walk[0].distance_to(walk[1]) + 1.0:
+		while walk.size() > 1 and start.distance_to(walk[1]) < walk[0].distance_to(walk[1]) + 1.0 and not _walled(start, walk[1]):
 			walk.pop_front()
-		while walk.size() > 1 and finish.distance_to(walk[-2]) < walk[-1].distance_to(walk[-2]):
+		while walk.size() > 1 and finish.distance_to(walk[-2]) < walk[-1].distance_to(walk[-2]) and not _walled(finish, walk[-2]):
 			walk.pop_back()
-		if walk.size() == 1 and start.distance_to(walk[0]) + finish.distance_to(walk[0]) > start.distance_to(finish) * 1.35:
+		if walk.size() == 1 and start.distance_to(walk[0]) + finish.distance_to(walk[0]) > start.distance_to(finish) * 1.35 and not _walled(start, finish):
 			walk.clear()
 		points.append_array(walk)
 	points.append(finish)
@@ -64,6 +64,17 @@ func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	for p in points:
 		result.append(Vector3(p.x, 0.0, p.y))
 	return result
+
+static func _walled(a: Vector2, b: Vector2) -> bool:
+	return Geometry2D.segment_intersects_segment(a, b, Places.WALL[0], Places.WALL[1]) != null
+
+## The nearest junction that is not behind the workshop's back wall.
+func _joins(at: Vector2) -> int:
+	var best := 0
+	for i in range(Places.NODES.size()):
+		if at.distance_to(Places.NODES[i]) < at.distance_to(Places.NODES[best]) and not _walled(at, Places.NODES[i]) or _walled(at, Places.NODES[best]):
+			best = i
+	return best
 
 func breathe(from: Vector3, to: Vector3) -> void:
 	_route = route(from, to)
