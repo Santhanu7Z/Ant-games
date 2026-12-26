@@ -61,6 +61,14 @@ class Pip(Body):
             antenna=(0.165, 0.175, 0.150), ant_dir=((0.34, 1, 0.10), (0.80, 0.95, 0.30), (0.95, -0.12, -0.25)), ant_r=1.22,
             mandible=0.10, claw="#c9ad7c",
             shell="#403d43", face="#454248", dark="#15100f", accent="#f2ac12"))
+        # Three tapered locks inside the antenna roots, all bound to head.
+        self.crown = []
+        for x, height, tint in [(-.038, .078, "#86411a"), (.038, .064, "#b15818"), (0, .108, "#e49325")]:
+            t = np.linspace(0, 1, 9)
+            spine = np.stack([x * (1 + .42*t) + .026*t*t,
+                              1.448 + height * (2*t - t*t) + .016*t,
+                              -.074 + .066*t + .111*t*t + x], 1)
+            self.crown.append(sweep(spine, .002 + .029*(1-t**2), srgb(tint), YARN, "head", sides=8))
         self._scarf()
         self._cape()
         self._kit()

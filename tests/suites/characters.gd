@@ -5,6 +5,7 @@ const Library = preload("res://src/characters/ant_library.gd")
 
 func run(t, tree: SceneTree) -> void:
 	var table := Library.table()
+	t.check(table.has("moss") and is_equal_approx(table.moss.height, 2.1), "Moss has a dedicated 2.1 cm sculpt")
 	t.check(not table.is_empty(), "character table loads")
 	for role in AntModel.ROLES:
 		var ant = _spawn(tree, role)
@@ -80,7 +81,7 @@ func _check_feet(t, ant) -> void:
 
 ## A queued action alone can still leave the rider standing on the seat.
 func _check_riding(t, tree: SceneTree) -> void:
-	for role in ["pip", "juniper", "ember"]:
+	for role in ["pip", "juniper", "ember", "moss"]:
 		var rider := _spawn(tree, role) as AntModel
 		var sk := rider.skeleton
 		var hips := sk.find_bone("hips")
@@ -99,11 +100,17 @@ func _check_riding(t, tree: SceneTree) -> void:
 func _check_tuft(t, tree: SceneTree) -> void:
 	var pip := _spawn(tree, "pip") as AntModel
 	var other := _spawn(tree, "pip") as AntModel
-	var mount := pip.skeleton.get_node_or_null("Crown") as BoneAttachment3D
-	t.check(mount != null and mount.bone_name == "head", "Pip's tuft follows the animated head")
-	if mount:
-		var tuft := mount.get_node("Setae") as MeshInstance3D
-		t.check(tuft.mesh == other.skeleton.get_node("Crown/Setae").mesh and tuft.mesh.get_surface_count() == 1, "Pip shares one tuft mesh across scenes")
+	var tuft := pip.find_child("Crown", true, false) as MeshInstance3D
+	t.check(tuft != null and tuft.skin != null, "Pip's crown is skinned in the GLB")
+	if tuft:
+		var shared := other.find_child("Crown", true, false) as MeshInstance3D
+		t.check(tuft.mesh == shared.mesh and tuft.mesh.get_faces().size() <= 2400, "shared crown under 800 triangles")
+		var arrays := tuft.mesh.surface_get_arrays(0)
+		var head_only := true
+		for i in arrays[Mesh.ARRAY_WEIGHTS].size():
+			if arrays[Mesh.ARRAY_WEIGHTS][i] > 0:
+				head_only = head_only and tuft.skin.get_bind_name(arrays[Mesh.ARRAY_BONES][i]) == &"head"
+		t.check(head_only, "all crown vertices follow the animated head")
 		var bounds := tuft.mesh.get_aabb()
 		var tip := pip.skeleton.get_bone_global_rest(pip.skeleton.find_bone("ant3_r")).origin
 		t.check(bounds.end.y > pip.height + 0.06 and bounds.end.y < tip.y - 0.04, "hair clears the shell and stays below the antenna tips")
@@ -116,9 +123,9 @@ func _check_tuft(t, tree: SceneTree) -> void:
 			for v in verts:
 				gap = minf(gap, v.distance_to(Geometry3D.get_closest_point_to_segment(v, a, b)))
 		t.check(gap >= 0.012, "tuft clears both antenna stems in bind pose (%.4f cm)" % gap)
-	for role in ["ember", "juniper", "no_such_role"]:
+	for role in ["ember", "juniper", "moss"]:
 		var ant := _spawn(tree, role) as AntModel
-		t.check(not ant.skeleton.has_node("Crown"), role + " does not inherit Pip's tuft")
+		t.check(ant.find_child("Crown", true, false) == null, role + " does not inherit Pip's tuft")
 		ant.free()
 	pip.free()
 	other.free()
