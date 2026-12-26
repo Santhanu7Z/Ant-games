@@ -143,12 +143,16 @@ void fragment() {
 		vec3 inside = rest - normalize(rest_n) * 0.030 + slide * 0.030;
 		float fleck = texture(skin_map, inside.xy * 3.1 + inside.z * 1.7).b;
 		float specks = smoothstep(0.30, 0.16, fleck);
-		col = mix(COLOR.rgb * 1.15, COLOR.rgb * vec3(0.40, 0.17, 0.05), depth * (0.65 + 0.35 * cloud));
+		col = mix(COLOR.rgb * 0.55, COLOR.rgb * vec3(0.22, 0.12, 0.05), depth * (0.65 + 0.35 * cloud));
 		col *= 1.0 - 0.75 * specks;
-		CLEARCOAT = 1.0;
+		// Sky mirrored over orange turns it pink, so keep only the tight sun glint.
+		SPECULAR = 0.22;
+		CLEARCOAT = 0.25;
 		CLEARCOAT_ROUGHNESS = 0.04;
-		EMISSION += COLOR.rgb * mix(0.42, 0.05, depth) * (0.6 + 0.8 * cloud) * (1.0 - 0.8 * specks) * resin_glow;
-		BACKLIGHT = COLOR.rgb;
+		// Light pools at the edges and the foot of the stone and leaves a deep honey heart.
+		vec3 honey = mix(COLOR.rgb * vec3(1.0, 1.15, 0.6), COLOR.rgb * vec3(0.75, 0.42, 0.2), depth);
+		EMISSION += honey * mix(0.70, 0.22, depth) * (0.6 + 0.8 * cloud) * (1.0 - 0.8 * specks) * resin_glow;
+		BACKLIGHT = COLOR.rgb * 0.45;
 	}
 	ALBEDO = mix(col, flash.rgb, flash.a);
 	AO = ao;

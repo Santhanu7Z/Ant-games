@@ -27,9 +27,9 @@ void fragment() {
 	iris = mix(iris, COLOR.rgb * 0.22, smoothstep(0.80, 0.98, t));
 	iris = mix(vec3(0.006, 0.004, 0.004), iris, smoothstep(pupil - w, pupil + w, t));
 	// Rounder whites: warm and bright by the iris, rosy at the corners, shaded by the upper lid.
-	vec3 ball = white.rgb * mix(vec3(1.08, 1.05, 1.0), vec3(0.70, 0.50, 0.46), smoothstep(0.035, 0.095, abs(UV.x)));
+	vec3 ball = white.rgb * mix(vec3(1.08, 1.05, 1.0), vec3(0.88, 0.72, 0.67), smoothstep(0.035, 0.095, abs(UV.x)));
 	float lid_shade = smoothstep(0.012, 0.050, UV.y);
-	ball *= mix(vec3(1.0), vec3(0.42, 0.40, 0.50), lid_shade);
+	ball *= mix(vec3(1.0), vec3(0.62, 0.60, 0.68), lid_shade);
 	iris *= mix(1.0, 0.55, lid_shade);
 	vec3 col = mix(iris, ball, smoothstep(1.0 - w, 1.0 + w, t));
 	// Two painted catch-lights keep the gaze alive in shade.

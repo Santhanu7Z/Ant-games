@@ -347,7 +347,7 @@ class Pip(Body):
                 m /= np.linalg.norm(m)
                 d = -union(-d, -(q @ m - h), 0.007)
             return d
-        parts.append(sculpt(chip, a - 0.13, a + 0.13, 0.0065, 700, srgb("#cf8218"), RESIN, "hand_r", ao=0))
+        parts.append(sculpt(chip, a - 0.13, a + 0.13, 0.0065, 700, srgb("#d18c08"), RESIN, "hand_r", ao=0))
         for h, tilt in ((-0.045, 0.35), (0.030, -0.40)):
             t = np.linspace(0, 2 * np.pi, 24)
             ring = np.stack([a[0] + np.cos(t) * 0.086, a[1] + h + np.sin(t + 1) * tilt * 0.06, np.sin(t) * 0.066], 1)
