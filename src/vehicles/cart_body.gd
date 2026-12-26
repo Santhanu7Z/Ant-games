@@ -189,7 +189,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		lane = side * Course.WALL
 		heading *= -0.25
 		slip *= -0.25
-		speed *= 1.0 - minf(0.22, hit * 0.07 + 0.007)   # the kerb also drags
+		speed *= 1.0 - minf(0.22, hit * 0.07 + 0.013)   # the kerb also drags
 		if hit > 0.8:   # leaning on the pebbles costs speed, not parts
 			hurt(hit * 1.8, Vector3(side, 0, -0.6))
 	_suspend(dt, yaw)

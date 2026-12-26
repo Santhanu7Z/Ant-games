@@ -919,7 +919,7 @@ def honey_dab(p):
     lz = v[:, 2] / .48
     half = .43 * np.sqrt(np.clip(1 - lz * lz, .001, 1))
     bed = .034 + .09 * (v[:, 0] / half) ** 2 + .05 * lz * lz - .10 * np.maximum(0, lz) ** 3
-    on = (np.abs(v[:, 0]) < half) & (lz < .97)
+    on = (np.abs(v[:, 0]) < half) & (lz < .85)
     v[:, 1] = np.where(on, np.maximum(v[:, 1], bed), v[:, 1])
     thin, deep = lin("#ffb021"), lin("#a84a04")
     thick = np.clip((v[:, 1] - .06) / .09, 0, 1) * (v[:, 2] < .36) + (v[:, 1] < -.10) * .6

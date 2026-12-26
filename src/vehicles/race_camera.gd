@@ -1,5 +1,5 @@
 extends Camera3D
-## Low chase camera: swings wide of a slide, drops back with speed, looks into
+## Chase camera, high enough to see the driver over his motor: swings wide of a slide, drops back with speed, looks into
 ## the bend. In the countdown it comes round from the front of the grid.
 const Course = preload("res://src/vehicles/race_course.gd")
 var _pace := 0.0
@@ -46,12 +46,16 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	at.y = body.height
 	var ahead := Course.tangent(body.distance)
 	var out := Course.normal(body.distance)
-	var back := lerpf(6.4, 7.6, _pace) - 0.4 * minf(1.0, body.boost)
-	var want := at - ahead * back + out * (0.35 - _swing * 1.6) + Vector3.UP * lerpf(4.9, 5.3, _pace)
+	var back := lerpf(4.5, 5.3, _pace) - 0.4 * minf(1.0, body.boost)
+	var lift := lerpf(4.3, 4.7, _pace)
+	# Follow the road, not the tail: inside the bunting and the kerbs.
+	var trail := Course.flat_point(body.distance - back, clampf(body.lane * 0.85 - _swing * 1.6, -2.3, 2.3))
+	trail.y = at.y
+	var want := trail.lerp(at - ahead * back, 0.5) + Vector3.UP * lift
 	want.y = maxf(want.y, Course.height(body.distance - back, body.lane) + 1.4)
 	var turn := Course.flat_point(body.distance + 7.0 + 3.0 * _pace, body.lane * 0.6)
 	turn.y = Course.height(body.distance + 4.0, 0.0) + 0.55
-	var look := at.lerp(turn, 0.42) + Vector3.UP * 1.1
+	var look := at.lerp(turn, 0.26) + Vector3.UP * 1.15
 	if countdown > 0.0:
 		# Start in front of the leaders, slip down the outside of the grid and
 		# settle behind the cart. Stays over the track, where nothing grows.
@@ -59,7 +63,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 		var along: float = body.distance + lerpf(12.5, -back, t)
 		var lane := lerpf(lerpf(-0.8, body.lane, t), 3.7, sin(t * PI))
 		var pass_by := Course.flat_point(along, lane)
-		pass_by.y = Course.height(along, lane) + lerpf(1.5, 4.9, t)
+		pass_by.y = Course.height(along, lane) + lerpf(1.5, 4.4, t)
 		want = pass_by.lerp(want, smoothstep(0.75, 1.0, t))
 		var grid := Course.flat_point(body.distance + 4.0, 0.0) + Vector3.UP * 1.5
 		look = grid.lerp(look, smoothstep(0.35, 1.0, t))
@@ -69,4 +73,4 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	look_at(_focus, Vector3.UP + out * clampf(body.roll * 0.5, -0.12, 0.12))
 	h_offset = sin(_clock * 53.0) * _shake * 0.12
 	v_offset = sin(_clock * 71.0) * _shake * 0.12
-	fov = lerpf(fov, 60.0 + 11.0 * _pace + (7.0 if body.boost > 0.0 else 0.0), 1.0 - exp(-dt * 4.0))
+	fov = lerpf(fov, 58.0 + 11.0 * _pace + (7.0 if body.boost > 0.0 else 0.0), 1.0 - exp(-dt * 4.0))
