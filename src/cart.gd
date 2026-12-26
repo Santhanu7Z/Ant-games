@@ -5,7 +5,9 @@ const Build = preload("res://src/build_design.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Visual = preload("res://src/vehicles/cart_visual.gd")
 const Audio = preload("res://src/audio/audio.gd")
-const ROPE := 1.9           # slack length
+## Slack length. Long enough for the follow camera to stand between Pip and
+## the cart, because a loaded cart would hide him.
+const ROPE := 5.0
 const WHEELBASE := 1.98
 const ROPE_BITS := 9
 const BED := 0.87             # top of the slats, above the ground
@@ -85,7 +87,7 @@ func load_mass() -> float:
 func _tow(dt: float) -> void:
 	if global_position.distance_to(target.global_position) > 12.0:
 		var behind := target.global_transform.basis.z
-		global_position = target.global_position + Vector3(behind.x, 0, behind.z).normalized() * 4.2
+		global_position = target.global_position + Vector3(behind.x, 0, behind.z).normalized() * (_hitch + ROPE)
 		_speed = 0.0
 	var forward := -global_transform.basis.z
 	forward.y = 0.0
@@ -104,7 +106,7 @@ func _tow(dt: float) -> void:
 	if stretch > 0.0:
 		_speed -= maxf(0.0, _speed - _target_speed(direction) - stretch * 5.0) * minf(1.0, dt * 7.0 / mass)
 	_speed = move_toward(_speed, 0.0, dt * (0.9 + 1.6 / mass))
-	if distance < 0.75:   # do not run over the ant's heels
+	if distance < ROPE - 0.9:   # do not run over the ant's heels
 		_speed = move_toward(_speed, 0.0, dt * 14.0)
 	_speed = clampf(_speed, 0.0, 9.0)
 	# The drawbar steers the front axle; the rear wheels cut the corner.
@@ -118,7 +120,7 @@ func _tow(dt: float) -> void:
 	# Stay out of the puller.
 	var gap := global_position - target.global_position
 	gap.y = 0.0
-	var room := _hitch + 0.6
+	var room := _hitch + ROPE - 0.5
 	if gap.length() < room and gap.length() > 0.01:
 		global_position += gap.normalized() * (room - gap.length()) * minf(1.0, dt * 10.0)
 	_follow_ground(forward, dt)
