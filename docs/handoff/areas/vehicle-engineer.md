@@ -16,6 +16,8 @@ The course centre moved from (18, -18) to (20, -19.5) so that the road clears th
 ## Judge
 **Spoon cart: PASS in round 2** (3966a5b; 8 or 9 on everything). It is the quality mark for every other part. Keep: button wheels with bored rope holes, handle repair, thread-reel motor, match, sail patch, rope, translucent spoon edge. Best angle: `cam=20.4,2.0,-14.4 look=16.4,2.4,-8.6 fov=56` with the cart at (16,0,-8.3), yaw -1.2.
 Open: Pip's seated pose failed (forearm through the cape, one idle hand on the plastic). I supply the grips (`cart_visual.gd` `grips()`), character-artist the arms and cape. Then send the judge seated Pip and one frame from the real race camera while driving.
+character-artist's pose is in (e2e2efc) and closes on the pegs.
+Mint now drives a twig tricycle with a bottle cap behind and a maple-key propeller, so all four rivals differ in outline; paces are 5.00, 5.05, 4.50 and 4.20 (a careful driver always wins, a clumsy one nearly always).
 Next submissions: the other parts as a line-up, then two or three builds, each recognisable in black at 100 px.
 Pictures with the new yard and Pip: a throwaway merge of the three branches in `build/shots` (never commit or push it). Painted bands need separate skins or `generate_lods=false`, or the engine's distant versions smear them.
 
