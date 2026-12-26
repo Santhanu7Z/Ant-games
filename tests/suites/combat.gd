@@ -32,6 +32,7 @@ func run(suite, scene_tree) -> void:
 	_progression()
 	_senses()
 	await _staff()
+	await _cancel_lunge()
 	await _vitals()
 	for species: StringName in Species.DATA:
 		await _hunt(species)
@@ -114,6 +115,36 @@ func _staff() -> void:
 	await _wait(0.9)
 	t.check(pip.stamina > 0.0, "stamina returns")
 	beast.free()
+	pip.free()
+
+## A dodge replaces the whole attack, even on the input frame before physics
+## has applied its first forward step. Check position, not just the act flag.
+func _cancel_lunge() -> void:
+	var pip := _pip(FIELD)
+	await _wait(0.2)
+	pip.face(Vector3.FORWARD)
+	t.check(pip.attack() and not pip.dodge(), "a beginner cannot cancel a fresh swing")
+	await _wait(0.7)
+	t.check(pip.position.z < FIELD.z, "a rejected dodge keeps the swing's forward step")
+	pip.apply_xp(100)
+	for heavy in [false, true]:
+		var label := "heavy" if heavy else "light"
+		pip.reset_vitals()
+		pip.face(Vector3.FORWARD)
+		pip.attack()
+		if heavy:
+			pip.staff.tick(0.4, true)
+			pip.staff.tick(0.6, true)
+			pip.staff.tick(0.01, false)
+			t.check(pip.staff.act == Player.Staff.Act.HEAVY, "the charged blow starts before cancellation")
+		var start: float = pip.position.z
+		t.check(pip.dodge(), "level three can cancel a fresh %s swing" % label)
+		var furthest := start
+		for i in range(48):
+			await tree.physics_frame
+			furthest = maxf(furthest, pip.position.z)
+		t.check(furthest > start + 1.0 and is_equal_approx(furthest, pip.position.z),
+			"the cancelled %s lunge never pulls Pip back into danger after dodging" % label)
 	pip.free()
 
 func _vitals() -> void:

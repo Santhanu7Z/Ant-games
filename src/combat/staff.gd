@@ -107,6 +107,9 @@ func dodge() -> bool:
 	var late: bool = act == Act.SWING and clock > float(_swing.next)
 	if not (act == Act.FREE or cancel or late or act == Act.CHARGE) or body.stamina < DODGE_COST * 0.5:
 		return false
+	# Dodge bypasses normal movement. Discard any remaining attack impulse
+	# so it cannot resume when the dodge ends.
+	body.push(Vector3.ZERO)
 	body.spend_stamina(DODGE_COST)
 	var wish: Vector3 = body.wish_direction()
 	direction = wish.normalized() if wish.length() > 0.1 else -body.facing()
