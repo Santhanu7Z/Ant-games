@@ -112,10 +112,17 @@ func play(name: StringName) -> void:
 		return
 	action = name
 	_left = _player.get_animation(name).length if name in SHOTS else INF
+	# The cart places the rider's origin on the seat immediately. Blending
+	# from a standing pose would leave the rider upright on top of the seat.
+	var mount := name == &"drive"
 	for id in PICKS:
-		# From rest, start on the new clip at once instead of cross-fading out of a stale one.
-		(tree.tree_root.get_node(id) as AnimationNodeTransition).xfade_time = 0.16 if _upper > 0.3 else 0.0
+		(tree.tree_root.get_node(id) as AnimationNodeTransition).xfade_time = 0.16 if not mount and _upper > 0.3 else 0.0
 		tree.set("parameters/%s/transition_request" % id, String(name))
+	if mount:
+		_upper = 1.0
+		_lower = 1.0
+		update(0.0)
+		tree.advance(0.0)
 
 func update(delta: float) -> void:
 	if is_finite(_left) and action != &"idle":
