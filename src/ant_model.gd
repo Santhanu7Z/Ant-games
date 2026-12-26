@@ -95,6 +95,8 @@ func _ready() -> void:
 	_life.prepare(skeleton, info, mouth)
 	_life.eyes = eyes
 	skeleton.add_child(_life)
+	if role == "pip" and shown == "pip":
+		preload("res://src/characters/pip_tuft.gd").attach(skeleton)
 
 func _process(delta: float) -> void:
 	if animate and _blend:

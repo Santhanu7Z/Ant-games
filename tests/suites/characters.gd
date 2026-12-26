@@ -18,6 +18,7 @@ func run(t, tree: SceneTree) -> void:
 	odd.free()
 
 	_check_riding(t, tree)
+	_check_tuft(t, tree)
 	var pip = _spawn(tree, "pip")
 	await tree.process_frame
 	for action in AntModel.ACTIONS:
@@ -94,3 +95,30 @@ func _check_riding(t, tree: SceneTree) -> void:
 		rider.play_action(&"drive")
 		t.check(sk.get_bone_global_pose(hips).origin.is_equal_approx(seated) and sk.get_bone_global_pose(foot).origin.is_equal_approx(toes), role + " mounts immediately from a gesture")
 		rider.free()
+
+func _check_tuft(t, tree: SceneTree) -> void:
+	var pip := _spawn(tree, "pip") as AntModel
+	var other := _spawn(tree, "pip") as AntModel
+	var mount := pip.skeleton.get_node_or_null("Crown") as BoneAttachment3D
+	t.check(mount != null and mount.bone_name == "head", "Pip's tuft follows the animated head")
+	if mount:
+		var tuft := mount.get_node("Setae") as MeshInstance3D
+		t.check(tuft.mesh == other.skeleton.get_node("Crown/Setae").mesh and tuft.mesh.get_surface_count() == 1, "Pip shares one tuft mesh across scenes")
+		var bounds := tuft.mesh.get_aabb()
+		var tip := pip.skeleton.get_bone_global_rest(pip.skeleton.find_bone("ant3_r")).origin
+		t.check(bounds.end.y > pip.height + 0.06 and bounds.end.y < tip.y - 0.04, "hair clears the shell and stays below the antenna tips")
+		var verts: PackedVector3Array = tuft.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var gap := INF
+		for side in ["r", "l"]:
+			var sk := pip.skeleton
+			var a := sk.get_bone_global_rest(sk.find_bone("ant1_" + side)).origin
+			var b := sk.get_bone_global_rest(sk.find_bone("ant2_" + side)).origin
+			for v in verts:
+				gap = minf(gap, v.distance_to(Geometry3D.get_closest_point_to_segment(v, a, b)))
+		t.check(gap >= 0.012, "tuft clears both antenna stems in bind pose (%.4f cm)" % gap)
+	for role in ["ember", "juniper", "no_such_role"]:
+		var ant := _spawn(tree, role) as AntModel
+		t.check(not ant.skeleton.has_node("Crown"), role + " does not inherit Pip's tuft")
+		ant.free()
+	pip.free()
+	other.free()

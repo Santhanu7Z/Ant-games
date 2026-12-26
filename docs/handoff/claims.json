@@ -1,31 +1,31 @@
 {
   "lead": {
-    "holder": "claude",
-    "since": 1798238235
+    "holder": "astra",
+    "since": 1798283884
   },
   "character-artist": {
     "holder": "astra",
-    "since": 1798265717
+    "since": 1798283884
   },
   "environment-artist": {
     "holder": "astra",
-    "since": 1798265717
+    "since": 1798283884
   },
   "vehicle-engineer": {
     "holder": "claude",
-    "since": 1798260213
+    "since": 1798278087
   },
   "combat-designer": {
     "holder": "claude",
-    "since": 1798238235
+    "since": 1798278090
   },
   "mission-designer": {
     "holder": "claude",
-    "since": 1798260215
+    "since": 1798278088
   },
   "cinematic-director": {
-    "holder": "astra",
-    "since": 1798265718
+    "holder": "claude",
+    "since": 1798278091
   },
   "audio-composer": {
     "holder": "claude",

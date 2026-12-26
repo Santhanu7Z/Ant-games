@@ -45,7 +45,7 @@ Lean, coiled, nearly black with luminous mint-green war paint. Flat hammer-shape
 
 ## Hair
 The owner wants hair and facial hair on the ants it suits. It is always an insect's hair: stiff tapered setae growing from the shell in rows or tufts, never a wig, a parting or a hairline. It stays clear of the antennae and must not blur the 100 px silhouette. Four leads have it:
-- **Pip:** bristle brows on a low shell ridge, swept outwards. His cocked brow carries his attitude, so it is the one place worth hair. Nothing else; crests and scarf already do the work.
+- **Pip:** outward bristle brows and a small, asymmetric tuft of stiff chestnut setae. Four sweeps, a few honey tips like his staff, and a clean gap for each moving antenna. Keep this crest unique to Pip.
 - **Moss:** thick russet side whiskers from cheek to jaw, a few strands of moss caught in them. A broad, unhurried scout who sleeps outdoors, and whiskers widen his flat head.
 - **Elder Thistle:** a long, thin, pale beard under the jaw and drooping brows, as fine as thistledown. Age and gentleness at a glance, and a shape nobody else has.
 - **Mint:** a short crest of stiff setae laid back along the flat head, dipped in mint paint. Real trap-jaw ants fire their jaws from trigger hairs, so hers stand up before she strikes.
