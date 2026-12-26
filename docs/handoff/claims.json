@@ -12,16 +12,16 @@
     "since": 1798266149
   },
   "vehicle-engineer": {
-    "holder": "astra",
-    "since": 1798266342
+    "holder": null,
+    "since": 1798266666
   },
   "combat-designer": {
-    "holder": "astra",
-    "since": 1798266343
+    "holder": null,
+    "since": 1798266667
   },
   "mission-designer": {
-    "holder": "astra",
-    "since": 1798266343
+    "holder": null,
+    "since": 1798266667
   },
   "cinematic-director": {
     "holder": null,
