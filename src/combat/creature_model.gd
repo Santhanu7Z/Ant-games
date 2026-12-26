@@ -12,9 +12,11 @@ var skeleton: Skeleton3D
 var current: StringName = &""
 var _mats: Array[ShaderMaterial] = []
 var _flash := 0.0
+var _dull := 0.0
 var _hold := 0.0
 var _speed := 1.0
 var _skin: ShaderMaterial
+var _eye: ShaderMaterial
 var _fur: ShaderMaterial
 
 func _ready() -> void:
@@ -52,6 +54,8 @@ func _material(label: String, stem: String, data: Dictionary) -> ShaderMaterial:
 	else:
 		mat.shader = preload("res://src/combat/creature_part.gdshader")
 		mat.set_shader_parameter("hair", label == "hair")
+		if label == "eye":
+			_eye = mat
 	_mats.append(mat)
 	return mat
 
@@ -112,6 +116,10 @@ func _process(delta: float) -> void:
 		_hold -= delta
 		if _hold <= 0.0:
 			player.speed_scale = _speed
+	var want := 1.0 if player.current_animation == &"death" or current == &"death" else 0.0
+	if _dull != want and _eye:
+		_dull = move_toward(_dull, want, delta * (0.8 if want > 0.0 else 9.0))
+		_eye.set_shader_parameter("dull", _dull)
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta * 6.0)
 		for mat in _mats:
@@ -121,6 +129,9 @@ func _process(delta: float) -> void:
 func pose(spec: String) -> void:
 	var parts := spec.split(",")
 	player.play(parts[0])
+	_dull = 1.0 if parts[0] == "death" else 0.0
+	if _eye:
+		_eye.set_shader_parameter("dull", _dull)
 	player.seek(float(parts[1]), true)
 	player.speed_scale = 0.0
 	_speed = 0.0
