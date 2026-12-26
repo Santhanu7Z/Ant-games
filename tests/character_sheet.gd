@@ -79,9 +79,14 @@ func run() -> void:
 			origin = Vector3(at_xz[0], yard.ground_height(at_xz[0], at_xz[1]), at_xz[1])
 			set.position = origin
 		stage.add_child(set)
+		# Named views were framed on Pip, so they grow with the tallest ant in the shot.
+		var tall := 0.0
+		for model in set.ants:
+			tall = maxf(tall, model.height)
+		var fit := tall / 1.472 if tall > 0.0 else 1.0
 		var view: Array = VIEWS.get(s.get("view", "q"), VIEWS.q)
-		var at: Vector3 = _v(s.cam) if s.has("cam") else view[0]
-		var look: Vector3 = _v(s.look) if s.has("look") else view[1]
+		var at: Vector3 = _v(s.cam) if s.has("cam") else view[0] * fit
+		var look: Vector3 = _v(s.look) if s.has("look") else view[1] * fit
 		cam.fov = float(s.get("fov", "32"))
 		cam.look_at_from_position(at + origin, look + origin)
 		cam.make_current()

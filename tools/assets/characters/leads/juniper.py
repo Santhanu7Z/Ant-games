@@ -22,7 +22,7 @@ class Juniper(Body):
     style = dict(hold="tool", left="hip", low="hips", idle_len=2.9, lean=7, energy=1.25, stride=0.96, tempo=1.1, width=0.012, sway=1.2,
                  stand={"+hips": (0.022, -0.012, 0.0), "+hips_r": (0, 6, -5), "+chest": (0, -6, 6), "+neck": (0, 2, -2), "+head": (2, 0, 5),
                         "low_r": (0.10, -0.42, -0.62), "low_r_f": (-0.9, 0.0, -0.4), "low_r_n": (-0.1, 1, 0.1), "low_r_p": (1, -0.4, 0.2),
-                        "low_l": (0.46, -0.70, -0.20), "low_l_f": (-0.05, -1, -0.25), "low_l_n": (-1, 0, 0.2), "low_l_p": (1, 0, 0.7),
+                        "low_l": (0.06, -0.62, 0.46), "low_l_f": (-0.9, -0.4, 0.1), "low_l_n": (0.1, 0, 1), "low_l_p": (1, 0, 0.6),
                         "foot_r": (0.020, 0, 0.0), "foot_r_a": (0, -8), "foot_l": (0.075, 0, -0.075), "foot_l_a": (0, -30)})
 
     def __init__(self):
