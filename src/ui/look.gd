@@ -66,13 +66,11 @@ static func picture(parent: Node, name: String, width: float = 0.0) -> TextureRe
 	return result
 
 ## A scrap of stitched hide that can be cut to any size with `cut`.
-static func scrap(parent: Node) -> NinePatchRect:
+static func scrap(parent: Node, piece: String = "scrap") -> NinePatchRect:
 	var result := NinePatchRect.new()
-	result.texture = art("scrap")
+	result.texture = art(piece)
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		result.set_patch_margin(side, 88)
-	result.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_TILE_FIT
-	result.axis_stretch_vertical = NinePatchRect.AXIS_STRETCH_MODE_TILE_FIT
 	result.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	result.scale = Vector2.ONE * 0.5  # scale-ok: artwork is drawn at twice its size
