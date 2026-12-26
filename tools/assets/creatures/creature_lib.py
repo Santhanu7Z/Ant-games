@@ -323,6 +323,7 @@ class Pose:
         self.local, self.world = {}, {}
         self.feet = {}
         self.poles = {}  # leg name -> direction its knee points; upward when absent
+        self.folds = {}  # leg name -> (ankle, toe direction, amount): a limp leg laid out by hand
 
     def turn(self, name, x=0.0, y=0.0, z=0.0, move=(0, 0, 0)):
         old = self.local.get(name, (np.zeros(3), np.zeros(3)))
@@ -353,6 +354,11 @@ class Pose:
             swing = math.atan2(flat[0], flat[2]) - math.atan2(flat0[0], flat0[2])
             toe = np.array(Matrix.Rotation(swing, 3, 'Y') @ Vector(foot0 - ankle0))
             ankle = foot - toe
+            if leg["name"] in self.folds:
+                laid, along_toe, k = self.folds[leg["name"]]
+                ankle = lerp(ankle, laid, k)
+                toe = unit(lerp(unit(toe), unit(along_toe), k)) * np.linalg.norm(toe)
+                foot = ankle + toe
             la, lb = np.linalg.norm(knee0 - hip0), np.linalg.norm(ankle0 - knee0)
             span = ankle - hip
             dist = np.linalg.norm(span)

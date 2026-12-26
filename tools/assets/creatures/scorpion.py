@@ -370,7 +370,7 @@ def windup(p, t):
     shake = .02 * math.sin(t * 60) * smooth((t - .5) / .3)
     p.turn("root", x=.20 * (1 - k) + .06 * k, z=shake, move=(0, .12 * (1 - k) - .21 * k, .1 + .50 * k))
     tail_mix(p, k, 0)
-    carry(p, t, tail=.10 * (1 - k), claws=lerp(.86, .40, k), open_=1.35 + .60 * k, wide=.10 - .25 * k)
+    carry(p, t, tail=.10 * (1 - k), claws=lerp(.86, .12, k), open_=1.35 + .60 * k, wide=.10 - .78 * k)
     p.turn("sting", x=-.3 * (1 - k))
 
 
@@ -381,7 +381,7 @@ def strike(p, t):
     p.turn("root", x=.06 * k - .294 * hit, move=(0, -.21 * k + .15 * hit, .60 * k - .75 * hit))
     p.turn("belly", x=-.363 * hit)
     tail_mix(p, k, hit)
-    carry(p, t, claws=lerp(.40, .62, hit), open_=lerp(1.95, 1.2, hit), wide=lerp(-.15, .42, hit))
+    carry(p, t, claws=lerp(.12, .62, hit), open_=lerp(1.95, 1.2, hit), wide=lerp(-.68, .42, hit))
     for leg in rig.legs:
         i = int(leg["name"][-1])
         if i < 2:
@@ -422,15 +422,15 @@ def death(p, t):
     for i in range(1, 6):
         p.turn("tail%d" % i, z=.30 * k)
     p.turn("sting", x=.10 * k)
-    for leg in rig.legs:  # legs fold under, each in its own time
+    for leg in rig.legs:  # legs go limp and fold flat beside the body, each in its own time
         i, right = int(leg["name"][-1]), leg["name"][3] == "R"
         j = (3 * i + 5 * right) % 7 / 6
         f = smooth((t - .18 - .30 * j) / .4)
-        hip, foot = leg["joints"][0], leg["joints"][3]
-        x = math.copysign(1, foot[0])
-        under = V(x * (.52 + .22 * j), .05, hip[2] + .2 + (foot[2] - hip[2]) * .45 + .18 * j)
-        p.feet[leg["name"]] = lerp(foot, under, f) + V(0, .16 * math.sin(math.pi * f), 0)
-        p.poles[leg["name"]] = lerp(V(0, 1, 0), V(x * 1.0, .34 + .30 * j, (foot[2] - hip[2]) * .5), f)
+        hip = leg["joints"][0]
+        x = math.copysign(1, hip[0])
+        back = -1 if i == 0 else 1
+        p.folds[leg["name"]] = (V(x * (.62 + .20 * j), .075, hip[2] + .2 + back * (.30 + .16 * j)), V(-x * (.25 + .3 * j), 0, back), f)
+        p.poles[leg["name"]] = lerp(V(0, 1, 0), V(x, .10 + .22 * j, -back * .15), f)
 
 
 build("scorpion", s, rig, {
