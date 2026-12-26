@@ -116,6 +116,17 @@ func look_at_point(point: Variant) -> void:
 		_life.target = point if point is Vector3 else null
 
 ## Shows or hides the staff or tool; the arm relaxes when it is gone.
+## Cornering lean for seated drivers: -1 is hard left, 1 hard right, 0 upright.
+func set_steer(value: float) -> void:
+	if _life:
+		_life.steer = clampf(value, -1.0, 1.0)
+
+## Where a cart must meet this driver, from the seat surface at the model's origin:
+## grip (right upper fist), sole (right foot), behind (how far the abdomen reaches back). Mirror x for the left.
+func seat_points() -> Dictionary:
+	var seat: Dictionary = Library.table()[Library.resolve(role)].seat
+	return {"grip": Vector3(seat.grip[0], seat.grip[1], seat.grip[2]), "sole": Vector3(seat.sole[0], seat.sole[1], seat.sole[2]), "behind": float(seat.behind)}
+
 func set_prop_visible(shown: bool) -> void:
 	if _prop:
 		_prop.visible = shown

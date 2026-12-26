@@ -97,6 +97,19 @@
    "range": 2.2
   },
   "rank": false,
+  "seat": {
+   "behind": 0.903,
+   "grip": [
+    0.309,
+    0.366,
+    -0.635
+   ],
+   "sole": [
+    0.218,
+    0.238,
+    -1.021
+   ]
+  },
   "skin": "copper",
   "slant": 0.2,
   "stride": [
@@ -105,7 +118,7 @@
    5.1313
   ],
   "tempo": 1.0,
-  "tris": 79286
+  "tris": 75488
  },
  "juniper": {
   "balls": [
@@ -192,6 +205,19 @@
   "lid": 0.02,
   "lid_travel": 0.712,
   "rank": false,
+  "seat": {
+   "behind": 0.591,
+   "grip": [
+    0.177,
+    0.333,
+    -0.442
+   ],
+   "sole": [
+    0.15,
+    0.172,
+    -0.724
+   ]
+  },
   "skin": "chestnut",
   "slant": 0.0,
   "stride": [
@@ -319,6 +345,19 @@
    "range": 1.0
   },
   "rank": false,
+  "seat": {
+   "behind": 0.446,
+   "grip": [
+    0.147,
+    0.28,
+    -0.333
+   ],
+   "sole": [
+    0.125,
+    0.13,
+    -0.542
+   ]
+  },
   "skin": "clay",
   "slant": 0.1,
   "stride": [

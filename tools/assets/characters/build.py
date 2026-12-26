@@ -20,6 +20,29 @@ OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../assets/m
 ARM = ["arm1_r", "arm2_r", "hand_r", "fing1_r", "fing2_r", "thumb_r"]
 
 
+def seat_points(solver, body, clip, k):
+    """Where the driving pose puts the right fist, right sole and the back of the abdomen."""
+    q, hips = solver.solve(clip(0.0))
+    X, W = {}, {}
+    for n, p, _ in body.bones:
+        r = np.eye(3)
+        if n in q:
+            x, y, z, w = q[n]
+            r = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                          [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        X[n] = np.zeros(3) if p is None else (hips if n == "hips" else X[p] + W[p] @ (solver.rest[n] - solver.rest[p]))
+        W[n] = r if p is None else W[p] @ r
+    s = body.s
+    at = lambda n, o: [round(float(c), 3) for c in (X[n] + W[n] @ np.array(o)) * k]
+    back = 0.0
+    for part in body.body:
+        w = sum((np.broadcast_to(np.asarray(g, float), len(part.v)) for b, g in part.weights if b == "hips"), np.zeros(len(part.v)))
+        v = part.v[w > 0.9]
+        if len(v):
+            back = max(back, float((((v / k - solver.rest["hips"]) @ W["hips"].T) + X["hips"])[:, 2].max()))
+    return dict(grip=at("hand_r", (-0.052 * s["hand"], -0.080 * s["hand"], 0)), sole=at("foot_r", (0, -s["ankle"], -0.05)), behind=round(back * k, 3))
+
+
 def build(role):
     t0 = time.time()
     body = cast.make(role)
@@ -73,6 +96,7 @@ def build(role):
     leg = sum(s["leg"]) / 0.597 * k * main.y["stride"]
     info = dict(height=round(float((s["head_y"] + s["head_r"][1]) * k), 3), tris=int(sum(tris.values())), rank=s["rank"], skin=body.skin, hold=style.get("hold"),
                 stride=[round(leg * x, 4) for x in (C.WALK_L, C.RUN_L, C.SPRINT_L)], tempo=main.y["tempo"], iris=round(s["eye"].get("iris_size", 0.0405), 4))
+    info["seat"] = seat_points(solver, body, main.drive, k)
     if getattr(body, "light", None):
         info["light"] = dict(body.light, at=[round(float(x) * k, 4) for x in body.light["at"]])
     info["chains"] = [dict(c, tip=[round(float(x) * k, 4) for x in c["tip"]]) for c in body.chains]

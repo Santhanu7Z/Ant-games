@@ -58,6 +58,9 @@ func prepare(skeleton: Skeleton3D, data: Dictionary, mouth_mesh: MeshInstance3D)
 		_balls.append({"bone": _bones[b.bone], "at": Vector3(b.at[0], b.at[1], b.at[2]), "r": b.r})
 	_settle = true
 
+var steer := 0.0 ## -1 hard left to 1 hard right, while seated in a cart
+var _lean := 0.0
+
 func _process_modification() -> void:
 	var skeleton := get_skeleton()
 	if skeleton == null or info.is_empty():
@@ -65,11 +68,22 @@ func _process_modification() -> void:
 	var delta := clampf(step, 0.0, 0.05)
 	step = 0.0
 	_clock += delta
+	_steer(skeleton, delta)
 	if not info.rank:
 		_gaze(skeleton, delta)
 		_emote(skeleton, delta)
 	if not _chains.is_empty():
 		_swing(skeleton, delta)
+
+## Leans into a corner from the waist while the head stays level and looks where he is going.
+func _steer(sk: Skeleton3D, delta: float) -> void:
+	_lean = lerpf(_lean, steer, 1.0 - exp(-delta * 7.0))
+	if absf(_lean) < 0.002:
+		return
+	var chest: int = _bones.chest
+	var head: int = _bones.head
+	sk.set_bone_pose_rotation(chest, Quaternion(Vector3.BACK, -0.24 * _lean) * sk.get_bone_pose_rotation(chest))
+	sk.set_bone_pose_rotation(head, Quaternion(Vector3.UP, -0.38 * _lean) * Quaternion(Vector3.BACK, 0.15 * _lean) * sk.get_bone_pose_rotation(head))
 
 func _gaze(sk: Skeleton3D, delta: float) -> void:
 	var want := Vector2.ZERO

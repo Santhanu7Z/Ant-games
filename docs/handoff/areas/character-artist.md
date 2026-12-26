@@ -1,15 +1,15 @@
 # character-artist
 
 ## State
-- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Going to the judge for round 1 (bust and full body in the yard).
-- **Juniper**: sculpted, dressed and in the engine (`leads/juniper.py`, skin `chestnut`); second pass on wood colour, goggles and lips not yet looked at. Not judged.
-- **Ember**: first sculpt written (`leads/ember.py`, skin `copper`, coal glow through gaps between plates), never looked at yet.
+- **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Submitted to the judge for round 1 at commit a68032b (bust and full body in the yard); waiting for the verdict.
+- **Juniper**: sculpted, dressed and in the engine (`leads/juniper.py`, skin `chestnut`); looks good in the studio; next is the yard light, then the judge.
+- **Ember**: first sculpt written (`leads/ember.py`, skin `copper`, coal glow through gaps between plates); reads well in the studio after two passes. Next: yard light, hands, mandibles.
 - **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. Not yet built: Moss, Thistle, Onyx, Vale, Mint and the five rank-and-file roles. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
 - Judge verdicts: none yet.
 
 ## Next
 1. Pip through the judge (needs 9 for design).
-2. Pip's seated driving pose: agree the seat and handlebar positions with the vehicle engineer (`sit`/`drive` put the seat surface at the origin).
+2. Driving pose is agreed with the vehicle engineer: do not change the `drive` clip. `AntModel.seat_points()` gives grip, sole and abdomen reach per character (from `cast.json`), `set_steer(-1..1)` leans.
 3. Finish Juniper (narrator, on screen in the opening), then Ember, then Moss, Thistle, Onyx, Vale, Mint from `docs/CHARACTERS.md` and the materials table in `docs/STYLE_GUIDE.md`.
 4. Rank and file (`Body` with `rank=True`, under about 5k triangles).
 

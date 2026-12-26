@@ -9,6 +9,7 @@ var spacing := 1.5
 var action := ""
 var mood := ""
 var speed := 0.0
+var steer := 0.0
 var look := ""
 var prop := true
 var plain := false
@@ -63,6 +64,7 @@ func _cast() -> void:
 		ant.position.x = (i - (list.size() - 1) * 0.5) * spacing
 		ant.rotation_degrees.y = turn
 		ant.set_locomotion(speed)
+		ant.set_steer(steer)
 		if action:
 			ant.play_action(action)
 		if mood:

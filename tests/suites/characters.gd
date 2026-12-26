@@ -34,6 +34,12 @@ func run(t, tree: SceneTree) -> void:
 	pip.set_prop_visible(false)
 	t.check(not pip._prop.visible, "the staff can be hidden")
 	pip.set_prop_visible(true)
+	pip.play_action(&"drive")
+	pip.set_steer(1.0)
+	await tree.process_frame
+	pip.set_steer(0.0)
+	var seat: Dictionary = pip.seat_points()
+	t.check(seat.grip.is_equal_approx(Vector3(0.147, 0.280, -0.333)), "driving grip is where carts expect it")
 	pip.set_flash(1.0)
 	pip.set_flash(0.0)
 	t.check(pip.hand("l") != null, "hands accept attachments")

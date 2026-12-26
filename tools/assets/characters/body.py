@@ -205,7 +205,8 @@ class Body:
             q[:, 0] = np.abs(q[:, 0])
             d = ellipsoid(q, c, r)
             d = union(d, ellipsoid(q, c + vec(*m[:3]), vec(*m[3:])), 0.06)
-            d = union(d, ellipsoid(q, c + vec(0, -0.018, m[2] - m[5] * 0.93), vec(0.034, 0.026, 0.024)), 0.045)
+            if s.get("nose", True):
+                d = union(d, ellipsoid(q, c + vec(0, -0.018, m[2] - m[5] * 0.93), vec(0.034, 0.026, 0.024)), 0.045)
             for extra in s.get("head_extra", ()):
                 d = extra(d, q, c)
             if carve and not s["rank"]:
@@ -265,7 +266,7 @@ class Body:
             if "head_paint" in s:
                 col = s["head_paint"](col, q - c, n)
             return col
-        pad = 0.05
+        pad = s.get("head_pad", 0.05)
         lo, hi = c - r - pad, c + r + pad
         lo[1] -= 0.03
         self.body.append(sculpt(f, lo, hi, 0.013 if rank else 0.0050, 950 if rank else int(15000 * s["detail"]), colour, self.kind, "head", ao=0.045))

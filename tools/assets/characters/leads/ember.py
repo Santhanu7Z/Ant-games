@@ -16,8 +16,8 @@ class Ember(Body):
                  stand={"+hips": (0, -0.006, 0.0), "+chest": (3, 0, 0), "+head": (-3, 0, 0), "foot_l": (0.055, 0, -0.030), "foot_r": (0.055, 0, 0.030), "foot_r_a": (0, -22)})
 
     def __init__(self):
-        super().__init__(spec(scale=1.80, detail=0.75,
-            head_y=1.345, head_r=(0.150, 0.132, 0.180), muzzle=(0.0, -0.062, -0.075, 0.104, 0.082, 0.140),
+        super().__init__(spec(scale=1.80, detail=0.70, head_pad=0.13, nose=False,
+            head_y=1.345, head_r=(0.150, 0.132, 0.180), muzzle=(0.0, -0.066, -0.060, 0.104, 0.074, 0.128),
             thorax_y=1.000, thorax_r=(0.150, 0.160, 0.105), waist=0.030, shoulder=(0.142, 1.080, 0.004), shoulder2=(0.104, 0.950, -0.004),
             gaster_c=(0.0, 0.790, 0.120), gaster_r=(0.112, 0.118, 0.260), gaster_tilt=-0.42,
             hip=(0.074, 0.780, -0.010), leg=(0.362, 0.348), arm=(0.205, 0.200), arm2=(0.165, 0.160), hand=1.0, foot=0.98,
@@ -49,7 +49,9 @@ class Ember(Body):
             q[:, 0] = np.abs(q[:, 0])
             # A wedge: great shoulders over a waist like a wasp.
             d = ellipsoid(q, vec(0, 1.055, 0.004), vec(0.146, 0.088, 0.092))
-            d = union(d, ellipsoid(q, vec(0.062, 1.045, -0.058), vec(0.070, 0.060, 0.048)), 0.020)
+            # One angular breastplate with a ridge down the middle, like the bow of a ship.
+            keel = np.maximum(-p[:, 2] - 0.098 + 0.42 * q[:, 0] + 0.55 * np.maximum(p[:, 1] - 1.060, 0) + 0.45 * np.maximum(1.020 - p[:, 1], 0), np.maximum(q[:, 0] - 0.128, np.abs(p[:, 1] - 1.045) - 0.085))
+            d = union(d, np.maximum(keel, p[:, 2] - 0.0) * 0.8, 0.012)
             d = union(d, ellipsoid(q, vec(0, 0.920, 0.006), vec(0.070, 0.115, 0.058)), 0.034)
             d = union(d, capsule(p, vec(0, ny - 0.05, 0), head + [0, 0.02, 0], 0.042, 0.036), 0.03)
             g = self.curl(p, gc, tilt)
@@ -84,7 +86,7 @@ class Ember(Body):
             front = p[:, 2] < 0.0
             up = p[:, 1] > 0.86
             d = self.split(d, np.where(front & up, p[:, 1] - 0.985 - 0.35 * ax, 1))
-            d = self.split(d, np.where(front & (p[:, 1] > 0.965), ax, 1), 0.0045)
+            d = self.split(d, np.where(front & (p[:, 1] > 1.0), p[:, 1] - 1.062 - 0.55 * ax, 1), 0.0040)
             for y in (0.945, 0.908):
                 d = self.split(d, np.where(up, p[:, 1] - y - 0.30 * ax * (1 if y > 0.92 else 0.6), 1), 0.0048)
             d = self.split(d, np.where(~front & up, p[:, 1] - 1.030 + 0.50 * ax, 1))
@@ -124,8 +126,8 @@ class Ember(Body):
             d = core(p)
             if carve:
                 d = self.split(d, np.where(q[:, 1] > 0.02, ax - 0.052 - 0.10 * (q[:, 2] + 0.15), 1), 0.0040)
-                d = self.split(d, np.where(q[:, 1] < 0.0, q[:, 1] + 0.052 - 0.30 * (ax - 0.10) + np.where(ax < 0.085, 1, 0), 1), 0.0045)
-                d = self.split(d, np.where(ax > 0.06, q[:, 2] - 0.062 + 0.25 * q[:, 1], 1), 0.0050)
+                d = self.split(d, np.maximum(np.abs(q[:, 1] + 0.052 - 0.30 * (ax - 0.10)), 0.085 - ax), 0.0045)
+                d = self.split(d, np.maximum(np.abs(q[:, 2] - 0.062 + 0.25 * q[:, 1]), 0.06 - ax), 0.0050)
             # Melted ruin over his left eye.
             for u, v, w in SCARS:
                 d = d + w * np.exp(-(capsule(q, u, v, 0.0) / 0.0060) ** 2)
@@ -140,8 +142,8 @@ class Ember(Body):
         def f(p, n):
             col = g(p, n)
             # Fire-blackened from below, bright where hands and weapons rub.
-            char = smooth(-0.1, 0.7, noise(p, 7, 5) - 0.5 * n[:, 1])
-            col = mix(col, IRON, char * 0.75)
+            char = smooth(-0.35, 0.45, noise(p, 7, 5) - 0.5 * n[:, 1])
+            col = mix(col, IRON, char * 0.92)
             burn = np.exp(-(np.linalg.norm((p - c - BURN) / [0.060, 0.080, 0.08], axis=1)) ** 2)
             return mix(col, srgb("#5b2a22"), burn * 0.85)
         return f
@@ -185,7 +187,7 @@ class Ember(Body):
                 self.body.append(sweep([(o - d * 0.006) * m, (o + d * 0.012) * m], [0.0245, 0.0215], STEEL * 0.6, METAL, "head", sides=10))
 
     # -- armour ----------------------------------------------------------
-    def cap_plate(self, centre, normal, up, size, bend, bone, seed, tris=1500):
+    def cap_plate(self, centre, normal, up, size, bend, bone, seed, tris=1100):
         """A piece torn from a crown bottle cap: enamel outside, crimped skirt, chipped to steel."""
         fr = frame(up, normal)
         o = np.asarray(centre, float)
@@ -329,7 +331,7 @@ class Ember(Body):
             return np.maximum(lump(p) + 0.003 * noise(p, 60, 1), np.minimum(0.10 - np.abs(v), 1) * 0.06 * 0.6 - 0.0)
         parts.append(sculpt(crust, o - 0.16, o + 0.16, 0.0085, 2600, SOOT * 1.5, HUSK, "hand_r", ao=0.02))
         parts.append(sculpt(lambda p: lump(p) + 0.011, o - 0.15, o + 0.15, 0.010, 900, COAL, RESIN, "hand_r", ao=0))
-        parts += wrap(vec(0, -0.13, 0), vec(0, 0.13, 0), 0.0480, 0.0480, 9, 0.0100, srgb("#4a1712"), "hand_r", seed=2)
+        parts += wrap(vec(0, -0.13, 0), vec(0, 0.13, 0), 0.0600, 0.0600, 9, 0.0100, srgb("#4a1712"), "hand_r", seed=2)
         self.light = dict(bone="hand_r", color="#ff6a20", energy=0.45, range=2.2, at=o)
         in_hand(self, parts)
 

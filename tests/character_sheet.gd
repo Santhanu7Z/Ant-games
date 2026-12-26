@@ -69,6 +69,7 @@ func run() -> void:
 		set.speed = float(s.get("speed", "0"))
 		set.look = s.get("gaze", "")
 		set.prop = s.get("prop", "1") != "0"
+		set.steer = float(s.get("steer", "0"))
 		set.black = s.get("ink", "0") == "1"
 		set.spacing = float(s.get("space", "1.5"))
 		var origin := Vector3.ZERO
