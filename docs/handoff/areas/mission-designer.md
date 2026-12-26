@@ -5,8 +5,9 @@ The first mission plays start to finish: ten conversations with lasting choices,
 
 - **Finds:** `src/mission/places.gd` lists every load, its place, its count and Pip's line. `src/mission/finds.gd` holds names for running speech, Juniper's note on each, and the bench groups. A find that is only in the vehicle catalogue still works, with the catalogue's words.
 - **Inventory:** `{id: count}` in `src/mission/quest.gd`. `Quest.modernise` reads saves from the three-slot workshop.
-- **Bench:** `src/mission/workshop.gd` has the rules, the hand and the camera. `bench_picker.gd` finds what is under the pointer. `src/ui/bench_panel.gd`, `bench_shelf.gd` and `bench_notes.gd` draw it. `src/ui/find_icons.gd` photographs the real models for the shelf and the trolley.
+- **Bench:** `src/mission/workshop.gd` has the rules and the hand, `bench_camera.gd` the view: it fits the whole cart and moves its near plane so posts and leaves in front never cover it. Carts are built on the open ground west of the workshop (`STAND`), because at true size they are longer than the bench and taller than its roof. Juniper steps aside and a lamp comes on while the bench is open. `bench_picker.gd` finds what is under the pointer. `src/ui/bench_panel.gd`, `bench_shelf.gd` and `bench_notes.gd` draw it. `src/ui/find_icons.gd` photographs the real models for the shelf and the trolley.
 - **Juniper's opinions:** `src/mission/juniper_builds.gd`: the cart she starts off, remarks on odd builds, words after a test push, and pairs of finds, which go into the journal.
+- **Controller:** `src/mission/gamepad.gd` turns buttons and sticks into the keys they stand for, by what is on the screen, and swaps the key names drawn on screen. If `Player` gains a `stick: Vector2` property or a `look(by: Vector2)` method, they are used for analogue walking and looking; until then the stick walks in eight directions. The race reads its own sticks and triggers. Not tried with a real controller.
 - `cycle_slot(0..2)` steps through bases, wheels and drives, for tests and captures only.
 
 - **Places moved with the track:** its centre is now (20, -19.5), so `GRID` is (20, 0, -9.5) and the grid side, the leaders, Juniper's spot and Thistle moved with it. Mint and her buttons stand inside the loop, the washers at (22, -36). Nothing lies on the road. This branch, vehicle-engineer and environment-artist must be merged together.
@@ -43,7 +44,7 @@ Required: hide that reads as hide, not varnished wood; shadows that are not cut 
 1. Round 2 with the judge: explore, tow, dialogue, choices, race, journal, pause, aside, countdown, plus 200% crops of one hide and one paper corner. Then the bench.
 2. True size (`docs/SCALE.md`): pickups and cargo come from `Cart`, so check them after each merge of `agent/vehicle-engineer`.
 3. The race will be three laps. Dialogue avoids saying how many.
-4. Controller support at the bench. The key functions in `workshop.gd` (`_confirm`, `_arrow`, `_adjust`, `act`) are what buttons should call.
+4. Play the first mission from start to finish by script and fix what breaks.
 
 ## Tools
 - `tests/shots_ui.gd` renders the interface into `build/ui/`. Name frames after `--ant-game-test` to render only those; add `hd` for 1920x1080 (needs an Xvfb screen of that size).
