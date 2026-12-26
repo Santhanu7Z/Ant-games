@@ -340,8 +340,8 @@ class Ember(Body):
 
         def crust(p):
             v = noise(p, 15, 8)
-            return np.maximum(lump(p) + 0.003 * noise(p, 60, 1), np.minimum(0.10 - np.abs(v), 1) * 0.06 * 0.6 - 0.0)
-        parts.append(sculpt(crust, o - 0.16, o + 0.16, 0.0085, 2600, SOOT * 1.5, HUSK, "hand_r", ao=0.02))
+            return np.maximum(lump(p) + 0.003 * noise(p, 60, 1), (0.055 - np.abs(v) + 0.03 * noise(p, 40, 2)) * 0.05)
+        parts.append(sculpt(crust, o - 0.16, o + 0.16, 0.0062, 5200, SOOT * 1.5, HUSK, "hand_r", ao=0.02))
         parts.append(sculpt(lambda p: lump(p) + 0.011, o - 0.15, o + 0.15, 0.010, 900, COAL, RESIN, "hand_r", ao=0))
         parts += wrap(vec(0, -0.13, 0), vec(0, 0.13, 0), 0.0600, 0.0600, 9, 0.0100, srgb("#4a1712"), "hand_r", seed=2)
         self.light = dict(bone="hand_r", color="#ff6a20", energy=0.45, range=2.2, at=o)

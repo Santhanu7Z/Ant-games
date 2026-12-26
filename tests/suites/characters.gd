@@ -20,6 +20,7 @@ func run(t, tree: SceneTree) -> void:
 
 	_check_riding(t, tree)
 	_check_tuft(t, tree)
+	_check_scout(t, tree)
 	var pip = _spawn(tree, "pip")
 	await tree.process_frame
 	for action in AntModel.ACTIONS:
@@ -129,15 +130,68 @@ func _check_hair_motion(t, pip: AntModel, verts: PackedVector3Array) -> void:
 	pip._blend.tree.active = false
 	var sk := pip.skeleton
 	var head := sk.find_bone("head")
-	for clip in [&"idle", &"walk", &"run"]:
+	var hand := sk.find_bone("hand_r")
+	var staff: PackedVector3Array = pip._prop.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var crest := AABB(verts[0], Vector3.ZERO)
+	for v in verts:
+		crest = crest.expand(v)
+	crest = crest.grow(0.01)
+	for clip in [&"idle", &"walk", &"run", &"attack", &"drive"]:
 		var gap := INF
+		var clear := true
 		player.play(clip)
 		for frame in 16:
 			player.seek(player.current_animation_length * frame / 16.0, true)
 			var bind := sk.get_bone_global_rest(head) * sk.get_bone_global_pose(head).affine_inverse()
+			# The staff is rigidly bound to the right hand and hidden in the cart.
+			if clip != &"drive":
+				var to_head := bind * sk.get_bone_global_pose(hand) * sk.get_bone_global_rest(hand).affine_inverse()
+				for v in staff:
+					if crest.has_point(to_head * v):
+						clear = false
+						break
 			for side in ["r", "l"]:
 				var a := bind * sk.get_bone_global_pose(sk.find_bone("ant1_" + side)).origin
 				var b := bind * sk.get_bone_global_pose(sk.find_bone("ant2_" + side)).origin
 				for v in verts:
 					gap = minf(gap, v.distance_to(Geometry3D.get_closest_point_to_segment(v, a, b)))
+		if clip != &"drive":
+			t.check(clear, "staff vertices stay outside Pip's crest during %s" % clip)
 		t.check(gap >= 0.012, "hair clears both antenna stems during %s (%.4f cm)" % [clip, gap])
+
+## Measure the actual skinned silhouette in centimetres. UV2.y holds the
+## sculpt material and the primary joint distinguishes hood from cloak.
+func _scout_profile(ant: AntModel) -> Dictionary:
+	var body := ant.find_child("Body", true, false) as MeshInstance3D
+	var arrays := body.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var kinds: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var out := {}
+	for i in points.size():
+		var joint := body.skin.get_bind_name(bones[4 * i])
+		if joint != &"head" and joint != &"chest":
+			continue
+		var key := "%s_%d" % [joint, int(kinds[i].y)]
+		var bounds: AABB = out.get(key, AABB(points[i], Vector3.ZERO))
+		out[key] = bounds.expand(points[i])
+	return out
+
+func _check_scout(t, tree: SceneTree) -> void:
+	var moss := _spawn(tree, "moss") as AntModel
+	var pip := _spawn(tree, "pip") as AntModel
+	t.check(Library.resolve("moss") == "moss" and moss.get_node("Rig").scene_file_path.ends_with("/moss.glb"), "Moss actually loads the scout GLB")
+	var scout := _scout_profile(moss)
+	var head: AABB = scout.get("head_0", AABB())
+	var hero: AABB = _scout_profile(pip).get("head_0", AABB())
+	t.check(absf(head.end.y - 2.1) < 0.01, "Moss is 2.1 cm to the bare crown")
+	t.check(head.size.x * hero.size.y > 1.25 * hero.size.x * head.size.y, "Moss has a proportionally broader, flatter head than Pip")
+	var hood: AABB = scout.get("head_9", AABB())
+	var cloak: AABB = scout.get("chest_9", AABB())
+	t.check(hood.size.x > head.size.x + 0.08 and hood.end.y > head.end.y, "living hood wraps both cheeks and clears the crown")
+	t.check(cloak.size.y > 0.75 and cloak.end.z > 0.35, "Moss has a chest-bound cloak down the back")
+	var husk: AABB = scout.get("chest_8", AABB())
+	var cap: AABB = scout.get("chest_2", AABB())
+	t.check(husk.end.z > cloak.end.z + 0.08 and cap.end.z > cloak.end.z and cap.end.y > husk.end.y, "acorn shell and raised woody cap stand proud of the cloak")
+	moss.free()
+	pip.free()

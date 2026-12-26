@@ -18,6 +18,8 @@ uniform float skin_metal = 0.0;
 uniform float skin_cavity = 0.22;
 uniform float skin_coat = 0.0;
 uniform vec4 skin_dust : source_color = vec4(0.42, 0.33, 0.24, 0.0); // settles in creases and hollows
+uniform bool felt = false;
+instance uniform float crest = 0.0;
 uniform bool gem = false; // resin is a clear stone centred on its rest origin, not burning coal
 uniform float resin_glow = 1.0; // coal burns, amber only smoulders
 uniform vec4 skin_sheen : source_color = vec4(0.36, 0.38, 0.62, 0.35); // edge colour and strength
@@ -52,6 +54,15 @@ void vertex() {
 }
 
 vec4 pick(int kind, vec2 uv) {
+	// A felted surface has tangled fibres, unlike the plied cord on a scarf.
+	// Cross the plies at different densities in the bind pose to break up the twist.
+	if (felt && kind == 0) {
+		mat2 turn = mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6));
+		vec4 a = texture(yarn_map, uv);
+		vec4 b = texture(yarn_map, turn * uv * 1.57 + vec2(0.32, 0.77));
+		b.xy = transpose(turn) * (b.xy - 0.5) + 0.5;
+		return mix(a, b, 0.5);
+	}
 	return kind == 2 ? texture(bark_map, uv) : texture(skin_map, uv);
 }
 
@@ -123,11 +134,26 @@ void fragment() {
 	RIM = RIMS[kind] * ao;
 	RIM_TINT = 0.6;
 	EMISSION = flash.rgb * flash.a * 0.6;
-	if (kind == 0) {
+	if (crest > 0.5) {
+		// The crest shares the husk channel with straps. Let light through its
+		// fine amber tips, while keeping the buried roots matte and dark.
+		float tip = smoothstep(0.025, 0.24, COLOR.r);
+		ROUGHNESS = mix(0.66, 0.39, tip);
+		SPECULAR = mix(0.17, 0.42, tip);
+		RIM = mix(0.1, 0.55, tip) * ao;
+		BACKLIGHT = COLOR.rgb * vec3(1.30, 1.04, 0.65) * tip;
+	} else if (kind == 0) {
 		float settle = smoothstep(0.75, 0.25, ao) * 0.8 + smoothstep(0.42, 0.12, d.b) * near * 0.7;
 		col = mix(col, skin_dust.rgb, clamp(settle, 0.0, 1.0) * skin_dust.a);
 		// Satin edge: separates a dark body from dark ground even with no direct light.
 		col = mix(col, skin_sheen.rgb, pow(1.0 - facing, 2.2) * skin_sheen.a * smoothstep(0.2, 0.9, ao));
+		if (felt) {
+			// Diffuse grazing light in the short pile, especially on the cheeks.
+			col += vec3(0.13, 0.052, 0.018) * edge * ao;
+			SPECULAR = 0.12 * ao;
+			RIM = 0.52 * ao;
+			ROUGHNESS = max(ROUGHNESS, 0.82);
+		}
 		CLEARCOAT = skin_coat;
 		CLEARCOAT_ROUGHNESS = 0.25;
 	} else if (kind == 4) {
@@ -135,6 +161,11 @@ void fragment() {
 		BACKLIGHT = COLOR.rgb * vec3(1.5, 1.35, 0.7) * mix(1.0, 0.55, vein);
 	} else if (kind == 1 || kind == 6 || kind == 9) {
 		BACKLIGHT = COLOR.rgb * (kind == 9 ? 0.8 : 0.25);
+		if (felt && kind == 9) {
+			// Soft yellow-green scatter on the edges of the living hood.
+			col += COLOR.rgb * vec3(0.65, 0.42, 0.16) * edge * ao;
+			BACKLIGHT *= vec3(1.28, 1.14, 0.7);
+		}
 	} else if (kind == 7) {
 		// Resin: light gathers at the far side and the edges glow.
 		float depth = pow(facing, 1.5);

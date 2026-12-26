@@ -63,3 +63,8 @@ Round 4 frames, quality 2: neutral and happy busts, head-on, walk front right, f
 ## 26 December · Astra · Yard review
 - Reviewed Q2 Forward+ front and rear. The amber tips are clear in front, but the dark side of the tuft overlaps the Commons sign from behind. In the portrait the lantern sits on the tuft and an antenna crosses the staff. Try a cleaner angle before altering the rig.
 - Judge FAIL for the yard frame, including foliage speckles. Character appeal 8/10, composition 6/10, cleanliness 4/10. Character design still needs the 100 px lineup and movement check. Reproduce with the environment branch tests/yard_views.gd world=1 views=pip,rear.
+
+## After first playable · Astra · Crest and scout
+- Supersedes the old runtime tuft and missing Moss entries. Pip uses c657a9b’s GLB Hair on head. Moss has his own 2.1 cm sculpt, not a fallback. Recovered 993ffed before editing. The new material routes only the crest through amber transmission. Yarn uses crossed felt fibres and grazing pile light.
+- 86 character checks passed under 4.3. Minimum hair vertex distance to each first antenna segment sampled at 16 times per clip was 0.0268 cm idle, 0.0255 walking, 0.0209 running, 0.0290 attacking and 0.0256 driving. Staff vertices stayed outside the expanded hair box in all four visible clips. The scout tests measure the loaded rig, head aspect, wool hood, cloak, shell and raised pack cap.
+- Check 100 px silhouettes and the actual Forward+ yard before approval. All 184 meshes including Onyx have valid scale entries.

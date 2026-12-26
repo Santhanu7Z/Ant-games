@@ -63,6 +63,8 @@ func _ready() -> void:
 			_:
 				mesh.material_override = Library.material("ant", info.skin)
 				_painted.append(mesh)
+		if mesh.name == "Hair":
+			mesh.set_instance_shader_parameter(&"crest", 1.0)
 		if mesh.name == "Prop":
 			_prop = mesh
 		# Own layer, so the contact shadow falls on the ground and not on the feet.
