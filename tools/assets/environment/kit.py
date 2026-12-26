@@ -103,6 +103,11 @@ class Mesh:
         segs = segs or max(2, len(points))
         if mat == "thread":
             uv = 1 / (np.max(radii) * 10)  # one twist of the plies every few thicknesses
+        across = None
+        if mat == "bark":
+            around = TAU * np.max(radii)
+            across = max(1, round(around / .9))
+            uv = across / around
         path = curve(points, segs)
         radii = np.interp(np.linspace(0, 1, segs), np.linspace(0, 1, np.size(radii)), np.atleast_1d(radii)) \
             if np.size(radii) > 1 else np.full(segs, float(radii if np.isscalar(radii) else radii[0]))
@@ -127,7 +132,7 @@ class Mesh:
                 tone = ca * (1 - min(max(0.5 - n * 0.9, 0), 1)) + cb * min(max(0.5 - n * 0.9, 0), 1)
                 rc.append(np.append(tone, alpha))
             for k in range(sides + 1):
-                ru.append((k / sides * max(1, round(TAU * max(radii) * uv)), dist * uv))
+                ru.append((k / sides * (across or max(1, round(TAU * max(radii) * uv))), dist * uv))
             pos.append(ring); uvs.append(ru); cols.append(rc)
         self.grid(pos, uvs, cols, mat, wrap=True, smooth=smooth)
         if caps:

@@ -4,7 +4,7 @@ from rocks import acorn_cap
 
 BARK, BARK2 = "#8a5f3d", "#4d3524"
 PEEL, PEEL2 = "#c99a62", "#8f6238"
-YELLOW, YELLOW2 = "#e0a42c", "#9a6a14"
+YELLOW, YELLOW2 = "#b98a48", "#7a5626"  # undyed flax; the strongest yellow belongs to Pip's scarf
 
 
 def rot(ax, deg):
@@ -39,14 +39,17 @@ def root_limb(m, pts, radii, seed, sides=30, segs=70, col="#8b5b44", col2="#4a2d
             crack = min(1, split / .10) ** .6
             flake = fbm(v3(math.cos(a) * 3, math.sin(a) * 3, dist * 1.7), 1, 2, seed + 8)
             fine = min(1, max(0, .5 * crack + .5 + .6 * flake))
-            f = r * knuckle * (1 - gnarl + gnarl * cord - .10 * (1 - crack) + .07 * flake)
+            plate = fbm(v3(math.cos(a) * 1.7, math.sin(a) * 1.7, dist * 1.1), 1, 2, seed + 21) * 5
+            step = plate - math.floor(plate)
+            f = r * knuckle * (1 + .045 * (min(1, step / .18) - .5)) * (1 - gnarl + gnarl * cord - .10 * (1 - crack) + .07 * flake)
             ring.append(path[i] + (side * math.cos(a) + up * math.sin(a)) * f)
             tone = min(1, max(0, .05 + .50 * cord + .45 * fine - .25 * (1 - crack)))
             c = b0 * (1 - tone) + a0 * tone
             rc.append(np.append(c + (hi - c) * max(0, cord * fine - .62) * 1.2, 1.0))
         pos.append(ring)
         cols.append(rc)
-        uvs.append([(k / sides * max(2, round(TAU * max(rr) * .30)), dist * .30) for k in range(sides + 1)])
+        across = max(1, round(TAU * max(rr) / 1.1))
+        uvs.append([(k / sides * across, dist * across / (TAU * max(rr))) for k in range(sides + 1)])
     m.grid(pos, uvs, cols, mat, wrap=True)
     for ring, c, fl in ((pos[0], path[0], True), (pos[-1], path[-1], False)):
         m.fan(ring, c, a0 * .7, mat, .4, fl)
