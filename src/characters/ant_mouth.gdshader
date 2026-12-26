@@ -10,7 +10,7 @@ void vertex() {
 
 void fragment() {
 	if (lip > 0.9) {
-		ALBEDO = COLOR.rgb;
+		ALBEDO = COLOR.rgb * 0.78;
 		ROUGHNESS = 0.45;
 	} else {
 		// View direction expressed in mouth units.

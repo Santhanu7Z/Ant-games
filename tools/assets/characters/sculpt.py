@@ -51,6 +51,21 @@ def noise(p, freq=1.0, seed=0):
     return out
 
 
+def dabs(p, size, seed=0):
+    """Thumb facets: 0 at the middle of each press rising to about 1 at the ridges between them."""
+    q = p / size
+    base = np.floor(q).astype(np.int64)
+    best = np.full(len(p), 9.0)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                c = base + (dx, dy, dz)
+                h = (c[:, 0] * 73856093) ^ (c[:, 1] * 19349663) ^ (c[:, 2] * 83492791) ^ (seed * 2654435)
+                j = np.stack([((h * m) & 0x7FFFFFFF) % 1024 / 1024.0 for m in (48271, 69621, 40692)], 1)
+                best = np.minimum(best, ((c + 0.15 + 0.7 * j - q) ** 2).sum(1))
+    return np.minimum(best * 1.4, 1.0)
+
+
 # --- distance functions -------------------------------------------------
 def ellipsoid(p, c, r):
     q = p - c

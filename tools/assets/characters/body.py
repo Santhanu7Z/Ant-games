@@ -175,7 +175,7 @@ class Body:
             nk = smooth(ny - 0.02, ny + 0.03, v[:, 1])
             return [("hips", 1 - up), ("chest", up * (1 - nk)), ("neck", up * nk)]
         rank = s["rank"]
-        self.body.append(sculpt(f, lo, hi, 0.0145 if rank else 0.0058, 1200 if rank else int(13000 * s["detail"]),
+        self.body.append(sculpt(f, lo, hi, 0.0145 if rank else 0.0058, 1200 if rank else s.get("torso_tris", int(13000 * s["detail"])),
                                 self.paint(self.shell), self.kind, weights, ao=0.07))
 
     # -- head ------------------------------------------------------------
@@ -269,7 +269,7 @@ class Body:
         pad = s.get("head_pad", 0.05)
         lo, hi = c - r - pad, c + r + pad
         lo[1] -= 0.03
-        self.body.append(sculpt(f, lo, hi, 0.013 if rank else 0.0050, 950 if rank else int(15000 * s["detail"]), colour, self.kind, "head", ao=0.045))
+        self.body.append(sculpt(f, lo, hi, 0.013 if rank else 0.0050, 950 if rank else s.get("head_tris", int(15000 * s["detail"])), colour, self.kind, "head", ao=0.045))
         dark = self.dark
         # Antennae: thin stalks ending in a club, each a separate rounded segment.
         pts, k = self._antenna_points(), s["ant_r"]
@@ -295,8 +295,10 @@ class Body:
         y = self.brow_c[1] - c[1] - b["drop"] * (t * 0.9 + 0.15) ** 2 - b.get("tilt", 0.0) * t
         p, _ = self.on_head(x, y, b["r"] * 0.25)
         rad = b["r"] * np.array([0.62, 0.95, 1.0, 0.95, 0.82, 0.62, 0.32])
-        self.both(sweep(list(p), list(rad), srgb(b["col"]), CLOTH if b.get("bushy") else self.kind, "brow_r", sides=8, up=(0, 0, 1),
-                        bump=(lambda u, a: 0.14 * np.sin(u * 40 + a * 3)) if b.get("bushy") else None))
+        brow = sweep(list(p), list(rad), srgb(b["col"]), CLOTH if b.get("bushy") else self.kind, "brow_r", sides=10, up=(0, 0, 1),
+                        bump=(lambda u, a: 0.14 * np.sin(u * 40 + a * 3)) if b.get("bushy") else None)
+        brow.c[:, 3] = 0.25
+        self.both(brow)
         self._mouth()
 
     def both(self, part):
@@ -359,6 +361,17 @@ class Body:
         self.lid_up, self.lid_dn = np.arcsin(e["up"] / R) - 0.05, -np.arcsin(e["dn"] / R)
         self.both(lid(self.lid_up, 0.66, R + 0.0045, True))
         self.both(lid(self.lid_dn, 0.45, R + 0.0030, False))
+        # A rolled margin closes the socket, whatever the head mesh does beneath it.
+        t = np.linspace(0, 2 * np.pi, 41)
+        k = lambda v: np.sign(v) * np.abs(v) ** 0.90
+        x = e["a"] * 0.985 * k(np.cos(t))
+        y = np.where(np.sin(t) > 0, e["up"], e["dn"]) * 1.02 * k(np.sin(t)) + e["slant"] * x
+        rr = R + 0.0050
+        rim = np.stack([x, y, -np.sqrt(np.maximum(rr * rr - x * x - y * y, 1e-5))], 1)
+        thick = np.where(np.sin(t) > 0, 0.0062, 0.0050) * e.get("rim", 1.0)
+        part = sweep(rim, thick, self.face_col * 0.55, self.kind, "head", sides=7, caps=False)
+        part.c[:, 3] = 0.35
+        self.both(part.move(self.eye_rot, self.eye_c))
 
     def _mouth(self):
         m, c = self.s["mouth"], self.head_c
@@ -452,7 +465,7 @@ class Body:
         t = np.linspace(0, 1, n)
         wide = self.s.get("mandible_open", 0.35)
         p = [root + vec(wide * k * np.sin(x * 2.4) * 0.55, -0.03 * k * np.sin(x * 3), -k * x) for x in t]
-        rad = 0.020 * (1 - 0.55 * t) + 0.010 * np.sin(np.minimum(t * 5, np.pi))
+        rad = (0.020 * (1 - 0.55 * t) + 0.010 * np.sin(np.minimum(t * 5, np.pi))) * self.s.get("mandible_r", 1.0)
         col = srgb(self.s.get("mandible_col", self.s["dark"]))
         cols = lambda q: q
         self.both(sweep(p, list(rad), col, self.kind, "jaw_r", sides=6 if rank else 8, squash=(1.0, 0.75)))
@@ -494,6 +507,9 @@ class Body:
         self.seg(hp, kn + [0, 0.016, 0], np.array(s["limbs"]["leg1"]) * k, "leg1_r")
         self.seg(kn - [0, 0.004, 0], an, np.array(s["limbs"]["leg2"]) * k, "leg2_r")
         fk = s["foot"]
+        if not s["rank"]:
+            self._claw_foot(an, s["ankle"], fk)
+            return
         r = vec(0.046, 0.044, 0.094) * fk
         ankle = s["ankle"]
         foot = blob(vec(0, 0, 0), r, self.shell * 0.95, self.kind, "foot_r", *((8, 5) if s["rank"] else (18, 12)))
@@ -507,6 +523,39 @@ class Body:
         foot.c[:, 3] = 0.45 + 0.55 * smooth(-0.03, 0.02, foot.v[:, 1])
         foot.move(None, vec(hp[0] + 0.004, an[1] - ankle + 0.026 * fk, hp[2] - 0.046 * fk))
         self.both(foot)
+
+    def _claw_foot(self, an, ankle, k):
+        """Two splayed toes and a heel spur, pressed flat where they bear his weight; each toe ends in a claw."""
+        toe = np.array(self.s.get("toe", (0.034, 0.108)))
+
+        def f(p):
+            q = (p - an) / k
+            g = q[:, 1] + ankle / k
+            d = capsule(q, vec(0, 0.004, 0.002), vec(0, 0.034 - ankle / k, -0.012), 0.0195, 0.0270)
+            for sx, ln in ((1, 0.92), (-1, 1.0)):
+                a = vec(0.010 * sx, 0.026 - ankle / k, -0.018)
+                b = vec(toe[0] * sx, 0.0200 - ankle / k, -toe[1] * ln * 0.62)
+                c = vec(toe[0] * 1.12 * sx, 0.0165 - ankle / k, -toe[1] * ln)
+                d = union(d, np.minimum(capsule(q, a, b, 0.0245, 0.0215), capsule(q, b, c, 0.0225, 0.0160)), 0.010)
+                # A knuckle crease across each toe.
+                d = groove(d, np.where(q[:, 0] * sx > 0.006, np.linalg.norm(q - b, axis=1) - 0.024, 1), 0.0035, 0.0030)
+            d = union(d, capsule(q, vec(0, 0.022 - ankle / k, 0.010), vec(0, 0.014 - ankle / k, 0.052), 0.0215, 0.0130), 0.014)
+            d = d * k + 0.0012 * noise(p, 40, 6)
+            # Flat sole with a soft bulge where the clay spreads under him.
+            d = d - 0.0035 * np.exp(-(g / 0.010) ** 2)
+            return -union(-d, g * k, 0.004)
+
+        def tint(p, n):
+            low = smooth(0.030, 0.0, p[:, 1] - an[1] + ankle)
+            return mix(self.shell * (0.92 + 0.10 * noise(p, 30, 2))[:, None], self.s.get("dust", srgb("#6b5140")), low * 0.45)
+        lo, hi = an + vec(-0.075 * k, -ankle - 0.012, -0.150 * k), an + vec(0.075 * k, 0.035 * k, 0.085 * k)
+        foot = sculpt(f, lo, hi, 0.0062, 850, tint, self.kind, "foot_r", ao=0.03)
+        self.both(foot)
+        horn = srgb(self.s.get("claw", "#1a1210"))
+        for sx, ln in ((1, 0.92), (-1, 1.0)):
+            c = an + vec(toe[0] * 1.12 * sx * k, 0.0175 * k - ankle, -toe[1] * ln * k)
+            self.both(sweep([c + vec(0, 0.001, 0.010) * k, c + vec(0.002 * sx, 0.007, -0.016) * k, c + vec(0.004 * sx, 0.000, -0.034) * k, c + vec(0.005 * sx, -0.0145, -0.044) * k],
+                            [0.0125 * k, 0.0115 * k, 0.0070 * k, 0.0012 * k], horn, GLOSS, "foot_r", sides=8))
 
     def _hand(self, w, bone, k):
         """Chunky mitten hand. Hanging pose: fingers down, palm facing the body, thumb forward."""

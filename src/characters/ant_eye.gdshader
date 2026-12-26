@@ -8,24 +8,41 @@ uniform float pupil = 0.60;
 uniform bool angry_glow = false;
 
 void fragment() {
-	float r = length(UV);
-	float a = atan(UV.y, UV.x);
+	// The iris sits behind a clear cornea: shift it with the view so it has depth.
+	vec2 ux = dFdx(UV), uy = dFdy(UV);
+	vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
+	vec3 ca = cross(py, NORMAL), cb = cross(NORMAL, px);
+	float det = dot(px, ca);
+	det = sign(det) * max(abs(det), 1e-12);
+	vec2 slide = vec2(dot((ca * ux.x + cb * uy.x) / det, VIEW), dot((ca * ux.y + cb * uy.y) / det, VIEW));
+	vec2 p = UV - clamp(slide, vec2(-1.5), vec2(1.5)) * 0.006 * smoothstep(0.06, 0.03, length(UV));
+	float r = length(p);
+	float a = atan(p.y, p.x);
 	float t = r / iris_size;
 	float w = fwidth(r) / iris_size + 0.03;
 	float ray = 0.5 + 0.5 * sin(a * 17.0 + sin(a * 5.0) * 2.0);
 	// Deep at the top, glowing towards the lower rim, as if light pools in the iris.
-	float pool = smoothstep(0.9, -1.0, UV.y / iris_size);
+	float pool = smoothstep(0.9, -1.0, p.y / iris_size);
 	vec3 iris = COLOR.rgb * mix(0.45, 1.75, pool) * (0.88 + 0.24 * ray * t);
 	iris = mix(iris, COLOR.rgb * 0.22, smoothstep(0.80, 0.98, t));
 	iris = mix(vec3(0.006, 0.004, 0.004), iris, smoothstep(pupil - w, pupil + w, t));
-	vec3 ball = white.rgb * (1.0 - 0.32 * smoothstep(0.03, 0.10, r)) * mix(0.80, 1.0, smoothstep(0.055, 0.0, UV.y));
+	// Rounder whites: warm and bright by the iris, rosy at the corners, shaded by the upper lid.
+	vec3 ball = white.rgb * mix(vec3(1.08, 1.05, 1.0), vec3(0.70, 0.50, 0.46), smoothstep(0.035, 0.095, abs(UV.x)));
+	float lid_shade = smoothstep(0.012, 0.050, UV.y);
+	ball *= mix(vec3(1.0), vec3(0.42, 0.40, 0.50), lid_shade);
+	iris *= mix(1.0, 0.55, lid_shade);
 	vec3 col = mix(iris, ball, smoothstep(1.0 - w, 1.0 + w, t));
 	// Two painted catch-lights keep the gaze alive in shade.
 	float h1 = length((UV - vec2(-0.013, 0.015)) * vec2(1.0, 0.85)) / 0.0085;
 	float h2 = length(UV - vec2(0.013, -0.015)) / 0.0042;
 	float shine = smoothstep(1.15, 0.8, h1) + 0.45 * smoothstep(1.2, 0.7, h2);
+	// A wet line where the lower lid meets the ball.
+	float wet = smoothstep(-0.026, -0.034, UV.y - 0.24 * abs(UV.x)) * smoothstep(-0.046, -0.036, UV.y - 0.24 * abs(UV.x));
+	shine += wet * 0.30;
 	ALBEDO = mix(col, vec3(1.0, 0.97, 0.9), clamp(shine, 0.0, 1.0));
 	EMISSION = vec3(1.0, 0.95, 0.85) * shine * 0.45 + iris * (1.0 - smoothstep(0.95, 1.05, t)) * 0.12;
 	ROUGHNESS = 0.16;
-	SPECULAR = 0.55;
+	SPECULAR = 0.6;
+	CLEARCOAT = 1.0;
+	CLEARCOAT_ROUGHNESS = 0.03;
 }

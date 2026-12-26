@@ -83,9 +83,9 @@ def clay(n=1024):
         ridge = np.cos(ring * 2 * np.pi / 0.0125)
         broken = np.clip(0.8 + 0.5 * band(n, 8, 24), 0, 1)
         prints += mask * (0.50 * ridge * broken * R.uniform(0.5, 1.0) - 0.8)
-    scrape = lines(n, 34, (0.05, 0.20), 1.6)
+    scrape = lines(n, 26, (0.05, 0.24), 1.5)
     grit = np.clip(band(n, 90, 260) - 2.2, 0, 2)
-    h = h + prints * 0.34 - 1.6 * scrape + 0.07 * band(n, 50, 160) - 0.5 * grit
+    h = 1.25 * h + prints * 0.50 - 1.3 * scrape + 0.07 * band(n, 50, 160) - 0.5 * grit
     save("clay_detail.png", h, 1.15, 0.10 * np.clip(prints, -1, 0.3) + 0.04 * band(n, 4, 16) + 0.12 * scrape + 0.03 * band(n, 60, 200))
 
 

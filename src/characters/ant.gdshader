@@ -16,6 +16,7 @@ uniform float skin_bump = 1.0;
 uniform float skin_metal = 0.0;
 uniform float skin_cavity = 0.22;
 uniform float skin_coat = 0.0;
+uniform vec4 skin_dust : source_color = vec4(0.42, 0.33, 0.24, 0.0); // settles in creases and hollows
 uniform float resin_glow = 1.0; // coal burns, amber only smoulders
 uniform vec4 skin_sheen : source_color = vec4(0.36, 0.38, 0.62, 0.35); // edge colour and strength
 instance uniform vec4 flash : source_color = vec4(1.0, 0.2, 0.1, 0.0);
@@ -121,8 +122,10 @@ void fragment() {
 	RIM_TINT = 0.6;
 	EMISSION = flash.rgb * flash.a * 0.6;
 	if (kind == 0) {
+		float settle = smoothstep(0.75, 0.25, ao) * 0.8 + smoothstep(0.42, 0.12, d.b) * near * 0.7;
+		col = mix(col, skin_dust.rgb, clamp(settle, 0.0, 1.0) * skin_dust.a);
 		// Satin edge: separates a dark body from dark ground even with no direct light.
-		col = mix(col, skin_sheen.rgb, pow(1.0 - facing, 2.2) * skin_sheen.a * mix(0.5, 1.0, ao));
+		col = mix(col, skin_sheen.rgb, pow(1.0 - facing, 2.2) * skin_sheen.a * smoothstep(0.2, 0.9, ao));
 		CLEARCOAT = skin_coat;
 		CLEARCOAT_ROUGHNESS = 0.25;
 	} else if (kind == 4) {
@@ -134,8 +137,17 @@ void fragment() {
 		// Resin: light gathers at the far side and the edges glow.
 		float depth = pow(facing, 1.5);
 		float cloud = texture(skin_map, rest.xy * 5.0 + rest.z * 3.0).b;
-		col = mix(COLOR.rgb, COLOR.rgb * vec3(0.70, 0.35, 0.2), depth * (0.5 + 0.5 * cloud));
-		EMISSION += COLOR.rgb * mix(0.50, 0.20, depth) * (0.6 + 0.8 * cloud) * resin_glow;
+		// What hangs inside is seen through the surface, so it slides as the view turns.
+		float dr = dot(px, ca);
+		vec3 slide = (dFdx(rest) * dot(ca, VIEW) + dFdy(rest) * dot(cb, VIEW)) / (sign(dr) * max(abs(dr), 1e-9));
+		vec3 inside = rest - normalize(rest_n) * 0.030 + slide * 0.030;
+		float fleck = texture(skin_map, inside.xy * 3.1 + inside.z * 1.7).b;
+		float specks = smoothstep(0.30, 0.16, fleck);
+		col = mix(COLOR.rgb * 1.15, COLOR.rgb * vec3(0.40, 0.17, 0.05), depth * (0.65 + 0.35 * cloud));
+		col *= 1.0 - 0.75 * specks;
+		CLEARCOAT = 1.0;
+		CLEARCOAT_ROUGHNESS = 0.04;
+		EMISSION += COLOR.rgb * mix(0.42, 0.05, depth) * (0.6 + 0.8 * cloud) * (1.0 - 0.8 * specks) * resin_glow;
 		BACKLIGHT = COLOR.rgb;
 	}
 	ALBEDO = mix(col, flash.rgb, flash.a);

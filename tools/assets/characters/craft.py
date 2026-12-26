@@ -343,17 +343,17 @@ def wrap(a, b, r0, r1, turns, yarn, colour, bone, seed=0, spill=True):
     rng = np.random.default_rng(seed)
     a, b = np.asarray(a, float), np.asarray(b, float)
     fr = frame(b - a)
-    n = int(turns * 12)
+    n = int(turns * 10)
     t = np.linspace(0, 1, n)
     ang = t * turns * 2 * np.pi
     wob = np.interp(t * turns, np.arange(int(turns) + 2), rng.normal(0, 0.18, int(turns) + 2)) * yarn * 1.5
     r = r0 + (r1 - r0) * t + yarn * 0.75
     pts = a + np.outer(t, b - a) + np.outer(np.cos(ang) * r, fr[:, 0]) + np.outer(np.sin(ang) * r, fr[:, 2]) + np.outer(wob, fr[:, 1])
     nor = (pts - (a + np.outer(t, b - a)))
-    part = strands(pts[None], np.full(n, yarn), (fr[:, 1] * -1)[None], colour[None], [(bone, np.ones(1))], 6)
-    out = np.repeat(nor / np.linalg.norm(nor, axis=1, keepdims=True), 7, 0)
+    part = strands(pts[None], np.full(n, yarn), (fr[:, 1] * -1)[None], colour[None], [(bone, np.ones(1))], 5)
+    out = np.repeat(nor / np.linalg.norm(nor, axis=1, keepdims=True), 6, 0)
     part.c[:, 3] = 0.4 + 0.6 * smooth(-0.7, 0.6, (part.n * out).sum(1))
-    part.c[:, :3] *= (1 + 0.10 * np.sin(np.repeat(np.floor(t * turns), 7) * 2.3))[:, None]
+    part.c[:, :3] *= (1 + 0.10 * np.sin(np.repeat(np.floor(t * turns), 6) * 2.3))[:, None]
     parts = [part]
     if spill:
         e, o = pts[-1], nor[-1] / np.linalg.norm(nor[-1])

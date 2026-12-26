@@ -35,15 +35,20 @@ var _prop: MeshInstance3D
 var _painted: Array[MeshInstance3D] = []
 var _glow: OmniLight3D ## light carried in the prop, such as Pip's amber
 var _hands: Dictionary = {}
+var _ankle := 0.07
+var _feet: Array[int] = []
+var _press: Array[Decal] = [] ## soft contact darkening under each foot
 
 func _ready() -> void:
 	var shown := Library.resolve(role)
 	var info: Dictionary = Library.table()[shown]
 	height = info.height
+	_ankle = 0.07 * height / 1.47
 	var body: Node3D = Library.scene(shown).instantiate()
 	body.name = "Rig"
 	add_child(body)
 	skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
+	_feet = [skeleton.find_bone("foot_r"), skeleton.find_bone("foot_l")]
 	var mouth: MeshInstance3D
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		match str(mesh.name):
@@ -58,6 +63,8 @@ func _ready() -> void:
 				_painted.append(mesh)
 		if mesh.name == "Prop":
 			_prop = mesh
+		# Own layer, so the contact shadow falls on the ground and not on the feet.
+		mesh.layers = 2
 		# Skinned bounds come from the rest pose; widen them for raised arms, staffs and capes.
 		mesh.custom_aabb = AABB(Vector3(-1.1, -0.5, -1.3) * height, Vector3(2.2, 2.7, 2.6) * height)
 	_blend = Blender.new()
@@ -74,6 +81,13 @@ func _ready() -> void:
 		_glow.shadow_enabled = false
 		_glow.position = Vector3(info.light.at[0], info.light.at[1], info.light.at[2])
 		hand("r").add_child(_glow)
+	for side in ["r", "l"]:
+		var decal := Decal.new()
+		decal.texture_albedo = Library.contact()
+		decal.size = Vector3(0.24, 0.30, 0.34) * height / 1.47
+		decal.cull_mask = 1
+		add_child(decal)
+		_press.append(decal)
 	_life = Life.new()
 	_life.name = "Life"
 	_life.prepare(skeleton, info, mouth)
@@ -83,6 +97,12 @@ func _process(delta: float) -> void:
 	if animate and _blend:
 		_blend.update(delta)
 		_life.step += delta
+	for i in _press.size():
+		var foot := global_transform.affine_inverse() * (skeleton.global_transform * skeleton.get_bone_global_pose(_feet[i]).origin)
+		var lift := maxf(0.0, foot.y - _ankle) / height
+		_press[i].position = Vector3(foot.x, 0.0, foot.z - 0.03 * height)
+		_press[i].albedo_mix = clampf(0.85 - lift * 9.0, 0.0, 0.85)
+		_press[i].visible = _press[i].albedo_mix > 0.02
 
 ## Ground speed in units per second; the gait matches it so feet do not slide.
 func set_locomotion(speed_value: float, grounded: bool = true) -> void:
