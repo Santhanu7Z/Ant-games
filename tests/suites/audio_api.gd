@@ -8,7 +8,7 @@ const SFX: Array = ["footstep", "jump", "land", "staff_swing", "hit", "hurt", "p
 	"sticky", "countdown", "go", "horn", "clash", "rain", "splash", "crowd", "chitter", "creature_hiss", "creature_hit"]
 const REPEATED: Array = ["footstep", "staff_swing", "hit", "hurt", "clash", "chitter", "creature_hiss", "creature_hit"]
 ## Seconds free for each narration line, from docs/NARRATION.md.
-const LINE_WINDOWS: Array = [5.0, 6.4, 7.0, 4.6, 6.2, 6.2, 6.0, 6.2, 5.2, 2.6, 4.8, 4.4, 5.6, 5.0, 4.8, 5.6, 5.2, 5.6, 2.7, 5.2, 4.0]
+const LINE_WINDOWS: Array = [8.4, 8.0, 8.6, 8.0, 9.6, 9.0, 6.8, 12.6, 8.0, 3.9, 6.2, 2.4, 6.4]
 
 func run(t, tree) -> void:
 	_check_files(t)
@@ -41,9 +41,10 @@ func _check_files(t) -> void:
 	wrong.clear()
 	for i in range(LINE_WINDOWS.size()):
 		var line = Mix.stream("voice", StringName("opening_%d" % (i + 1)))
-		if line and (line.loop or line.get_length() > LINE_WINDOWS[i]):
+		if line == null or line.loop or line.get_length() > LINE_WINDOWS[i]:
 			wrong.append(i + 1)
-	t.check(wrong.is_empty(), "recorded narration fits its cues %s" % [wrong])
+	t.check(wrong.is_empty(), "every narration line is recorded and fits its cue %s" % [wrong])
+	t.check(Mix.stream("voice", StringName("opening_%d" % (LINE_WINDOWS.size() + 1))) == null, "no recordings left over from older scripts")
 
 func _check_facade(t) -> void:
 	Audio.sfx(&"does_not_exist")

@@ -34,7 +34,15 @@ func height(x: float, z: float) -> float:
 	var j := int(p.y)
 	var f := Vector2(p.x - i, p.y - j)
 	var k := j * grid.x + i
-	return lerpf(lerpf(heights[k], heights[k + 1], f.x), lerpf(heights[k + grid.x], heights[k + grid.x + 1], f.x), f.y)
+	# The mesh and HeightMapShape3D share the diagonal from (1, 0) to
+	# (0, 1). Interpolate on the actual triangle under the query point.
+	var right := heights[k + 1]
+	var down := heights[k + grid.x]
+	if f.x + f.y <= 1.0:
+		var start := heights[k]
+		return start + f.x * (right - start) + f.y * (down - start)
+	var end := heights[k + grid.x + 1]
+	return end + (1.0 - f.x) * (down - end) + (1.0 - f.y) * (right - end)
 
 func mesh(file: StringName, name: StringName) -> Mesh:
 	if not _loaded.has(file):
