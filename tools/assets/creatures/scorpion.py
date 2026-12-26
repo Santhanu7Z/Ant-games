@@ -42,9 +42,11 @@ def dome(u, a, p):
 
 s.detail = .6
 # Pale pleated skin between the back and belly plates, seen along the flank.
-s.tube([(0, .58, -.35), (0, .57, .2), (0, .58, .85), (0, .63, 1.35)], [(.50, .21), (.62, .20), (.59, .20), (.30, .17)],
+s.tube([(0, .58, -.12), (0, .57, .3), (0, .58, .85), (0, .66, 1.30)], [(.50, .21), (.62, .20), (.59, .20), (.27, .15)],
        "belly", SKIN_C * .8, n=30, sides=24, mask=SKIN, power=2.6, warp=lambda u, a: 1 + .010 * math.sin(u * 60))
-s.tube([(0, .47, -1.0), (0, .43, -.4), (0, .44, .5), (0, .54, 1.3)], [(.26, .07), (.44, .10), (.46, .10), (.24, .09)], "belly", BACK * .9, n=24, sides=32, power=2.6)
+# Chest plate on the still part of the body, belly plate on the part that lifts.
+s.tube([(0, .47, -1.0), (0, .43, -.5), (0, .44, .16)], [(.26, .07), (.44, .10), (.45, .10)], "root", BACK * .9, n=16, sides=32, power=2.6)
+s.tube([(0, .47, .02), (0, .455, .55), (0, .54, 1.3)], [(.42, .08), (.45, .10), (.24, .09)], "belly", BACK * .9, n=18, sides=32, power=2.6)
 
 
 s.detail = 1.5
