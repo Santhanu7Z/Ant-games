@@ -26,7 +26,9 @@ Round 4 frames, quality 2: neutral and happy busts, head-on, walk front right, f
 **Approved for other leads**: shell, feet, plates, scarf, limbs, strike. Jaws wait for Pip.
 
 ## Next
-1. Pip round 3, following the list above. He also needs a lighter version for distance and crowded race shots.
+1. Pip round 4 is built (c657a9b) and looks right in the studio; it has not been rendered in the yard or sent to the judge. Render the five frames listed above, then submit. He also needs a lighter version for distance and crowded race shots.
+   Juniper and Ember have the approved plated limbs (`plates`, with `worn` and `setae` per lead); Juniper has a one-handed `stab` and a lighter eye socket. **Built but not yet imported or looked at.** Check: Juniper's under-eye, her sash and pegs on the new limbs, the stab at t .14/.20/.27, Ember's vambraces over the new forearms. Their yard frames need a spot clear of the lamp post (not `at=-1.6,2.4`). Their jaws wait for Pip's pass.
+   Moss is Astra's first version. Keep the idea, hood, acorn pack and face; rework the whiskers (flat blocks), the slab-like moss and the plain limbs before judging.
 2. Driving pose is agreed with the vehicle engineer: do not change the `drive` clip. `AntModel.seat_points()` gives grip, sole and abdomen reach per character (from `cast.json`), `set_steer(-1..1)` leans.
 3. Finish Juniper (narrator, on screen in the opening), then Ember, then Moss, Thistle, Onyx, Vale, Mint from `docs/CHARACTERS.md` and the materials table in `docs/STYLE_GUIDE.md`.
 4. Rank and file (`Body` with `rank=True`, under about 5k triangles).

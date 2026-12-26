@@ -355,7 +355,7 @@ class Clips:
     def attack(self):
         """Overhand blow from behind the right shoulder; it lands with the staff's head low and far in front."""
         if self.y["hold"] != "staff" or not self.prop:
-            return self.swat()
+            return self.stab() if self.prop and self.y["hold"] == "tool" else self.swat()
         guard = {"low_r": (0.42, -0.35, -0.45), "low_l": (0.42, -0.35, -0.45), "low_r_f": (-0.2, 0.2, -1), "low_l_f": (-0.2, 0.2, -1)}
         wind = dict(self.shaft((0.20, 0.03, 0.22), (0.20, 0.82, 0.60), (-0.3, 0.6, -0.75)), **guard, **{
             "+chest": (10, -40, -8), "+hips": (0.015, -0.05, 0.075), "+hips_r": (4, -16, 0), "+head": (-6, 40, 4), "+foot_r": (0, 0, 0.12), "+foot_l": (0, 0, -0.05)})
@@ -375,6 +375,20 @@ class Clips:
         hit = dict(self.shaft((-0.01, -0.26, -0.55), (-0.16, -0.06, -0.98), (-0.25, -1, 0)), **{
             "+chest": (-18, 16, 0), "+hips": (0, -0.11, -0.13), "+hips_r": (-7, 14, 0), "+head": (14, -16, 0), "+foot_l": (0, 0, -0.26), "+foot_r": (0, 0, 0.16), "foot_r_a": (-26, -20)})
         return [(0, {}), (0.13, wind), (0.20, hit), (0.36, {}), (0.70, None)]
+
+    def stab(self):
+        """One-handed downward stab with the point below the fist, timed like the staff blow so each frame reads."""
+        one = lambda hand, along, fingers: self.shaft(hand, along, fingers, weight=0.0)
+        guard = {"arm_l": (0.30, -0.10, -0.72), "arm_l_f": (-0.2, 0.4, -1), "arm_l_n": (0, -1, -0.3), "arm_l_p": (1, -0.8, 0), "grip_l": 0.4}
+        wind = dict(one((0.18, 0.24, 0.06), (0.10, 0.62, -0.70), (-0.6, -0.4, -0.5)), **guard, **{
+            "+chest": (12, -34, -8), "+hips": (0.012, -0.04, 0.07), "+hips_r": (4, -14, 0), "+head": (-6, 34, 4), "+foot_r": (0, 0, 0.11), "+foot_l": (0, 0, -0.05)})
+        over = dict(one((0.12, 0.20, -0.24), (0.05, 0.95, 0.10), (-0.5, 0, -1)), **guard, **{
+            "+chest": (-4, -6, 0), "+hips": (0, -0.05, -0.05), "+head": (0, 8, 0), "+foot_l": (0, 0.03, -0.18)})
+        hit = dict(one((-0.06, -0.20, -0.30), (0.06, 0.66, 0.75), (-0.7, -0.4, -0.4)), **{
+            "+chest": (-24, 22, 6), "+hips": (0, -0.12, -0.12), "+hips_r": (-9, 14, 0), "+head": (18, -18, 0), "+foot_l": (0, 0, -0.25), "+foot_r": (0, 0, 0.16), "foot_r_a": (-26, -20),
+            "arm_l": (0.42, -0.45, 0.35), "arm_l_f": (0.2, -0.6, 0.7)})
+        rest = dict(hit, **{"+chest": (-20, 25, 6), "+hips": (0, -0.11, -0.11)})
+        return [(0, {}), (0.12, wind), (0.155, wind), (0.19, over), (0.23, hit), (0.38, rest), (0.72, None)]
 
     def swat(self):
         """Overhand swing from the right shoulder, across the body."""
