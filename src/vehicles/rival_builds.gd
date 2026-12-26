@@ -10,7 +10,7 @@ const BUILDS := {
 		"parts": [["windup_motor", "deck_rear"], ["pencil", "nose"]]},
 	# Three wheels, one sheet of wrap, no plan.
 	"mint": {"base": "spoon", "lashing": "rubber_band", "wheels": {"axle_rl": "button", "axle_rr": "button", "axle_nose": "button"},
-		"parts": [["pencil", "mast"], ["wrap_sail", "pencil/top"], ["band_drive", "deck_rear"], ["feather", "tail"]]},
+		"parts": [["cocktail_stick", "mast"], ["wrap_sail", "cocktail_stick/top"], ["band_drive", "deck_rear"], ["feather", "tail"]]},
 	# Elegant and quiet: a leaf, a thread reel, a feather to keep it straight.
 	"vale": {"base": "leaf_hull", "lashing": "spider_silk", "wheels": {"axle_fl": "button", "axle_fr": "button", "axle_rl": "button", "axle_rr": "button"},
 		"parts": [["thread_reel", "deck_rear"], ["feather", "tail"]]},

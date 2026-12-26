@@ -28,8 +28,8 @@ static func defaults() -> Dictionary:
 static func starter() -> Dictionary:
 	return {"base": "spoon", "lashing": "thread", "parts": [
 		{"id": "button", "mount": "axle_rl", "slide": 0, "turn": 0}, {"id": "button", "mount": "axle_rr", "slide": 0, "turn": 0},
-		{"id": "button", "mount": "axle_nose", "slide": 0, "turn": 0}, {"id": "pencil", "mount": "mast", "slide": 0, "turn": 0},
-		{"id": "wrap_sail", "mount": "pencil/top", "slide": 0, "turn": 0}, {"id": "band_drive", "mount": "deck_rear", "slide": 0, "turn": 0}]}
+		{"id": "button", "mount": "axle_nose", "slide": 0, "turn": 0}, {"id": "cocktail_stick", "mount": "mast", "slide": 0, "turn": 0},
+		{"id": "wrap_sail", "mount": "cocktail_stick/top", "slide": 0, "turn": 0}, {"id": "band_drive", "mount": "deck_rear", "slide": 0, "turn": 0}]}
 
 static func is_old(design: Dictionary) -> bool:
 	return design.has("chassis")

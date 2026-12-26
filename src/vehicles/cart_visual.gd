@@ -84,7 +84,7 @@ func build(value: Dictionary) -> void:
 			holder.add_child(model)
 			if FACING.has(p.type) and is_wheel(p.id):
 				model.basis = Basis(Quaternion(Vector3.RIGHT, FACING[p.type]))
-			elif p.type == "nose" and p.id == "pencil":
+			elif p.type == "nose" and p.id in ["pencil", "cocktail_stick"]:
 				model.basis = Basis(Quaternion(Vector3.UP, Vector3.FORWARD))
 				model.position.z = 0.9     # tied along the frame, point out in front
 		for node in model.find_children("*", "", true, false):
@@ -145,12 +145,16 @@ func _fit_axles(here: Array) -> void:
 	var rows := {}
 	for p in here:
 		if p.type == "axle" and not "/" in p.mount:
-			var row: String = "nose" if p.mount == "axle_nose" else p.mount.substr(5, 1)
+			var row: String = p.mount.substr(5) if p.transform.origin.x == 0.0 else p.mount.substr(5, 1)
 			if not rows.has(row):
 				rows[row] = p.transform.origin
 	for row in rows:
 		var id := "fit_%s_%s" % [design.base, row]
-		if Kit.has(id):
+		if row == "tail":
+			var fork := Kit.part("fit_tail")
+			fork.position = rows[row]
+			_body.add_child(fork)
+		elif Kit.has(id):
 			_body.add_child(Kit.part(id))
 		elif row == "m" and Kit.has("fit_middle"):
 			_body.add_child(Kit.part("fit_middle"))
@@ -197,7 +201,7 @@ func set_loose(key: String, amount: float) -> void:
 
 ## Turn the drives. speed in metres/second, effort 0..1; sail_set 0..1, and
 ## sail_fill -1..1 as in cart_body.gd.
-func run_drive(speed: float, effort: float, dt: float, sail_set: float = 0.0, sail_fill: float = 0.0) -> void:
+func run_drive(speed: float, effort: float, dt: float, sail_set: float = 1.0, sail_fill: float = 0.0) -> void:
 	_clock += dt
 	for m in _movers:
 		var node: Node3D = m[0]

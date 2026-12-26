@@ -15,8 +15,8 @@ var page := 0
 func _ready() -> void:
 	_stage()
 	if mode == "finds":
-		var ids: Array = Build.Catalogue.PARTS.keys() + ["rubber_band"]
-		ids = ids.filter(func(id): return not Build.Catalogue.PARTS.get(id, {}).has("mounts")).slice(page * 12, page * 12 + 12)
+		var ids: Array = Build.Catalogue.all().keys() + ["rubber_band"]
+		ids = ids.filter(func(id): return not Build.Catalogue.part(id).has("mounts")).slice(page * 12, page * 12 + 12)
 		for i in range(ids.size()):
 			var item := Visual.lying(ids[i])
 			add_child(item)
@@ -40,17 +40,19 @@ func _cart(value: Dictionary, x: float, yaw: float) -> void:
 	add_child(cart)
 	cart.position.x = x
 	cart.rotation.y = yaw
+	cart.visual().run_drive(0.0, 0.0, 0.0, 1.0, 0.75)
 	if pip:
 		var ant = load("res://src/ant_model.gd").new()
 		cart.rider_mount().add_child(ant)
+		ant.position = cart.seat()
 
 ## Late sun through leaves on trodden earth, with a dark garden behind.
 func _stage() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#2b2620")
+	env.background_color = Color("#6f7a52")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#8c7a92")
+	env.ambient_light_color = Color("#a59cae")
 	env.ambient_light_energy = 0.75
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 5.0
@@ -60,8 +62,8 @@ func _stage() -> void:
 	env.glow_enabled = true
 	env.glow_hdr_threshold = 1.1
 	env.fog_enabled = true
-	env.fog_light_color = Color("#3a2c26")
-	env.fog_density = 0.05
+	env.fog_light_color = Color("#8b8a5e")
+	env.fog_density = 0.03
 	var holder := WorldEnvironment.new()
 	holder.environment = env
 	add_child(holder)

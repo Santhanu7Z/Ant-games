@@ -2,7 +2,7 @@
 import math
 import numpy as np
 import bpy
-from kit import V, lin, unit
+from kit import Part, V, lin, unit
 
 STEEL, RED, CREAM = lin("#c9cdd0"), lin("#b8402c"), lin("#f0dfb8")
 
@@ -238,6 +238,18 @@ def crown_cap(p):
         d = V(0, math.cos(t), math.sin(t))
         p.twig(-d * .90 + V(-.12, 0, 0), d * .90 + V(-.10, 0, 0), .045, .01, .9, 11)
     p.lash(V(-.11, 0, 0), V(0, 1, 0), V(0, 0, 1), .13, .13, 4, .020)
+
+
+def cap_tub(p):
+    """The same crown cap as a seat: no hub, and tied down through two
+    punched holes. The open side faces +X (up, on a seat)."""
+    q = Part(78)
+    cap_wheel(q, 1.0)
+    q.grow(V(2.2, 1, 1))
+    p.absorb(q, V(.19, 0, 0), V(-1, -1, 1))
+    for s in (-1, 1):
+        t = np.linspace(0, math.tau * 2.4, 60)
+        p.cord(np.stack([.03 + .09 * np.sin(t), .30 * s + .10 * np.cos(t), (t / math.tau - 1.2) * .05], 1), .022, (1, 1, 1), 8)
 
 
 def tube_cap(p, r=.42, w=.56):

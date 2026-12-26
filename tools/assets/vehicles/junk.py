@@ -3,7 +3,7 @@ Space: the mount the part sits on is the origin, y up, -Z forward. Drawn at
 1 unit = 1.5 cm (kit.UNIT); the finished models are true size."""
 import math
 import numpy as np
-from kit import V, lin, unit, frames, lengths
+from kit import V, Part, lin, unit, frames, lengths
 import parts as P
 
 TAU = math.tau
@@ -212,6 +212,20 @@ def fit_spoon_middle(p):
         loop(p, V(x, 0, z), V(0, 0, 1), V(0, 1, 0), .10, spoon_at(x, z) + .008, .056, 2.6, .0195, tail=x > 0)
 
 
+def fit_tail(p):
+    """Fork behind the bed for one wheel as big as a bottle cap. Origin: the
+    hub. The bed's back end is 1.2 drawn units in front of it."""
+    for s in (-1, 1):
+        p.twig(V(s * .52, .30, -1.62), V(s * .34, -.01, .13), .066, .035 * s, .85, 15, 1)
+        p.twig(V(s * .36, -.02, -1.45), V(s * .33, .05, -.35), .042, .02, .85, 11)
+        loop(p, V(s * .345, 0, 0), V(0, 0, 1), V(0, 1, 0), .062, .062, .062, 3.5, .0165, tail=s > 0)
+        p.lash(V(s * .385, .06, -.42), V(0, 1, 0), V(1, 0, 0), .10, .075, 3, .0165, tail=False)
+    p.twig(V(-.72, .20, -1.28), V(.72, .21, -1.28), .058, .008, .9, 13)
+    for s in (-1, 1):
+        p.cross_lash(V(s * .475, .225, -1.28), V(0, 1, 0), V(1, 0, 0), V(0, 0, 1), .16, .10, .0185, 3)
+    p.twig(V(-.42, 0, 0), V(.42, .002, 0), .046, .002, .95, 12)
+
+
 def fit_spoon_nose(p):
     for s in (-1, 1):
         p.twig(V(s * .115, .175, -.92), V(s * .175, -.02, -1.74), .042, .022 * s, .82, 13)
@@ -261,18 +275,58 @@ def ferrule(p, y, r, eraser=True):
 
 
 def pencil_mast(p):
-    """Pencil stub, 7 mm thick and 3.3 cm long, stood on its point."""
+    """Pencil stub, 7 mm thick and 3.5 cm long, stood on its rubber: things
+    are tied to the sharpened end, which is .15 cm thick at the top mount."""
     r = .233
-    ring = lambda yy, rr, n=30: np.stack([rr * np.cos(np.arange(n) / n * TAU), np.full(n, yy), rr * np.sin(np.arange(n) / n * TAU)], 1)
-    solid(p, [ring(y, q) for y, q in ((-.06, .012), (-.02, .030), (.02, .044), (.025, .046), (.12, .090), (.30, .165), (.44, r * .95))], "matchwood", np.array([[lin("#2b2a2c")] * 30] * 3 + [[lin("#dcae74")] * 30] * 4))
-    hexrod(p, .43, 1.74, r, "#dd9a2b", [(1.30, .13), (1.42, .11), (.72, .08)], sides=42, step=.030)
-    ferrule(p, 1.73, r)
+    ferrule_down(p, .22, r)
+    hexrod(p, .20, 1.42, r, "#dd9a2b", [(.98, .10), (1.10, .08), (.78, .06)], sides=42, step=.030)
+    n = 42
+    a = np.arange(n) / n * TAU
+    rows, cols = [], []
+    for y, q in ((1.40, r * .97), (1.45, r * .93), (1.60, .190), (1.80, .130), (2.02, .066), (2.06, .060), (2.16, .030), (2.22, .010)):
+        # The paint ends in the scallops a sharpener leaves on a hexagon.
+        rows.append(np.stack([q * np.cos(a), y + (.045 * np.cos(6 * a) if y < 1.5 else 0) * np.ones(n), q * np.sin(a)], 1))
+        cols.append([lin("#dcae74") * (1 - .10 * math.sin(i * 1.9) ** 2) if y < 2.04 else lin("#2f2d30")] * n if False else [(lin("#2f2d30") if y > 2.04 else lin("#dcae74") * (1 - .14 * math.sin(i * 1.9) ** 2)) for i in range(n)])
+    solid(p, rows, "matchwood", np.array(cols))
     for i in range(3):
         t = i / 3 * TAU + .5
         d = V(math.cos(t), 0, math.sin(t))
-        p.twig(d * .30 + V(0, -.04, 0), d * .245 + V(0, .66, 0), .045, .012, .8, 12)
-    p.lash(V(0, .53, 0), V(1, 0, 0), V(0, 0, 1), .33, .33, 5, .022)
-    p.lash(V(0, .16, 0), V(1, 0, 0), V(0, 0, 1), .34, .34, 4, .022, tail=False)
+        p.twig(d * .31 + V(0, -.04, 0), d * .250 + V(0, .56, 0), .042, .010, .8, 12)
+    p.lash(V(0, .40, 0), V(1, 0, 0), V(0, 0, 1), .32, .32, 4, .020)
+
+
+def ferrule_down(p, y, r):
+    """Ferrule and rubber under a pencil, upside down."""
+    q = Part(77)
+    ferrule(q, 0, r)
+    p.absorb(q, V(0, y, 0), V(1, -1, -1))
+
+
+def cocktail_stick(p):
+    """Cocktail stick, 2.2 mm thick, broken to 6 cm, turned grooves at the
+    top, footed in a lashed block with two stays."""
+    H = 2.72
+    prof = [(-.06, .001), (-.06, .060), (0, .073), (.5, .074), (1.6, .073), (H - .30, .072), (H - .285, .054), (H - .265, .054), (H - .25, .074), (H - .21, .074), (H - .195, .052), (H - .175, .052), (H - .16, .073), (H - .10, .069), (H - .03, .045), (H, .004)]
+    fine = []
+    for (y0, r0), (y1, r1) in zip(prof, prof[1:]):
+        for k in np.linspace(0, 1, max(1, int((y1 - y0) / .06)), endpoint=False):
+            fine.append((y0 + (y1 - y0) * k, r0 + (r1 - r0) * k))
+    fine.append(prof[-1])
+    n = 18
+    a = np.arange(n) / n * TAU
+    rows, cols = [], []
+    for i, (y, r) in enumerate(fine):
+        sway = V(.018 * math.sin(y * 1.2), 0, .014 * math.sin(y * 1.7 + 1))
+        rows.append(np.stack([r * np.cos(a) + sway[0], np.full(n, y), r * np.sin(a) + sway[2]], 1))
+        turn = (y * .62) % .5 < .20 and .75 < y < H - .55        # a painted barber stripe
+        base = lin("#e2bd86")
+        cols.append([lin("#c4502f") * (.85 + .2 * math.sin(j * 3 + y * 40)) if .75 < y < 2.25 and ((y * 1.9 - j / n) % 1.0) < .30 else base * (.86 + .10 * math.sin(j * 2.3 + y * 3)) for j in range(n)])
+    solid(p, rows, "matchwood", np.array(cols), vlen=np.array([q[0] for q in fine]))
+    block(p, V(0, .05, 0), V(.30, .20, .28))
+    for s, z in ((-1, .20), (1, .17), (0, -.30)):
+        p.twig(V(s * .24, -.02, z), V(s * .045, .66, z * .25), .030, .010 * (s or 1), .8, 11)
+    p.lash(V(0, .56, 0), V(1, 0, 0), V(0, 0, 1), .125, .125, 5, .017)
+    p.lash(V(0, .22, 0), V(1, 0, 0), V(0, 0, 1), .20, .20, 3, .017, tail=False)
 
 
 # -- plastic wrap sail ------------------------------------------------------
@@ -289,15 +343,16 @@ def sail_point(u, v, w=.70, h=1.02, deep=.34, seed=0.0, fine=True):
             ang = math.atan2(dy, dx)
             pull += .020 * math.sin(ang * 19 + cx * 2 + cy + seed) * math.exp(-d * 2.1) * min(1, d * 5)
         crumple = .010 * math.sin(u * 23 + math.sin(v * 9) * 2) * math.sin(v * 17 + u * 5) + .006 * math.sin(u * 41 + v * 33) + .016 * abs(math.sin(u * 5.3 + v * 7.1 + 1.0)) ** 9
-        z += pull * 1.5 + crumple
+        pleat = .034 * math.cos(u * math.pi * 10 / .97) * math.exp(-v * 3.2) * min(1, v * 9)
+        z += pull * 1.8 + crumple + pleat
         y += .02 * math.sin(u * 7 + 1) * v ** 4
     return V(x, y, z)
 
 
-def film(p, w=.95, h=1.40, deep=.46, nu=54, nv=46):
+def film(p, w=.95, h=1.40, deep=.66, nu=70, nv=50):
     U, W = np.linspace(-1, 1, nu), np.linspace(0, 1, nv)
     rows = np.array([[sail_point(u, v, w, h, deep) for u in U] for v in W])
-    p.grid(rows, "wrap", (1, 1, 1), closed=False, uvscale=(1.35, 1.0))
+    p.grid(rows, "wrap", (1, 1, 1), closed=False, uvscale=(1, 1))
     f = lambda u, v, lift=0.0: sail_point(u, v, w, h, deep) + V(0, 0, lift)
     # The torn edge has rolled itself into a cord.
     for a, b in (((-1, 0), (-1, 1)), ((-1, 1), (1, 1)), ((1, 1), (1, 0))):
@@ -330,14 +385,14 @@ def film(p, w=.95, h=1.40, deep=.46, nu=54, nv=46):
             p.tube([g(q0), (g(q0) + g(q1)) / 2 - V(0, 0, .006), g(q1)], .0062, "thread", RUST * 1.2, 5)
 
 
-def sail_rig(p, w=.95, mast=.255):
+def sail_rig(p, w=.95, mast=.078):
     """Yard lashed across the mast head. Origin: top of the mast."""
     p.twig(V(-w - .12, -.16, -mast - .04), V(w + .14, -.14, -mast - .05), .050, .026, .80, 14, 1, paint=[(.05, .09, "#f2e3c0"), (.90, .95, "#c4502f")])
     for d in (1, -1):
         loop(p, V(0, -.15, -mast * .5), V(d, .55, 0), V(0, 0, 1), mast + .03, mast * 1.5, mast * .5 + .10, 2.4, .020, .042, 3.4, tail=d > 0)
 
 
-def sail_cloth(p, w=.95, h=1.40, deep=.46, drop=.30):
+def sail_cloth(p, w=.95, h=1.40, deep=.66, drop=.30):
     film(p, w, h, deep)
     for u in np.linspace(-.97, .97, 11):
         c = sail_point(u, 0, w, h, deep)

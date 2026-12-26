@@ -20,9 +20,10 @@ const PARTS := {
 			"axle": {"role": "wheel", "radius": 0.42, "width": 0.38, "grip": 1.16, "bite": 0.62, "roll": 0.55, "drag": 0.0006},
 			"nose": {"role": "bumper", "armour": 12.0, "spring": 0.12, "drag": 0.0018}, "side": {"role": "bumper", "armour": 9.0, "spring": 0.05, "drag": 0.0010}}},
 	"bottle_cap": {"name": "Bottle cap", "set": 1, "place": "picnic", "mass": 0.150, "strength": 60.0,
-		"note": "Twice as tall as Pip. One pair at the back rolls over anything. On the nose it hides the whole cart.",
+		"note": "Twice as tall as Pip. One of them behind rolls over anything. On the nose it hides the whole cart, and right way up you can sit in it.",
 		"as": {
 			"axle": {"role": "wheel", "radius": 1.50, "width": 0.60, "grip": 1.12, "bite": 0.92, "roll": 0.40, "drag": 0.0022},
+			"seat": {"role": "platform", "drag": 0.0030, "seat": true, "armour": 14.0, "com": Vector3(0, 0.30, 0), "mounts": {"seat": ["seat", Vector3(0, 0.30, 0)]}},
 			"nose": {"role": "shield", "armour": 40.0, "drag": 0.0052}, "side": {"role": "shield", "armour": 26.0, "drag": 0.0022}, "tail": {"role": "shield", "armour": 20.0, "drag": 0.0010}}},
 	"coin": {"name": "Lost penny", "set": 1, "place": "patio", "mass": 0.240, "strength": 95.0,
 		"note": "Fast and slippery as a wheel, stubborn as a shield, and dead weight anywhere else, which is sometimes what you want.",

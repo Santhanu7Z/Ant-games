@@ -1,7 +1,7 @@
 extends RefCounted
 ## Bases. Lengths in centimetres (docs/SCALE.md). Origin: middle of the vehicle at axle height; -Z is forward.
 ## mounts: id -> [type, position]. Wheels go on "axle" mounts: their x sign
-## says which side they are on, x = 0 is a wheel in a central fork. A third number
+## says which side they are on, x = 0 is a wheel in a central fork, in front or behind. A third number
 ## is the biggest wheel radius there is room for.
 const PARTS := {
 	"spoon": {"name": "Snapped taster spoon", "set": 1, "place": "picnic", "mass": 0.24, "size": Vector3(1.95, 0.75, 4.95), "com": Vector3(0, 0.33, 0.225), "drag": 0.0060, "strength": 62.0, "flex": 0.25,
@@ -19,7 +19,7 @@ const PARTS := {
 		"mounts": {
 			"axle_fl": ["axle", Vector3(-1.163, 0, -0.99)], "axle_fr": ["axle", Vector3(1.163, 0, -0.99)],
 			"axle_rl": ["axle", Vector3(-1.163, 0, 0.99)], "axle_rr": ["axle", Vector3(1.163, 0, 0.99)],
-			"axle_ml": ["axle", Vector3(-1.163, 0, 0)], "axle_mr": ["axle", Vector3(1.163, 0, 0)],
+			"axle_tail": ["axle", Vector3(0, 0, 3.45)], "axle_ml": ["axle", Vector3(-1.163, 0, 0)], "axle_mr": ["axle", Vector3(1.163, 0, 0)],
 			"seat": ["seat", Vector3(0, 0.33, 0.075)], "deck_front": ["deck", Vector3(0, 0.33, -0.84)], "deck_rear": ["deck", Vector3(0, 0.33, 0.93)],
 			"mast": ["mast", Vector3(0, 0.36, -0.63)], "nose": ["nose", Vector3(0, 0.54, -1.545)], "tail": ["tail", Vector3(0, 0.54, 1.545)],
 			"side_l": ["side", Vector3(-1.05, 0.63, 0)], "side_r": ["side", Vector3(1.05, 0.63, 0)]}},
@@ -28,7 +28,7 @@ const PARTS := {
 		"mounts": {
 			"axle_fl": ["axle", Vector3(-1.11, 0, -1.29)], "axle_fr": ["axle", Vector3(1.11, 0, -1.29)],
 			"axle_rl": ["axle", Vector3(-1.11, 0, 1.29)], "axle_rr": ["axle", Vector3(1.11, 0, 1.29)],
-			"axle_ml": ["axle", Vector3(-1.11, 0, 0)], "axle_mr": ["axle", Vector3(1.11, 0, 0)],
+			"axle_tail": ["axle", Vector3(0, 0, 3.72)], "axle_ml": ["axle", Vector3(-1.11, 0, 0)], "axle_mr": ["axle", Vector3(1.11, 0, 0)],
 			"seat": ["seat", Vector3(0, 0.15, 0.375)], "deck_front": ["deck", Vector3(0, 0.15, -1.05)], "deck_rear": ["deck", Vector3(0, 0.15, 1.38)],
 			"deck_left": ["deck", Vector3(-0.63, 0.15, 1.275)], "deck_right": ["deck", Vector3(0.63, 0.15, 1.275)],
 			"mast": ["mast", Vector3(0, 0.15, -0.39)], "nose": ["nose", Vector3(0, 0.27, -1.86)], "tail": ["tail", Vector3(0, 0.3, 1.83)],
@@ -38,7 +38,7 @@ const PARTS := {
 		"mounts": {
 			"axle_fl": ["axle", Vector3(-1.163, 0, -0.99)], "axle_fr": ["axle", Vector3(1.163, 0, -0.99)],
 			"axle_rl": ["axle", Vector3(-1.163, 0, 0.99)], "axle_rr": ["axle", Vector3(1.163, 0, 0.99)],
-			"axle_ml": ["axle", Vector3(-1.163, 0, 0)], "axle_mr": ["axle", Vector3(1.163, 0, 0)],
+			"axle_tail": ["axle", Vector3(0, 0, 3.45)], "axle_ml": ["axle", Vector3(-1.163, 0, 0)], "axle_mr": ["axle", Vector3(1.163, 0, 0)],
 			"seat": ["seat", Vector3(0, 0.3, 0.075)], "deck_front": ["deck", Vector3(0, 0.33, -0.87)], "deck_rear": ["deck", Vector3(0, 0.33, 0.9)],
 			"mast": ["mast", Vector3(0, 0.33, -0.54)], "nose": ["nose", Vector3(0, 0.825, -1.83)], "tail": ["tail", Vector3(0, 0.6, 1.545)],
 			"side_l": ["side", Vector3(-0.93, 0.75, 0)], "side_r": ["side", Vector3(0.93, 0.75, 0)]}},
@@ -47,7 +47,7 @@ const PARTS := {
 		"mounts": {
 			"axle_fl": ["axle", Vector3(-1.163, 0, -1.42)], "axle_fr": ["axle", Vector3(1.163, 0, -1.42)],
 			"axle_rl": ["axle", Vector3(-1.163, 0, 1.42)], "axle_rr": ["axle", Vector3(1.163, 0, 1.42)],
-			"axle_ml": ["axle", Vector3(-1.163, 0, 0)], "axle_mr": ["axle", Vector3(1.163, 0, 0)],
+			"axle_tail": ["axle", Vector3(0, 0, 3.95)], "axle_ml": ["axle", Vector3(-1.163, 0, 0)], "axle_mr": ["axle", Vector3(1.163, 0, 0)],
 			"seat": ["seat", Vector3(0, 0.345, 0.075)], "deck_front": ["deck", Vector3(0, 0.345, -1.15)], "deck_rear": ["deck", Vector3(0, 0.345, 1.2)],
 			"mast": ["mast", Vector3(0, 0.345, -0.75)], "nose": ["nose", Vector3(0, 0.48, -2.3)], "tail": ["tail", Vector3(0, 0.57, 2.15)],
 			"side_l": ["side", Vector3(-0.93, 0.57, 0)], "side_r": ["side", Vector3(0.93, 0.57, 0)]}},

@@ -432,6 +432,13 @@ class Part:
         self.chunks = out
 
     # -- output -----------------------------------------------------------------
+    def absorb(self, other, at, turn=(1, 1, 1)):
+        """Add another part's shapes at a place, optionally with axes flipped
+        (two of them, so that faces still point outwards)."""
+        for v, f, u, m, c in other.chunks:
+            self.chunks.append((v * np.asarray(turn) + at, f + self.n, u, m, c))
+        self.n += other.n
+
     def grow(self, k):
         """Redraw everything so far k times the size (number or x, y, z)."""
         self.chunks = [(v * k, f, u, m, c) for v, f, u, m, c in self.chunks]
