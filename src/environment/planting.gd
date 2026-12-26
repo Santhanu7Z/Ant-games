@@ -292,10 +292,10 @@ func _lawn() -> void:
 			far.add(_m("clover_far"), _pose(p, size, 0.2), _tint())
 		else:
 			far.add(_m("grass_far"), _pose(p, size, 0.3), _tint(1.0))
-	# Past the brick edging the lawn thins out into the haze.
-	for i in int(4200 * density):
-		var p := _spot(Rect2(-250, -95, 500, 345))
-		if Rect2(-116, -110, 232, 226).has_point(p):
+	# Beyond the original clearing, patches of clover flank a winding mown walk.
+	for i in int(22000 * density):
+		var p := _spot(Rect2(-378, -368, 756, 746))
+		if yard.has_point(p) or absf(p.x - 80.0 * sin(p.y / 75.0)) < 7.0:
 			continue
 		far.add(_m("clover_far" if patches.get_noise_2d(p.x * 0.45, p.y * 0.45) > 0.12 else "grass_far"), _pose(p, rng.randf_range(1.0, 1.3), 0.2), _tint(1.0))
 	for i in int(420 * density):
