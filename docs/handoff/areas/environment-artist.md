@@ -3,7 +3,7 @@
 ## State
 - In and working: golden-hour light, painted sky, haze, textured terrain with relief, planting, leafcutter settlement, pond with real reflections, ice cream, soda can, flowerpot, house, fence, trees, rival colonies, carved signs. Every part is a file in `src/environment/`, loaded by `src/yard.gd` from its `PARTS` list.
 - Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
-- Judge round 1 at 6027551: FAIL (scores and fixes below). Round 2 submitted, frames rendered with `tests/yard_views.gd`.
+- Judge round 1 at 6027551: FAIL (scores and fixes below). Rounds 2 and 3 are below. Lighting, S1 and S2 have PASSED at 78ad875.
 - Everything follows docs/SCALE.md: 1 unit is 1 cm. The house, fence and trees stand 450 to 1500 units away with their own haze (`shaders/backdrop.gdshader`). Play ends at brick edging, the patio and the garage step 112 units out.
 - Cost at quality 2, home view, shadow passes included: about 1250 draw calls and 3.6M triangles (1850 and 4.2M at round 1). Workshop 690 and 2.2M, hill 600 and 1.6M, wide 955 and 1.5M. The nest model is 129k triangles, far over its budget.
 
@@ -34,9 +34,20 @@ Required, in order:
 7. S1 focal point: light on the middle of the path near the sign; soft leaf shadow or more haze at the base of the house.
 Round 3 wants S1, follow camera, look-back, ground, nest mouth, right turn (`0,1.9,1.5 > 10,1.4,1` fov 68), south (`0,1.9,-3 > 0,1.6,12` fov 68). Do not lose what passed: `path`, canopy, bark, pellet walls, lanterns.
 
+## Judge round 3 (78ad875): lighting, S1 and S2 PASS
+Same score order. S1 all 8 (wow 8), follow camera all 8, look-back 9 8 8 8 8 8 8 9 8, left 8 8 8 8 8 9 8 9 8, right 8 8 8 8 8 8 8 9 8, south all 8, S2 nest 8 8 9 8 8 8 8 9 9 (wow 8): PASS. S3 workshop 8 8 7 8 8 8 8 9 7, S4 hill 9 8 7 6 8 9 7 8 7, ground seen low 8 8 6 7 8 8 8 8 7, wide 6 6 5 6 6 7 6 8 5 (wow 5): FAIL.
+Work order from the lead:
+1. S3: thimble with rows of real dimples, rolled rim, scratches, clear metal reflection. Blue button with moulding ring, scratches, worn edge, to match the vehicle engineer's button wheels.
+2. S4: clover with a smooth rim, slight notch and wavy edge, no straight edges against the sky. Daisies with a scaled green cup, curved overlapping petals and light through them. Violets with separate petals, tilted heads, varied height.
+3. Ground seen low, third fail: stop tuning the texture. Within 3 units of the trails cover moss with mesh cushions over the whole patch and soil with overlapping crumb plates. Until it passes, no cinematic camera below about 1 unit.
+4. Wide opening shot: a lower camera or other framing with a clear subject; leave its values here for cinematic-director. Slabs look like wood planks, the lawn past the edging and the flowerpot soil are flat green.
+5. Cost: at most 2.5M triangles and 1,000 draw calls in S1, 60,000 for the nest model. Use distant versions, culling and shared meshes, never thinner looks in a passed view. If that is not possible, report the best number.
+Polish: nearest dead leaf in S1 is soft; keep the house hazy; the puddle by the sign is pale from spawn.
+Round 4 wants only ground, hill, workshop, wide, and passed views only where they change. Do not lose: S1, S2, the look-back sky, fungus comb, scaled roofs, sun behind the dandelions, long shadows.
+
 ## Next
-1. Round 3 (all seven points addressed) and S2, S3, S4, wide are with the judge. Act on the verdict.
-2. S2 nest mouth, S3 workshop, S4 dandelion hill. Then S5 pond, S6 ice cream, S7 race, and one unposed follow-camera frame per area.
+1. Round 4: the work order above.
+2. Then S5 pond, S6 ice cream, S7 race, and one unposed follow-camera frame per area.
 3. Landmark places, positions agreed with mission-designer. True scale, no brands. Keep ground flat and clear for 1.6 around each load.
    - Picnic: centre (-22,-32.5), radius 6 to 7, clear patch (-15,-26). Keep (-14.2,-15.5) to (-14.2,-24.5) and (-9,-26.2) open.
    - Shed spill: garden trowel, moved off the wider road to centre (23,-36), clear patch (19.5,-36); a spider hunts around (22,-35.5), agree both with mission-designer.
