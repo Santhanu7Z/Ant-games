@@ -28,10 +28,12 @@ const PARTS := [
 	{"id": "bottle_cap", "at": Vector3(4.2, 0, -28), "scene": "rue", "settled": "rue=home", "find": "It's bigger than the trolley."},
 	# The picnic spot, behind the carpenters' patrol
 	{"id": "spoon", "at": Vector3(-15, 0, -26), "trouble": 25.0, "find": "I could sit in this."},
-	# Lost toys, where the spider hunts
-	{"id": "toy_wheel", "count": 4, "at": Vector3(18.5, 0, -30.6), "trouble": 25.0, "find": "Got them. I should go before she comes back."},
-	{"id": "toy_brick", "at": Vector3(13.6, 0, -31.4), "find": "It's hollow underneath."},
+	# What fell out of the shed, where the spider hunts
+	{"id": "washer", "count": 4, "at": Vector3(20.5, 0, -29.5), "trouble": 25.0, "find": "Got them. I should go before she comes back."},
 	{"id": "burr", "at": Vector3(9.6, 0, -29.8), "find": "Ow."},
+	# Lost toys, in the flower bed
+	{"id": "toy_wheel", "count": 4, "at": Vector3(30, 0, 8), "find": "Real rubber. They don't slip at all."},
+	{"id": "toy_brick", "at": Vector3(28.4, 0, 9.6), "find": "It's hollow underneath."},
 	# By the pond and the flowerpot
 	{"id": "pencil", "at": Vector3(-6.4, 0, 2.6), "find": "That's tall. It'd hold something up."},
 	{"id": "coin", "count": 2, "at": Vector3(-13.4, 0, 6.2), "find": "These weigh a lot."},
@@ -98,11 +100,11 @@ const NODES := [
 	Vector2(0, 1.5), Vector2(0, -5), Vector2(0, -13), Vector2(0, -26), Vector2(-0.5, -31.5),
 	Vector2(-9, -13), Vector2(-14, -13.5), Vector2(-14.2, -25), Vector2(-8, -26), Vector2(4, -26.5),
 	Vector2(7.5, -7.5), Vector2(14.5, -7), Vector2(10, -13), Vector2(25, -7.5), Vector2(31, -15),
-	Vector2(42, -15), Vector2(11, -31), Vector2(-7, 4), Vector2(-16, 8), Vector2(-4, -13)
+	Vector2(42, -15), Vector2(11, -31), Vector2(-7, 4), Vector2(-16, 8), Vector2(-4, -13), Vector2(29.5, 7)
 ]
 const LINKS := [
 	[0, 1], [1, 2], [2, 3], [3, 4], [2, 19], [19, 5], [5, 6], [6, 7], [7, 8], [8, 3], [3, 9], [1, 10],
-	[10, 11], [2, 12], [10, 12], [11, 13], [13, 14], [14, 15], [9, 16], [0, 17], [17, 18], [11, 12]
+	[10, 11], [2, 12], [10, 12], [11, 13], [13, 14], [14, 15], [9, 16], [0, 17], [17, 18], [11, 12], [13, 20]
 ]
 
 static func part(id: String) -> Dictionary:
