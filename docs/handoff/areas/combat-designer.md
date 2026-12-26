@@ -9,32 +9,24 @@
 - Judge round 2: five of eight frames pass; see below. Spider and centipede not submitted yet.
 
 ## Next
-1. Scorpion round 3 was submitted to the judge (all four round 2 items answered). Act on the verdict.
-2. Submit the spider, then the centipede; neither has been judged. Shots: threat with Pip, quarter, face, rear, wind-up, strike, death.
+1. Spider: submit to the judge, act on the verdict.
+2. Then the centipede, the same way.
 
-## Judge: scorpion round 2 (2026-12-26): FAIL, one step short
-Order: colour / materials / form / depth / clean / character / identity / craft; 8 is needed everywhere.
+## Judge: scorpion PASS (round 3, b3653ea, scorpion.glb md5 b913982c)
+Order: colour / materials / form / depth / clean / character / identity / craft.
 
-| Frame | Scores | |
-|---|---|---|
-| with Pip | 8 8 8 8 8 8 8 8 | pass |
-| quarter | 8 9 8 8 8 9 8 9 | pass |
-| face | 8 8 8 8 8 8 8 8 | pass, just |
-| rear | 8 9 9 8 8 8 8 9 | pass |
-| wind-up | 8 8 7 7 6 7 8 8 | fail |
-| strike | 8 8 8 8 6 9 8 8 | fail |
-| death | 7 8 5 7 5 5 8 7 | fail |
-| front threat | 8 8 8 8 8 9 8 8 | pass |
+| Frame | Scores |
+|---|---|
+| strike left | 8 9 8 8 8 9 8 9 |
+| strike right | 8 9 9 8 8 9 8 9 |
+| wind-up, death, flank | 8 throughout |
+| front threat | 9 9 9 8 8 9 9 9 |
+| face | 8 9 8 8 8 9 8 9 |
+| walk from behind | 9 9 9 8 8 8 8 9 |
 
-Required, in order:
-1. No black patches baked where parts touch at rest. Check spider and centipede for it too.
-2. Death: legs curl under with every joint connected, eyes seated and dull, one side lower.
-3. Wind-up: clear ground between the near claw and the face, tail coil visible above the back.
-4. Belly membrane without zebra stripes; rear edge of the brow sunk into the shield.
-
-Keep: tail armour, red claw palms with raised domes, pleated membranes, black sting curve, wet highlights, strike direction, raised-claw threat.
-Round 3 frames: strike and death from both sides, wind-up, flank close-up. Resend others only if they change.
-Round 1 (all fixed except as above): brow and eyes, leg joints, strike reach, texture folds, sting bulb, poses.
+Keep the front threat view as it is. Optional polish: sting falls point down in death, a foot or two showing, a faint wet edge on dead eyes; a few deep folds in the flank membrane; face visible between the claws in the wind-up.
+Lessons for every creature: bake rigid parts apart (done in `creature_lib.build`), grow brows out of the head, close joints, check poses for loose limbs.
+Standard views: with Pip, quarter, face, rear, wind-up, strike from both sides, death, front threat.
 
 ## How it fits together
 - `src/player.gd` moves Pip; `src/combat/staff.gd` decides swings, dodge, flinch; `follow_camera.gd` is the camera rig. `player.apply_xp(total)` sets level from `progression.gd`.
