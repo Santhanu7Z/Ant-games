@@ -119,13 +119,19 @@ class Onyx(Body):
         fs = [self.torso_sdf(), self.head_sdf(False)]
         split = self.head_c[1] - 0.17
 
+        def edge(f, p, n, h=0.013):
+            """How sharply the surface falls away on every side: high on corners, nil on flats and in hollows."""
+            t1 = np.cross(n, np.where(np.abs(n[:, 1:2]) < 0.9, [[0.0, 1.0, 0.0]], [[1.0, 0.0, 0.0]]))
+            t1 /= np.maximum(np.linalg.norm(t1, axis=1, keepdims=True), 1e-6)
+            t2 = np.cross(n, t1)
+            return sum(np.clip(f(p + t * k * h), 0, h) for t in (t1, t2) for k in (1, -1)) / 4
+
         def f(p, n):
             col = g(p, n)
-            # Lacquer wears through on hard edges only: there the solid just under the skin is thin.
-            thin = np.where(p[:, 1] > split, fs[1](p - n * 0.014), fs[0](p - n * 0.014)) + 0.014
-            chip = smooth(0.0022, 0.0050, thin + 0.0026 * noise(p, 30, 4))
-            col = mix(col, PALE_D * 0.8, smooth(0.0008, 0.0026, thin + 0.0026 * noise(p, 30, 4)) * 0.5)
-            return mix(col, PALE * (0.85 + 0.15 * noise(p, (14, 60, 14), 2))[:, None], chip * 0.85)
+            # Lacquer wears through only on hard edges, in broken chips with a brown halo.
+            e = np.where(p[:, 1] > split, edge(fs[1], p, n), edge(fs[0], p, n)) + 0.0016 * noise(p, 34, 4) + 0.0010 * noise(p, 90, 7)
+            col = mix(col, PALE_D * 0.55, smooth(0.0024, 0.0036, e) * 0.7)
+            return mix(col, PALE * (0.85 + 0.15 * noise(p, (14, 60, 14), 2))[:, None], smooth(0.0036, 0.0044, e) * 0.85)
         return f
 
     # -- parts -----------------------------------------------------------
@@ -138,13 +144,16 @@ class Onyx(Body):
         def f(p):
             q = (p - o) @ fr
             t = np.clip(-q[:, 2] / 0.105, -0.3, 1)
-            d = slab(q, vec(0, 0, -0.045), vec(0.032, 0.038, 0.070), 0.017) + 0.008 * t
+            # Thick at the root, ground to a chisel edge below, leaning in towards each other.
+            q[:, 0] += 0.020 * np.clip(t, 0, 1) ** 2
+            d = slab(q, vec(0, 0, -0.045), vec(0.034, 0.040, 0.072), 0.018) + 0.012 * np.clip(t, 0, 1)
+            d = np.maximum(d, (q[:, 1] * 0.75 - q[:, 2] * 0.66 - 0.066) * 0.95)
             # Three broad teeth filed into the inner edge.
             return d + 0.006 * np.clip(np.cos(q[:, 2] * 2 * np.pi / 0.036), 0, 1) * smooth(-0.005, -0.022, q[:, 0]) * smooth(0.3, 0.5, t)
 
         def col(p, n):
             t = -((p - o) @ fr)[:, 2]
-            return mix(np.tile(srgb("#2c2220"), (len(p), 1)), PALE * 0.9, smooth(0.066, 0.108, t + 0.010 * noise(p, 30, 1)))
+            return mix(np.tile(srgb("#2c2220"), (len(p), 1)), PALE_D, smooth(0.070, 0.125, t + 0.010 * noise(p, 30, 1)))
         self.both(sculpt(f, o - 0.15, o + 0.13, 0.0050, 1500, col, HUSK, "jaw_r", ao=0.03))
 
     def carved(self, p, n, cut_):
@@ -153,31 +162,32 @@ class Onyx(Body):
 
     def _collar(self):
         """A yoke of pale limewood, knotwork cut all the way round: one unbroken line for one unbroken colony."""
-        c = vec(0, 1.128, 0.004)
-        rx, rz = 0.176, 0.138
+        c = vec(0, 1.118, 0.004)
+        rx, rz = 0.202, 0.160
 
         def at(p):
             q = p - c
             phi = np.arctan2(q[:, 0] / rx, -q[:, 2] / rz)
             rad = np.sqrt((q[:, 0] / rx) ** 2 + (q[:, 2] / rz) ** 2)
-            dip = 0.036 * np.cos(phi)
+            dip = 0.030 * np.cos(phi)
             # u across the band (it slopes outwards and down), w through its thickness.
-            r, y = (rad - 1) * 0.156, q[:, 1] + dip
+            r, y = (rad - 1) * 0.180, q[:, 1] + dip
             return phi, r * 0.80 - y * 0.60, r * 0.60 + y * 0.80
         half = 0.052
 
         def f(p):
             phi, u, w = at(p)
-            d = np.maximum(np.abs(u) - half, np.abs(w) - 0.015)
-            k = braid(phi / (2 * np.pi), u / (half * 0.80), 9)
-            d = np.where((w > 0) & (np.abs(u) < half * 0.80), d + 0.0085 * (1 - k), d)
-            return d * 0.8 - 0.004
+            d = np.maximum(np.abs(u) - half, np.abs(w) - 0.018)
+            k = braid(phi / (2 * np.pi), u / (half * 0.80), 8)
+            # The strands stand in a sunk field between two plain rims.
+            field = smooth(half * 0.86, half * 0.76, np.abs(u)) * smooth(-0.004, 0.006, w)
+            return (d + 0.0090 * field * (1 - k)) * 0.75 - 0.005
 
         def col(p, n):
             phi, u, w = at(p)
-            k = braid(phi / (2 * np.pi), u / (half * 0.80), 9)
+            k = braid(phi / (2 * np.pi), u / (half * 0.80), 8)
             return self.carved(p, n, (1 - k) * ((w > 0) & (np.abs(u) < half * 0.80)))
-        self.body.append(sculpt(f, c - [0.26, 0.12, 0.22], c + [0.26, 0.12, 0.22], 0.0048, 9000, col, WOOD, "chest", ao=0.02))
+        self.body.append(sculpt(f, c - [0.29, 0.13, 0.25], c + [0.29, 0.13, 0.25], 0.0044, 15000, col, WOOD, "chest", ao=0.02))
 
     def _shoulders(self):
         """Two lapped plates on each shoulder, each with the ring mark of his nest cut in."""
@@ -195,13 +205,13 @@ class Onyx(Body):
 
             def f(p, o=o, r=r, i=i, ring=ring):
                 a, k = ring(p)
-                d = np.abs(ellipsoid(p, o, r)) - 0.0115
+                d = np.abs(ellipsoid(p, o, r)) - 0.0150
                 rim = 0.0060 * np.exp(-((a - 1.18) / 0.09) ** 2)
                 return np.maximum(d - rim + 0.0080 * k * (ellipsoid(p, o, r) > 0), (a - 1.30) * 0.075) * 0.85
 
             def col(p, n, ring=ring):
                 return self.carved(p, n, ring(p)[1])
-            self.both(sculpt(f, o - r * 1.25, o + r * 1.25, 0.0048, 2600, col, WOOD, bone, ao=0.03))
+            self.both(sculpt(f, o - r * 1.25, o + r * 1.25, 0.0046, 4200, col, WOOD, bone, ao=0.03))
         # Trenails hold them to the shell.
         for z in (-0.052, 0.052):
             a = sh + vec(0.050, 0.082, z)
@@ -209,7 +219,7 @@ class Onyx(Body):
 
     def _shield(self):
         """A tower of oak bark carried on his back: curved, thick, bound at the rim, bitten along one edge."""
-        o, fr = vec(0, 1.020, 0.222), rot((1, 0, 0), 0.16)
+        o, fr = vec(0, 0.965, 0.226), rot((1, 0, 0), 0.16)
         w, h = 0.215, 0.300
 
         def shape(p):
@@ -222,12 +232,13 @@ class Onyx(Body):
             q, edge = shape(p)
             z = q[:, 2] + 1.15 * q[:, 0] ** 2
             # Long plates of bark with deep fissures between them.
-            wander = q[:, 0] + 0.022 * noise(p * [1, 0.35, 1], 9, 2)
-            crack = np.abs(np.sin(wander * np.pi / 0.062))
-            across = np.abs(np.sin((q[:, 1] + 0.07 * np.floor(wander / 0.062)) * np.pi / 0.165 + 0.6 * noise(p, 6, 8)))
-            lift = np.minimum(smooth(0.0, 0.55, crack), smooth(0.0, 0.20, across))
+            # Fissures wander, meet and part, leaving long diamonds, as on an old oak.
+            w1 = q[:, 0] + 0.020 * np.sin(q[:, 1] * 19 + 1.0) + 0.030 * noise(p * [1, 0.45, 1], 8, 2)
+            w2 = q[:, 0] - 0.022 * np.sin(q[:, 1] * 15 + 0.4) + 0.030 * noise(p * [1, 0.45, 1], 7, 9)
+            f1, f2 = np.abs(np.sin(w1 * np.pi / 0.098)), np.abs(np.sin(w2 * np.pi / 0.118 + 1.1))
+            lift = np.minimum(smooth(0.02, 0.60, f1), smooth(0.0, 0.42, f2))
             back = -z - 0.012
-            face = z - 0.012 - 0.018 * lift - 0.004 * noise(p, 30, 3)
+            face = z - 0.012 - 0.018 * lift - 0.005 * noise(p, 26, 3) - 0.003 * noise(p, 60, 5)
             return np.maximum.reduce([back, face, (edge - 1 + 0.03 * noise(p, 14, 6)) * 0.2]) * 0.75
 
         def col(p, n):
@@ -238,7 +249,7 @@ class Onyx(Body):
             moss = smooth(0.15, 0.45, noise(p, 8, 11) + 0.4 * n[:, 1]) * smooth(0.02, 0.03, z)
             c = mix(c, srgb("#6f7f3c"), moss * 0.55)
             return mix(c, PALE * 0.8, smooth(0.2, -0.4, (n @ fr)[:, 2]) * 0.8)
-        self.body.append(sculpt(f, o - [0.27, 0.36, 0.13], o + [0.27, 0.38, 0.10], 0.0062, 9000, col, WOOD, "chest", ao=0.03))
+        self.body.append(sculpt(f, o - [0.27, 0.36, 0.13], o + [0.27, 0.38, 0.10], 0.0056, 14000, col, WOOD, "chest", ao=0.03))
         # Cord laced through the rim, top and foot.
         for sy in (1, -1):
             x = np.linspace(-0.165, 0.165, 24)
@@ -287,7 +298,7 @@ class Onyx(Body):
     def _nail(self):
         """A bent brad, carried head up: the head is the hammer."""
         from costume import in_hand
-        y0, y1 = -1.02, 0.46
+        y0, y1 = -1.09, 0.46
         t = np.linspace(0, 1, 22)
         bend = lambda y: 0.022 * np.sin((y - y0) / (y1 - y0) * np.pi)
         y = y0 + (y1 - y0) * t
