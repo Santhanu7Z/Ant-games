@@ -15,6 +15,7 @@ Decisions so far, newest last. Later ones win.
 11. Only run an agent while it has work. Start it when a task is ready, let it stop when done or waiting, and never keep one running to wait or poll.
 12. The size of everything must make sense and stay consistent. 1 unit = 1 cm: `docs/SCALE.md`.
 13. Narrator voice (Juniper): **Bella, "for now"** (26 December). Heart and Sarah remain as auditions.
+14. Some ants may have hair and facial hair (26 December), where it suits the character and does not hurt the look. Optional, never a rule for everyone; it is there to make characters more interesting and distinct.
 
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.
