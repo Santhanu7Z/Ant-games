@@ -8,6 +8,11 @@ const PADS := [
 	Vector3(-22.0, -14.3, 0.78), Vector3(-27.6, -14.3, 0.8),
 	Vector3(-22.5, -19.4, 0.75)
 ]
+const Wake = preload("res://src/environment/wake.gd")
+var wake := Wake.new()
+var _film: ShaderMaterial
+var _pool: ShaderMaterial
+var _player: Node3D
 var kit
 var rng := RandomNumberGenerator.new()
 
@@ -17,7 +22,8 @@ func _ready() -> void:
 	var c := Layout.POND_CENTER
 	var sheet := PlaneMesh.new()
 	sheet.size = Layout.POND_RADII * 2.3
-	sheet.material = kit.material("water")
+	_pool = kit.material("water")
+	sheet.material = _pool
 	kit.place(self, sheet, Transform3D(Basis.IDENTITY, Vector3(c.x, -0.05, c.y)), 0.0, false)
 	if kit.quality > 0:
 		var probe := ReflectionProbe.new()
@@ -35,6 +41,7 @@ func _ready() -> void:
 func _puddles() -> void:
 	## Films of water lying a hair above the trail; UV.x runs from the rim inward.
 	var mat: ShaderMaterial = kit.shader("water", {"ripple_n": kit.texture("ripple_n"), "noise_tex": kit.texture("noise"), "puddle": 1.0})
+	_film = mat
 	for q: Vector4 in Layout.PUDDLES:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -76,3 +83,11 @@ func _shore(c: Vector2) -> void:
 		var mesh: Mesh = kit.mesh(&"foliage", "lily_flower" if i == 0 else "lily")
 		set_.add(mesh, kit.at(pad.x, pad.y, rng.randf() * TAU, pad.z, -0.035))
 	set_.flush(self)
+
+func _physics_process(dt: float) -> void:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(&"player") as Node3D
+	var present := is_instance_valid(_player) and _player.is_visible_in_tree()
+	if wake.update(dt, _player.global_position if present else Vector3.ZERO, present):
+		_pool.set_shader_parameter("contacts", wake.rings)
+		_film.set_shader_parameter("contacts", wake.rings)

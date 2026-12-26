@@ -72,3 +72,7 @@ Round 4 wants only ground, hill, workshop, wide, and passed views only where the
 - Trails, clearings and the track must stay at height 0; the test checks this. World coordinates in `docs/ARCHITECTURE.md` must not move.
 - Material names in the `.glb` files select shaders in `src/environment/kit.gd`.
 - The test log repeats `Parameter "m" is null` from the headless renderer; it is harmless.
+
+## 26 December · Astra · Water contact
+- Pond entry and wading leave expanding rings. Trail puddles get a gentler wake. Four shared contact slots expire in 0.76 seconds, with no new meshes or render passes. The water shader and Wake.LIFE must stay in sync.
+- Captured the pond and a simulated contact at 0.25 s in Forward+. All 388 combined checks passed including 9 wake checks. Next verify movement in the player camera and review the bank reflections with the visual judge.
