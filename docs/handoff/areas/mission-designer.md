@@ -17,7 +17,7 @@ The first mission plays start to finish: ten conversations with lasting choices,
 ## Race consequences and saves
 Juniper now acknowledges the seven workers after a winning wager, including across a save and reload. The result screen clears the temporary stake, so her conversation reads the lasting `captives_home` flag and sets `homecoming_told` once. Existing saves need no migration. Five checks in `_homecoming` exercise the result screen, a temporary campaign file, the east trail hint and a second victory. The return line failed before this change. Godot 4.3 now passes all 196 checks on this branch without script errors. The headless renderer still logs null mesh errors and missing vehicle parts.
 
-Recovered the UI autosave including the wider hide and shot changes. Round 2 visual review is still pending. The world script leaves attack input to Player.
+Recovered the UI autosave including the wider hide and shot changes. The world script leaves attack input to Player.
 
 ## Defeat and saves
 Recovered the mission autosave. Pip now drops and saves the last load at defeat, before the 1.4 s fall. A full-health catch uses the same path. Patrol dialogue waits until recovery so it cannot interrupt the return home. The remaining cargo, inventory and restocked pickup survive reloading. The save format is unchanged.
@@ -39,13 +39,14 @@ Scores: colour / craft / form / layout / clean / identity. Bar: 8 on each.
 | journal | 8 7 8 8 8 9 |
 | pause | 8 7 8 8 7 8 |
 
-Required: hide that reads as hide, not varnished wood; shadows that are not cut off; contents clear of the stitching; birch instead of planking; no smudge behind spoken asides; countdown above Pip; no repeated line on the result card. Keep the typefaces, the three panel sizes, the crests, the relation threads and the button sliders. All of these are reworked and wait for round 2.
+Required: hide that reads as hide, not varnished wood; shadows that are not cut off; contents clear of the stitching; birch instead of planking; no smudge behind spoken asides; countdown above Pip; no repeated line on the result card. Keep the typefaces, the three panel sizes, the crests, the relation threads and the button sliders. All of these are reworked. Round 2 went to the judge with explore, tow, dialogue, choices, aside, confront, countdown, race, result, journal, pause, the three bench frames and two crops; no verdict yet.
 
 ## Next
-1. Round 2 with the judge: explore, tow, dialogue, choices, race, journal, pause, aside, countdown, plus 200% crops of one hide and one paper corner. Then the bench.
+1. Act on the judge's round 2 verdict.
 2. True size (`docs/SCALE.md`): pickups and cargo come from `Cart`, so check them after each merge of `agent/vehicle-engineer`.
 3. The race will be three laps. Dialogue avoids saying how many.
-4. Play the first mission from start to finish by script and fix what breaks.
+4. The scripted play finishes on this branch (nine seeds before the vehicle merge, three after) and on a copy of the merged playable game (two seeds). It never takes the spoon, so the patrol, a defeat and the combat finds are only covered by the suites.
+5. Render explore and pause again: the scent key now reads G.
 
 ## Tools
 - `tests/shots_ui.gd` renders the interface into `build/ui/`. Name frames after `--ant-game-test` to render only those; add `hd` for 1920x1080 (needs an Xvfb screen of that size).
