@@ -26,6 +26,7 @@ var _body: Node3D
 var _parts: Dictionary = {}  # key -> Node3D
 var _wheels: Array = []      # [spinner, radius, steers]
 var _movers: Array = []      # [node, name, phase]
+var _tiller: Node3D
 var _sails: Array[Node3D] = []
 var _loose: Dictionary = {}
 var _clock := 0.0
@@ -159,13 +160,18 @@ func _fit_axles(here: Array) -> void:
 		elif row == "m" and Kit.has("fit_middle"):
 			_body.add_child(Kit.part("fit_middle"))
 
-## Something to hold and somewhere to put the feet, sized for Pip.
-func add_controls() -> void:
-	for id in ["fit_tiller"] if design.base == "spoon" else ["fit_tiller", "fit_footrest"]:
-		if Kit.has(id):
-			var bit := Kit.part(id)
-			bit.position = seat()
-			_body.add_child(bit)
+## Something to hold and somewhere to put the feet. points: what
+## AntModel.seat_points() gives, so that a tall driver's bar is higher up.
+func add_controls(points: Dictionary) -> void:
+	var grip: Vector3 = points.get("grip", Vector3(0.147, 0.280, -0.333))
+	var sole: Vector3 = points.get("sole", Vector3(0.125, 0.130, -0.542))
+	_tiller = Kit.part("fit_tiller")
+	_tiller.position = seat() + Vector3(0, grip.y, grip.z)
+	_body.add_child(_tiller)
+	if design.base != "spoon":   # the bowl of a spoon curves up to meet the feet
+		var rest := Kit.part("fit_footrest")
+		rest.position = seat() + Vector3(0, sole.y, sole.z)
+		_body.add_child(rest)
 
 # -- what others may ask ----------------------------------------------------
 func body() -> Node3D:
@@ -200,6 +206,8 @@ func pose(steer: float, roll: float, pitch: float, heave: float) -> void:
 	for w in _wheels:
 		if w[2]:
 			w[5].basis = Basis(Vector3.UP, steer) * w[6]
+	if is_instance_valid(_tiller):
+		_tiller.rotation.y = steer * 0.5
 	_body.rotation = Vector3(pitch, 0.0, roll)
 	_body.position.y = heave
 

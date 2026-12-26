@@ -238,19 +238,20 @@ def fit_spoon_nose(p):
 
 
 def tiller(p):
-    """Whittled bar on a bent post, where the driver's fists are. Origin: the
-    seat. docs/VEHICLES.md has the hand positions."""
-    p.twig(V(.01, -.02, -.47), V(0, .175, -.222), .022, .018, .85, 11)
-    p.twig(V(-.165, .187, -.220), V(.170, .187, -.222), .0175, .004, .95, 11, 0, None, .7, paint=[(.02, .28, "#c4502f"), (.72, .98, "#c4502f")])
-    p.cross_lash(V(0, .182, -.222), V(0, 0, 1), V(1, 0, 0), V(0, 1, 0), .036, .030, .0085, 3)
-    p.lash(V(.008, .02, -.42), V(1, 0, 0), V(0, 1, 0), .034, .040, 3, .009, tail=False)
+    """Whittled bar on a bent post. Origin: the middle of the bar, between
+    the driver's fists; it turns about Y with the steering."""
+    p.twig(V(.01, -.27, -.24), V(0, -.010, -.002), .022, .018, .85, 11)
+    p.twig(V(-.250, 0, .010), V(.255, 0, .008), .0175, .010, .95, 11, 0, None, .7, paint=[(.05, .30, "#c4502f"), (.70, .95, "#c4502f")])
+    p.cross_lash(V(0, -.005, 0), V(0, 0, 1), V(1, 0, 0), V(0, 1, 0), .036, .030, .0085, 3)
+    p.lash(V(.006, -.20, -.18), V(1, 0, 0), V(0, 1, 0), .034, .040, 3, .009, tail=False)
 
 
 def footrest(p):
-    p.twig(V(-.25, .055, -.36), V(.25, .057, -.362), .026, .004, .92, 11)
+    """Peg bar under the driver's soles. Origin: its upper side."""
+    p.twig(V(-.25, -.028, 0), V(.25, -.026, 0), .026, .004, .92, 11)
     for s in (-1, 1):
-        p.twig(V(s * .19, -.03, -.33), V(s * .185, .075, -.365), .022, .002, .9, 10)
-        p.lash(V(s * .187, .055, -.36), V(1, 0, 0), V(0, 1, 0), .034, .034, 2, .0085, tail=False)
+        p.twig(V(s * .19, -.17, .03), V(s * .185, -.008, -.005), .022, .002, .9, 10)
+        p.lash(V(s * .187, -.028, 0), V(1, 0, 0), V(0, 1, 0), .034, .034, 2, .0085, tail=False)
 
 
 # -- pencil mast ------------------------------------------------------------
