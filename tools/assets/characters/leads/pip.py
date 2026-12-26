@@ -37,9 +37,10 @@ def chain_weights(names, ts):
 
 class Pip(Body):
     skin = "clay"
-    style = dict(hold="staff", left="hip", low="hips", idle_len=3.6, lean=8, energy=0.8, stride=1.0,
+    style = dict(hold="staff", cape=True, left="hip", low="hips", idle_len=3.6, lean=8, energy=0.8, stride=1.0,
                  stand={"+hips": (0.012, -0.082, 0.030), "+hips_r": (0, -16, 0), "+chest": (-7, 10, 0), "+neck": (3, 3, 0), "+head": (0, 4, 0),
                         "low_l": (0.46, -0.74, -0.16), "low_l_f": (-0.05, -1, -0.25), "low_l_n": (-1, 0, 0.2), "low_l_p": (1, 0, 0.7),
+                        "low_r": (0.34, -0.10, 0.12), "low_r_f": (-0.12, -0.85, 0.10), "low_r_n": (-1, 0.05, 0), "low_r_p": (1, 0.1, 0.7),
                         "arm_r": (0.86, 0.10, -0.26), "arm_r_f": (-0.55, 0.16, -0.80), "arm_r_n": (-0.80, -0.14, 0.52),
                         "foot_r": (0.105, 0, 0.115), "foot_r_a": (0, -34), "foot_l": (0.080, 0, -0.135), "foot_l_a": (0, -4)})
 
@@ -68,33 +69,35 @@ class Pip(Body):
         self._staff()
 
     def _hair(self):
-        """Four overlapping sweeps of chestnut setae, combed back and to one side."""
+        """A crest of setae growing along the seam of the crown. Shell-dark where it leaves the clay, amber only
+        at the tips, and laid back so it follows the line of the skull instead of standing on it."""
         rng = np.random.default_rng(751)
-        strands = []
-        t = np.linspace(0, 1, 15)
-        # Each lock starts with a dark core. Short flyaways break up the outline.
-        for x, z, lift, bend, length in [(-.026, .018, .079, .039, .17),
-                                         (.022, .025, .071, .081, .152),
-                                         (-.015, -.018, .119, .088, .172),
-                                         (.012, -.008, .097, .093, .163)]:
-            for j in range(19):
-                angle = j * 2.39996
-                spread = .024 * np.sqrt(j / 18)
-                u, v = spread * np.cos(angle), spread * np.sin(angle)
-                # Keep roots inside the moving antennae until the hair clears the scalp.
-                lean = .78*bend + rng.uniform(-.015, .015)
-                tip = lift + rng.uniform(-.012, .009)
-                path = np.stack([x + u * .6 + lean * t**1.7 + u*t,
-                                 1.447 + tip * (2.9*t - 1.98*t*t) + v*t,
-                                 z + v + (length + rng.uniform(-.026,.021)) * t**1.45], 1)
-                radius = .018 if j == 0 else rng.uniform(.0032, .0074)
-                root = srgb(rng.choice(["#482317", "#592614", "#683018", "#713417"]))
-                end = srgb("#efa742" if j in (8, 15) else "#a55826")
-                hair = sweep(path, radius*(1-t**1.65)+.00045, root, YARN, "head", sides=8, caps=False)
-                fade = smooth(.42, 1, hair.suv[:, 1] / hair.suv[:, 1].max())
-                hair.c[:, :3] = root + (end-root) * fade[:, None]
-                strands.append(hair)
-        return strands
+        f, out = self.head_sdf(False), []
+        t = np.linspace(0, 1, 9)
+        # Seven rows from between the antennae towards the occiput; longest in the second and third.
+        for row, (z, half, ln, rise) in enumerate(((-0.055, 0.020, 0.105, 0.95), (-0.028, 0.030, 0.165, 0.92), (0.004, 0.034, 0.185, 0.80), (0.036, 0.034, 0.170, 0.66),
+                                                   (0.068, 0.030, 0.140, 0.54), (0.100, 0.025, 0.110, 0.46), (0.130, 0.018, 0.080, 0.42))):
+            n = (9, 13, 15, 15, 13, 10, 7)[row]
+            x = np.linspace(-1, 1, n) * half + rng.normal(0, 0.0022, n)
+            p = np.stack([x, np.full(n, self.head_c[1] + 0.32), self.head_c[2] + z + rng.normal(0, 0.006, n)], 1)
+            for _ in range(50):
+                p[:, 1] -= np.clip(f(p), -0.02, 0.03) * 0.8
+            for k in range(n):
+                u = x[k] / half
+                long = ln * (1 - 0.30 * abs(u)) * rng.uniform(0.80, 1.12)
+                d = vec(0.30 * u + 0.22 + rng.normal(0, 0.05), rise + rng.normal(0, 0.05), 0.62)
+                d /= np.linalg.norm(d)
+                # Rises, then falls back under its own weight, combed a little to his right.
+                path = p[k] - d * 0.006 + np.outer(t * long, d) + np.outer(t ** 2 * long, vec(0.12, -0.42 * rise, 0.34))
+                thick = rng.uniform(0.0044, 0.0066)
+                part = sweep(list(path), list(thick * (1 - t ** 1.8) + 0.0005), srgb("#1b1513"), HUSK, "head", sides=6, caps=False)
+                v = part.suv[:, 1] / part.suv[:, 1].max()
+                shade = rng.uniform(0.8, 1.25)
+                col = mix(np.tile(srgb("#1b1513"), (len(v), 1)), srgb("#4a2414") * shade, smooth(0.15, 0.60, v))
+                part.c[:, :3] = mix(col, srgb("#c9771f") * shade, smooth(0.62, 1.0, v) * (0.95 if k % 3 == 0 else 0.55))
+                part.c[:, 3] = 0.45 + 0.55 * smooth(0.0, 0.35, v)
+                out.append(part)
+        return out
 
     # -- sculpt ----------------------------------------------------------
     def torso_sdf(self):
@@ -223,34 +226,26 @@ class Pip(Body):
         return f
 
     def _jaw_root(self):
-        return self.head_c + vec(0.158, -0.108, -0.092)
+        p, _ = self.on_head(np.array([0.108]), np.array([-0.134]), -0.004)
+        return p[0]
 
-    def _mandibles(self, size=0.84):
-        """Dark sickles hinged at the cheek plates. They reach forward past the chin and only their tips turn in."""
+    def _mandibles(self):
+        """Two short stout pincers low at the corners of the mouth. Anything that curves under the chin
+        reads as an earring from the front and as a second smile from the side, so these do neither."""
         a = self._jaw_root()
-        way = np.array([(0, 0, 0), (0.020, -0.012, -0.040), (0.022, -0.026, -0.085), (0.004, -0.037, -0.130), (-0.030, -0.040, -0.163), (-0.064, -0.036, -0.180)], float) * size
-        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))])
-        t = np.linspace(0, 1, 13)
-        pts = np.stack([np.interp(t * s[-1], s, way[:, k]) for k in range(3)], 1)
-        for _ in range(3):
+        way = np.array([(0.004, 0.004, 0.016), (0.002, -0.010, -0.010), (-0.006, -0.026, -0.034), (-0.018, -0.040, -0.052)], float)
+        t = np.linspace(0, 1, 10)
+        pts = np.stack([np.interp(t, np.linspace(0, 1, 4), way[:, k]) for k in range(3)], 1)
+        for _ in range(2):
             pts[1:-1] = (pts[:-2] + 2 * pts[1:-1] + pts[2:]) / 4
-        rad = np.interp(t, (0, 0.10, 0.30, 0.60, 0.85, 1), (0.0170, 0.0205, 0.0195, 0.0150, 0.0085, 0.0014)) * 0.90
-        horn = srgb("#2b2726")
-        part = sweep(list(a + pts), list(rad), horn, HUSK, "jaw_r", sides=10, up=(0, 1, 0), squash=(0.72, 1.0))
-        reach = np.repeat(np.concatenate([[0] * 3, t, [1] * 3]), 11)
-        part.c[:, :3] = mix(part.c[:, :3], srgb("#a86a26"), smooth(0.80, 0.97, reach))
-        part.c[:, 3] = 0.75
+        rad = np.interp(t, (0, 0.25, 0.55, 0.85, 1), (0.0215, 0.0225, 0.0175, 0.0080, 0.0022))
+        part = sweep(list(a + pts), list(rad), srgb("#2b2726"), HUSK, "jaw_r", sides=14, up=(1, 0, 0), squash=(1.0, 0.86))
+        reach = np.repeat(np.concatenate([[0] * 3, t, [1] * 3]), 15)
+        part.c[:, :3] = mix(part.c[:, :3], srgb("#c07a2c"), smooth(0.60, 0.88, reach))
+        part.c[:, 3] = 0.8
         self.both(part)
-        # Two teeth on the inner edge.
-        for x, k in ((0.55, 1.0), (0.72, 0.8)):
-            o = a + np.array([np.interp(x, t, pts[:, i]) for i in range(3)])
-            self.both(sweep([o + vec(-0.004, 0, 0), o + vec(-0.024, 0.002, -0.006) * k], [0.0085 * k, 0.0010], horn, HUSK, "jaw_r", sides=6, caps=False))
-        # The hinge: a knuckle in a worn collar, plainly part of the cheek.
-        self.both(blob(a + vec(0.004, 0.004, 0.012), vec(0.026, 0.026, 0.026), self.shell * 0.9, self.kind, "head", 14, 9))
-        ax = vec(0.35, -0.22, -0.91)
-        ax /= np.linalg.norm(ax)
-        ring = np.stack([a + (np.cos(q) * np.cross(ax, [0, 1, 0]) + np.sin(q) * np.cross(ax, np.cross(ax, [0, 1, 0]))) * 0.0225 - ax * 0.002 for q in np.linspace(0, 2 * np.pi, 17)])
-        self.both(sweep(list(ring), [0.0058] * 17, srgb("#7a706a"), self.kind, "head", sides=6, caps=False))
+        # A soft clay collar seats each one in the cheek.
+        self.both(blob(a + vec(0.003, 0.003, 0.014), vec(0.030, 0.027, 0.022), self.shell * 0.95, self.kind, "head", 18, 11))
 
     # -- costume ---------------------------------------------------------
     def _scarf(self):

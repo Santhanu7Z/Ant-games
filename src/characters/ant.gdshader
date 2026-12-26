@@ -177,7 +177,15 @@ void fragment() {
 			glow = mix(glow, vec3(0.030, 0.010, 0.004), smoothstep(0.0098, 0.0080, seed));
 			vec3 bo = rest - vec3(-0.026, 0.030, 0.006);
 			float bubble = length(bo - ray * dot(bo, ray));
-			glow += vec3(1.0, 0.62, 0.22) * smoothstep(0.0025, 0.0, abs(bubble - 0.0105)) * 0.8;
+			if (bubble < 0.0105) {
+				// A pocket of air: dark where it turns away, lit low on the far side, one glint above.
+				vec3 face = (bo - ray * dot(bo, ray)) / 0.0105;
+				float round_ = sqrt(max(1.0 - dot(face, face), 0.0));
+				float lit = clamp(0.5 - face.y * 0.6 + face.x * 0.25, 0.0, 1.0);
+				vec3 air = glow * mix(0.35, 1.5, lit * round_) + vec3(0.55, 0.30, 0.08) * pow(1.0 - round_, 3.0) * lit;
+				air += vec3(1.0, 0.85, 0.6) * smoothstep(0.30, 0.12, length(face.xy - vec2(-0.35, 0.40)));
+				glow = mix(glow, air, smoothstep(0.0105, 0.0092, bubble));
+			}
 			col = glow * 0.35;
 			EMISSION = flash.rgb * flash.a * 0.6 + glow * 0.62;
 			BACKLIGHT = vec3(0.30, 0.13, 0.01);
