@@ -41,3 +41,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-26 11:32 **astra** released environment-artist: Cleared cart finds, separated lily pads, added water wakes, software glow fallback and render diagnostics. Resolve foliage speckles before review.
 - 2026-12-26 11:32 **astra** released lead: 388 checks passed together. Visual review failed. Keep the coordinated race grid changes together.
 - 2026-12-26 13:47 **astra** took lead
+- 2026-12-26 13:47 **astra** took character-artist
