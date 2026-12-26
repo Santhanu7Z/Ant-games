@@ -8,9 +8,9 @@ const BUILDS := {
 	# Low, stripped, fat tyres and a pencil for a lance.
 	"ember": {"base": "tin_lid", "lashing": "thread", "wheels": {"axle_fl": "toy_wheel", "axle_fr": "toy_wheel", "axle_rl": "toy_wheel", "axle_rr": "toy_wheel"},
 		"parts": [["windup_motor", "deck_rear"], ["pencil", "nose"]]},
-	# Three wheels, one sheet of wrap, no plan.
-	"mint": {"base": "spoon", "lashing": "rubber_band", "wheels": {"axle_rl": "button", "axle_rr": "button", "axle_nose": "button"},
-		"parts": [["cocktail_stick", "mast"], ["wrap_sail", "cocktail_stick/top"], ["band_drive", "deck_rear"], ["feather", "tail"]]},
+	# Two buttons in front, a bottle cap behind, driven by a maple key. No plan.
+	"mint": {"base": "twig_frame", "lashing": "rubber_band", "wheels": {"axle_fl": "button", "axle_fr": "button", "axle_tail": "bottle_cap"},
+		"parts": [["seed_propeller", "deck_rear"], ["burr", "nose"]]},
 	# Elegant and quiet: a leaf, a thread reel, a feather to keep it straight.
 	"vale": {"base": "leaf_hull", "lashing": "spider_silk", "wheels": {"axle_fl": "button", "axle_fr": "button", "axle_rl": "button", "axle_rr": "button"},
 		"parts": [["thread_reel", "deck_rear"], ["feather", "tail"]]},
