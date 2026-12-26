@@ -3,7 +3,7 @@
 ## State
 - In and working: golden-hour light, painted sky, haze, textured terrain with relief, planting, leafcutter settlement, pond with real reflections, ice cream, soda can, flowerpot, house, fence, trees, rival colonies, carved signs. Every part is a file in `src/environment/`, loaded by `src/yard.gd` from its `PARTS` list.
 - Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
-- Judge round 1 at 6027551: FAIL (scores and fixes below). Round 2 in progress.
+- Judge round 1 at 6027551: FAIL (scores and fixes below). Round 2 submitted, frames rendered with `tests/yard_views.gd`.
 - Everything follows docs/SCALE.md: 1 unit is 1 cm. The house, fence and trees stand 450 to 1500 units away with their own haze (`shaders/backdrop.gdshader`). Play ends at brick edging, the patio and the garage step 112 units out.
 - Cost at quality 2, home view, shadow passes included: about 1850 draw calls and 4.2M triangles. Too heavy; reduce it.
 
@@ -18,7 +18,7 @@ Keep: sun through the clover, the diagonal path shadow, the glowing canopy, lant
 Round 2 wants S1, the follow camera, look-back, the ground view, the left turn (`0,1.9,1.5 > -10,1.6,2` fov 68), 200% crops and the `tools/check_scale.py` output.
 
 ## Next
-1. Finish round 2 and submit.
+1. Act on the round 2 verdict.
 2. S2 nest mouth, S3 workshop, S4 dandelion hill. Then S5 pond, S6 ice cream, S7 race, and one unposed follow-camera frame per area.
 3. Landmark places, positions agreed with mission-designer. True scale, no brands. Keep ground flat and clear for 1.6 around each load.
    - Picnic: centre (-22,-32.5), radius 6 to 7, clear patch (-15,-26). Keep (-14.2,-15.5) to (-14.2,-24.5) and (-9,-26.2) open.

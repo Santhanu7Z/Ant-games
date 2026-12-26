@@ -56,7 +56,7 @@ func _carpet() -> void:
 	for i in int(11000 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
-		if d < -1.4 or Layout.pond_distance(p) < 0.3 or Layout.track_distance(p) < 0.15:
+		if d < -1.4 or Layout.pond_distance(p) < 0.3 or Layout.track_distance(p) < 0.15 or Layout.on_big_leaf(p):
 			continue
 		var n := patches.get_noise_2d(p.x * 3.0, p.y * 3.0)
 		# Stray cushions reach into the edge of the dirt.
@@ -175,7 +175,7 @@ func _crumbs() -> void:
 	for i in int(5200 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.clearance(p)
-		if d > 0.6 or Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.2 or rng.randf() > 0.25 + exp(-absf(d + 0.3) * 1.4):
+		if d > 0.6 or Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.2 or Layout.on_big_leaf(p) or rng.randf() > 0.25 + exp(-absf(d + 0.3) * 1.4):
 			continue
 		var v := rng.randf_range(0.75, 1.15)
 		loose.add(kit.mesh(&"rocks", ["crumbs_a", "crumbs_c"][rng.randi() % 2]), _pose(p, rng.randf_range(0.75, 1.25), 0.2, 0.0, 1.0), Color(v, v, v))
