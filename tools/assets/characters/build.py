@@ -56,7 +56,7 @@ def build(role):
     tris = {}
     bones = [(n, p, x * k) for n, p, x in body.bones]
     g.skeleton(bones)
-    for name, parts, mat in (("Body", body.body, "ant"), ("Eyes", body.eyes, "eye"), ("Mouth", body.mouth, "mouth"), ("Prop", body.prop, "ant")):
+    for name, parts, mat in (("Body", body.body, "ant"), ("Hair", getattr(body, "hair", []), "ant"), ("Eyes", body.eyes, "eye"), ("Mouth", body.mouth, "mouth"), ("Prop", body.prop, "ant")):
         if not parts:
             continue
         for p in parts:

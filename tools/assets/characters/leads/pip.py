@@ -61,10 +61,40 @@ class Pip(Body):
             antenna=(0.165, 0.175, 0.150), ant_dir=((0.34, 1, 0.10), (0.80, 0.95, 0.30), (0.95, -0.12, -0.25)), ant_r=1.22,
             mandible=0.10, claw="#c9ad7c",
             shell="#403d43", face="#454248", dark="#15100f", accent="#f2ac12"))
+        self.hair = self._hair()
         self._scarf()
         self._cape()
         self._kit()
         self._staff()
+
+    def _hair(self):
+        """Four overlapping sweeps of chestnut setae, combed back and to one side."""
+        rng = np.random.default_rng(751)
+        strands = []
+        t = np.linspace(0, 1, 15)
+        # Each lock starts with a dark core. Short flyaways break up the outline.
+        for x, z, lift, bend, length in [(-.026, .018, .079, .039, .17),
+                                         (.022, .025, .071, .081, .152),
+                                         (-.015, -.018, .119, .088, .172),
+                                         (.012, -.008, .097, .093, .163)]:
+            for j in range(19):
+                angle = j * 2.39996
+                spread = .024 * np.sqrt(j / 18)
+                u, v = spread * np.cos(angle), spread * np.sin(angle)
+                # Keep roots inside the moving antennae until the hair clears the scalp.
+                lean = bend + rng.uniform(-.021, .021)
+                tip = lift + rng.uniform(-.012, .009)
+                path = np.stack([x + u * .6 + lean * t**1.7 + u*t,
+                                 1.447 + tip * (2.9*t - 1.98*t*t) + v*t,
+                                 z + v + (length + rng.uniform(-.026,.021)) * t**1.45], 1)
+                radius = .018 if j == 0 else rng.uniform(.0032, .0074)
+                root = srgb(rng.choice(["#482317", "#592614", "#683018", "#713417"]))
+                end = srgb("#efa742" if j in (8, 15) else "#a55826")
+                hair = sweep(path, radius*(1-t**1.65)+.00045, root, YARN, "head", sides=8, caps=False)
+                fade = smooth(.42, 1, hair.suv[:, 1] / hair.suv[:, 1].max())
+                hair.c[:, :3] = root + (end-root) * fade[:, None]
+                strands.append(hair)
+        return strands
 
     # -- sculpt ----------------------------------------------------------
     def torso_sdf(self):
