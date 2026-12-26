@@ -19,6 +19,7 @@ var _dodge := 0.0
 var _side := 1.0
 var _stuck: Dictionary = {}
 var _count := 0
+var _asked: Dictionary = {}
 
 func _initialize() -> void:
 	play.call_deferred()
@@ -127,7 +128,10 @@ func walk() -> void:
 	var here: Dictionary = world.guide.nearest()
 	var near: float = world._flat(world.pip.position, goal)
 	var wanted: bool = here.get("type", "") == "pickup" and here.node in world.quest.pickups and world.quest.cargo.size() < 6 and world.quest.need_of(str(here.node.get_meta("part"))) != "" and world.quest.started
-	if not here.is_empty() and (near < 2.6 or wanted):
+	var there: bool = near < 2.6 and (here.get("type", "") != "pickup" or world._flat(here.node.position, goal) < 0.1)
+	var asked: bool = _asked.has(here.get("prompt", ""))   # not twice in passing
+	if not here.is_empty() and (there or (wanted and not asked)):
+		_asked[here.prompt] = true
 		let_go()
 		note(here.prompt)
 		var was: String = here.prompt
