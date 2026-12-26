@@ -17,7 +17,7 @@ const BRAKE := 9.0
 const BRAKED_PACE := 0.40    # brake and throttle together: a crawl
 const HIKE := 0.22           # g of cornering the driver saves by leaning out
 const SPILL_TIME := 1.5      # seconds to set it back on its wheels
-const WORK := 2.0            # how much faster knots work loose than wood breaks
+const WORK := 0.8            # how much faster knots work loose than wood breaks
 const NECTAR := 6.0          # extra push from a drop
 
 var design: Dictionary = {}
