@@ -2,10 +2,10 @@
 
 ## State
 Score, effects, ambience, audio system and script version 4 narration are finished and merged. **The score is approved; do not change it.**
-Three auditions are in `docs/handoff/auditions/`: heart, bella, sarah. The owner has them and has not chosen. The game plays heart until then. Neither the script nor the voice is approved.
+Three auditions are in `docs/handoff/auditions/`: heart, bella, sarah. The owner chose **bella "for now"** (26 December) and the game plays it. The script is not yet approved.
 
 ## Next
-Nothing until the owner answers. Then set `FINAL` in `tools/audio/narration.py`, run `narration.py MODELS final`, update `docs/CREDITS.md`, import and run the tests. If the wording changes, update `docs/NARRATION.md` first and `LINE_WINDOWS` in `tests/suites/audio_api.gd` afterwards.
+Nothing until the owner comments on the script or changes the voice. To change voice, set `FINAL` in `tools/audio/narration.py`, run `narration.py MODELS final`, update `docs/CREDITS.md`, import and run the tests. If the wording changes, update `docs/NARRATION.md` first and `LINE_WINDOWS` in `tests/suites/audio_api.gd` afterwards.
 
 ## Tools
 `tools/audio/build.sh [MODELS]` rebuilds everything (needs `tools/setup_toolchain.sh`). Python packages: `tools/audio/requirements.txt`. Model links are at the top of `narration.py`.

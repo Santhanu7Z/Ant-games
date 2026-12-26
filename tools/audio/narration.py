@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mastering as m
 
 RATE = 24000
-FINAL = "heart"
+FINAL = "bella"
 # Pace of single lines
 PACES = {2: .98, 3: 1.0, 7: .9, 8: .92, 11: .98, 12: .9, 13: .96}
 # name: (stock voice, default pace, {line: pace})
