@@ -322,6 +322,7 @@ class Pose:
         self.rig = rig
         self.local, self.world = {}, {}
         self.feet = {}
+        self.poles = {}  # leg name -> direction its knee points; upward when absent
 
     def turn(self, name, x=0.0, y=0.0, z=0.0, move=(0, 0, 0)):
         old = self.local.get(name, (np.zeros(3), np.zeros(3)))
@@ -346,6 +347,8 @@ class Pose:
             hip = np.array(d @ Vector(hip0))
             up = np.array(d.to_3x3() @ Vector((0, 1, 0)))
             up = unit(up * 0.5 + V(0, 1, 0) * 0.5) if up[1] > -0.2 else up
+            if leg["name"] in self.poles:
+                up = unit(self.poles[leg["name"]])
             flat0, flat = unit((foot0 - hip0) * V(1, 0, 1)), unit((foot - hip) * V(1, 0, 1))
             swing = math.atan2(flat[0], flat[2]) - math.atan2(flat0[0], flat0[2])
             toe = np.array(Matrix.Rotation(swing, 3, 'Y') @ Vector(foot0 - ankle0))
@@ -357,6 +360,11 @@ class Pose:
                 ankle = hip + span / dist * (la + lb) * 0.995
                 foot = ankle + toe
                 span, dist = ankle - hip, (la + lb) * 0.995
+            if dist < abs(la - lb) * 1.05 + .02:  # folded tighter than the bones allow
+                dist = abs(la - lb) * 1.05 + .02
+                ankle = hip + unit(span) * dist
+                foot = ankle + toe
+                span = ankle - hip
             along = (la * la - lb * lb + dist * dist) / (2 * dist)
             high = math.sqrt(max(la * la - along * along, 0.0))
             axis = span / dist
@@ -412,7 +420,18 @@ def build(name, sculpt, rig, clips, look=None):
     import chitin
     chitin.pack(body)
     if "--nobake" not in sys.argv:
+        # Bake with the rigid parts pulled apart: a limb must not leave its shadow on the body
+        # it rests against, because the clips move it. Textures read the Rest position instead.
+        spot = {b: V(k % 6, k // 6 % 6, k // 36) * 12.0 for k, b in enumerate(rig.order)}
+        rest_at = mesh.attributes.new("Rest", 'FLOAT_VECTOR', 'POINT')
+        home = [c for p in sculpt.verts for c in to_b(p)]
+        rest_at.data.foreach_set("vector", home)
+        mesh.vertices.foreach_set("co", [c for p, b in zip(sculpt.verts, sculpt.bones) for c in to_b(p + spot[b])])
+        mesh.update()
         chitin.bake(body, name, os.path.abspath(OUT), look or {})
+        mesh.vertices.foreach_set("co", home)
+        mesh.attributes.remove(mesh.attributes["Rest"])
+        mesh.update()
     # The shell is textured now, so its vertex colour can carry fur length (red) instead.
     shell = [False] * len(sculpt.verts)
     for f, m in zip(sculpt.faces, sculpt.mats):

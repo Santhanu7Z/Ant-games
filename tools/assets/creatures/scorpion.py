@@ -43,7 +43,7 @@ def dome(u, a, p):
 s.detail = .6
 # Pale pleated skin between the back and belly plates, seen along the flank.
 s.tube([(0, .58, -.35), (0, .57, .2), (0, .58, .85), (0, .63, 1.35)], [(.50, .21), (.62, .20), (.59, .20), (.30, .17)],
-       "belly", SKIN_C * .8, n=30, sides=24, mask=SKIN, power=2.6, warp=lambda u, a: 1 + .018 * math.sin(u * 95))
+       "belly", SKIN_C * .8, n=30, sides=24, mask=SKIN, power=2.6, warp=lambda u, a: 1 + .010 * math.sin(u * 60))
 s.tube([(0, .47, -1.0), (0, .43, -.4), (0, .44, .5), (0, .54, 1.3)], [(.26, .07), (.44, .10), (.46, .10), (.24, .09)], "belly", BACK * .9, n=24, sides=32, power=2.6)
 
 
@@ -235,7 +235,7 @@ for side, tag in ((-1, "L"), (1, "R")):
     s.hairs(around(V(side * .14, .53, -1.35), V(side * .13, .49, -1.55), .11, -2), 30, .12, "jaw" + tag, HAIR_C, rng, lean=(0, -.2, -.5))
     # Eyes: a dark wet pair, sunk under ridges that grow out of the shield.
     e, look_at = V(side * .220, .865, -1.045), unit(V(side * .55, .16, -1.0))
-    s.blob(e - look_at * .045, (.176, .160, .15), "front", lerp(DEEP, BACK, .4), axis=look_at, sides=32, n=20)
+    s.blob(e - look_at * .060, (.180, .168, .185), "front", lerp(DEEP, BACK, .4), axis=look_at, sides=32, n=20)
     s.blob(e + look_at * .018, (.136, .136, .134), "front", IRIS, axis=look_at, sides=36, n=30, mat=EYE)
     lids = np.cross(look_at, V(0, 1, 0))
     rim = [e + look_at * (.075 - .115 * abs(math.cos(w)) ** 6) + lids * .137 * math.cos(w) + V(0, 1, 0) * .128 * math.sin(w) for w in np.linspace(math.pi * .93, math.pi * 2.07, 7)]
@@ -252,7 +252,7 @@ for side, tag in ((-1, "L"), (1, "R")):
         c = lerp(DEEP * 1.1, BACK, .5 * marble(p, 8, .4, .6))
         worn = bump(abs(math.cos(an)), 1, .09) * smooth((u - .30) / .3) + .5 * bump(u, .95, .03) + .5 * marble(p, 26, .60, .68)
         return lerp(c, EDGE, min(1, worn) * (.75 - .5 * marble(p, 11, .45, .6)))
-    ridge_path = [V(side * .30, .82, -.42), V(side * .285, .935, -.70), V(side * .250, 1.005, -.97), V(side * .222, .985, -1.17)]
+    ridge_path = [V(side * .30, .72, -.34), V(side * .285, .905, -.67), V(side * .250, 1.005, -.97), V(side * .222, .985, -1.17)]
     ridge_size = [(.12, .08), (.175, .115), (.190, .095), (.150, .045)]
     s.tube(ridge_path, ridge_size, "front", brow, n=30, sides=34, power=2.5, warp=ridge, up=V(-side * .50, 1, 0), cap=.35, mask=(0, 1.7, .40))
     for k in range(16):  # tubercles along the worn edge
@@ -327,7 +327,7 @@ def carry(p, t, tail=0.0, claws=0.0, open_=0.0, wide=0.0):
 
 
 # Tail attitudes, base to tip: cocked back, then thrown over the head.
-COCKED = (.28, .16, .04, -.16, -.34, -.62)
+COCKED = (.10, .10, .08, -.08, -.32, -.66)
 LASH = (-1.145, .003, .143, .164, .21, .296)  # solved so the point lands 2.95 ahead, clear of the head
 
 
@@ -368,9 +368,9 @@ def windup(p, t):
     """Body sinks and slides back, tail coils behind it, claws gape wide and low."""
     k = smooth(t / .55)
     shake = .02 * math.sin(t * 60) * smooth((t - .5) / .3)
-    p.turn("root", x=.20 * (1 - k) + .06 * k, z=shake, move=(0, .12 * (1 - k) - .27 * k, .1 + .50 * k))
+    p.turn("root", x=.20 * (1 - k) + .06 * k, z=shake, move=(0, .12 * (1 - k) - .21 * k, .1 + .50 * k))
     tail_mix(p, k, 0)
-    carry(p, t, tail=.10 * (1 - k), claws=lerp(.86, .22, k), open_=1.35 + .85 * k, wide=.10 + .22 * k)
+    carry(p, t, tail=.10 * (1 - k), claws=lerp(.86, .40, k), open_=1.35 + .60 * k, wide=.10 - .25 * k)
     p.turn("sting", x=-.3 * (1 - k))
 
 
@@ -378,10 +378,10 @@ def strike(p, t):
     """The belly heaves up and the whole tail unrolls over the head; front legs brace."""
     hit = keys(t, (0, 0), (.22, 1), (.5, 1), (1, .55))
     k = 1 - hit
-    p.turn("root", x=.06 * k - .294 * hit, move=(0, -.27 * k + .15 * hit, .60 * k - .75 * hit))
+    p.turn("root", x=.06 * k - .294 * hit, move=(0, -.21 * k + .15 * hit, .60 * k - .75 * hit))
     p.turn("belly", x=-.363 * hit)
     tail_mix(p, k, hit)
-    carry(p, t, claws=lerp(.22, .62, hit), open_=lerp(2.2, 1.2, hit), wide=lerp(.32, .42, hit))
+    carry(p, t, claws=lerp(.40, .62, hit), open_=lerp(1.95, 1.2, hit), wide=lerp(-.15, .42, hit))
     for leg in rig.legs:
         i = int(leg["name"][-1])
         if i < 2:
@@ -416,7 +416,7 @@ def stagger(p, t):
 def death(p, t):
     k = keys(t, (0, 0), (.35, .35), (.55, .3), (1, 1))
     jolt = math.sin(math.pi * min(1, t / .35))
-    p.turn("root", x=.35 * jolt * (1 - t), z=.10 * k, move=(0, .10 * jolt - .42 * k, .2 * k))
+    p.turn("root", x=.35 * jolt * (1 - t), z=.17 * k, move=(0, .10 * jolt - .36 * k, .2 * k))
     carry(p, t, tail=.6 * jolt + 1.25 * k, claws=.6 * jolt - .3 * k, open_=.8 * jolt)
     p.turn("tail1", x=.29 * k)  # the lash drops flat and curls round on the ground
     for i in range(1, 6):
@@ -427,8 +427,10 @@ def death(p, t):
         j = (3 * i + 5 * right) % 7 / 6
         f = smooth((t - .18 - .30 * j) / .4)
         hip, foot = leg["joints"][0], leg["joints"][3]
-        under = V(foot[0] * (.30 + .30 * j), .03 + .10 * (1 - j), hip[2] * .7 + foot[2] * .35 - .12 + .3 * j)
+        x = math.copysign(1, foot[0])
+        under = V(x * (.52 + .22 * j), .05, hip[2] + .2 + (foot[2] - hip[2]) * .45 + .18 * j)
         p.feet[leg["name"]] = lerp(foot, under, f) + V(0, .16 * math.sin(math.pi * f), 0)
+        p.poles[leg["name"]] = lerp(V(0, 1, 0), V(x * 1.0, .34 + .30 * j, (foot[2] - hip[2]) * .5), f)
 
 
 build("scorpion", s, rig, {

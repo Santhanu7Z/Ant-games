@@ -6,36 +6,35 @@
 - Player, camera, staff combat, creature senses, AI and progression work; `tests/suites/combat.gd` covers them. Jump, staff reach and camera range follow `docs/SCALE.md`.
 - Scorpion, wolf spider and centipede: sculpted, rigged, ten baked clips each. Spider and scorpion have final maps; the centipede has quick `BAKE=768` maps and still needs a final bake.
 - Checked only in a throwaway merge with `agent/character-artist`: a fight with the new Pip works from the follow camera. This branch still shows the old primitive Pip.
-- Judge round 1 (2026-12-26): FAIL, but close; see below. Spider and centipede not submitted yet.
+- Judge round 2: five of eight frames pass; see below. Spider and centipede not submitted yet.
 
 ## Next
 1. Judge: scorpion, spider, then centipede, beside the new Pip.
 2. Final bake of the centipede (`tools/assets/creatures/centipede.py` without `BAKE`), import, commit.
 
-## Judge: scorpion round 1
-Scores are colour / materials / form / clean / character / identity / craft; 8 is needed everywhere.
+## Judge: scorpion round 2 (2026-12-26): FAIL, one step short
+Order: colour / materials / form / depth / clean / character / identity / craft; 8 is needed everywhere.
 
 | Frame | Scores | |
 |---|---|---|
-| threat with Pip | 8 8 7 7 8 8 7 | fail |
-| three-quarter | 8 8 7 8 8 8 7 | fail |
-| face | 7 7 6 6 7 7 6 | fail |
-| rear walk | 8 8 8 8 8 8 8 | pass |
-| wind-up | 8 8 7 8 7 8 7 | fail |
-| strike | 8 8 7 7 7 8 7 | fail |
-| death | 8 8 7 7 7 8 7 | fail |
+| with Pip | 8 8 8 8 8 8 8 8 | pass |
+| quarter | 8 9 8 8 8 9 8 9 | pass |
+| face | 8 8 8 8 8 8 8 8 | pass, just |
+| rear | 8 9 9 8 8 8 8 9 | pass |
+| wind-up | 8 8 7 7 6 7 8 8 | fail |
+| strike | 8 8 8 8 6 9 8 8 | fail |
+| death | 7 8 5 7 5 5 8 7 | fail |
+| front threat | 8 8 8 8 8 9 8 8 | pass |
 
 Required, in order:
-1. Brow grown out of the head shield as a worn, pitted plate that casts a shadow; dark, wet, deep eyes with a small sharp reflection and moist rim; small side eyes.
-2. Leg joints closed by collars and folded membrane, tapered ends, leg roots spread along the body.
-3. The sting lands past the claws where Pip stands, body lunging, front legs bracing.
-4. No smeared texture on the near arm, no pinched folds at the mouth or claw palm, claw chips in real relief.
-5. Sting bulb a pitted, hairy teardrop with a seam and thin amber walls that glow in backlight.
-6. Wind-up coils back, drops and opens the claws; threat shows the face; in death legs curl unevenly and eyes dull. Thin hairs must not break into dots at a distance.
+1. No black patches baked where parts touch at rest. Check spider and centipede for it too.
+2. Death: legs curl under with every joint connected, eyes seated and dull, one side lower.
+3. Wind-up: clear ground between the near claw and the face, tail coil visible above the back.
+4. Belly membrane without zebra stripes; rear edge of the brow sunk into the shield.
 
-Keep: tail plates and worn edges, wet dark claws, red to black colour, claw size, planted feet, threat silhouette.
-Apply 1, 2 and 4 to the spider and centipede before submitting them.
-Round 2: the same seven frames, threat from the front (turn 0, eye .3,.5,-5, aim 0,.9,0, lens 44) and `tools/check_scale.py` output.
+Keep: tail armour, red claw palms with raised domes, pleated membranes, black sting curve, wet highlights, strike direction, raised-claw threat.
+Round 3 frames: strike and death from both sides, wind-up, flank close-up. Resend others only if they change.
+Round 1 (all fixed except as above): brow and eyes, leg joints, strike reach, texture folds, sting bulb, poses.
 
 ## How it fits together
 - `src/player.gd` moves Pip; `src/combat/staff.gd` decides swings, dodge, flinch; `follow_camera.gd` is the camera rig. `player.apply_xp(total)` sets level from `progression.gd`.

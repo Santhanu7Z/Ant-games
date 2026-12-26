@@ -9,7 +9,7 @@ from creature_lib import *
 FUR, CREAM, DARK = rgb("#7a3416"), rgb("#f0cd8a"), rgb("#1f0e0c")
 RUST, JAW, SKIN_C = rgb("#c0561a"), rgb("#8f2412"), rgb("#6a3a22")
 BLACK = rgb("#070404")
-IRIS = lambda u, a, p: eye_paint(u, a, BLACK * .5, rgb("#0b1f14"), rgb("#5fae3c"))
+IRIS = lambda u, a, p: eye_paint(u, a, BLACK * .5, rgb("#07140d"), rgb("#3f8a2c"))
 # The soft coat is drawn by creature_fur.gdshader; the last value is its length.
 FURRY, VELVET, TRIM = (.10, .10, .05, .75), (.12, .25, .0, 1.0), (.10, .10, .05, .35)
 rng = np.random.default_rng(7)
