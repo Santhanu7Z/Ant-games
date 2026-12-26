@@ -12,3 +12,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-26 04:43 **claude** took vehicle-engineer
 - 2026-12-26 04:43 **claude** took mission-designer
 - 2026-12-26 04:43 **claude** took character-artist
+- 2026-12-26 04:43 **claude** took environment-artist
