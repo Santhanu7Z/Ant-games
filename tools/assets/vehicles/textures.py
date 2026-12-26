@@ -192,6 +192,11 @@ def main():
     al = np.clip(.90 + (c - .5) * .16 + sc * .16 + fine * .05 - grime * .30, 0, 1)[..., None] * (1 - grime[..., None] * np.array([.02, .12, .26]))
     save("painted", al, noise(16, 16, 64, 3) * .10 - sc * .22 - fine * .10 - scuff * .03, 1.0, .42 + sc * .3 + scuff * .38 + grime * .25 + (c - .5) * .3)
 
+    # Smooth moulded plastic: clean faces, hairline scratches, no blotches.
+    hair = scratches(161, 420, .10)
+    al = np.clip(.95 + (c - .5) * .05 + sc * .05 + hair * .03, 0, 1)[..., None] * np.ones(3)
+    save("moulded", al, -sc * .035 - hair * .015, 1.0, .30 + sc * .16 + hair * .08 + scuff * .16 + (c - .5) * .08)
+
     # Bottle-cap lacquer, chipped to bare tin and rust.
     chip, halo = rust_mask(65, .60)
     chip = np.maximum(chip, smooth(sc, .55, .8))
@@ -204,7 +209,7 @@ def main():
     save("cappaint", lac * (1 - m) + (rustc * (1 - bare) + bare * hexc("#c9c4b8")) * m, -chip * .45 + rn * .14 * chip + noise(20, 20, 68, 2) * .05, 1.3,
          (.30 + sc * .3 + grime * .3) * (1 - chip) + chip * (.85 - bare[..., 0] * .45), chip * bare[..., 0])
 
-    rust, rh = rust_mask(69, .575)
+    rust, rh = rust_mask(69, .67)
     brush = noise(3, 160, 70, 3)
     st = np.clip(.74 + (c - .5) * .35 + (brush - .5) * .25 + sc * .25 - rh * .25, 0, 1)[..., None] * np.array([1.0, .97, .92])
     m = rust[..., None]
@@ -214,7 +219,7 @@ def main():
 
     f = sample(noise(46, 2, 21, 4), x + np.sin(y * 6.28) * .03, y)
     v = smooth(noise(34, 2, 72, 1), .60, .82)
-    save("samara", ramp(.60 + (f - .5) * 1.1 - v * .30 + (noise(6, 6, 73) - .5) * .4, [(0, "#6b3f17"), (.45, "#c08c42"), (.8, "#e6c27a"), (1, "#f8e5b4")]), f * .4 + v * .5, 1.2, .62)
+    save("samara", ramp(.86 + (f - .5) * .45 - v * .34 + (noise(6, 6, 73) - .5) * .25, [(0, "#6b3f17"), (.45, "#c08c42"), (.8, "#e6c27a"), (1, "#f8e5b4")]), f * .4 + v * .5, 1.2, .62)
 
     s6 = noise(6, 6, 23, 7, .62)
     e3, w3 = voronoi(13, 13, 74, x + (noise(9, 9, 75) - .5) * .06, y)

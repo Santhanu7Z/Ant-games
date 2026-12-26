@@ -162,7 +162,21 @@ def button_wheel(p, r=.34):
     prof = [(-.050, .001), (-.050, r * .50), (-.052, r * .76), (-.060, r * .82), (-.062, r * .90), (-.054, r * .955), (-.040, r * .985), (-.020, r), (.018, r),
             (.040, r * .985), (.058, r * .955), (.070, r * .915), (.073, r * .87), (.068, r * .825), (.054, r * .785), (.040, r * .755), (.033, r * .70), (.031, r * .55), (.030, r * .30), (.034, .001)]
     p.lathe(prof, "button", sides=96, chips=(13, .085), chipcolor=(1.5, 1.42, 1.3), tile=.62)
-    p.soil((0, 0, 0), r * .90, r * 1.02)
+    # Dirt stays where a rolling button cannot shed it: the groove inside the
+    # rim, round the holes, and a worn line on the tread.
+    out = []
+    for v, f, u, m, c in p.chunks:
+        q = np.linalg.norm(v[:, 1:], axis=1)
+        a = np.arctan2(v[:, 1], v[:, 2])
+        patchy = np.clip(.72 + .3 * np.sin(a * 5 + 1) + .2 * np.sin(a * 13), 0, 1)
+        front = v[:, 0] > 0
+        k = np.exp(-((q - r * .735) / (r * .040)) ** 2) * front * .75 * patchy
+        k = np.maximum(k, (q > r * .97) * np.exp(-((v[:, 0] - .002) / .016) ** 2) * .42 * patchy)
+        o = r * .41
+        near = np.min([np.hypot(v[:, 1] - y * o, v[:, 2] - z * o) for y in (-1, 1) for z in (-1, 1)], axis=0)
+        k = np.maximum(k, np.clip(1.5 - near / .062, 0, 1) * .6)
+        out.append((v, f, u, m, c * (1 - k[:, None]) + lin("#6e5136") * k[:, None]))
+    p.chunks = out
 
 
 def cut_holes(ob, r=.34, at=.155, radius=.062):
@@ -259,7 +273,7 @@ def tube_cap(p, r=.42, w=.56):
     rib = lambda th, i: 1 - (.055 * np.clip(.5 - .9 * np.cos(th * n), 0, 1) if 3 <= i <= 8 else 0)
     h = w / 2
     prof = [(-h, .001), (-h, r * .78), (-h * 1.0, r * .93), (-h * .94, r), (-h * .86, r), (-h * .3, r * .985), (h * .3, r * .97), (h * .74, r * .955), (h * .84, r * .95), (h * .95, r * .90), (h, r * .80), (h * .97, r * .60), (h * .92, r * .57), (h * .92, .001)]
-    c = lin("#dfe9ea")
+    c = lin("#7db4d8")
     p.lathe(prof, "plastic", color=c, sides=n * 6, radial=rib, tile=.6)
     p.soil((0, 0, 0), r * .93, r * 1.06, "#7a5536")
     p.lathe([(h * .93, r * .54), (h * 1.05, r * .52), (h * 1.05, r * .44), (h * .93, r * .42)], "paint", color=lin("#c4502f"), sides=40)
@@ -316,15 +330,14 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
     M = np.stack([d, n, -e], 1)
     p.blob(np.asarray(root, float) + d * .06, V(.115, .058, .080), "samara", lin("#c58a4c") * tone, 12, 8, .05, axes=M)
     rows, rows2, cols = [], [], []
-    for i, s in enumerate(np.linspace(0, 1, 12)):
-        w = wing * (math.sin(min(1, s * 1.15 + .12) * math.pi * .62) ** 1.2) * (1 if s < .86 else math.sqrt(max(.02, 1 - ((s - .86) / .145) ** 2)))
+    for i, s in enumerate(1 - (1 - np.linspace(0, 1, 30)) ** 1.7):
+        w = wing * (math.sin(min(1, s * 1.15 + .12) * math.pi * .62) ** 1.2) * (1 if s < .66 else math.sqrt(max(.0, 1 - ((s - .66) / .345) ** 2)))
         r = []
-        for k in np.linspace(0, 1, 6):
-            y = .016 * math.sin(k * 9 + s * 3) * k + .05 * k * s
+        for k in np.linspace(0, 1, 9):
+            y = .016 * math.sin(k * 9 + s * 3) * k + .09 * k * s + .012 * math.sin(k * 5 - s * 26) * k
             r.append(np.asarray(root, float) + d * (.10 + s * length) + e * (-.045 + k * w * 1.15) + n * y)
         rows.append(np.array(r) + n * .006)
         rows2.append(np.array(r) - n * .006)
-        cols.append([lin("#ffffff") * tone * (1.0 - .28 * k * s) for k in np.linspace(0, 1, 6)])
+        cols.append([lin("#ffffff") * tone * (1.0 - .20 * (1 - k) - .12 * max(0, math.sin((s - k * .5) * 34)) ** 4) for k in np.linspace(0, 1, 9)])
     p.grid(rows, "samara", np.array(cols), closed=False, uvscale=(1, 1))
-    p.grid(rows2, "samara", np.array(cols) * .9, closed=False, flip=True)
     p.tube([np.asarray(root, float) + d * t + e * -.045 + n * .004 for t in np.linspace(.08, .10 + length * .97, 8)], np.linspace(.026, .010, 8), "samara", lin("#b67c42") * tone, 6)

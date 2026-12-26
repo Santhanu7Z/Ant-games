@@ -20,7 +20,7 @@ func _ready() -> void:
 		for i in range(ids.size()):
 			var item := Visual.lying(ids[i])
 			add_child(item)
-			item.position = Vector3((i % 4 - 1.5) * 3.0, 0, (floori(i / 4.0) - 1) * 3.0)
+			item.position = Vector3((i % 4 - 1.5) * 3.6, 0, (floori(i / 4.0) - 1) * 3.6)
 	elif mode == "one":
 		_cart(_design(who), 0.0, 0.0)
 	elif mode == "rivals":

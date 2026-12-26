@@ -4,7 +4,7 @@ import os
 import numpy as np
 from PIL import Image
 import textures as T
-from textures import _xx as x, _yy as y, noise, smooth, voronoi, scratches, ramp, rust_mask, save, blur
+from textures import _xx as x, _yy as y, noise, sample, hexc, smooth, voronoi, scratches, ramp, rust_mask, save, blur
 
 
 def main():
@@ -33,9 +33,40 @@ def main():
     fold = np.clip(line, 0, 1)
     milky = smooth(noise(5, 5, 207, 5), .50, .80)
     h = (h - h.min()) / (h.max() - h.min())
-    a = np.clip(.10 + fold * .34 + slope * .20 + milky * .14, 0, 1)
+    a = np.clip(.17 + fold * .50 + slope * .30 + milky * .20, 0, 1)
     rgb = np.clip(.93 + fold[..., None] * .07 - (1 - fold[..., None]) * np.array([.05, .01, .0]), 0, 1)
-    save("wrap", rgb, h, 3.2, .07 + milky * .28)
+    # The sun, put on with a chewed-grass brush: streaky, thin at the ends of
+    # each stroke, flaked off along the folds. v runs down the sail.
+    V = 1 - y
+    px, py = (x - .5) * 1.90, (V - .47) * 1.40        # in the sail's own units
+    rad, ang = np.hypot(px, py), np.arctan2(py, px)
+    hairs = noise(5, 210, 221, 3)
+    sweep = sample(noise(90, 4, 222, 3), (ang / math.tau) % 1, (rad * 1.7) % 1)
+    shaky = (noise(9, 9, 223, 4) - .5)
+    crack = smooth(fold, .18, .5)
+    layer = np.zeros_like(x)
+    ink = np.zeros(x.shape + (3,))
+    def dab(shape, colour, streak, body):
+        nonlocal layer, ink
+        m = np.clip(shape, 0, 1) * np.clip(body + (streak - .5) * 1.5, .12, 1) * (1 - crack * .85)
+        ink = ink * (1 - m[..., None]) + hexc(colour) * m[..., None]
+        layer = np.maximum(layer, m)
+    edge = lambda q, soft=.010: smooth(-q, -soft, soft)
+    dab(edge(rad - .255 - shaky * .075 - (hairs - .5) * .06), "#d23c25", hairs, .74)
+    dab(edge(rad - .150 - shaky * .09), "#e8662f", hairs, .30)
+    dab(edge(np.abs(rad - .330 - shaky * .05) - .017 - shaky * .02), "#efa529", sweep, .72)
+    for i in range(9):          # rays: one loaded stroke each, running dry
+        t = i / 9 * math.tau + .1
+        r2, a2 = rad - .465, (ang - t + math.pi) % math.tau - math.pi
+        across = np.abs(a2 * rad + shaky * .05) - .030 * (1.25 - (r2 + .07) * 4.5)
+        dry = np.clip(1.15 - (r2 + .07) * 4.2, 0, 1)
+        dab(edge(across, .007) * edge(np.abs(r2) - .085 - shaky * .05), "#d23c25" if i % 2 else "#efa529", sweep * .6 + dry * .45, .55)
+    for dx, L in ((-.08, .19), (.10, .11), (.03, .26)):     # it ran a little
+        run = edge(np.abs(px - dx - shaky * .03) - .008, .004) * smooth(py, .18, .22) * (1 - smooth(py, .22 + L, .23 + L))
+        dab(run, "#d23c25", hairs, .5)
+    rgb = rgb * (1 - layer[..., None]) + ink * layer[..., None]
+    a = np.maximum(a, np.clip(layer * 1.05, 0, .93))
+    save("wrap", rgb, h, 3.2, .07 + milky * .20 + layer * .38)
     p = f"{T.OUT}/wrap.png"
     im = np.asarray(Image.open(p).convert("RGB"))
     Image.fromarray(np.dstack([np.full_like(im, 255) * 0 + (rgb * 255).astype(np.uint8), (a * 255).astype(np.uint8)])).save(p, optimize=True)

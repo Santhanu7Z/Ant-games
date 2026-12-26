@@ -11,6 +11,12 @@ Vehicles are built from junk: catalogue, assembly rules, statistics, simulation,
 ## Merge together, not alone
 The course centre moved from (18, -18) to (20, -19.5) so that the road clears the workshop. `race_course.gd` has it here; `layout.gd` (TRACK_CENTER, TRACK_HALF 4.6) is on `agent/environment-artist`, and GRID (20, 0, -9.5), in `src/mission/places.gd`, is on `agent/mission-designer`. The lead merges the three branches at once and updates ARCHITECTURE.md. Approved by the lead.
 
+## Judge, spoon cart round 1 (4f45d2d): FAIL, close
+colour/materials/form/layout/clean/identity/craft. Front 8/7/8/6/7/9/8, rear 8/7/8/7/7/9/8, macro 8/7/8/8/7/9/8, bowl 8/7/8/7/7/9/8, on the track 8/7/8/9/7/9/8.
+Required: (1) buttons: dirt only in holes, rim groove and tread, clean glossy faces, pale chipped edges; (2) woven speckle on buttons and bowl: test with the sun's shadow off, then tell environment-artist or fix our maps; (3) sail: more visible film, haze in folds, hem, belly; sun emblem brushed, uneven, see-through, cracked at creases; (4) the disc row on the bowl must be an obvious repair or go, rope through bored holes with lips, remove straight fibres on the underside, thicker flyaways; (5) mast plainly a turned cocktail stick with tapered point and painted band or frill; (6) shoot on the track or clear ground, no yard bunting across the cart.
+Keep: rope (9, the standard for all lashings), pencil stub and band drive, snapped handle, chipped rims, cut wood ends, silhouette.
+Round 2 frames: front and rear three-quarter, wheel macro, bowl, sail close-up against the sky, Pip seated with the tiller. Then the other parts as a line-up, then two or three builds.
+
 ## Next
 1. Spoon cart with the wrap sail was submitted to the visual judge at 4f45d2d (round 1): act on the verdict. Then the rest of set 1.
 2. Race course models are built (`track_*.glb`, build_track.py) and look good in `tests/dev/race_view.gd`; not judged yet. Signature view 7.

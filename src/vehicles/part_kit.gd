@@ -14,19 +14,22 @@ const MATERIALS := {
 	"leafvein": ["", 0.5, 0.0, 0.0, "leaf"],
 	"matchwood": ["matchwood", 1.0, 0.0, 0.8],
 	"matchhead": ["stone", 0.95, 0.0, 1.2],
-	"button": ["painted", 0.62, 0.0, 0.6],
+	"button": ["moulded", 0.9, 0.0, 0.6, "gloss"],
 	"cappaint": ["cappaint", 0.9, 0.0, 0.8],
-	"steel": ["steel", 1.0, 1.0, 0.7],
+	"steel": ["steel", 1.1, 0.6, 0.7],
 	"samara": ["samara", 1.0, 0.0, 0.8, "leaf"],
 	"earth": ["earth", 1.0, 0.0, 1.0],
 	"stone": ["stone", 1.0, 0.0, 1.0],
 	"cloth": ["painted", 0.95, 0.0, 0.3, "leaf"],
-	"plastic": ["painted", 0.55, 0.0, 0.45, "plastic:#6b5a40"],
-	"spoonplastic": ["painted", 0.42, 0.0, 0.45, "plastic:#5fae9f"],
+	"plastic": ["moulded", 1.0, 0.0, 0.5, "plastic:#6b5a40"],
+	"spoonplastic": ["moulded", 0.9, 0.0, 0.5, "plastic:#5fae9f"],
 	"wrap": ["wrap", 1.0, 0.0, 1.0, "film"],
 	"rubber": ["painted", 1.25, 0.0, 0.5],
 	"pencil": ["painted", 0.75, 0.0, 0.5],
-	"tin": ["tin", 1.0, 1.0, 0.6],
+	"tin": ["tin", 1.0, 0.7, 0.6],
+	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
+	"turned": ["moulded", 1.7, 0.0, 0.6],
+	"penny": ["tin", 1.1, 0.6, 0.6],
 	"feather": ["", 0.75, 0.0, 0.0, "leaf"],
 	"dew": ["", 0.05, 0.0, 0.0, "glass:#dff2f0:0.35"],
 	"nectar": ["", 0.06, 0.0, 0.0, "glow:#ffae1a:0.75"],
@@ -59,7 +62,7 @@ static func material(kind: String) -> StandardMaterial3D:
 		"leaf":
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.backlight_enabled = true
-			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else Color(0.42, 0.30, 0.14)
+			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
 		"plastic":   # thin moulded plastic: light comes through it
 			m.backlight_enabled = true
 			m.backlight = Color(option[1])
@@ -68,13 +71,20 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.clearcoat_enabled = true
 			m.clearcoat = 0.25
 			m.clearcoat_roughness = 0.35
+		"gloss":     # polished button: a hard sheen over a soft body
+			m.clearcoat_enabled = true
+			m.clearcoat = 0.7
+			m.clearcoat_roughness = 0.16
+			m.rim_enabled = true
+			m.rim = 0.25
 		"film":      # cling film: nearly clear, with bright creases
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.backlight_enabled = true
 			m.backlight = Color(0.75, 0.78, 0.72)
 			m.rim_enabled = true
-			m.rim = 0.5
+			m.rim = 1.0
+			m.rim_tint = 0.0
 			m.metallic_specular = 0.9
 		"shade":
 			m.albedo_color = Color(option[1])
