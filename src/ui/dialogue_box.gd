@@ -106,10 +106,10 @@ func _add_row(index: int, text: String, y: float) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_pick(index))
 	var cap := Look.key(row, str(index + 1), 32)
-	cap.position = Vector2(24, 14)
+	cap.position = Vector2(26, 15)
 	var line := Look.label(row, Look.sans(), 22, Look.CREAM)
 	line.name = "Text"
-	Look.put(line, 70, 12, 540, 36)
+	Look.put(line, 72, 15, 540, 36)
 	line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	line.text = text
 	rows.append(row)

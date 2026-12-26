@@ -65,17 +65,22 @@ static func picture(parent: Node, name: String, width: float = 0.0) -> TextureRe
 	parent.add_child(result)
 	return result
 
-## A scrap of stitched hide that can be cut to any size.
+## A scrap of stitched hide that can be cut to any size with `cut`.
 static func scrap(parent: Node) -> NinePatchRect:
 	var result := NinePatchRect.new()
 	result.texture = art("scrap")
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		result.set_patch_margin(side, 45)
+		result.set_patch_margin(side, 88)
 	result.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_TILE_FIT
 	result.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result.scale = Vector2.ONE * 0.5  # scale-ok: artwork is drawn at twice its size
 	parent.add_child(result)
 	return result
+
+static func cut(piece: NinePatchRect, at: Rect2) -> void:
+	piece.position = at.position
+	piece.size = at.size * 2.0
 
 ## A bone button with a key's name on it.
 static func key(parent: Node, text: String, height: float = 34.0) -> Control:

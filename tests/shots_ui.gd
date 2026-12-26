@@ -70,8 +70,9 @@ func _tow() -> void:
 	for kind in ["twig_frame", "button", "pencil"]:
 		if world.quest.pickup(kind) != null:
 			world.collect(world.quest.pickup(kind))
-	_at(Vector3(-2.2, 0, -24.4), 0.5)
-	world.trolley.position = Vector3(-1.0, 0, -22.4)
+	_at(Vector3(3.4, 0, -15.9), -0.1)
+	world.trolley.position = Vector3(3.2, 0, -11.9)
+	world.trolley.rotation.y = 0.0
 	world.pip.take_damage(30)
 	world.hud.hush()
 	await _shot("tow", 1.6)
@@ -96,7 +97,9 @@ func _workshop() -> void:
 	world.commit_build()
 
 func _aside() -> void:
-	_at(Vector3(0, 0, 1.5), 0.15)
+	_at(Vector3(0, 0, -8.5), 0.0)
+	world.trolley.position = Vector3(0, 0, -4.4)
+	world.trolley.rotation.y = 0.0
 	world.hud.say("Moss", "The carpenters have moved their line up to the drain. Nobody asked the weavers about it.")
 	await _shot("aside", 0.8)
 	world.hud.hush()

@@ -85,6 +85,12 @@ func start(design: Dictionary) -> void:
 		cart.rider_mount().add_child(model)
 		model.name = "Rider"
 		model.position = cart.seat()
+		if model.has_method("play_action"):
+			model.play_action(&"drive")
+		if model.has_method("set_prop_visible"):
+			model.set_prop_visible(false)
+		if i == 0:
+			cart.visual().add_controls()
 		drivers.append(cart)
 	camera = Chase.new()
 	add_child(camera)
@@ -200,7 +206,7 @@ func _on_gate(who: int, gate: int, gum: bool) -> void:
 
 func _on_shed(who: int, keys: Array, before: Dictionary) -> void:
 	var cart = drivers[who]
-	_litter.drop(cart, keys, sim.bodies[who])
+	_litter.drop(cart, keys, sim.debris.pieces)
 	Audio.sfx(&"clash", cart.global_position, -3.0)
 	if who == 0:
 		var names := Build.Assembly.keys(before)

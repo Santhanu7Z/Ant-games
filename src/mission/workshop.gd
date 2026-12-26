@@ -94,7 +94,7 @@ func leave() -> void:
 	if world.quest.built and not Build.validate(world.quest.design, world.quest.inventory):
 		world.quest.built = false
 	world.trolley.set_design(world.quest.design if world.quest.built else Build.starter())
-	world.trolley.position = world._on_ground(world.pip.position + world.pip.global_basis.z * 2.0)
+	world.trolley.position = world._on_ground(world.pip.position + world.pip.global_basis.z * 4.0)
 	world._hitch()
 	world._resume()
 	world._play(&"explore")

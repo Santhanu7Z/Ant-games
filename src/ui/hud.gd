@@ -194,7 +194,7 @@ func set_prompt(text: String) -> void:
 		prompt.reset_size()
 		prompt.position = Vector2(640 - prompt.size.x * 0.5, 610)
 		prompt_scrap.show()
-		Look.put(prompt_scrap, prompt.position.x - 44, 586, prompt.size.x + 88, 92)
+		Look.cut(prompt_scrap, Rect2(prompt.position.x - 48, 578, prompt.size.x + 96, 108))
 		prompt.set_meta("home", prompt.position)
 		Look.enter(prompt, Vector2(0, 8), 0.2)
 
@@ -205,8 +205,8 @@ func say(who: String, text: String, seconds: float = 0.0) -> void:
 	var wide := minf(620.0, Look.sans().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 4.0)
 	var tall := Look.sans().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, 24).y
 	wide = maxf(wide, Look.serif().get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x)
-	var top := 664.0 - tall - 62.0
-	Look.put(bark_scrap, 640.0 - wide * 0.5 - 50.0, top - 38.0, wide + 100.0, tall + 104.0)
+	var top := 642.0 - tall - 62.0
+	Look.cut(bark_scrap, Rect2(640.0 - wide * 0.5 - 52.0, top - 40.0, wide + 104.0, tall + 110.0))
 	bark_name.position = Vector2(640.0 - wide * 0.5, top)
 	Look.put(bark_text, 640.0 - wide * 0.5, top + 28.0, wide, tall)
 	bark_text.text = text

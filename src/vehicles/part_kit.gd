@@ -7,7 +7,7 @@ const DIR := "res://assets/models/vehicles/"
 const MATERIALS := {
 	"bark": ["bark", 1.0, 0.0, 1.0],
 	"cutwood": ["cutwood", 1.0, 0.0, 0.8],
-	"thread": ["thread", 1.0, 0.0, 1.0],
+	"thread": ["thread", 1.0, 0.0, 1.0, "shade:#d9dfe6"],
 	"paint": ["paint", 1.0, 0.0, 0.6],
 	"fuzz": ["", 0.9, 0.0, 0.0, "leaf"],
 	"leaf": ["leaf", 1.0, 0.0, 0.8, "leaf"],
@@ -76,6 +76,8 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.rim_enabled = true
 			m.rim = 0.5
 			m.metallic_specular = 0.9
+		"shade":
+			m.albedo_color = Color(option[1])
 		"tint":
 			m.albedo_color = Color(option[1])
 			m.rim_enabled = true
@@ -114,7 +116,7 @@ static func part(id: String) -> Node3D:
 	return _scenes[id].instantiate()
 
 ## How a find lies when it is put down: wheels flat, long things on their side.
-const LYING := {"pencil": Vector3.FORWARD, "feather": Vector3.FORWARD, "wrap_sail": Vector3.BACK}
+const LYING := {"pencil": Vector3.FORWARD, "cocktail_stick": Vector3.FORWARD, "feather": Vector3.FORWARD, "wrap_sail": Vector3.BACK}
 
 ## A find lying on the ground: the same model that goes on the cart, at the
 ## same size, set down on y = 0. Its extent is in the "size" meta value.

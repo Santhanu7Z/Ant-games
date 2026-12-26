@@ -64,6 +64,8 @@ UNIT = 1.5
 
 
 class Part:
+    detail = 1.0    # lower for a big part with a great many lashings
+
     def __init__(self, seed=1):
         self.rng = np.random.default_rng(seed)
         self.chunks = []   # (verts, faces, uvs, material, colours)
@@ -141,7 +143,7 @@ class Part:
         u, w = frame(axis)
         ang = rng.random() * TAU
         side = u * math.cos(ang) + w * math.sin(ang)
-        n = max(7, int(length / max(.030, r * .55)) + 2)
+        n = max(7, int(length / max(.045, r * .75)) + 2)
         t = np.linspace(0, 1, n)
         path = a + np.outer(t, b - a) + np.outer(np.sin(t * math.pi) * bend, side)
         path += np.outer(np.sin(t * math.pi * 3 + rng.random() * 6) * bend * 0.4, np.cross(axis, side))
@@ -242,7 +244,8 @@ class Part:
         P = np.asarray(P, float)
         L = lengths(P)
         pitch = r * 6.4
-        n = max(4, int(L[-1] / (step or pitch / 5.2)) + 1)
+        n = max(4, int(L[-1] / (step or pitch / (5.2 * self.detail))) + 1)
+        sides = sides if self.detail == 1 else 6
         s = np.linspace(0, L[-1], n)
         path = np.stack([np.interp(s, L, P[:, k]) for k in range(3)], 1)
         a = np.arange(sides) / sides * TAU
@@ -432,6 +435,13 @@ class Part:
         self.chunks = out
 
     # -- output -----------------------------------------------------------------
+    def absorb(self, other, at, turn=(1, 1, 1)):
+        """Add another part's shapes at a place, optionally with axes flipped
+        (two of them, so that faces still point outwards)."""
+        for v, f, u, m, c in other.chunks:
+            self.chunks.append((v * np.asarray(turn) + at, f + self.n, u, m, c))
+        self.n += other.n
+
     def grow(self, k):
         """Redraw everything so far k times the size (number or x, y, z)."""
         self.chunks = [(v * k, f, u, m, c) for v, f, u, m, c in self.chunks]

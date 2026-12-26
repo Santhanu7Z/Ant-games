@@ -1,18 +1,18 @@
 extends RefCounted
 ## Drives a CartBody with the same three controls the player has. The numbers
-## are the driver's nature; the cart supplies the rest. pace: the speed in m/s
+## are the driver's nature; the cart supplies the rest. pace: the speed in cm/s
 ## each is content with on the open stretches.
 const Course = preload("res://src/vehicles/race_course.gd")
 const Balance = preload("res://src/vehicles/assembly_stats.gd")
 const STYLES := {
 	# Holds the middle, brakes early, shuts the door on anyone behind.
-	"onyx": {"pace": 5.75, "nerve": 0.86, "line": 0.35, "nectar": 0.25, "avoid": 0.15, "block": 1.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
+	"onyx": {"pace": 5.10, "nerve": 0.86, "line": 0.35, "nectar": 0.25, "avoid": 0.15, "block": 1.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
 	# Late on the brakes, slides wide, leans on whoever is alongside.
-	"ember": {"pace": 5.75, "nerve": 1.22, "line": 0.75, "nectar": 0.55, "avoid": 0.1, "block": 0.0, "lunge": 0.8, "flick": 0.0, "last": 1.0},
+	"ember": {"pace": 5.10, "nerve": 1.22, "line": 0.75, "nectar": 0.55, "avoid": 0.1, "block": 0.0, "lunge": 0.8, "flick": 0.0, "last": 1.0},
 	# Darts from drop to drop and never keeps a line.
-	"mint": {"pace": 5.95, "nerve": 1.0, "line": 0.5, "nectar": 1.0, "avoid": 0.9, "block": 0.0, "lunge": 0.0, "flick": 0.5, "last": 0.985},
+	"mint": {"pace": 4.90, "nerve": 1.0, "line": 0.5, "nectar": 1.0, "avoid": 0.9, "block": 0.0, "lunge": 0.0, "flick": 0.5, "last": 0.985},
 	# Clean inside line, no contact, saves the cart for the final lap.
-	"vale": {"pace": 5.50, "nerve": 0.95, "line": 1.0, "nectar": 0.35, "avoid": 1.0, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.03},
+	"vale": {"pace": 4.40, "nerve": 0.95, "line": 1.0, "nectar": 0.35, "avoid": 1.0, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.03},
 	# Reference driver for balance tests: competent, no quirks.
 	"steady": {"pace": 20.00, "nerve": 1.0, "line": 0.85, "nectar": 0.8, "avoid": 0.7, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
 }
@@ -50,18 +50,26 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 		if i == me:
 			continue
 		var other = bodies[i]
-		var ahead: float = other.distance - body.distance
+		if other.finished_at >= 0.0:
+			continue
+		var ahead := Course.separation(body.distance, other.distance)
 		if ahead > 0.0 and ahead < 7.0 and absf(other.lane - body.lane) < 2.3:
 			var room := 1.0 if other.lane < body.lane or other.lane < -0.9 else -1.0
 			target = lerpf(target, other.lane + room * 2.5, style.avoid)
 			if style.lunge > 0.0:
 				target = lerpf(target, other.lane + room * 1.7, style.lunge)
 		elif ahead <= 0.0 and ahead > -7.0 and style.block > 0.0:
-			target = lerpf(target, clampf(other.lane, -2.4, 2.4), 0.7 * style.block)
+			# Shuts the door for a few seconds, then has to look at the road
+			# again and leaves a gap: there is always a way past.
+			if sin(clock * 0.8 + _phase) > 0.35:
+				target = lerpf(target, clampf(other.lane, -2.4, 2.4), 0.7 * style.block)
+			else:
+				target = lerpf(target, 2.2 if other.lane < 0.6 else -2.0, 0.8 * style.block)
 		if absf(ahead) < 3.0 and style.lunge > 0.0 and absf(other.lane - body.lane) < 3.0:
 			target = lerpf(target, other.lane, 0.35 * style.lunge)
 	target = clampf(target, -2.7, 2.6)
-	steering = clampf((target - body.lane) * 1.15 - body.heading * 2.4 - body.slip * 0.35, -1.0, 1.0)
+	# Ease into lane changes and unwind the steering before crossing the target.
+	steering = clampf((target - body.lane) * 0.75 - body.heading * 3.0 - body.slip * 0.35, -1.0, 1.0)
 	# Corner speed: what the wheels can hold, and what its width can bear.
 	var look: float = body.distance + 1.0 + body.speed * 0.45
 	var curve: float = Course.curvature(look) / (1.0 + Course.curvature(look) * body.lane)
@@ -75,4 +83,4 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 	brake = 1.0 if body.speed > safe + 0.7 else 0.0
 	# Sail up while it helps, down when the wind is wrong or the bend is tight.
 	if not body.stats.sails.is_empty():
-		body.sail_up = Balance.sail_force(body.stats.sails[0], body.speed, body.wind, true).x > 0.1 and body.tilt < 0.4
+		body.sail_up = Balance.sail_force(body.stats.sails[0], body.speed, body.wind, true).x > 0.1 and body.tilt < 0.4 and body.speed < wanted + 0.7

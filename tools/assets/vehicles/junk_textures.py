@@ -1,4 +1,5 @@
 """Cling film (with alpha) and thin tinplate."""
+import math
 import os
 import numpy as np
 from PIL import Image
@@ -7,15 +8,34 @@ from textures import _xx as x, _yy as y, noise, smooth, voronoi, scratches, ramp
 
 
 def main():
-    # Film: flat facets between sharp creases, brighter and denser on the fold.
-    wx, wy = x + (noise(5, 5, 201, 3) - .5) * .16, y + (noise(5, 5, 202, 3) - .5) * .16
-    e1, w1 = voronoi(6, 5, 203, wx, wy, (1, .7))
-    e2, w2 = voronoi(17, 13, 204, wx, wy, (1, .55))
-    fold = np.maximum(1 - smooth(e1, 0, .035), (1 - smooth(e2, 0, .06)) * .55 * smooth(noise(4, 4, 205), .4, .6))
-    h = w1 * .55 + w2 * .22 + fold * .25 + noise(24, 24, 206, 3) * .10
-    a = np.clip(.13 + fold * .42 + (w2 - .5) * .07 + smooth(noise(6, 6, 207, 5), .62, .75) * .16, 0, 1)
-    rgb = np.clip(.90 + fold[..., None] * .10 - (1 - fold[..., None]) * np.array([.05, .01, .0]), 0, 1)
-    save("wrap", rgb, h, 1.1, .10 + smooth(noise(7, 7, 208, 5), .55, .75) * .30)
+    # Film that has been screwed up and pulled flat again: a few hundred
+    # straight folds, each with a sharp crest, crossing one another.
+    rng = np.random.default_rng(201)
+    h, line = np.zeros_like(x), np.zeros_like(x)
+    for i in range(420):
+        big = i < 46
+        cx, cy = rng.random(2) * 1.2 - .1
+        ang = rng.normal(math.pi / 2, .42) if rng.random() < .62 else rng.random() * math.pi
+        if big and rng.random() < .6:      # long pulls fan out from the ties along the top
+            cx, cy = (rng.integers(0, 11) + .5) / 11, rng.uniform(.80, 1.0)
+        c, s_ = math.cos(ang), math.sin(ang)
+        d, t = -(x - cx) * s_ + (y - cy) * c, (x - cx) * c + (y - cy) * s_
+        half = rng.uniform(.16, .48) if big else rng.uniform(.03, .15)
+        w = half * rng.uniform(.07, .20)
+        d = d + rng.normal(0, .04) * t * t / half
+        run = np.clip(1 - (np.abs(t) / half) ** 2, 0, 1)
+        sign = 1 if rng.random() < .6 else -1
+        side = np.where(d > 0, w, w * rng.uniform(.25, .8))
+        h += sign * w * 9 * np.exp(-np.abs(d) / side) * run
+        line += np.exp(-(d / (.0011 + .0022 * run * big)) ** 2) * run * (.8 if big else .42) * rng.uniform(.3, 1)
+    gy, gx = np.gradient(h)
+    slope = np.clip(np.hypot(gx, gy) * 26, 0, 1)
+    fold = np.clip(line, 0, 1)
+    milky = smooth(noise(5, 5, 207, 5), .50, .80)
+    h = (h - h.min()) / (h.max() - h.min())
+    a = np.clip(.10 + fold * .34 + slope * .20 + milky * .14, 0, 1)
+    rgb = np.clip(.93 + fold[..., None] * .07 - (1 - fold[..., None]) * np.array([.05, .01, .0]), 0, 1)
+    save("wrap", rgb, h, 3.2, .07 + milky * .28)
     p = f"{T.OUT}/wrap.png"
     im = np.asarray(Image.open(p).convert("RGB"))
     Image.fromarray(np.dstack([np.full_like(im, 255) * 0 + (rgb * 255).astype(np.uint8), (a * 255).astype(np.uint8)])).save(p, optimize=True)

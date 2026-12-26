@@ -8,6 +8,7 @@ const RIDERS := {"pip": [0.30, 1.5], "mint": [0.34, 1.8], "vale": [0.46, 2.6], "
 const GRAVITY := 9.8
 const LEGS := 1.5            # Pip can always scoot it along a little
 const LEGS_CUT := 4.2
+const PEGGED := 2.2          # wheels sit on an axle between two pegs, not in a knot
 const FAIR_WIND := 13.0      # following wind on the breezy side of the course
 const SAIL := 0.070          # force of one sheet of wrap per (m/s of wind)^2
 const LUFF := 0.30           # share of that when the wind is on the wrong side
@@ -247,7 +248,7 @@ static func stats(design: Dictionary, here: Array, mounts: Array, rider: String 
 		if not coat.is_empty():
 			glued += float(coat.get("hold", 0.0)) * 0.3
 		if p.type != "coat":
-			bits.append({"key": p.key, "hold": float(p.use.strength) * float(tie.firm) * glued, "position": at, "armour": float(p.use.get("armour", 0.0))})
+			bits.append({"key": p.key, "hold": float(p.use.strength) * float(tie.firm) * glued * (PEGGED if p.type == "axle" else 1.0), "position": at, "armour": float(p.use.get("armour", 0.0))})
 	# A bluff body behind a low nose slips along better than a square one.
 	drag *= 1.0 - 0.35 * maxf(0.0, nose_down)
 	for i in range(drives.size()):
