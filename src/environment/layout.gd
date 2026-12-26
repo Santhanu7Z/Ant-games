@@ -2,7 +2,7 @@ extends RefCounted
 ## Where everything in the yard goes. The ground shader, the planting and the tests all
 ## read the same trails and clearings, so foliage can never grow over a route.
 ## All coordinates are (x, z).
-const YARD_HALF := 120.0
+const YARD_HALF := 390.0
 const HERO := Rect2(-38, -44, 76, 74)
 const TRAILS = [
 	[Vector2(0,20),Vector2(0,-37),3.4],

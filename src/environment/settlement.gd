@@ -44,7 +44,9 @@ var kit
 func _ready() -> void:
 	name = "Settlement"
 	for p in PIECES:
-		kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
+		var piece: MeshInstance3D = kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
+		if p[0] in ["fence", "lamp", "rack"]:
+			piece.create_trimesh_collision()
 		if p[0] == "lamp" and kit.quality > 0:
 			var b := Basis(Vector3.UP, p[3])
 			_light(Vector3(p[1], 0, p[2]) + b * Vector3(0.68, 1.5, 0.05) * p[4], Color("#ff9d3c"), 1.3, 4.0)

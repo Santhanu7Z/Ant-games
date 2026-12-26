@@ -178,7 +178,12 @@ func _stones() -> void:
 				rock.add(kit.mesh(&"rocks", item), pose, tint)
 	# Fallen leaves placed by hand where the first path needs a shape to lead the eye.
 	for l in Layout.BIG_LEAVES:
-		rock.add(kit.mesh(&"rocks", l[0]), _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0), Color.WHITE)
+		var shape: Mesh = kit.mesh(&"rocks", l[0])
+		var pose := _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0)
+		rock.add(shape, pose, Color.WHITE)
+		var leaf := shape.create_trimesh_shape()
+		leaf.backface_collision = true
+		kit.solid(self, leaf, pose)
 	# Crushed leaf and twig trodden into the trails.
 	for i in int(1500 * density):
 		var p := _spot(Layout.HERO)
