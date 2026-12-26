@@ -295,9 +295,9 @@ class Body:
         y = self.brow_c[1] - c[1] - b["drop"] * (t * 0.9 + 0.15) ** 2 - b.get("tilt", 0.0) * t
         p, _ = self.on_head(x, y, b["r"] * 0.25)
         rad = b["r"] * np.array([0.62, 0.95, 1.0, 0.95, 0.82, 0.62, 0.32])
-        brow = sweep(list(p), list(rad), srgb(b["col"]), CLOTH if b.get("bushy") else self.kind, "brow_r", sides=10, up=(0, 0, 1),
+        brow = sweep(list(p), list(rad), srgb(b["col"]), CLOTH if b.get("bushy") else HUSK, "brow_r", sides=10, up=(0, 0, 1),
                         bump=(lambda u, a: 0.14 * np.sin(u * 40 + a * 3)) if b.get("bushy") else None)
-        brow.c[:, 3] = 0.25
+        brow.c[:, 3] = 0.8
         self.both(brow)
         self._mouth()
 
@@ -369,8 +369,8 @@ class Body:
         rr = R + 0.0050
         rim = np.stack([x, y, -np.sqrt(np.maximum(rr * rr - x * x - y * y, 1e-5))], 1)
         thick = np.where(np.sin(t) > 0, 0.0062, 0.0050) * e.get("rim", 1.0)
-        part = sweep(rim, thick, self.face_col * 0.55, self.kind, "head", sides=7, caps=False)
-        part.c[:, 3] = 0.35
+        part = sweep(rim, thick, self.face_col * 0.40, HUSK, "head", sides=7, caps=False)
+        part.c[:, 3] = 0.6
         self.both(part.move(self.eye_rot, self.eye_c))
 
     def _mouth(self):
