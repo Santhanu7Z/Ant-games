@@ -91,7 +91,8 @@ for i in range(COUNT):
         fat = 1.35 if last else 1.0
 
         def paint(u, an, p, last=last):
-            c = lerp(LEG, BAND, .55 * max(0, math.sin(an)) + .25 * marble(p, 9, .45, .6))
+            c = lerp(LEG, BAND, .50 * max(0, math.sin(an)) + .30 * marble(p, 9, .45, .6))
+            c = lerp(c, TIP, .55 * marble(p + 4, 16, .56, .66) + .45 * bump(u, .72, .05))
             return lerp(c, TIP, max(smooth((u - .80) / .12), .8 * bump(u, .06, .06)) if not last else smooth((u - .3) / .5))
         s.blob(hip, (.085, .08, .085), bone, TIP * .8, sides=12, n=7, mask=SKIN)
         s.segment([hip, lerp(hip, knee, .5) + V(0, .02, 0), knee], [.070 * fat, .080 * fat, .062 * fat], name + "a", paint, skin=TIP, sides=11, n=3, small=True, lip=.10, mask=(.45, .2, .85))
@@ -118,7 +119,9 @@ def skull(u, a):
 
 def head_paint(u, a, p):
     top = max(0.0, math.sin(a))
-    c = lerp(HEAD, TIP, .7 * marble(p, 6, .46, .62) * top)
+    c = lerp(HEAD, TIP * .8, .85 * marble(p, 6, .42, .60) * top)
+    c = lerp(c, BACK * 1.2, .75 * smooth((.62 - abs(math.cos(a)) - .3 * noise(p * 7)) / .25) * top * smooth((.80 - u) / .3))  # the back's blue-black runs onto the shield
+    c = lerp(c, rgb("#d9b45a"), .6 * marble(p + 9, 15, .62, .68) * top)
     c = lerp(c, BAND, .8 * bump(u, .95, .05) + .55 * bump(abs(math.cos(a)), 1, .16))
     return lerp(c, BLACK * 2, .55 * bump(abs(math.cos(a)), 0, .07) * top)
 
@@ -137,12 +140,12 @@ s.tube([(0, HIGH + .01, -.80), (0, HIGH + .045, -.62), (0, HIGH + .06, -.36), (0
 s.tube([(0, HIGH - .11, -.70), (0, HIGH - .13, -.40), (0, HIGH - .12, -.10)], [(.20, .06), (.30, .09), (.30, .09)], "head", BAND * .7, n=10, sides=22, mask=LIMB)
 
 for side, tag in ((-1, "L"), (1, "R")):
-    look_at = unit(V(side * .70, .30, -.95))
+    look_at = unit(V(side * .50, .24, -.95))
     e = V(side * .325, HIGH + .185, -.585)
     s.blob(e - look_at * .035, (.158, .150, .11), "head", TIP * .7, axis=look_at, sides=22, n=12, mask=(0, .1, .9))
     s.blob(e + look_at * .010, (.134, .134, .126), "head", IRIS, axis=look_at, sides=30, n=24, mat=EYE)
     # The brow swells out of the head shield as one worn plate over the eye.
-    ridge = [V(side * .27, HIGH + .16, -.18), V(side * .315, HIGH + .285, -.40), V(side * .325, HIGH + .335, -.59), V(side * .30, HIGH + .310, -.74)]
+    ridge = [V(side * .27, HIGH + .16, -.18), V(side * .315, HIGH + .285, -.40), V(side * .325, HIGH + .325, -.59), V(side * .235, HIGH + .245, -.77)]
     s.tube(ridge, [(.10, .06), (.155, .085), (.165, .070), (.12, .035)], "head", head_paint_at(side), n=24, sides=30, power=2.5, up=V(-side * .55, 1, 0), cap=.35,
            warp=lambda u, a, side=side: 1 + .05 * bump(abs(math.cos(a)), 1, .1) - .12 * bump(noise(V(math.cos(a) * 2.4 + side * 5, math.sin(a) * 2.4, u * 8)), .74, .1), mask=(0, 1.3, .6))
     lids, look_n = np.cross(look_at, V(0, 1, 0)), np.linspace(math.pi * .95, math.pi * 2.05, 6)
@@ -151,16 +154,16 @@ for side, tag in ((-1, "L"), (1, "R")):
         q = e + V(side * dx, dy, dz)
         s.blob(q, (.036, .036, .036), "head", BLACK * .6, sides=14, n=10, mat=EYE)
     # Feelers: eleven beads tapering in a long forward sweep, on three bones.
-    path = [V(side * .155, HIGH + .06, -.76), V(side * .34, HIGH + .42, -1.12), V(side * .62, HIGH + .60, -1.62), V(side * .92, HIGH + .40, -2.15), V(side * 1.12, HIGH + .10, -2.60)]
+    path = [V(side * .105, HIGH + .085, -.76), V(side * .20, HIGH + .50, -.98), V(side * .54, HIGH + .66, -1.55), V(side * .92, HIGH + .40, -2.15), V(side * 1.12, HIGH + .10, -2.60)]
     marks = [0, .30, .62, 1.0]
     for j in range(3):
         rig.bone("feel%s%d" % (tag, j), "head" if j == 0 else "feel%s%d" % (tag, j - 1), catmull(path, marks[j]), catmull(path, marks[j + 1]))
     for k in range(16):
         u0, u1 = k / 16, (k + 1) / 16
         j = 0 if u0 < .30 else 1 if u0 < .62 else 2
-        r = .066 * (1 - .72 * u0)
+        r = .064 * (1 - .74 * u0) * (.90 + .22 * _hash(k, 2, 5))
         s.segment([catmull(path, u0), catmull(path, (u0 + u1) / 2), catmull(path, u1)], [r * .8, r, r * 1.05], "feel%s%d" % (tag, j),
-                  lerp(BAND, TIP, .85 if k % 4 == 3 else .15 + .4 * u0), skin=TIP, sides=10, n=2, small=True, lip=.12, mask=(.4, .1, .85))
+                  lerp(lerp(TIP * .55, HEAD, smooth(u0 / .35)), LEG, .9 * smooth((u0 - .35) / .6)), skin=lerp(TIP, BAND, u0) * .6, sides=10, n=2, small=True, lip=.06, mask=(.4, .1, .85))
         a, b = catmull(path, u0), catmull(path, u1)
         s.hairs(lambda g: (lerp(a, b, g.uniform()) , unit(g.normal(size=3))), 5, .07, "feel%s%d" % (tag, j), BAND, rng, lean=(0, 0, 0))
     # Venom claws: swollen root, long black hook closing under the mouth.
@@ -182,11 +185,12 @@ def ripple(p, t, amount, waves=1.6):
         p.turn(b, y=amount * (math.sin(w - i * waves * math.tau / COUNT) - (math.sin(w - (i - 1) * waves * math.tau / COUNT) if i else 0)))
 
 
-def head_pose(p, t, claws=0.0, feel=0.0, x=0.0, sweep=1.0):
+def head_pose(p, t, claws=0.0, feel=0.0, x=0.0, sweep=1.0, drop=0.0):
+    """drop hangs the open claws below the mouth, so their hooks show from the front."""
     w = math.tau * t
     p.turn("head", x=x, y=.05 * math.sin(w) * sweep)
     for side, tag in ((-1, "L"), (1, "R")):
-        p.turn("claw" + tag, y=-side * (claws * .75))
+        p.turn("claw" + tag, y=-side * (claws * .75) * (1 - .45 * drop), x=-.95 * drop, z=side * .35 * drop)
         p.turn("feel%s0" % tag, x=feel + .10 * math.sin(w + side) * sweep, y=.16 * math.sin(w * 1.0 + side * 1.3) * sweep)
         p.turn("feel%s1" % tag, x=.12 * math.sin(w * 2 + side) * sweep, y=.10 * math.sin(w * 2 + side) * sweep)
         p.turn("feel%s2" % tag, x=.16 * math.sin(w * 2 + side - .9) * sweep)
@@ -257,14 +261,14 @@ def threat(p, t):
     w = math.tau * t
     ripple(p, t, .045)
     lift_front(p, [h * (1 + .05 * math.sin(w)) for h in RISE])
-    head_pose(p, t, claws=.95 + .2 * math.sin(3 * w), feel=.25, x=-1.02)
+    head_pose(p, t, claws=.95 + .2 * math.sin(3 * w), feel=.25, x=-1.16, drop=1)
 
 
 def windup(p, t):
     k = smooth(t / .55)
     shake = .03 * math.sin(t * 70) * smooth((t - .5) / .3)
     lift_front(p, [lerp(a, b, k) + shake for a, b in zip(RISE, COIL)], slide=.30 * k)
-    head_pose(p, t, claws=.95 + .45 * k, feel=.25 + .5 * k, x=-1.02 - .30 * k, sweep=1 - k)
+    head_pose(p, t, claws=.95 + .45 * k, feel=.25 + .5 * k, x=-1.16 - .16 * k, sweep=1 - k, drop=1 - .6 * k)
 
 
 def strike(p, t):
@@ -272,7 +276,7 @@ def strike(p, t):
     for i in range(6, COUNT):  # the body behind bunches into bends as it drives forward
         p.turn("seg%d" % i, y=.17 * math.cos((i - 6) * .95) * hit)
     lift_front(p, [lerp(a, b, hit) for a, b in zip(COIL, THROW)], slide=lerp(.30, -.55, hit))
-    head_pose(p, t, claws=keys(t, (0, 1.4), (.26, 1.5), (.42, -.25), (1, -.1)), feel=lerp(.75, 1.15, hit), x=lerp(-1.32, .28, hit), sweep=0)
+    head_pose(p, t, claws=keys(t, (0, 1.4), (.26, 1.5), (.42, -.25), (1, -.1)), feel=lerp(.75, 1.15, hit), x=lerp(-1.32, .28, hit), sweep=0, drop=.4 * (1 - hit))
 
 
 def recover(p, t):

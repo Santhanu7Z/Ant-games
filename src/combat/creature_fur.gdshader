@@ -24,8 +24,10 @@ void fragment() {
 	vec2 rnd = hash2(cell);
 	vec2 clump = hash2(floor(g / 7.0) + 31.0);
 	float tall = 0.45 + 0.55 * rnd.x * (0.6 + 0.4 * clump.x);
-	float gap = length(g - cell - 0.5 - (rnd - 0.5) * 0.7 - (clump - 0.5) * 0.9 * layer);
-	float width = 0.62 * pow(max(0.0, 1.0 - layer / tall), 0.8);
+	// Strands lean into shared tufts and draw out to a fine point.
+	vec2 tuft = (fract(g / 7.0) - 0.5) * 0.45;
+	float gap = length(g - cell - 0.5 - (rnd - 0.5) * 0.7 - (clump - 0.5) * 0.9 * layer + tuft * layer * layer);
+	float width = 0.64 * pow(max(0.0, 1.0 - layer / tall), 1.05);
 	// Seen edge-on the layers part, so strands there end lower and thicker.
 	float rim = 1.0 - abs(dot(normalize(NORMAL), VIEW));
 	if (gap > width || layer > mix(1.0, 0.62, rim * rim)) discard;

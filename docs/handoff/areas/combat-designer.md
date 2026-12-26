@@ -9,8 +9,7 @@
 - Judge round 2: five of eight frames pass; see below. Spider and centipede not submitted yet.
 
 ## Next
-1. Spider: submit to the judge, act on the verdict.
-2. Then the centipede, the same way.
+1. Spider round 2 (threat, death, fur, jaw colour reworked) and centipede round 1: get the judge's verdicts and act on them.
 
 ## Judge: scorpion PASS (round 3, b3653ea, scorpion.glb md5 b913982c)
 Order: colour / materials / form / depth / clean / character / identity / craft.
@@ -27,6 +26,21 @@ Order: colour / materials / form / depth / clean / character / identity / craft.
 Keep the front threat view as it is. Optional polish: sting falls point down in death, a foot or two showing, a faint wet edge on dead eyes; a few deep folds in the flank membrane; face visible between the claws in the wind-up.
 Lessons for every creature: bake rigid parts apart (done in `creature_lib.build`), grow brows out of the head, close joints, check poses for loose limbs.
 Standard views: with Pip, quarter, face, rear, wind-up, strike from both sides, death, front threat.
+
+## Judge: wolf spider round 1 (md5 fde2578e): FAIL, six of nine frames pass
+| Frame | Scores |
+|---|---|
+| with Pip | 8 9 8 8 8 7 8 9, fail |
+| quarter | 8 9 8 8 8 8 8 9 |
+| face | 9 8 9 8 8 9 9 8, "the best creature face so far" |
+| rear | 9 9 8 8 8 8 8 9 |
+| wind-up | 8 9 8 8 8 8 8 9 |
+| strike left, right | 8 throughout |
+| death | 8 9 7 8 7 7 8 8, fail; other side 8 9 7 8 7 7 8 9 |
+| front threat | 8 8 7 8 8 5 7 8, fail; from further back the same |
+
+Required: in the threat, jaws apart and down with fangs in profile, eyes and brows clear, bare jaw dark; in death, legs in an uneven curl crossing over a visible belly, one fallen open, a dulled eye showing. Polish: finer tufted fur with worn patches; a broken red to pale border on the abdomen. All done for round 2.
+Keep: the face, green eyes, banded legs, rim light on the fur, feet, the airborne pounce.
 
 ## How it fits together
 - `src/player.gd` moves Pip; `src/combat/staff.gd` decides swings, dodge, flinch; `follow_camera.gd` is the camera rig. `player.apply_xp(total)` sets level from `progression.gd`.
