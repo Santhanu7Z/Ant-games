@@ -46,6 +46,12 @@ func _edging() -> void:
 
 func _patio() -> void:
 	## Where an ant meets the house: paving to the west, the garage step to the east.
+	# The neutral quest trails still arrive at the old patio and garage step.
+	# Keep those physical destinations while the lawn continues around them.
+	var paver: Mesh = kit.mesh(&"edging", &"paver_a")
+	var step: Mesh = kit.mesh(&"edging", &"step")
+	kit.place(self, paver, kit.at(-29, -106)).create_trimesh_collision()
+	kit.place(self, step, kit.at(31, -108)).create_trimesh_collision()
 	var front := -EDGE + 7.0
 	for row in 2:
 		for i in range(-3, 0):
