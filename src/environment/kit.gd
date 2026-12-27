@@ -57,6 +57,8 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 				var label := source.resource_name if source else "plant"
 				if file == &"edging" and label == "stone":
 					label = "paving"
+				if file == &"meadow" and node.name.begins_with("bush"):
+					label = "shrub"
 				if file == &"backdrop":
 					label = "far_lit" if label in ["window", "glow"] else ("far_leaf" if label == "plant" else "far")
 				m.surface_set_material(i, material(label))
@@ -87,6 +89,8 @@ func _create(name: String) -> Material:
 	match name:
 		"plant":
 			return shader("foliage", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise")})
+		"shrub":
+			return shader("shrub", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise")})
 		"moss":
 			return shader("moss", {"moss_tex": texture("moss")})
 		"water":

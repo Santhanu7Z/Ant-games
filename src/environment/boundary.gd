@@ -94,7 +94,7 @@ func _house_and_trees(far: Node3D) -> void:
 			["tree_gold", -270, 1370, 1.15], ["tree_green", 405, 1350, 1.2], ["tree_red", 1035, 1280, 1.1], ["tree_green", 1370, 540, 1.2], ["tree_gold", 1315, -70, 0.95],
 			["tree_green", 1420, -560, 0.8], ["tree_red", 700, -1560, 1.0], ["tree_green", 1510, -1350, 0.85], ["tree_gold", -800, -1450, 1.1]]:
 		kit.place(far, kit.mesh(&"backdrop", t[0]), kit.at(t[1], t[2], rng.randf() * TAU, t[3]), 0.0, false)
-	for s in [["shrub", -410, -520, 1.0], ["shrub_mauve", -405, -400, 1.1], ["shrub", -412, -190, 0.9], ["shrub_mauve", -410, 190, 1.1], ["shrub", -405, -20, 1.0],
-			["shrub", 410, -60, 0.9], ["shrub_mauve", 408, 90, 1.0], ["shrub", 405, 270, 1.1], ["shrub_mauve", 240, 410, 1.1], ["shrub", 40, 412, 1.0], ["shrub", -230, 408, 1.2],
-			["shrub", -330, -800, 1.0], ["shrub_mauve", -250, -860, 0.9]]:
-		kit.place(far, kit.mesh(&"backdrop", s[0]), kit.at(s[1], s[2], rng.randf() * TAU, s[3]), 0.0, false)
+	for s in [["bush_green", -410, -520, 1.0], ["bush_mauve", -405, -400, 1.1], ["bush_green", -412, -190, 0.9], ["bush_mauve", -410, 190, 1.1], ["bush_green", -405, -20, 1.0],
+			["bush_green", 410, -60, 0.9], ["bush_mauve", 408, 90, 1.0], ["bush_green", 405, 270, 1.1], ["bush_mauve", 240, 410, 1.1], ["bush_green", 40, 412, 1.0], ["bush_green", -230, 408, 1.2],
+			["bush_green", -330, -800, 1.0], ["bush_mauve", -250, -860, 0.9]]:
+		kit.place(far, kit.mesh(&"meadow", s[0]), kit.at(s[1], s[2], rng.randf() * TAU, s[3]), 0.0, false)

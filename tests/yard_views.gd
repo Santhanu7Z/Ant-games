@@ -19,6 +19,13 @@ const VIEWS = {
 	"rise_a": [Vector3(5.5,1.3,19), Vector3(-0.5,2.6,-12), 60.0],
 	"rise_b": [Vector3(3.6,4.6,14.5), Vector3(-0.5,2.6,-12), 60.0],
 	"rise_c": [Vector3(2,8.5,17), Vector3(-0.5,1.8,-14), 58.0],
+	# Along the cross-country course (course=1 lays the road): straight, S-bends, hairpin, clover, sand.
+	"course_a": [Vector3(-40,3.2,329), Vector3(60,2.0,322), 62.0],
+	"course_b": [Vector3(344,3.0,218), Vector3(312,1.5,160), 62.0],
+	"course_c": [Vector3(262,3.2,-75), Vector3(185,2.0,-90), 62.0],
+	"course_d": [Vector3(338,3.0,-190), Vector3(346,2.0,-250), 62.0],
+	"course_e": [Vector3(-330,3.0,30), Vector3(-290,2.0,64), 62.0],
+	"meadow": [Vector3(-120,1.9,120), Vector3(-200,3,180), 62.0],
 	"race": [Vector3(28,1.1,-8.4), Vector3(16,1.2,-11), 55.0],
 	"ground": [Vector3(3,0.35,1), Vector3(0.5,0.4,-4), 45.0],
 	"mouth": [Vector3(-5,1,-2.8), Vector3(-9.5,1.3,-4.5), 50.0],
@@ -46,6 +53,8 @@ func run() -> void:
 	var began := Time.get_ticks_msec()
 	var subject: Node = load("res://world.tscn").instantiate() if opts.has("world") else load("res://src/yard.gd").new()
 	root.add_child(subject)
+	if opts.has("course") and not opts.has("world"):
+		subject.add_child(load("res://src/vehicles/race_track.gd").new())
 	print("LOAD ms ", Time.get_ticks_msec() - began)
 	await process_frame
 	if subject.has_method("_set_hud_visible"):
