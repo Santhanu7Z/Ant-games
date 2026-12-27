@@ -2,8 +2,9 @@
 
 ## Astra · Items 17–21 continuation
 - DONE: recovered all six Claude commits through d21e3b5, verified identical trees on the GitHub branch, and archived the original bundle on claude/items-17-21-bundle-backup.
-- IN PROGRESS: Step A — full-yard walking, remove legacy oval, dress the outer meadow.
-- NEXT STEP: Step B cloth roots and appearance hooks, then Step C tests and visual judge. No integration merge before PASS.
+- DONE (Step A): full-yard walking is independent of plot ownership; removed painted oval and matching terrain/planting exclusions; added collision from every real road chunk and layered outer meadow cover, with spatially indexed bank clearance. Course/environment suites pass (0 failures); 432 road raycasts match the mesh. Scale: 183 checked, zero violations/unlisted. Soft foliage is traversable; full visual gate deferred to Step C.
+- IN PROGRESS: Step B — cloth root repair and customization hooks.
+- NEXT STEP: Step C full regression and Forward+ visual judge. No integration merge before PASS.
 
 ## First playable build, 26 December (Claude)
 - The owner asked for a playable version so far, **Windows only for now**. All areas are merged here for it at 19b4047: all tests pass, and `tests/dev/play_mission.gd` plays the first mission to the end. Export with `godot --headless --path . --export-release "Windows Desktop"` (4.3 templates needed). It has not been run on a Windows machine.

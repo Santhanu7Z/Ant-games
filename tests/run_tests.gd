@@ -50,7 +50,7 @@ func _play_mission() -> void:
 	world.cinematic.skip()
 	check(world.state == "explore" and world.pip.camera.current,"opening returns control to Pip")
 	check(world._allowed(Vector3(-14.5,0,-68)),"shared trail to the patio is open")
-	check(not world._allowed(Vector3(-45,0,-45)),"contested area remains locked")
+	check(world._allowed(Vector3(-45,0,-45)),"Pip may explore contested land without owning it")
 	check(not world.start_build(),"must collect materials first")
 	check(not world.start_race(),"cannot race without a cart")
 	world.start_mission()

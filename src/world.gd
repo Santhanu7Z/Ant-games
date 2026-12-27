@@ -446,7 +446,7 @@ func _tell_news(aloud: bool = true) -> void:
 # --- Input, menus and the running of the day ------------------------------------------
 
 func _allowed(p: Vector3) -> bool:
-	return Territory.allowed(p, campaign.land)
+	return Territory.walkable(p)
 
 func _physics_process(delta: float) -> void:
 	if state != "explore" or story.talking():
@@ -460,7 +460,7 @@ func _physics_process(delta: float) -> void:
 		pip.position = Vector3(last_legal_position.x, pip.position.y, last_legal_position.z)
 		if _border <= 0.0:
 			_border = 8.0
-			hud.say("Pip", "That's not our land. I'd better keep to the path.")
+			hud.say("Pip", "That's the edge of the yard.")
 
 func _process(delta: float) -> void:
 	if state == "explore" and not story.talking() and not hud.result.visible:

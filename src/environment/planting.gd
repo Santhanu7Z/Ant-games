@@ -32,6 +32,7 @@ func _ready() -> void:
 		_crumbs()
 		_near_ground()
 	_lawn()
+	_outer_meadow()
 	if kit.quality > 0:
 		_drifting_seeds()
 
@@ -65,7 +66,7 @@ func _carpet() -> void:
 	for i in int(11000 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
-		if d < -1.4 or Layout.pond_distance(p) < 0.3 or Layout.track_distance(p) < 0.15 or Layout.on_big_leaf(p) or Layout.overlook(p) or Layout.in_puddle(p):
+		if d < -1.4 or Layout.pond_distance(p) < 0.3 or Layout.on_big_leaf(p) or Layout.overlook(p) or Layout.in_puddle(p):
 			continue
 		var n := patches.get_noise_2d(p.x * 3.0, p.y * 3.0)
 		# Stray cushions reach into the edge of the dirt.
@@ -146,7 +147,7 @@ func _stones() -> void:
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
-		if Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.1 or Layout.on_big_leaf(p) or Layout.in_puddle(p):
+		if Layout.pond_distance(p) < 0.1 or Layout.on_big_leaf(p) or Layout.in_puddle(p):
 			continue
 		# Feet and wheels push pebbles to the sides of a trail.
 		var edge := exp(-pow((d + 0.35) / 0.9, 2.0))
@@ -180,7 +181,7 @@ func _stones() -> void:
 	for i in int(1500 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
-		if d > 0.1 or Layout.track_distance(p) < 0.2 or Layout.pond_distance(p) < 0.3 or rng.randf() > exp(d * 0.55):
+		if d > 0.1 or Layout.pond_distance(p) < 0.3 or rng.randf() > exp(d * 0.55):
 			continue
 		grit.add(kit.mesh(&"rocks", ["leaf_dry_a", "twig_b"][rng.randi() % 2]), _pose(p, rng.randf_range(0.10, 0.28), 0.0, 0.2, 1.0), _tint(1.0))
 	instances += grit.flush(self) + rock.flush(self)
@@ -196,7 +197,7 @@ func _crumbs() -> void:
 	for i in int(5200 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
-		if d > 0.6 or Layout.track_distance(p) < 0.1 or Layout.pond_distance(p) < 0.2 or Layout.on_big_leaf(p) or Layout.in_puddle(p) or rng.randf() > 0.25 + exp(-absf(d + 0.3) * 1.4):
+		if d > 0.6 or Layout.pond_distance(p) < 0.2 or Layout.on_big_leaf(p) or Layout.in_puddle(p) or rng.randf() > 0.25 + exp(-absf(d + 0.3) * 1.4):
 			continue
 		var v := rng.randf_range(0.75, 1.15)
 		loose.add(kit.mesh(&"rocks", ["crumbs_a", "crumbs_c"][rng.randi() % 2]), _pose(p, rng.randf_range(0.75, 1.25), 0.2, 0.0, 1.0), Color(v, v, v))
@@ -221,7 +222,7 @@ func _near_ground() -> void:
 		for i in cells.x:
 			var p := Layout.HERO.position + Vector2(i + (j % 2) * 0.5 + rng.randf_range(-0.2, 0.2), j + rng.randf_range(-0.2, 0.2)) * gap
 			var bare := Layout.planting_distance(p)
-			if bare > 2.4 or Layout.track_distance(p) < 0.3 or Layout.pond_distance(p) < 0.4 or Layout.in_puddle(p, 0.5) or Layout.in_soil(p):
+			if bare > 2.4 or Layout.pond_distance(p) < 0.4 or Layout.in_puddle(p, 0.5) or Layout.in_soil(p):
 				continue
 			var near: Color = paint.call(p, 0.17)
 			var broad: Color = paint.call(p, 0.031)
@@ -298,3 +299,27 @@ func _lawn() -> void:
 		if n > 0.0 or rng.randf() < 0.3:
 			accents.add(_pick(["daisy_b", "dandelion", "dandelion", "dandelion_puff"]), _pose(p, rng.randf_range(0.8, 1.3)), Color.WHITE)
 	instances += far.flush(self) + accents.flush(self)
+
+## Soft meadow cover is intentionally traversable, like the central grass.
+## Layer low clover and grasses in irregular drifts instead of a uniform green plane.
+func _outer_meadow() -> void:
+	var distant := PlantScatter.new(64.0, 0.0, false)
+	var foreground := PlantScatter.new(36.0, 65.0, true)
+	foreground.detail = 2.0
+	var blooms := PlantScatter.new(48.0, 125.0, true)
+	blooms.detail = 3.0
+	var area := Rect2(-369, -365, 738, 734)
+	for i in int(21000 * density):
+		var p := _spot(area)
+		if Rect2(-116, -110, 232, 226).has_point(p) or Layout.on_course(p):
+			continue
+		var meadow := patches.get_noise_2d(p.x * 0.28, p.y * 0.28)
+		if meadow < -0.24 and rng.randf() < 0.75:
+			continue
+		var size := rng.randf_range(0.72, 1.27)
+		distant.add(_m("clover_far" if meadow > 0.06 else "grass_far"), _pose(p, size, 0.25), _tint(1.0))
+		if rng.randf() < 0.36:
+			foreground.add(_pick(["clover_low_a", "clover_low_b", "grass_c"]), _pose(p, size * 0.9, 0.2), _tint())
+		if meadow > 0.18 and rng.randf() < 0.055:
+			blooms.add(_pick(["daisy_b", "dandelion", "dandelion_puff"]), _pose(p, size, 0.1), Color.WHITE)
+	instances += distant.flush(self) + foreground.flush(self) + blooms.flush(self)

@@ -74,14 +74,7 @@ func run(t, tree: SceneTree) -> void:
 			if absf(yard.ground_height(p.x, p.y)) > 0.02 or _blocked(space, p):
 				printerr("  trail blocked at ", p)
 				clear = false
-	for i in 72:
-		for lane in [-4.1, 0.0, 4.1]:
-			var a := i * TAU / 72.0
-			var p := Layout.TRACK_CENTER + Vector2((Layout.TRACK_RADII.x + lane) * sin(a), (Layout.TRACK_RADII.y + lane) * cos(a))
-			if absf(yard.ground_height(p.x, p.y)) > 0.02 or _blocked(space, p):
-				printerr("  track blocked at ", p)
-				clear = false
-	t.check(clear, "trails and race track are flat and clear")
+	t.check(clear, "settlement trails are flat and clear")
 
 	var rooted := true
 	for p in [Vector2(18, 7.5), Vector2(-15, 15), Vector2(26, 2)]:

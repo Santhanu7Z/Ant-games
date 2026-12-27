@@ -42,6 +42,8 @@ func _lay_earth() -> void:
 		road.material_override = m
 		road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(road)
+		# The same triangles support Pip during free exploration. Racing uses Course.height.
+		road.create_trimesh_collision()
 
 func _chunk(from: float, to: float) -> ArrayMesh:
 	var st := SurfaceTool.new()

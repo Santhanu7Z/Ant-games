@@ -16,9 +16,6 @@ uniform int trail_count = 0;
 uniform int neutral_from = 6;
 uniform vec3 clearings[48];
 uniform int clearing_count = 0;
-uniform vec2 track_center;
-uniform vec2 track_radii;
-uniform float track_half = 2.8;
 // Puddles: x, z, radius, phase. The water itself is a mesh with the same outline.
 uniform vec4 puddles[16];
 uniform int puddle_count = 0;
@@ -33,13 +30,8 @@ float seg(vec2 p, vec4 s) {
 	vec2 ab = s.zw - s.xy;
 	return length(p - s.xy - ab * clamp(dot(p - s.xy, ab) / dot(ab, ab), 0.0, 1.0));
 }
-float track(vec2 p) {
-	vec2 q = (p - track_center) / track_radii;
-	float k = max(length(q), 0.01);
-	return abs(k - 1.0) * k / length(q / track_radii) - track_half - 0.3;
-}
 vec3 open_ground(vec2 p) {
-	float d = track(p), n = 1e6, rut = 1e6;
+	float d = 1e6, n = 1e6, rut = 1e6;
 	for (int i = 0; i < trail_count; i++) {
 		float c = seg(p, trails[i]);
 		rut = min(rut, abs(c - widths[i] * 0.42));

@@ -7,12 +7,15 @@ const Track = preload("res://src/vehicles/race_track.gd")
 const Course = preload("res://src/vehicles/race_course.gd")
 const Build = preload("res://src/build_design.gd")
 const Assembly = preload("res://src/vehicles/assembly.gd")
+const Territory = preload("res://src/mission/territory.gd")
+const Layout = preload("res://src/environment/layout.gd")
 const DT := 1.0 / 60.0
 const CENTRE_KEEP_OUT := 120.0
 const YARD_EDGE := 380.0
 
-func run(t, _tree) -> void:
+func run(t, tree) -> void:
 	_shape(t)
+	await _walkable(t, tree)
 	_ground(t)
 	_builds(t)
 	_drift(t)
@@ -151,3 +154,28 @@ func _lap_time(t) -> void:
 			if pip.finished_at >= 0.0:
 				break
 		t.check(pip.finished_at >= 120.0 and pip.finished_at < 260.0, "a clean full-throttle lap takes at least two minutes (%.0f s)" % pip.finished_at)
+
+func _walkable(t, tree: SceneTree) -> void:
+	var track := Track.new()
+	tree.root.add_child(track)
+	await tree.physics_frame
+	await tree.physics_frame
+	var space := track.get_world_3d().direct_space_state
+	var walk := true
+	var match_floor := true
+	var exclusion := true
+	for i in 144:
+		var d := Course.LENGTH * i / 144.0
+		for lane in [-8.0, 0.0, 8.0]:
+			var p := Course.point(d, lane)
+			walk = walk and Territory.walkable(p)
+			exclusion = exclusion and Layout.on_course(Vector2(p.x, p.z))
+			var query := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 12.0, p - Vector3.UP * 2.0)
+			var hit := space.intersect_ray(query)
+			if hit.is_empty() or absf(hit.position.y - p.y) > 0.18 or hit.normal.y < 0.64:
+				match_floor = false
+	t.check(walk and not Territory.walkable(Vector3(381, 0, 0)), "full cross-country course is inside Pip's walking territory")
+	t.check(match_floor, "road collision matches the visible surface at 432 sampled points")
+	t.check(exclusion, "meadow planting keeps the whole driven width clear")
+	track.queue_free()
+	await tree.process_frame
