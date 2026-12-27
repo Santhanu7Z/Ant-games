@@ -1,5 +1,6 @@
 extends RefCounted
 ## Story data, choices and consequences, politics, saves, and the interface.
+const Saves = preload("res://src/saves.gd")
 const Campaign = preload("res://src/progress.gd")
 const Colonies = preload("res://src/mission/colonies.gd")
 const Dialogue = preload("res://src/mission/dialogue.gd")
@@ -13,6 +14,7 @@ func run(t, tree) -> void:
 	_story_data(t)
 	_politics(t)
 	_saves(t)
+	_save_safety(t)
 	await _defeat(t, tree)
 	await _homecoming(t, tree)
 	await _choices(t, tree)
@@ -98,6 +100,53 @@ func _saves(t) -> void:
 	var from_slots: Dictionary = Quest.modernise({"started": true, "built": true, "inventory": {"Twig": 1, "Button": 1, "Thread": 1.0, "Junk": 4}, "cargo": ["Button"], "design": {"chassis": "Twig", "wheels": "Button", "propulsion": "Thread"}})
 	t.check(from_slots.inventory == {"twig_frame": 1, "button": 4, "thread_reel": 1} and from_slots.cargo == ["button"], "a save from the three-slot workshop keeps its parts")
 	t.check(Quest.Build.validate(from_slots.design, from_slots.inventory), "and its cart still races")
+
+func _save_safety(t) -> void:
+	var dir := "user://mission_safety_%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_absolute(dir)
+	var path := Saves.latest(dir)
+	var campaign := Campaign.new()
+	var loaded := Campaign.new()
+	campaign.save_campaign(path)
+	campaign.note("Pip’s second save")
+	campaign.xp = 45
+	t.check(campaign.save_campaign(path) and not FileAccess.file_exists(path + ".tmp") and loaded.load_campaign(path) and loaded.xp == 45 and loaded.journal == campaign.journal, "atomic replacement round-trips UTF-8 and consumes temp")
+	DirAccess.make_dir_absolute(path + ".tmp")
+	campaign.xp = 90
+	t.check(not campaign.save_campaign(path) and loaded.load_campaign(path) and loaded.xp == 45, "blocked staging leaves the last save intact")
+	DirAccess.remove_absolute(path + ".tmp")
+	Saves.checkpoint(campaign, dir)
+	campaign.races = Saves.KEPT
+	var blocked := Saves._before(campaign.races + 1, dir) + ".tmp"
+	DirAccess.make_dir_absolute(blocked)
+	Saves.checkpoint(campaign, dir)
+	t.check(FileAccess.file_exists(Saves._before(1, dir)), "failed checkpoint keeps the oldest recovery point")
+	DirAccess.remove_absolute(blocked)
+	var skipped := true
+	for text in ["", "{", '{"version":3,"land":', "[]", "null", "{}", '{"version":[]}', '{"version":2,"wins":{}}', '{"version":3,"xp":null}']:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(text)
+		file.close()
+		var listed := Saves.listed(dir)
+		skipped = skipped and not loaded.load_campaign(path) and loaded.xp == 45 and listed.size() == 1 and listed[0].path != path
+	t.check(skipped, "bad latest saves leave live progress and the valid checkpoint available")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 3, "extra": 1, "flags": {"remarks": 7}, "colonies": {"holdings": {"fire": []}}, "journal": [null, {"text": "OK", "race": {}}],
+		"mission": {"inventory": {"button": 2, "removed": 1}, "cargo": ["button", "removed", null], "parked": [[], 0], "design": {"base": "twig_frame", "lashing": "thread", "parts": [{"id": "gone", "mount": "tail"}]}}}))
+	file.close()
+	t.check(loaded.load_campaign(path) and loaded.land == 3 and loaded.xp == 0 and loaded.journal[0].race == 0 and not loaded.flags.has("remarks"), "missing fields default and malformed optional data is isolated")
+	var state := Quest.modernise(loaded.mission)
+	t.check(state.inventory == {"button": 2} and state.cargo == ["button"] and state.design.is_empty() and state.parked.is_empty(), "retired parts and unsafe designs drop without losing good inventory")
+	for version in [1, 2]:
+		file = FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(JSON.stringify({"version": version, "races": 2, "wins": 1, "land": 4, "xp": 45}))
+		file.close()
+		var migrated := loaded.load_campaign(path) and loaded.save_campaign(path)
+		var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+		t.check(migrated and data.version == 3 and data.land == 3 and data.flags.act_one_told and data.xp == 45, "v%d resaves as v3 with Act I complete" % version)
+	for name in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(name))
+	DirAccess.remove_absolute(dir)
 
 func _world(tree) -> Node:
 	var world = load("res://world.tscn").instantiate()

@@ -14,19 +14,24 @@ static func _before(race: int, dir: String) -> String:
 
 static func _races(dir: String) -> Array:
 	var out: Array = []
+	if not DirAccess.dir_exists_absolute(dir):
+		return out
 	for file in DirAccess.get_files_at(dir):
 		if file.begins_with(PREFIX) and file.ends_with(".json"):
-			out.append(file.trim_prefix(PREFIX).to_int())
+			var race := file.trim_prefix(PREFIX).to_int()
+			if race > 0 and file == _before(race, dir).get_file():
+				out.append(race)
 	out.sort()
 	return out
 
 ## Written at the grid. Saves from a timeline that has been replayed are dropped.
 static func checkpoint(campaign, dir: String = DIR) -> void:
 	var race: int = campaign.races + 1
+	if not campaign.save_campaign(_before(race, dir)):
+		return
 	for other in _races(dir):
 		if other > race or other <= race - KEPT:
 			DirAccess.remove_absolute(_before(other, dir))
-	campaign.save_campaign(_before(race, dir))
 
 ## [{path, text}], newest first. A colony with no land left is not offered.
 static func listed(dir: String = DIR) -> Array:

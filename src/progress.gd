@@ -7,6 +7,7 @@ const VERSION: int = 3
 const SAVE_PATH: String = "user://ant_games_campaign_v2.json"
 const LEGACY_PATH: String = "user://ant_games_campaign_v1.json"
 const JOURNAL_LIMIT: int = 60
+const Finds = preload("res://src/mission/finds.gd")
 const Rules = preload("res://src/rules.gd")
 const Colonies = preload("res://src/mission/colonies.gd")
 var land: int = 3
@@ -49,12 +50,21 @@ func to_data() -> Dictionary:
 	}
 
 func save_campaign(path: String = SAVE_PATH) -> bool:
-	var file = FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	var target := ProjectSettings.globalize_path(path)
+	var temp := target + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify(to_data()))
+	var bytes := JSON.stringify(to_data()).to_utf8_buffer()
+	file.store_buffer(bytes)
+	file.flush()
+	var written := file.get_error() == OK
 	file.close()
-	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path)) == OK
+	# Godot 4.3 store_buffer has no byte-count result. Check the closed file.
+	if written and FileAccess.get_file_as_bytes(temp) == bytes and DirAccess.rename_absolute(temp, target) == OK:
+		return true
+	DirAccess.remove_absolute(temp)
+	return false
 
 func load_campaign(path: String = SAVE_PATH) -> bool:
 	if not FileAccess.file_exists(path):
@@ -62,10 +72,12 @@ func load_campaign(path: String = SAVE_PATH) -> bool:
 	var file = FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return false
-	var data = JSON.parse_string(file.get_as_text())
-	if not data is Dictionary:
+	var json := JSON.new()
+	var error := json.parse(file.get_as_text())
+	file.close()
+	if error != OK or not json.data is Dictionary:
 		return false
-	data = migrate(data)
+	var data := migrate(json.data)
 	if data.is_empty():
 		return false
 	land = clampi(int(data.get("land", 3)), 0, 9)
@@ -74,21 +86,37 @@ func load_campaign(path: String = SAVE_PATH) -> bool:
 	xp = maxi(0, int(data.get("xp", 0)))
 	best_time = maxf(0.0, float(data.get("best_time", 0.0)))
 	flags = _dictionary(data.get("flags"))
-	colonies.from_data(_dictionary(data.get("colonies")))
+	if not flags.get("carts_won") is bool:
+		flags.erase("carts_won")
+	if not flags.get("remarks") is Array:
+		flags.erase("remarks")
+	var politics := _dictionary(data.get("colonies"))
+	for field in ["relations", "holdings"]:
+		var values := _dictionary(politics.get(field))
+		for key in values.keys():
+			if not _number(values[key]):
+				values.erase(key)
+		politics[field] = values
+	if not _number(politics.get("turn")):
+		politics.erase("turn")
+	colonies.from_data(politics)
 	journal = []
 	var saved_journal: Variant = data.get("journal", [])
 	if saved_journal is Array:
-		for entry in saved_journal:
-			if entry is Dictionary and entry.has("text"):
-				journal.append({"text": str(entry.text), "kind": str(entry.get("kind", "pip")), "race": int(entry.get("race", 0))})
-	mission = _dictionary(data.get("mission"))
+		for entry in saved_journal.slice(-JOURNAL_LIMIT):
+			if entry is Dictionary and entry.get("text") is String:
+				journal.append({"text": str(entry.text), "kind": str(entry.get("kind", "pip")), "race": int(entry.race) if _number(entry.get("race")) else 0})
+	mission = _clean_mission(_dictionary(data.get("mission")))
 	return true
 
 ## Bring any older save up to the current shape. Empty when it cannot be read.
 static func migrate(source: Dictionary) -> Dictionary:
 	var data := source.duplicate(true)
+	for field in ["version", "land", "races", "wins", "xp", "best_time"]:
+		if not _number(data.get(field, 0)):
+			return {}
 	var version := int(data.get("version", 0))
-	if version < 1 or version > VERSION:
+	if version < 1 or version > VERSION or version != data.version:
 		return {}
 	if version == 1:
 		var raced: int = maxi(0, int(data.get("races", 0)))
@@ -124,3 +152,50 @@ static func _into_act_one(data: Dictionary) -> void:
 
 static func _dictionary(value: Variant) -> Dictionary:
 	return value.duplicate(true) if value is Dictionary else {}
+
+static func _number(value: Variant) -> bool:
+	return value is int or (value is float and is_finite(value))
+
+static func _clean_mission(saved: Dictionary) -> Dictionary:
+	for key in ["started", "built", "hitched"]:
+		if not saved.get(key) is bool:
+			saved.erase(key)
+	var spot: Variant = saved.get("parked")
+	if not spot is Array or (not spot.is_empty() and (spot.size() != 2 or not _number(spot[0]) or not _number(spot[1]))):
+		saved.erase("parked")
+	# Preserve old slot names and wheel counts for Quest.modernise.
+	var owned := _dictionary(saved.get("inventory"))
+	for key in owned.keys():
+		if not Finds.known(Finds.Build.id_of(key)) or Finds.Build.count_part(owned, key) == 0:
+			owned.erase(key)
+	if saved.has("inventory"):
+		saved.inventory = owned
+	if saved.has("cargo"):
+		var cargo: Variant = saved.cargo
+		saved.cargo = []
+		if cargo is Array:
+			for id in cargo:
+				if id is String and Finds.known(Finds.Build.id_of(id)):
+					saved.cargo.append(id)
+	var plan: Variant = saved.get("design", {})
+	if not plan is Dictionary or not _valid_plan(plan):
+		saved.erase("design")
+		if saved.has("built"):
+			saved.built = false
+	return saved
+
+static func _valid_plan(plan: Dictionary) -> bool:
+	if plan.is_empty() or Finds.Build.is_old(plan):
+		return true
+	if not plan.get("base") is String or not Finds.is_base(plan.base) or not plan.get("parts") is Array:
+		return false
+	if not plan.get("lashing") is String or not Finds.is_lashing(plan.lashing):
+		return false
+	for part in plan.parts:
+		if not part is Dictionary or not part.get("mount") is String:
+			return false
+		if not part.get("id") is String or not Finds.Catalogue.has(part.id):
+			return false
+		if not _number(part.get("slide", 0)) or not _number(part.get("turn", 0)):
+			return false
+	return true

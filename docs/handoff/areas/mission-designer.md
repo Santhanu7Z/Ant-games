@@ -1,6 +1,8 @@
 # mission-designer
 
 ## State
+- Campaign v3 verifies the flushed temporary file before replacement and prunes checkpoints only after success. Load Game skips corrupt saves and discards unsafe part data.
+- Godot 4.3 mission suite passed 96 checks with zero failures or script errors, including v1/v2 migration and 60 playthroughs.
 Act I plays start to finish as in `docs/STORY.md`: find parts, build, lose the first race, rebuild in the evening, beat Ember, closing scene and card. Dialogue follows the clarity-first rules in `docs/LORE.md` (DIRECTION 31).
 
 - **Land:** `src/rules.gd`. First race 3 to 1, a win after that back to 3 (`carts_won`), then races move nothing. Losing at 1 ends the game. Saves are version 3; `progress.gd` brings older ones in.
