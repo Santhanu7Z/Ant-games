@@ -11,6 +11,7 @@ const LAPS := 1              # one lap of the long course is over two minutes
 const SNUG := 0.86           # ragged shapes can overlap a little before they touch
 const BUMP := 1.4            # damage for each m/s of closing speed
 const SHOULDER := 2.4        # cm/s that carts nose to tail squeeze past each other
+const SCRAPE := 0.7         # seconds a pair must part before rubbing counts as a new blow
 const REFILL := 4.0          # seconds before a nectar drop swells again
 const BAND := 0.12           # most a rival's pace shifts with the gap to Pip
 const BAND_GAP := 80.0       # cm apart at which it shifts that far
@@ -27,6 +28,7 @@ var drivers: Array[Driver] = []
 var refill: Array[float] = []
 var debris := preload("res://src/vehicles/debris.gd").new()
 var elapsed := 0.0
+var _struck: Dictionary = {}    # pair of racers -> time of their last contact
 var laps := LAPS
 var goal := Course.LENGTH * LAPS
 var traps := Traps.new()
@@ -182,6 +184,12 @@ func _contacts(dt: float) -> void:
 			b.lane = clampf(b.lane, -Course.WALL, Course.WALL)
 			force /= Body.PACE   # damage is judged as before the pace went up
 			if force > 0.8:
+				# Side by side they touch sixty times a second. That is one blow.
+				var pair := i * 16 + j
+				var fresh: bool = elapsed - float(_struck.get(pair, -9.0)) > SCRAPE
+				_struck[pair] = elapsed
+				if not fresh:
+					continue
 				var way := Vector3(across, 0, -along * 0.6).normalized()
 				_knock(a, b, way, (force - 0.5) * bump * share)
 				_knock(b, a, -way, (force - 0.5) * bump * (1.0 - share))
