@@ -50,3 +50,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-26 16:34 **astra** took lead
 - 2026-12-26 16:34 **astra** took character-artist
 - 2026-12-26 16:34 **astra** took environment-artist
+- 2026-12-27 10:57 **claude** took lead
