@@ -34,7 +34,10 @@ func start() -> bool:
 	world.encounters.gather(false)
 	world.encounters.set_paused(true)
 	world.scent.visible = false
-	world.race.pigeon_due = world.campaign.races == 0
+	var first: bool = world.campaign.races == 0
+	world.race.pigeon_due = first
+	world.race.laps = 1 if first else world.race.LAPS
+	world.campaign.flags.erase("pigeon_now")
 	world.race.start(world.quest.design)
 	world.hud.race.start()
 	world._refresh_hud()
@@ -46,7 +49,7 @@ func finish(place: int, seconds: float) -> void:
 	var order := _finishing_order(place)
 	var taken: int = world.race.sim.ambush.victim if world.race.sim != null else -1
 	if taken >= 0:
-		world.campaign.flags.pigeon = true
+		world.campaign.flags.pigeon_now = true
 		world.campaign.note("A pigeon blew me off the course and made off with %s." % str(world.race.RACER_ROLES[taken]).capitalize(), "world")
 	var land_before: int = world.campaign.land
 	world.campaign.apply_result(place)

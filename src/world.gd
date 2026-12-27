@@ -37,10 +37,13 @@ const TROLLEY_REACH: float = 8.0
 ## Seconds of walking about between one quarrel among the rivals and the next.
 const NEWS_EVERY: float = 170.0
 const MENU := "res://menu.tscn"
+const Saves = preload("res://src/saves.gd")
 const GameOver = preload("res://src/ui/game_over.gd")
 ## Set by the main menu before the world loads: "new", "load", or "" when the
 ## world scene is run directly.
 static var boot: String = ""
+## The save Load Game chose. Play from it writes to the usual save.
+static var load_path: String = ""
 
 var yard
 var pip
@@ -86,7 +89,7 @@ func _ready() -> void:
 	test_mode = "--ant-game-test" in OS.get_cmdline_user_args()
 	if not test_mode:
 		if boot != "new":
-			campaign.load_campaign()
+			campaign.load_campaign(load_path if boot == "load" and load_path != "" else Campaign.SAVE_PATH)
 		settings.load_settings()
 	yard = Yard.new()
 	if "quality" in yard and not test_mode:
@@ -207,6 +210,12 @@ func _save() -> void:
 
 # --- Exploring ---------------------------------------------------------------
 
+## A save to come back to, taken before anything about the race is decided.
+func _checkpoint() -> void:
+	if not test_mode and campaign.land > 0:
+		quest.store()
+		Saves.checkpoint(campaign)
+
 func _start_explore() -> void:
 	state = "explore"
 	encounters.show_all(true)
@@ -306,6 +315,7 @@ func _interact() -> void:
 		"bench":
 			start_build()
 		"race":
+			_checkpoint()
 			story.begin(story.grid_scene())
 		"peg":
 			campaign.flags.peg = true

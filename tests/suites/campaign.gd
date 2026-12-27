@@ -5,7 +5,7 @@ const Traps = preload("res://src/vehicles/race_traps.gd")
 const Build = preload("res://src/build_design.gd")
 const Campaign = preload("res://src/progress.gd")
 const Quest = preload("res://src/mission/quest.gd")
-const Title = preload("res://src/ui/title.gd")
+const Saves = preload("res://src/saves.gd")
 const GameOver = preload("res://src/ui/game_over.gd")
 const DT := 1.0 / 60.0
 
@@ -13,6 +13,7 @@ func run(t, tree) -> void:
 	_sabotage(t)
 	_pigeon(t)
 	_saves(t)
+	await _first_race(t, tree)
 	await _world(t, tree)
 
 func _sabotage(t) -> void:
@@ -48,13 +49,20 @@ func _pigeon(t) -> void:
 	sim.ambush.armed = true
 	_lead_to_finish(sim)
 	sim.step(DT, 0.0, 0.0, 1.0)
-	t.check(sim.ambush.victim == 1 and sim.ambush.holds_pip, "the pigeon comes for a leading Pip and takes the nearest rival")
+	t.check(sim.ambush.victim == 1 and sim.ambush.holds_pip, "the pigeon comes for a leading Pip and takes Onyx")
 	for i in range(3600):
 		if sim.bodies[0].finished_at >= 0.0:
 			break
 		sim.step(DT, 0.0, 0.0, 1.0)
 	t.check(sim.bodies[0].finished_at >= 0.0 and sim.rank_of(0) > 1, "Pip still finishes, and has lost")
 	t.check(sim.rank_of(1) == 5 and sim.bodies[1].finished_at < 0.0, "the taken rival is out of the race")
+	var other := Sim.new(Build.defaults())
+	other.ambush.armed = true
+	other.set_laps(1)
+	_lead_to_finish(other)
+	other.bodies[3].distance = other.goal - 15.0
+	other.step(DT, 0.0, 0.0, 1.0)
+	t.check(other.ambush.victim == 1, "it is Onyx even with another rival nearer")
 	var behind := Sim.new(Build.defaults())
 	behind.ambush.armed = true
 	_lead_to_finish(behind)
@@ -67,19 +75,55 @@ func _pigeon(t) -> void:
 	t.check(later.ambush.victim < 0, "no pigeon after the first race")
 
 func _saves(t) -> void:
-	var path := "user://test_campaign_menu.json"
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	t.check(not Title.saved_game(path), "no save, nothing to load")
+	var dir := "user://test_saves"
+	DirAccess.make_dir_recursive_absolute(dir)
+	for file in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(file))
+	t.check(Saves.listed(dir).is_empty(), "no save, nothing to load")
 	var campaign := Campaign.new()
-	campaign.save_campaign(path)
-	t.check(Title.saved_game(path), "a living colony can be loaded")
+	for races in 7:
+		campaign.races = races
+		Saves.checkpoint(campaign, dir)
+	campaign.save_campaign(Saves.latest(dir))
+	var found := Saves.listed(dir)
+	t.check(found.size() == 1 + Saves.KEPT and found[0].text.begins_with("Latest") and found[1].text.begins_with("Before race 7"), "Load Game offers the latest save and recent races, newest first")
+	campaign.races = 3
+	Saves.checkpoint(campaign, dir)
+	t.check(Saves.listed(dir)[1].text.begins_with("Before race 4"), "racing again from an old save drops the later ones")
 	campaign.land = 0
-	campaign.save_campaign(path)
-	t.check(not Title.saved_game(path), "a fallen colony cannot")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	campaign.save_campaign(Saves.latest(dir))
+	t.check(not Saves.listed(dir)[0].text.begins_with("Latest"), "a fallen colony is not offered")
+	for file in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(file))
 	var kept := Quest.modernise({"started": true, "hitched": false, "parked": [3, -4]})
 	t.check(not kept.hitched and kept.parked == [3.0, -4.0], "an unhitched trolley survives a save")
 	t.check(Quest.modernise({}).hitched, "old saves come back hitched")
+
+func _first_race(t, tree) -> void:
+	var world = load("res://world.tscn").instantiate()
+	tree.root.add_child(world)
+	await tree.process_frame
+	world.quest.built = true
+	world.quest.design = Build.defaults()
+	world.start_race()
+	t.check(world.race.sim.laps == 1 and world.race.get_telemetry().laps == 1, "the first race is one lap")
+	world.race.set_physics_process(false)
+	world.race.countdown = 0.0
+	_lead_to_finish(world.race.sim)
+	for i in range(3600):
+		if world.state != "race":
+			break
+		world.race.step(DT, 0.0, false, true)
+	var said: Array = []
+	for i in range(30):
+		if not world.story.talking():
+			break
+		said.append(world.hud.dialogue.find_children("*", "Label", true, false).map(func(l): return l.text))
+		world.story.dialogue.advance()
+	t.check(world.campaign.flags.get("pigeon_now", false) and str(said).contains("taken Onyx"), "people speak of Onyx being taken")
+	t.check(not str(said).contains("walked away"), "and nobody says everyone walked away")
+	world.queue_free()
+	await tree.process_frame
 
 func _world(t, tree) -> void:
 	var world = load("res://world.tscn").instantiate()
@@ -102,6 +146,7 @@ func _world(t, tree) -> void:
 	world.race.start(Build.defaults())
 	world.race.countdown = 0.0
 	_lead_to_finish(world.race.sim)
+	t.check(world.race.sim.laps == world.race.LAPS, "a race started directly keeps the usual laps")
 	t.check(world.race.sabotage(), "gum drops in a running race")
 	for i in range(240):
 		world.race.step(DT, 0.0, false, true)

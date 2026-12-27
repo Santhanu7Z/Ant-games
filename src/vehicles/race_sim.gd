@@ -26,6 +26,7 @@ var drivers: Array[Driver] = []
 var refill: Array[float] = []
 var debris := preload("res://src/vehicles/debris.gd").new()
 var elapsed := 0.0
+var laps := LAPS
 var goal := Course.LENGTH * LAPS
 var traps := Traps.new()
 var ambush := Ambush.new()
@@ -46,6 +47,10 @@ func _enter(design: Dictionary, slot: int, rider: String) -> void:
 	body.lane = GRID[slot].y
 	body.setup(Build.modern(design), rider)
 	bodies.append(body)
+
+func set_laps(value: int) -> void:
+	laps = value
+	goal = Course.LENGTH * value
 
 func open_gates() -> Array:
 	return refill.map(func(t): return t <= 0.0)
@@ -74,7 +79,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			body.step(dt, steering, brake, throttle)
 		else:
 			var lead := body.distance - bodies[0].distance
-			drivers[i].think(bodies, i, elapsed, LAPS, open, 1.0 - clampf(lead / 12.0, -1.0, 1.0) * BAND)
+			drivers[i].think(bodies, i, elapsed, laps, open, 1.0 - clampf(lead / 12.0, -1.0, 1.0) * BAND)
 			body.step(dt, drivers[i].steering, drivers[i].brake, drivers[i].throttle)
 		if not body.lost.is_empty():
 			debris.drop(body, body.lost)

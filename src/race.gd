@@ -40,6 +40,8 @@ var lost_parts: Dictionary = {}
 var sim: Sim
 ## Set before start() for the first race: the pigeon may come.
 var pigeon_due: bool = false
+## Also set before start().
+var laps: int = LAPS
 var _pigeon: Pigeon
 var _track: Track
 var _dust: Dust
@@ -66,6 +68,7 @@ func start(design: Dictionary) -> void:
 	if active:
 		return
 	sim = Sim.new(design)
+	sim.set_laps(laps)
 	sim.clash.connect(_on_clash)
 	sim.took_gate.connect(_on_gate)
 	sim.shed.connect(_on_shed)
@@ -300,7 +303,7 @@ func get_telemetry() -> Dictionary:
 	var places: Array = order.map(func(i): return sim.rank_of(i))
 	order.sort_custom(func(a, b): return places[a] < places[b])
 	return {
-		"place": rank, "racers": sim.bodies.size(), "lap": clampi(1 + int(maxf(0.0, me.distance) / LENGTH), 1, LAPS), "laps": LAPS,
+		"place": rank, "racers": sim.bodies.size(), "lap": clampi(1 + int(maxf(0.0, me.distance) / LENGTH), 1, sim.laps), "laps": sim.laps,
 		"time": elapsed, "speed": me.speed, "top_speed": maxf(me.top, me.stats.wind_speed), "progress": clampf(me.distance / sim.goal, 0.0, 1.0),
 		"countdown": countdown, "message": message if message_timer > 0.0 else "", "off_track": me.surface == Course.Surface.MOSS,
 		"order": order.map(func(i): return RACER_ROLES[i]),

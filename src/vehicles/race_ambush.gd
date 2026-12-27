@@ -1,9 +1,11 @@
 extends RefCounted
 ## The first race's twist: if Pip leads near the finish, a pigeon's wing gust
-## throws him aside and it carries off a rival. He cannot win after that.
+## throws him aside and it carries off Onyx, the big black
+## carpenter. He is back for later races. He cannot win after that.
 const Course = preload("res://src/vehicles/race_course.gd")
 const RANGE := 14.0         # cm short of the finish
 const GUST := 7.0           # cm/s sideways
+const PREY := 1              # Onyx's place in the field (race_sim.RIVALS)
 
 signal struck(victim: int)
 
@@ -23,14 +25,10 @@ func step(sim) -> void:
 			holds_pip = false
 		return
 	var pip = sim.bodies[0]
-	if not armed or sim.bodies.size() < 3 or pip.finished_at >= 0.0 or sim.goal - pip.distance > RANGE or sim.rank_of(0) != 1:
+	if not armed or sim.bodies.size() <= PREY or pip.finished_at >= 0.0 or sim.goal - pip.distance > RANGE or sim.rank_of(0) != 1:
 		return
-	var best := -1
-	for i in range(1, sim.bodies.size()):
-		if best < 0 or sim.bodies[i].distance > sim.bodies[best].distance:
-			best = i
 	at = sim.elapsed
-	victim = best
+	victim = PREY
 	holds_pip = true
 	_side = 1.0 if pip.lane >= 0.0 else -1.0
 	struck.emit(victim)

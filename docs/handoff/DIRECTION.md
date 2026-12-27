@@ -24,6 +24,9 @@ Decisions so far, newest last. Later ones win.
 19. When Pip is leading near the first finish, a pigeon swoops down, blows him off course, eats a rival and flies away. Pip loses that race. Losing all territory ends the game.
 20. Start on a main menu with New Game and Load Game. Play the opening cinematic when the player chooses New Game. Allow for future Pip appearance customization.
 21. Use procedural instancing, PBR textures, planar reflections, volumetric light, color grading and emissive bloom where they improve the scene. Verify changes against the judge and previously approved views.
+22. After Game Over the player returns to the main menu and chooses which save to load (27 December).
+23. The rival the pigeon takes is the big black ant, Onyx. He is a named leader, so for now he returns in later races.
+24. The first race is one lap. Lap counts for later races have not been decided.
 
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.

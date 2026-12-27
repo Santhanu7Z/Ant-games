@@ -28,4 +28,5 @@
 - Done, headless tests only: trolley unhitch, main menu, Game Over, Race 1 pigeon, gum sabotage. `tests/dev/play_mission.gd` finishes (Pip came third, so no pigeon that run).
 - **Do not merge into integration before a judge PASS**: menu, Game Over, pigeon (primitive stand-in), dropped gum, controls list.
 - Open: cross-country course (plan in ARCHITECTURE.md), driving feel, terrain by build, Pip's cloth, appearance hooks, Forward+ collision and scale check. Astra's character and environment branches remain unmerged.
-- Post-race dialogue does not mention the pigeon yet. The taken rival returns in later races.
+- Owner decisions applied (DIRECTION 22-24): save list, Onyx is the prey, first race one lap. Three new dialogue lines in `scenes_race.gd` need the owner's ear; nothing explains how Onyx got back.
+- One lap of the old oval lasts about 15 s. The long course is what makes it a real race.
