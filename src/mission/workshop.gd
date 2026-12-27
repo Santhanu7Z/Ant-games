@@ -76,6 +76,8 @@ func open() -> bool:
 	world.trolley.rotation = Vector3(0, PI, 0)
 	world.show_cargo()
 	_lamp.show()
+	if world.story.rebuilding():
+		world.evening.fall(STAND + Vector3(2.4, 3.2, 1.6))
 	world.encounters.stand_juniper(STAND + Vector3(2.7, 0, -2.2), STAND)
 	_undo.clear()
 	held = {}
@@ -99,6 +101,7 @@ func leave() -> void:
 	_put_back()
 	world.state = "explore"
 	_lamp.hide()
+	world.evening.lift()
 	world.encounters.stand_juniper(Places.PEOPLE[0].at, Places.HOME)
 	panel.hide()
 	_glow("")
@@ -131,6 +134,10 @@ func commit() -> bool:
 	world.hud.say("Juniper", remark.say)
 	if remark.id not in said:
 		world.campaign.flags.remarks = said + [remark.id]
+	if world.story.rebuilding():
+		world.campaign.flags.rebuild = "done"
+		world.hud.hush()
+		world.story.begin("evening_late")
 	world._save()
 	return true
 

@@ -37,6 +37,7 @@ const TROLLEY_REACH: float = 8.0
 ## Seconds of walking about between one quarrel among the rivals and the next.
 const NEWS_EVERY: float = 170.0
 const MENU := "res://menu.tscn"
+const Evening = preload("res://src/mission/evening.gd")
 const Saves = preload("res://src/saves.gd")
 const GameOver = preload("res://src/ui/game_over.gd")
 ## Set by the main menu before the world loads: "new", "load", or "" when the
@@ -68,6 +69,7 @@ var guide := Guide.new()
 var mishaps := Mishaps.new()
 var menus := Menus.new()
 var gamepad := Gamepad.new()
+var evening := Evening.new()
 
 var pickups: Array[Node3D]:
 	get: return quest.pickups
@@ -126,7 +128,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	story.setup(self)
-	for part in [workshop, race_day, guide, mishaps, menus, gamepad]:
+	for part in [workshop, race_day, guide, mishaps, menus, gamepad, evening]:
 		add_child(part)
 		part.setup(self)
 	encounters.setup(pip, ground, story.dialogue.holds)
@@ -268,7 +270,7 @@ func start_mission() -> void:
 	if quest.started:
 		return
 	quest.started = true
-	campaign.note("The race is today. Juniper needs something to build on, some wheels and something to make it go.")
+	campaign.note("The first cart race of the Ant Games is today. If we lose it, the fire ants take some of our land. Juniper needs me to find parts for the cart: a base, wheels, and something to make it move.")
 	_hitch()
 	_refresh_hud()
 
@@ -276,7 +278,7 @@ func collect(item: Node3D) -> bool:
 	if not quest.started or not is_instance_valid(item) or item not in quest.pickups:
 		return false
 	if not campaign.region_open(int(item.get_meta("land_required"))):
-		hud.say("Pip", "I can't take that. It isn't our land.")
+		hud.say("Pip", "I can't take that. It's on another colony's land.")
 		return false
 	if not quest.hitched and not trolley_in_reach():
 		hud.say("Pip", "I need the trolley to carry that.")
@@ -313,7 +315,10 @@ func _interact() -> void:
 		"trolley":
 			toggle_trolley()
 		"bench":
-			start_build()
+			if story.rebuilding() and not story.flag("evening_told"):
+				story.begin("evening")
+			else:
+				start_build()
 		"race":
 			_checkpoint()
 			story.begin(story.grid_scene())
@@ -366,7 +371,19 @@ func leave_conversation(scene: String) -> void:
 	if scene == "result":
 		race_day.reckon()
 		return
+	evening.lift()
 	_resume()
+	match scene:
+		"evening":
+			start_build()
+		"evening_late":
+			hud.blink()
+		"act_one":
+			hud.blink()
+			encounters.set_paused(true)
+			pip.can_move = false
+			hud.explore.hide()
+			hud.result.close_act(campaign.land)
 
 func _resume() -> void:
 	encounters.gather(quest.built)
