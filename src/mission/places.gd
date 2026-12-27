@@ -4,6 +4,11 @@ extends RefCounted
 const HOME := Vector3(0, 0, 1.5)
 const BENCH := Vector3(8, 0, -5)
 const GRID := Vector3(20, 0, -9.5)
+## An old soldier of Pip's father, on the path by the camp.
+const DOCK := Vector3(-5.2, 0, -3.4)
+## The evenings at the bench: Pip and Juniper, and who joins them.
+const EVENING := {"pip": Vector3(4.6, 0, -1.4), "juniper": Vector3(6.6, 0, -2.0), "moss": Vector3(5.9, 0, 0.6), "dock": Vector3(7.4, 0, -0.4)}
+const LANTERN := Vector3(6.2, 2.6, -3.0)
 ## Where Pip stands to face the rivals, before and after a race.
 const GRID_SIDE := Vector3(16.9, 0, -8.5)
 
@@ -59,6 +64,7 @@ const PEOPLE := [
 	{"id": "lisle", "role": "soldier_weaver", "at": Vector3(-4.4, 0, -27.1), "scene": "lisle", "prompt": "Talk to the weaver"},
 	{"id": "knot", "role": "soldier_carpenter", "at": Vector3(-2.9, 0, -33.2), "scene": "match", "prompt": "Step into the argument"},
 	{"id": "cinder", "role": "soldier_fire", "at": Vector3(0.5, 0, -33.3), "scene": "match", "prompt": "Step into the argument"},
+	{"id": "dock", "role": "worker_leafcutter", "at": DOCK, "scene": "dock", "prompt": "Talk to Dock"},
 	{"id": "thistle", "role": "elder", "at": Vector3(16.6, 0, -4.9), "scene": "thistle", "prompt": "Talk to Elder Thistle"},
 ]
 
@@ -68,6 +74,8 @@ const GRID_LINE := [
 	{"id": "onyx", "role": "onyx", "at": Vector3(21.4, 0, -11.2)},
 	{"id": "vale", "role": "vale", "at": Vector3(20.9, 0, -7.4)},
 	{"id": "mint", "role": "mint", "at": Vector3(18.9, 0, -6.9)},
+	# Leads the carpenters once Onyx is dead, and does not drive.
+	{"id": "burl", "role": "soldier_carpenter", "at": Vector3(21.4, 0, -11.2), "when": ["onyx_dead"]},
 ]
 const JUNIPER_AT_GRID := Vector3(14.6, 0, -5.3)
 
@@ -87,8 +95,9 @@ const SPEAKERS := {
 	"pip": {"name": "Pip", "colony": "leafcutter"},
 	"juniper": {"name": "Juniper", "colony": "leafcutter"},
 	"moss": {"name": "Moss", "colony": "leafcutter"},
-	"thistle": {"name": "Elder Thistle", "colony": "leafcutter"},
+	"thistle": {"name": "Elder Thistle", "colony": ""},
 	"tansy": {"name": "Tansy", "colony": "leafcutter"},
+	"dock": {"name": "Dock", "colony": "leafcutter"},
 	"rue": {"name": "Rue", "colony": "leafcutter"},
 	"ember": {"name": "Ember", "colony": "fire"},
 	"cinder": {"name": "Cinder", "colony": "fire"},

@@ -45,6 +45,8 @@ func on_key(key: int) -> void:
 			world.hud.result.hide()
 			if world.campaign.land <= 0:
 				world.game_over()
+			elif world.story.flag("carts_won") and not world.story.flag("act_one_told"):
+				world.story.begin("act_one")
 			else:
 				world._resume()
 	elif world.state == "build":

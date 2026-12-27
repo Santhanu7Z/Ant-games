@@ -49,7 +49,7 @@ func open(campaign) -> void:
 		child.queue_free()
 	_table(campaign)
 	if campaign.journal.is_empty():
-		_entry("Nothing yet. The day is young.", "world")
+		_entry("Nothing has happened yet.", "world")
 	for i in range(campaign.journal.size() - 1, -1, -1):
 		_entry(campaign.journal[i].text, campaign.journal[i].kind)
 	scroll.scroll_vertical = 0
@@ -78,7 +78,7 @@ func _table(campaign) -> void:
 	var ours := Look.label(grid, Look.sans(), 19, Look.INK)
 	Look.put(ours, 0, 308, 480, 52)
 	ours.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ours.text = "The Clover Commons holds %d of its 9 plots. %s" % [campaign.land, _worst(campaign)]
+	ours.text = "The leafcutters hold %d of the nine plots. %s" % [campaign.land, _worst(campaign)]
 	for i in range(9):
 		var leaf := Look.picture(grid, "plot", 48)
 		leaf.position = Vector2(-4 + i * 44, 366)
@@ -90,7 +90,7 @@ func _worst(campaign) -> String:
 		for b in range(a + 1, 5):
 			if campaign.colonies.relation(Colonies.IDS[a], Colonies.IDS[b]) < campaign.colonies.relation(worst[0], worst[1]):
 				worst = [Colonies.IDS[a], Colonies.IDS[b]]
-	return "The bitterest quarrel is between the %s and the %s." % [str(Colonies.INFO[worst[0]].name).to_lower(), str(Colonies.INFO[worst[1]].name).to_lower()]
+	return "The two colonies that hate each other most are the %s and the %s." % [str(Colonies.INFO[worst[0]].name).to_lower(), str(Colonies.INFO[worst[1]].name).to_lower()]
 
 func _entry(text: String, kind: String) -> void:
 	var row := HBoxContainer.new()

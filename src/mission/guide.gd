@@ -58,6 +58,8 @@ func point() -> void:
 func _objective() -> Array:
 	if not world.quest.started:
 		return ["Find Juniper", Places.PEOPLE[0].at]
+	if world.story.rebuilding() and not world.quest.built and world.quest.can_build():
+		return ["Rebuild the cart with Juniper", BENCH]
 	if not world.quest.built:
 		if world.quest.can_build():
 			return ["Build the cart at Juniper's bench", BENCH]
@@ -68,8 +70,8 @@ func _objective() -> Array:
 		return ["Find " + text, part.position if part != null else BENCH]
 	if not world.story.flag("first_race"):
 		return ["Go to the grid", GRID]
-	if not world.story.flag("talked_after"):
-		return ["Talk to Juniper", Places.PEOPLE[0].at]
+	if not world.story.flag("carts_won"):
+		return ["Beat Ember at the grid", GRID]
 	if not world.quest.has("seed_propeller") and world.campaign.region_open(4) and world.quest.pickup("seed_propeller") != null:
 		return ["Bring back the winged seed", Places.part("seed_propeller").at]
-	return ["Race again when you're ready", GRID]
+	return ["Race for fun at the grid", GRID]

@@ -53,7 +53,7 @@ func finish(place: int, seconds: float) -> void:
 		world.campaign.flags.pigeon_now = true
 		world.campaign.flags.onyx_dead = true
 		world.campaign.colonies.fall("Onyx")
-		world.campaign.note("A pigeon blew me off the course. It ate Onyx. He isn't coming back.", "world")
+		world.campaign.note("I was winning the race when a pigeon landed on the track. Its wings blew me off the course, and it ate Onyx, the carpenter driver. He's dead.", "world")
 	var land_before: int = world.campaign.land
 	world.campaign.apply_result(place)
 	world._share_experience()
@@ -64,8 +64,8 @@ func finish(place: int, seconds: float) -> void:
 		world.campaign.best_time = seconds
 	world.campaign.flags.last_place = place
 	world.campaign.flags.erase("talked_after")
-	world.campaign.note("Finished %s in %s." % [Look.ordinal(place), Look.clock(seconds)])
-	_finish = {"best": best and world.campaign.races > 1, "change": world.campaign.land - land_before, "news": world.campaign.colonies.after_race(order)}
+	world.campaign.note("I finished the race in %s place, in %s." % [Look.ordinal(place), Look.clock(seconds)])
+	_finish = {"best": best and world.campaign.races > 1, "change": world.campaign.land - land_before, "news": world.campaign.colonies.after_race(order, world.campaign.land - land_before)}
 	world.campaign.note(_finish.news, "world")
 	world.state = "explore"
 	world.race.reset()
@@ -95,6 +95,10 @@ func _finishing_order(place: int) -> Array:
 	return rivals.map(func(i): return Colonies.RACER_COLONY[world.race.RACER_ROLES.find(world.race.sim.bodies[i].rider)])
 
 func reckon() -> void:
+	if not world.story.flag("first_race") and not world.story.flag("carts_won"):
+		# The cart is taken apart and built again that evening.
+		world.campaign.flags.rebuild = "due"
+		world.quest.built = false
 	world.campaign.flags.first_race = true
 	world._tell_news(false)
 	world.hud.explore.hide()

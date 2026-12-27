@@ -57,30 +57,39 @@ func _politics(t) -> void:
 		t.check(one.holdings[id] >= 1, id + " keeps its nest")
 	t.check(after == ground, "ground changes hands but is not invented")
 	var third = Colonies.new()
-	third.after_race(["leafcutter", "fire", "weaver", "trapjaw", "carpenter"])
-	t.check(third.relation("leafcutter", "fire") < -45 and third.holdings.carpenter == 7, "a win costs the loser ground and sours second place")
-	third.after_race(["fire", "carpenter", "weaver", "trapjaw", "leafcutter"])
-	t.check(third.holdings.fire == 10, "whoever wins takes the Commons' plot")
+	third.after_race(["fire", "carpenter", "weaver", "trapjaw", "leafcutter"], -2)
+	t.check(third.holdings.fire == 11, "the fire ants take both plots Pip loses")
+	third.after_race(["leafcutter", "fire", "weaver", "trapjaw", "carpenter"], 2)
+	t.check(third.relation("leafcutter", "fire") < -45 and third.holdings.fire == 9, "and give them back when he wins")
 	t.check(Territory.allowed(Vector3.ZERO, 1) and not Territory.allowed(Vector3(33, 0, 0), 3) and Territory.allowed(Vector3(33, 0, 0), 4), "borders follow plots")
 
 func _saves(t) -> void:
 	var path := "user://mission_test_%d.json" % Time.get_ticks_usec()
 	var campaign = Campaign.new()
+	campaign.apply_result(4)
 	campaign.apply_result(1)
 	campaign.flags.rue = "home"
 	campaign.note("A note.")
 	campaign.colonies.shift("fire", "weaver", 11)
 	campaign.mission = {"started": true, "built": true, "inventory": {"Twig": 1}, "cargo": [], "design": {}}
-	t.check(campaign.save_campaign(path), "version 2 writes")
+	t.check(campaign.save_campaign(path), "version 3 writes")
 	var again = Campaign.new()
-	t.check(again.load_campaign(path) and again.land == 4 and again.wins == 1 and again.xp == 35, "version 2 keeps results")
-	t.check(again.flags.rue == "home" and again.journal.size() == 1 and again.colonies.relation("fire", "weaver") == -14 and again.mission.started, "version 2 keeps choices, journal, relations and mission")
+	t.check(again.load_campaign(path) and again.land == 3 and again.wins == 1 and again.xp == 45, "version 3 keeps results")
+	t.check(again.flags.rue == "home" and again.journal.size() == 1 and again.colonies.relation("fire", "weaver") == -14 and again.mission.started, "version 3 keeps choices, journal, relations and mission")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string('{"version":1,"land":5,"races":4,"wins":3,"xp":115}')
 	file.close()
 	var old = Campaign.new()
-	t.check(old.load_campaign(path) and old.land == 5 and old.races == 4 and old.wins == 3 and old.xp == 115, "version 1 still loads")
+	t.check(old.load_campaign(path) and old.land == 3 and old.races == 4 and old.wins == 3 and old.xp == 115 and old.flags.carts_won and old.flags.act_one_told, "version 1 still loads, past Act I")
 	t.check(old.flags.get("first_race", false) and old.colonies.relation("fire", "trapjaw") == -70, "version 1 gains the new fields")
+	for entry in [['{"version":2,"land":2,"races":1,"wins":0,"flags":{"first_race":true,"confronted":true}}', 1, false], ['{"version":2,"land":4,"races":1,"wins":1}', 3, true], ['{"version":2,"land":3,"races":0}', 3, false], ['{"version":3,"land":1,"races":1}', 1, false]]:
+		file = FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(entry[0])
+		file.close()
+		var other = Campaign.new()
+		t.check(other.load_campaign(path) and other.land == entry[1] and other.flags.has("carts_won") == entry[2], "loads as Act I: " + entry[0])
+	for entry in Places.PARTS:
+		t.check(int(entry.get("land", 1)) <= 1 or entry.id == "seed_propeller", "%s can be taken with one plot left" % entry.id)
 	file = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string('{"version":9,"land":9}')
 	file.close()
@@ -103,8 +112,8 @@ class TestCampaign extends Campaign:
 	func save_campaign(_path: String = SAVE_PATH) -> bool:
 		return super.save_campaign(path)
 
-## The wager is cleared on the result screen. What happened to the workers
-## must still reach Juniper, including after a restart.
+## The comeback: the workers come home, Act I closes once, and a restart in
+## between does not lose the scene.
 func _homecoming(t, tree) -> void:
 	var world = await _world(tree)
 	var campaign := TestCampaign.new()
@@ -113,28 +122,28 @@ func _homecoming(t, tree) -> void:
 	world.test_mode = false
 	world.start_mission()
 	campaign.flags.stake = "captives"
-	world.end_race(1, 44.2)
-	_finish(world)
+	world.end_race(2, 44.2)
+	_through(world)
 	world.menus.on_key(KEY_E)
+	t.check(campaign.land == 1 and not campaign.flags.has("stake") and not campaign.flags.has("captives_home"), "the first loss clears the wager and frees nobody")
+	campaign.flags.rebuild = "done"
+	world.end_race(1, 43.1)
+	_through(world)
 	var saved := Campaign.new()
-	t.check(saved.load_campaign(campaign.path) and saved.flags.get("captives_home", false) and not saved.flags.has("stake"), "the race saves the rescue and clears the wager")
-	world.test_mode = true
-	world.campaign = saved
-	world.quest.campaign = saved
-	t.check(world.story.flag("last_place=1"), "the winning place still matches story conditions after JSON reload")
+	t.check(saved.load_campaign(campaign.path) and saved.flags.get("captives_home", false) and saved.land == 3 and not saved.flags.has("act_one_told"), "the comeback saves the rescue and the land")
 	var lines := []
 	world.story.dialogue.line.connect(func(_step, words, _options): lines.append(words))
-	world.story.begin("juniper_parts", "juniper")
-	_finish(world)
-	t.check(lines.any(func(words): return "seven are home" in words), "Juniper reports the workers' return after reload")
-	t.check(lines.any(func(words): return "east trail" in words), "Juniper points the winner to the newly opened trail")
-	lines.clear()
-	world.end_race(1, 43.1)
-	_finish(world)
 	world.menus.on_key(KEY_E)
-	world.story.begin("juniper_parts", "juniper")
-	_finish(world)
-	t.check(not lines.any(func(words): return "seven are home" in words), "a rematch does not bring the same workers home twice")
+	t.check(world.story.dialogue.scene_id == "act_one" and world.evening.on, "the act closes at home in the evening")
+	_through(world)
+	t.check(lines.any(func(words): return "seven workers are home" in words) and campaign.flags.act_one_told, "Juniper reports the workers' return")
+	t.check(world.hud.result.visible and not world.evening.on, "the closing card follows")
+	world.menus.on_key(KEY_E)
+	t.check(world.pip.can_move and not world.hud.result.visible and not world.story.talking(), "and Pip is free to go on")
+	world.end_race(4, 50.0)
+	_through(world)
+	world.menus.on_key(KEY_E)
+	t.check(campaign.land == 3 and world.state == "explore" and not world.story.talking(), "a race for fun costs nothing and does not close the act again")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(campaign.path))
 	world.queue_free()
 	await tree.process_frame
@@ -182,19 +191,27 @@ func _finish(world) -> void:
 	while world.story.talking() and world.story.dialogue.options.is_empty():
 		world.story.dialogue.advance()
 
+## To the end, taking the first answer each time.
+func _through(world) -> void:
+	for i in range(90):
+		_finish(world)
+		if not world.story.talking():
+			return
+		world.story.dialogue.choose(0)
+
 func _choices(t, tree) -> void:
 	var world = await _world(tree)
 	var flags: Dictionary = world.campaign.flags
 	world.story.begin("juniper_meet", "juniper")
 	t.check(world.hud.dialogue.visible and world.hud.dialogue.speaker_name.text == "Juniper", "the dialogue box names the speaker")
-	t.check(not world.pip.can_move and _say(world, "What do you need"), "a conversation holds Pip and takes an answer")
+	t.check(not world.pip.can_move and _say(world, "What parts do you need"), "a conversation holds Pip and takes an answer")
 	_finish(world)
 	t.check(world.quest.started and world.pip.can_move and world.pip.camera.current, "Juniper hands over the trolley and lets Pip go")
 	world.story.begin("lisle", "lisle")
-	t.check(not _say(world, "a feather, for the wrap"), "a feather cannot be offered before it is found")
+	t.check(not _say(world, "trade you a feather"), "a feather cannot be offered before it is found")
 	world.story.dialogue.stop()
 	world.story.begin("lisle", "lisle")
-	_say(world, "owe Vale")
+	_say(world, "owe Vale a favour")
 	_finish(world)
 	t.check(world.quest.has("wrap_sail") and flags.thread_price == "favour", "a favour buys the plastic wrap and is remembered")
 	world.story.begin("tansy", "tansy")
@@ -214,7 +231,7 @@ func _choices(t, tree) -> void:
 	_say(world, "Thanks")
 	_finish(world)
 	world.story.begin("patrol", "burl")
-	t.check(_say(world, "mends it"), "the promise can be quoted once Moss has told it")
+	t.check(_say(world, "Whoever mends"), "the promise can be quoted once Moss has told it")
 	_finish(world)
 	t.check(flags.patrol == "promise", "Burl lets Pip pass")
 	world.collect(world.quest.pickup("spoon"))
@@ -234,13 +251,13 @@ func _choices(t, tree) -> void:
 	world.commit_build()
 	t.check(world.encounters.gathered, "the rivals gather once there is a cart")
 	world.story.begin("confront")
-	t.check(_say(world, "All seven"), "Ember's wager can be taken")
-	t.check(_say(world, "Take your place") and world.state == "race", "the confrontation leads into the race")
+	t.check(_say(world, "I accept"), "Ember's wager can be taken")
+	t.check(_say(world, "Start the race") and world.state == "race", "the confrontation leads into the race")
 	world.race.reset()
 	world.end_race(3, 50.0)
-	t.check(_say(world, "race for them again"), "a lost wager is answered")
-	t.check(world.quest.inventory.keys().all(func(id): return world.quest.left(id) == 0) and world.quest.built and Quest.Build.validate(world.quest.design, world.quest.inventory), "Ember takes the spares and leaves the cart")
-	t.check(_say(world, "Open it") and _say(world, "Mint. You need"), "Vale calls in the favour")
+	t.check(_say(world, "get them back"), "a lost wager is answered")
+	t.check(world.quest.inventory.keys().all(func(id): return world.quest.left(id) == 0) and Quest.Build.validate(world.quest.design, world.quest.inventory), "Ember takes the spares and leaves the cart")
+	t.check(_say(world, "Open the letter") and _say(world, "[Tell Mint]"), "Vale calls in the favour")
 	_finish(world)
 	t.check(flags.letter == "told" and world.campaign.colonies.relation("weaver", "trapjaw") < -20, "telling Mint turns her against Vale")
 	t.check(world.hud.result.visible and flags.first_race, "the reckoning is shown")
@@ -280,7 +297,7 @@ func _playthroughs(t, tree) -> void:
 			order[j] = swap
 		if game % 3 == 0:
 			world.campaign.flags.peg = true
-		for scene in ["juniper_meet"] + order + ["juniper_parts", "confront", "result", "juniper_parts", "moss_after", "rematch"]:
+		for scene in ["juniper_meet"] + order + ["juniper_parts", "confront", "result", "juniper_parts", "moss_after", "dock", "thistle", "evening", "evening_late", "rematch", "result", "act_one", "dock", "moss_after", "rematch"]:
 			if scene == "confront":
 				while world.quest.next_part(Vector3.ZERO) != null:
 					world.collect(world.quest.next_part(Vector3.ZERO))
@@ -291,6 +308,11 @@ func _playthroughs(t, tree) -> void:
 				world.campaign.flags.last_place = place
 				world.race_day._finish = {"best": true, "change": 0, "news": ""}
 			world.state = "explore"
+			world.campaign.flags.onyx_dead = game % 2 == 0 and scene not in ["confront", "patrol", "match"]
+			if scene == "evening_late":
+				world.campaign.flags.first_race = true
+			if scene == "act_one":
+				world.campaign.flags.carts_won = true
 			world.story.begin(scene, {"patrol": "burl", "match": "knot", "moss_meet": "moss", "moss_after": "moss"}.get(scene, scene if world.encounters.people.has(scene) else "juniper"))
 			var steps := 0
 			while world.story.talking() and steps < 90:
@@ -306,6 +328,8 @@ func _playthroughs(t, tree) -> void:
 			if world.state == "race":
 				world.race.reset()
 				world.state = "explore"
+			if world.state == "build":
+				world.workshop.leave()
 			world.hud.result.hide()
 		if not world.quest.can_build():
 			stuck.append("no cart possible in game %d" % game)

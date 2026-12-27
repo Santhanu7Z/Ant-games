@@ -6,7 +6,7 @@ extends RefCounted
 const IDS := ["leafcutter", "fire", "carpenter", "weaver", "trapjaw"]
 const RIVALS := ["fire", "carpenter", "weaver", "trapjaw"]
 const INFO := {
-	"leafcutter": {"name": "Leafcutters", "short": "Leafcutter", "leader": "Elder Thistle", "color": Color("#e8ae2c")},
+	"leafcutter": {"name": "Leafcutters", "short": "Leafcutter", "leader": "Pip", "color": Color("#e8ae2c")},
 	"fire": {"name": "Fire ants", "short": "Fire", "leader": "Ember", "color": Color("#d9603b")},
 	"carpenter": {"name": "Carpenters", "short": "Carpenter", "leader": "Onyx", "color": Color("#d8cbaa")},
 	"weaver": {"name": "Weavers", "short": "Weaver", "leader": "Vale", "color": Color("#d99a3d")},
@@ -24,33 +24,33 @@ const START_HOLDINGS := {"fire": 9, "carpenter": 8, "weaver": 6, "trapjaw": 3}
 ## plot: [from, to] moves one plot of ground between the two.
 const DISPUTES := [
 	{"id": "gravel_dig", "a": "fire", "b": "trapjaw", "high": -20, "shift": -6, "plot": ["trapjaw", "fire"],
-		"text": "Ember's lot have started another tunnel in the gravel run. It comes out right by where Mint sleeps now."},
+		"text": "The fire ants dug a new tunnel into the gravel run. They've taken another piece of land from the trap-jaws."},
 	{"id": "gravel_raid", "a": "fire", "b": "trapjaw", "high": -20, "shift": -8, "plot": ["fire", "trapjaw"],
-		"text": "The trap-jaws took back a bit of the gravel run last night. Ember's put twice as many guards on the rest of it."},
+		"text": "The trap-jaws took back a piece of the gravel run from the fire ants last night. Ember has put more guards on the rest."},
 	{"id": "sisters", "a": "fire", "b": "trapjaw", "high": 0, "shift": 7,
-		"text": "Ember let two of Mint's people go. Mint keeps asking everyone why, and nobody knows."},
+		"text": "Ember sent two trap-jaw prisoners home. Mint is glad to have them back, but she still doesn't trust Ember."},
 	{"id": "stump_song", "a": "fire", "b": "carpenter", "high": 0, "shift": -6,
-		"text": "Some fire ants went and sang under the carpenters' stump all night. The carpenters dropped a log on them."},
+		"text": "Some fire ants sang war songs outside the carpenters' deck all night to keep them awake. The carpenters are very angry."},
 	{"id": "stump_timber", "a": "fire", "b": "carpenter", "high": -10, "shift": -5, "plot": ["carpenter", "fire"],
-		"text": "The carpenters left a timber yard empty for one afternoon, and now Ember's soldiers are living in it."},
+		"text": "The carpenters left one of their wood stores empty for an afternoon. Fire ant soldiers moved in, and they won't leave."},
 	{"id": "stump_wall", "a": "fire", "b": "carpenter", "high": 20, "shift": -4, "plot": ["fire", "carpenter"],
-		"text": "Onyx has built a wall. It's a good way past where his land stops, and Ember's people were using that bit."},
+		"text": "Onyx has built a wall on land that the fire ants were using. The carpenters say that the land is theirs."},
 	{"id": "unpaid", "a": "fire", "b": "weaver", "high": 20, "shift": -7,
-		"text": "Vale's asked Ember to pay him for the flood warning again. The ant he sent came back without his hat."},
+		"text": "Vale says that Ember owes him payment for his information. She has refused to pay him."},
 	{"id": "fire_silk", "a": "fire", "b": "weaver", "low": -60, "shift": 9,
-		"text": "Ember's bought forty lengths of rope from the weavers. I don't know what she wants with that much rope."},
+		"text": "Ember has bought forty lengths of rope from the weavers. Nobody knows what she wants it for."},
 	{"id": "warning", "a": "carpenter", "b": "weaver", "high": 20, "shift": -6,
-		"text": "Onyx sent a load of weaver thread back without looking at it. He won't buy from Vale any more."},
+		"text": "Onyx has stopped buying thread from the weavers. He found out that Vale sells the carpenters' secrets."},
 	{"id": "stitch", "a": "carpenter", "b": "weaver", "low": -50, "shift": 6,
-		"text": "The weavers have mended the roof on the carpenters' stump. Onyx went up and checked every stitch."},
+		"text": "The weavers mended a hole in the carpenters' roof. The two colonies are getting on better now."},
 	{"id": "timber", "a": "carpenter", "b": "trapjaw", "low": -60, "shift": -5,
-		"text": "The trap-jaws took a load of timber off the carpenters. They only got it as far as the pond before they dropped it."},
+		"text": "The trap-jaws tried to steal some wood from the carpenters. It was too heavy, so they dropped it by the pond and ran."},
 	{"id": "knees", "a": "carpenter", "b": "trapjaw", "low": -20, "shift": 7,
-		"text": "Onyx has given the trap-jaws some spare wood. They were going to steal it anyway, and he said this was quicker."},
+		"text": "Onyx gave the trap-jaws some spare wood, so they don't have to steal it. Mint has thanked him."},
 	{"id": "hem_raid", "a": "weaver", "b": "trapjaw", "high": 30, "shift": -7, "plot": ["weaver", "trapjaw"],
-		"text": "The trap-jaws got into one of the weavers' stores and they haven't come out. Vale's still being very polite about it."},
+		"text": "The trap-jaws broke into one of the weavers' food stores and took it over. Vale wants it back."},
 	{"id": "hem_loan", "a": "weaver", "b": "trapjaw", "low": -40, "shift": 5, "plot": ["trapjaw", "weaver"],
-		"text": "Vale's lent the trap-jaws enough seed for the winter. He's got a piece of their gravel for it."},
+		"text": "Vale has lent the trap-jaws enough seeds for the winter. They had to give him a piece of their land in return."},
 ]
 
 var relations: Dictionary = START.duplicate()
@@ -92,7 +92,8 @@ func move_plot(from: String, to: String) -> bool:
 
 ## order: colony ids, winner first. Beating a colony stings; losing beside one
 ## brings you together. Returns one line on what the result changed.
-func after_race(order: Array) -> String:
+## change: what the race did to the leafcutters' own plots.
+func after_race(order: Array, change: int = 0) -> String:
 	if order.size() < 2:
 		return ""
 	var winner: String = order[0]
@@ -100,15 +101,16 @@ func after_race(order: Array) -> String:
 	var second: String = order[1]
 	shift(winner, second, -5)
 	shift(winner, last, -3)
-	if winner == "leafcutter":
-		if last in RIVALS:
-			holdings[last] = maxi(1, int(holdings[last]) - 1)
-			return "We gained a plot. It used to belong to the %s." % str(INFO[last].name).to_lower()
-		return "We gained a plot."
-	holdings[winner] = int(holdings[winner]) + 1
-	if last != "leafcutter" and second != "leafcutter":
+	if winner != "leafcutter" and last != "leafcutter" and second != "leafcutter":
 		shift(second, last, 3)
-	return "The %s have got the plot we lost." % str(INFO[winner].name).to_lower()
+	if change > 0:
+		# What we get back is what the fire ants took.
+		holdings.fire = maxi(1, int(holdings.fire) - change)
+		return "The fire ants have moved off our land. We've got three plots again."
+	if change < 0 and winner in RIVALS:
+		holdings[winner] = int(holdings[winner]) - change
+		return "The %s have moved on to the land we lost." % str(INFO[winner].name).to_lower()
+	return ""
 
 ## One quarrel or settlement between two rivals. Deterministic for a given save.
 func fall(who: String) -> void:
