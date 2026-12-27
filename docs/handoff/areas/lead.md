@@ -22,3 +22,10 @@
 ## Astra · Scale coverage after first playable
 - The playable build already contains the vehicle registry. Replaced stale Crown with the exported Hair node (0.1214 cm high including roots) and included Onyx's four individual mesh envelopes. No rescaling. Integration and environment each check 180 meshes, character checks 184, all zero violations and zero unlisted.
 - Unlisted meshes now stop the checker so a rename cannot pass silently. Verified with an isolated renamed GLB. Use the shared lead checker on every area before integration.
+
+## 27 December · Claude · Items 17-21, first pass (delivered as a git bundle)
+- No push access, so nothing was claimed; `claims.json` still shows astra. Work is on `claude/items-17-21`, based on 3823a29. It crosses mission and vehicle files.
+- Done, headless tests only: trolley unhitch, main menu, Game Over, Race 1 pigeon, gum sabotage. `tests/dev/play_mission.gd` finishes (Pip came third, so no pigeon that run).
+- **Do not merge into integration before a judge PASS**: menu, Game Over, pigeon (primitive stand-in), dropped gum, controls list.
+- Open: cross-country course (plan in ARCHITECTURE.md), driving feel, terrain by build, Pip's cloth, appearance hooks, Forward+ collision and scale check. Astra's character and environment branches remain unmerged.
+- Post-race dialogue does not mention the pigeon yet. The taken rival returns in later races.
