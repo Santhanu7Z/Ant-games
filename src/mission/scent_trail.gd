@@ -66,9 +66,9 @@ func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	return result
 
 static func _walled(a: Vector2, b: Vector2) -> bool:
-	return Geometry2D.segment_intersects_segment(a, b, Places.WALL[0], Places.WALL[1]) != null
+	return [Places.WALL, Places.CORNER, Places.BENCH_BACK].any(func(wall): return Geometry2D.segment_intersects_segment(a, b, wall[0], wall[1]) != null)
 
-## The nearest junction that is not behind the workshop's back wall.
+## The nearest junction that is not behind the workshop's walls.
 func _joins(at: Vector2) -> int:
 	var best := 0
 	for i in range(Places.NODES.size()):
