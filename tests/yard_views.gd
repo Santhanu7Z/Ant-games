@@ -19,6 +19,20 @@ const VIEWS = {
 	"rise_a": [Vector3(5.5,1.3,19), Vector3(-0.5,2.6,-12), 60.0],
 	"rise_b": [Vector3(3.6,4.6,14.5), Vector3(-0.5,2.6,-12), 60.0],
 	"rise_c": [Vector3(2,8.5,17), Vector3(-0.5,1.8,-14), 58.0],
+	# Along the cross-country course (course=1 lays the road): straight, S-bends, hairpin, clover, sand.
+	"course_a": [Vector3(-20.0,2.6,326.0), Vector3(22.0,1.4,324.0), 62.0],
+	"course_b": [Vector3(333.7,3.7,80.4), Vector3(313.1,3.1,44.3), 62.0],
+	"course_c": [Vector3(165.0,12.2,-121.9), Vector3(199.6,8.5,-144.0), 62.0],
+	"course_d": [Vector3(338.9,4.4,-314.8), Vector3(307.6,2.7,-341.5), 62.0],
+	"course_e": [Vector3(-341.1,8.5,-12.3), Vector3(-348.6,7.3,27.9), 62.0],
+	"course_f": [Vector3(18.6,3.1,-350.4), Vector3(-16.0,1.9,-329.5), 62.0],
+	"course_g": [Vector3(-311.8,3.5,135.6), Vector3(-341.0,2.4,164.3), 62.0],
+	# The leafcutters' oak: from the Commons, from the path, from its foot, and up on the broad branch.
+	"tree": [Vector3(3.5,2.6,9), Vector3(-7.5,6.5,-9), 68.0],
+	"tree_foot": [Vector3(-108,7,-146), Vector3(-190,135,-260), 72.0],
+	"tree_far": [Vector3(60,60,90), Vector3(-190,170,-260), 58.0],
+	"meadow": [Vector3(-150,3.4,-40), Vector3(-230,7,-60), 62.0],
+	"meadow_b": [Vector3(150,16,180), Vector3(250,5,260), 60.0],
 	"race": [Vector3(28,1.1,-8.4), Vector3(16,1.2,-11), 55.0],
 	"ground": [Vector3(3,0.35,1), Vector3(0.5,0.4,-4), 45.0],
 	"mouth": [Vector3(-5,1,-2.8), Vector3(-9.5,1.3,-4.5), 50.0],
@@ -46,6 +60,8 @@ func run() -> void:
 	var began := Time.get_ticks_msec()
 	var subject: Node = load("res://world.tscn").instantiate() if opts.has("world") else load("res://src/yard.gd").new()
 	root.add_child(subject)
+	if opts.has("course") and not opts.has("world"):
+		subject.add_child(load("res://src/vehicles/race_track.gd").new())
 	print("LOAD ms ", Time.get_ticks_msec() - began)
 	await process_frame
 	if subject.has_method("_set_hud_visible"):
