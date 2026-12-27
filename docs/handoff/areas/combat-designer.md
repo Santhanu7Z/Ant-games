@@ -6,11 +6,43 @@
 - Player, camera, staff combat, creature senses, AI and progression work; `tests/suites/combat.gd` covers them. Jump, staff reach and camera range follow `docs/SCALE.md`.
 - Scorpion, wolf spider and centipede: sculpted, rigged, ten baked clips each, all with final 2048 maps.
 - Checked only in a throwaway merge with `agent/character-artist`: a fight with the new Pip works from the follow camera. This branch still shows the old primitive Pip.
-- Judge round 2: five of eight frames pass; see below. Spider and centipede not submitted yet.
+- Scorpion passed in round 3. Spider death and centipede still have failing frames; see the 28 December round.
 
-## Next
-1. Being rendered for the judge: spider round 3 (death), centipede round 1 (all views), scorpion death (the clouded eye is shared).
-2. Beaten creatures now darken the soil they lie on: `contact_shade.gd`, points in `species.gd` under `rests`. The scorpion has none, its pose already passed.
+## DONE
+- Scorpion: unchanged (`scorpion.glb` md5 b913982c); death and face re-rendered, both still pass.
+- Spider death: legs re-posed with no planned crossings, head propped, eyes dark and glossy (`dead_dark` in `creature_part.gdshader`, `dead_eye` in `species.gd`), wider contact shade.
+- Centipede: antennae clear of the eyes, S-curve and leg wave, higher threat rear, forcipules parted, paler underside, belly-up death with dead eyes.
+- Tests 0 failures, 0 script errors. Scale 0 problems, 0 unlisted (added Pip's `Hair`, unlisted before this work).
+
+## IN PROGRESS
+- Spider death: left and right views still fail.
+- Centipede: face, walk and death still fail.
+- Not merged: the judge rule needs every frame to pass.
+
+## NEXT STEP
+1. Spider death left: turn the head toward that camera so the eyes read as a face, fringe tucked under.
+2. Spider death right: spread the near legs into two or three arcs with gaps showing belly and face. Some may intersect from this angle; check from others.
+3. Centipede leg and surface generator: tapered, slightly flattened segments, overlapping joint cuffs, grain and bristles; sternite plates with membrane underneath; pitted head with brows grown from the skull. This needs a full bake and lifts face, walk and death together.
+
+## Judge: 28 December (independent, stills only, no judge-chosen angles)
+Order: colour / materials / form / depth / clean / character / identity / craft.
+
+| Frame | Scores |
+|---|---|
+| spider death left | 8 8 7 8 8 7 8 8, fail |
+| spider death right | 8 9 7 8 7 7 8 8, fail |
+| spider death top front | 8 9 8 8 8 8 8 9 |
+| centipede threat | 8 8 8 8 8 9 8 8 |
+| centipede face | 8 7 7 8 8 8 8 7, fail |
+| centipede flank | 9 8 8 8 8 8 9 8 |
+| centipede walk | 9 7 7 8 8 8 8 7, fail |
+| centipede death | 8 7 7 8 8 8 8 7, fail |
+| centipede with Pip | 8 8 8 8 8 8 9 8 |
+| scorpion death | 8 8 8 8 8 8 8 8 |
+| scorpion face | 8 9 8 8 8 9 8 9 |
+
+The walk frame passed an earlier run on 28 December and failed this one with the same shapes, so expect one point of judge variance.
+The centipede death is viewed from (5, 4, -3.5) looking at (0, 0.2, 1) at 1.55 s, the side that shows the belly.
 
 ## Judge: scorpion PASS (round 3, b3653ea, scorpion.glb md5 b913982c)
 Order: colour / materials / form / depth / clean / character / identity / craft.

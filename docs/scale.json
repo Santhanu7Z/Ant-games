@@ -4,6 +4,7 @@
     ["characters/pip", "Eyes", "width", 0.33, 0.4, "paired amber eyes"],
     ["characters/pip", "Mouth", "width", 0.14, 0.18, "smile"],
     ["characters/pip", "Prop", "longest", 2.0, 2.3, "twig staff"],
+    ["characters/pip", "Hair", "longest", 0.27, 0.36, "short setae"],
     ["characters/pip", "Crown", "height", 0.13, 0.18, "swept setae including roots"],
     ["characters/juniper", "Eyes", "width", 0.38, 0.45, "paired eyes"],
     ["characters/juniper", "Mouth", "width", 0.12, 0.16, "smile"],
