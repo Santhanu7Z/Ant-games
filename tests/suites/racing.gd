@@ -3,6 +3,7 @@ extends RefCounted
 const Sim = preload("res://src/vehicles/race_sim.gd")
 const Build = preload("res://src/build_design.gd")
 const Course = preload("res://src/vehicles/race_course.gd")
+const Driver = preload("res://src/vehicles/rival_driver.gd")
 const DT := 1.0 / 60.0
 
 func run(t, _tree) -> void:
@@ -11,17 +12,19 @@ func run(t, _tree) -> void:
 	_debris(t)
 	var guided := _race(true)
 	var straight := _race(false)
-	t.check(guided.time > 0.0 and guided.place == 1, "starter can win on the inside line %s" % [guided])
+	t.check(guided.time > 0.0 and guided.place == 1, "starter can win on a good line %s" % [guided])
 	t.check(straight.time > guided.time and straight.place > 1, "holding throttle alone loses %s" % [straight])
 	t.check(_race(true) == guided, "fixed inputs reproduce finish time and place")
 
 func _race(guided: bool) -> Dictionary:
 	var sim := Sim.new(Build.starter())
 	var pip := sim.bodies[0]
-	for tick in range(60 * 60):
+	var driver := Driver.new("steady")
+	for tick in range(60 * 400):
 		var turn := 0.0
 		if guided:
-			turn = clampf((-1.5 - pip.lane) * 0.55 - pip.heading * 3.0 - pip.slip * 0.35, -1.0, 1.0)
+			driver.think(sim.bodies, 0, sim.elapsed, sim.laps, sim.open_gates(), 1.0)
+			turn = driver.steering
 		sim.step(DT, turn, 0.0, 1.0)
 		if sim.bodies[0].finished_at >= 0.0:
 			break
@@ -35,6 +38,8 @@ func _traffic(t) -> void:
 	var rival := sim.bodies[1]
 	# The other three carts are far from the line.
 	pip.distance = sim.goal - 0.01
+	pip.sail_up = false     # only the contact may move him
+	pip.sail_set = 0.0
 	rival.distance = pip.distance - (pip.stats.length + rival.stats.length) * 0.5 * Sim.SNUG + 0.4
 	rival.lane = pip.lane
 	sim.step(DT, 0.0, 0.0, 0.0)

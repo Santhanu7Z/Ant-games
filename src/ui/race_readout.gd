@@ -91,7 +91,7 @@ func _own_reading(race: Node) -> Dictionary:
 	var ranking := range(race.positions.size())
 	ranking.sort_custom(func(a, b): return race.positions[a] > race.positions[b])
 	return {
-		"place": race.rank, "lap": mini(race.LAPS, 1 + int(race.positions[0] / race.LENGTH)), "laps": race.LAPS, "time": race.elapsed,
+		"place": race.rank, "lap": mini(race.laps, 1 + int(race.positions[0] / race.LENGTH)), "laps": race.laps, "time": race.elapsed,
 		"countdown": race.countdown, "message": race.message if race.message_timer > 0.0 else "",
 		"order": ranking.map(func(i): return race.RACER_ROLES[i]),
 	}

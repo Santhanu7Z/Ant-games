@@ -67,8 +67,9 @@ const SCENES := {
 		{"id": "bye", "who": "moss", "say": "Go carefully. There's a loose stone by the big clover.", "to": "end"},
 	],
 	"moss_after": [
-		{"if": ["last_place=1", "!moss_won"], "who": "moss", "say": "I watched from up the big clover. Onyx looked round for you twice on the last lap. He never does that.", "mood": "happy", "set": {"moss_won": true}, "to": "end"},
+		{"if": ["last_place=1", "!moss_won", "!onyx_dead"], "who": "moss", "say": "I watched from up the big clover. Onyx looked round for you twice on the last lap. He never does that.", "mood": "happy", "set": {"moss_won": true}, "to": "end"},
 		{"if": ["last_place>1", "!moss_lost"], "who": "moss", "say": "I watched it. You were catching them on the corners and losing it again on the straight.", "set": {"moss_lost": true}, "to": "end"},
+		{"if": ["peg", "!peg_given", "onyx_dead"], "who": "moss", "say": "That's from the old bridge. Onyx used to look after it. Hang on to it.", "mood": "sad", "to": "end"},
 		{"if": ["peg", "!peg_given"], "who": "moss", "say": "That's from the old bridge. You can see where the hammer slipped. Onyx used to look after that bridge, you should show him.", "mood": "surprised", "to": "end"},
 		{"if": ["first_race"], "who": "moss", "say": "{rumour}", "to": "end"},
 		{"who": "moss", "say": "There's something stuck in the moss by the flowerpot, down in the south-west. I didn't get close. There's a centipede living there.", "set": {"heard_pot": true}, "to": "end"},

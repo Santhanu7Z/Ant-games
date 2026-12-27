@@ -27,7 +27,7 @@ func run() -> void:
 	check(campaign.land == 4 and campaign.region_open(4),"victory unlocks east trail")
 	for n in range(12):
 		campaign.apply_result(5)
-	check(campaign.land == 1,"loss cannot destroy home territory")
+	check(campaign.land == 0,"enough losses take every plot")
 	await _play_mission()
 	# Each file in tests/suites defines `func run(t, tree) -> void`; t.check(ok, text).
 	for file in DirAccess.get_files_at("res://tests/suites"):
@@ -50,7 +50,7 @@ func _play_mission() -> void:
 	world.cinematic.skip()
 	check(world.state == "explore" and world.pip.camera.current,"opening returns control to Pip")
 	check(world._allowed(Vector3(-14.5,0,-68)),"shared trail to the patio is open")
-	check(not world._allowed(Vector3(-45,0,-45)),"contested area remains locked")
+	check(world._allowed(Vector3(-45,0,-45)),"Pip may explore contested land without owning it")
 	check(not world.start_build(),"must collect materials first")
 	check(not world.start_race(),"cannot race without a cart")
 	world.start_mission()
@@ -75,7 +75,7 @@ func _play_mission() -> void:
 	check(world.story.talking(),"the leaders answer the result")
 	check(world.start_race(),"can race again straight away")
 	world.race.set_physics_process(false)
-	for i in range(18000):
+	for i in range(60 * 900):   # one long lap at a crawl
 		if world.state != "race":
 			break
 		world.race.step(1.0/60.0,0.0,true,true)

@@ -5,6 +5,7 @@ const Audio = preload("res://src/audio/audio.gd")
 const Settings = preload("res://src/ui/settings.gd")
 const CONTROLS := [
 	["Mouse", "Look around"], ["WASD", "Move, steer"], ["Shift", "Run"], ["Space", "Jump"], ["E", "Talk, pick up"],
+	["R", "Trolley on, off"], ["W S A/D", "Race drift"],
 	["G", "Follow the scent"], ["J", "Journal"], ["F", "Strike"], ["Q", "Dodge"],
 ]
 signal resumed
@@ -44,7 +45,7 @@ func build() -> void:
 	side.text = "Controls"
 	side.position = Vector2(536, 50)
 	for i in range(CONTROLS.size()):
-		y = 96.0 + i * 41.0
+		y = 92.0 + i * 37.0
 		var cap := Look.key(paper, CONTROLS[i][0], 32, "explore")
 		cap.position = Vector2(566 - cap.size.x * 0.5, y)
 		var line := Look.label(paper, Look.sans(), 20, Look.INK)
