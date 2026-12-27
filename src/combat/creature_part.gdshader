@@ -46,6 +46,12 @@ void fragment() {
 		EMISSION *= 1.0 - dull * 0.55;
 		ALBEDO = mix(ALBEDO, vec3(0.008, 0.012, 0.011) + vec3(0.020, 0.024, 0.026) * film, dull * dead_dark);
 		EMISSION *= 1.0 - dull * dead_dark * 0.85;
+		// Still wet: a near-black bead that keeps one crisp glint of sky.
+		ROUGHNESS = mix(ROUGHNESS, 0.12, dull * dead_dark);
+		SPECULAR = mix(SPECULAR, 0.5, dull * dead_dark);
+		CLEARCOAT = mix(CLEARCOAT, 0.8, dull * dead_dark);
+		CLEARCOAT_ROUGHNESS = mix(CLEARCOAT_ROUGHNESS, 0.05, dull * dead_dark);
+		EMISSION += vec3(1.0, 0.97, 0.9) * glint * 0.7 * dull * dead_dark;
 	}
 	ALBEDO = mix(ALBEDO, vec3(1.0, 0.86, 0.7), flash * 0.7);
 }
