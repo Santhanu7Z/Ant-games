@@ -32,7 +32,7 @@ Decisions so far, newest last. Later ones win.
 27. The menu backdrop is the picture the owner supplied (27 December).
 28. **The full story is decided: `docs/STORY.md`** (27 December). It replaces the older lore wherever they disagree. Conversion plan and conflicts: `docs/STORY_PLAN.md`.
 29. This answers who leads the carpenters after Onyx is eaten: Sergeant Burl.
-30. The opening script must change to fit the story. Version 5 was rejected (27 December): "too rhyming poetic, people should clearly get the picture of what happens". Draft 6 is in `docs/STORY_PLAN.md`; **do not record it before the owner approves it**.
+30. **Opening script version 6 is approved** (27 December): `docs/NARRATION.md`, recorded with Bella. It replaces version 4 (item 8). Version 5 was rejected: "too rhyming poetic, people should clearly get the picture of what happens".
 31. **Clarity comes first in all writing** (27 December). Say plainly who did what and why, in full sentences. No atmospheric asides, clever understatement or hints the player has to decode.
 32. Creature fights stay as they are for now; Pip can still kill creatures (27 December). May change later.
 
