@@ -7,7 +7,8 @@ const Scatter = preload("res://src/environment/scatter.gd")
 ## earlier advances the shared generator differently at every later site.
 class PlantScatter extends Scatter:
 	func add(shape: Mesh, at: Transform3D, tint: Color = Color.WHITE) -> void:
-		if Layout.load_distance(Vector2(at.origin.x, at.origin.z)) > 0.0:
+		var p := Vector2(at.origin.x, at.origin.z)
+		if Layout.load_distance(p) > 0.0 and not (p.length_squared() > 10000.0 and Layout.on_course(p)):
 			super.add(shape, at, tint)
 
 const SEED := 17345

@@ -49,6 +49,7 @@ var _dust: Dust
 var _litter: Litter
 var _said_count := 4
 var _skid := 0.0
+var _turbos := 0
 var _blobs: Dictionary = {}   # trap id -> its gum on the ground
 
 static func point(distance: float, lane: float = 0.0) -> Vector3:
@@ -86,6 +87,7 @@ func start(design: Dictionary) -> void:
 	message = ""
 	message_timer = 0.0
 	lost_parts = {}
+	_turbos = 0
 	finish_times = []
 	finish_times.resize(sim.bodies.size())
 	finish_times.fill(-1.0)
@@ -188,7 +190,7 @@ func _show(dt: float, snap: bool = false) -> void:
 			turned = turned * Basis(Vector3.BACK, -over)
 			at.y += sin(over) * 1.0
 		cart.global_transform = Transform3D(turned, at)
-		var bob := sin(body.distance * 7.3 + i) * 0.010 * minf(body.speed, 8.0) / 8.0 - (body.load - 1.0) * 0.05
+		var bob := sin(body.distance * 3.7 + i) * 0.010 * minf(body.speed, 15.0) / 15.0 - (body.load - 1.0) * 0.05
 		cart.race_pose(-body.steer * 0.42, -body.roll, body.dive * 0.05, bob, body.speed, maxf(0.0, body.dive), dt, body.sail_set, body.sail_fill)
 		Seating.steer(cart.rider_mount().get_node_or_null("Rider"), body.steer)
 		if Engine.get_physics_frames() % 12 == i:
@@ -203,7 +205,12 @@ func _show(dt: float, snap: bool = false) -> void:
 		camera.chase(dt, sim.bodies[0], countdown, snap)
 		camera.clear_view(drivers)
 	_skid = maxf(0.0, _skid - dt)
-	if sim.bodies[0].sliding() and _skid <= 0.0 and speed > 3.0:
+	if sim.bodies[0].turbos != _turbos:
+		_turbos = sim.bodies[0].turbos
+		Audio.sfx(&"boost", drivers[0].global_position)
+		_dust.burst(drivers[0].global_position, 0.6)
+		_say("Turbo!")
+	if (sim.bodies[0].sliding() or sim.bodies[0].drifting) and _skid <= 0.0 and speed > 3.0:
 		_skid = 0.35
 		Audio.sfx(&"footstep", drivers[0].global_position, -6.0)
 
@@ -311,7 +318,7 @@ func get_telemetry() -> Dictionary:
 		"countdown": countdown, "message": message if message_timer > 0.0 else "", "off_track": me.surface == Course.Surface.MOSS,
 		"order": order.map(func(i): return sim.bodies[i].rider),
 		"durability": me.condition(), "sail": -1 if me.stats.sails.is_empty() else int(me.sail_up), "wind": me.wind, "surface": Course.SURFACE_NAMES[me.surface],
-		"boost": me.boost, "gum_left": sim.traps.left(0), "tilt": me.tilt, "lost": lost_parts.duplicate(),
+		"boost": me.boost, "drifting": me.drifting, "gum_left": sim.traps.left(0), "tilt": me.tilt, "lost": lost_parts.duplicate(),
 	}
 
 func status_text() -> String:

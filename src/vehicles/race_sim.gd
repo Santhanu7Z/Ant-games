@@ -7,14 +7,15 @@ const Build = preload("res://src/build_design.gd")
 const Traps = preload("res://src/vehicles/race_traps.gd")
 const Ambush = preload("res://src/vehicles/race_ambush.gd")
 const Rivals = preload("res://src/vehicles/rival_builds.gd")
-const LAPS := 3
+const LAPS := 1              # one lap of the long course is over two minutes
 const SNUG := 0.86           # ragged shapes can overlap a little before they touch
 const BUMP := 1.4            # damage for each m/s of closing speed
 const SHOULDER := 2.4        # cm/s that carts nose to tail squeeze past each other
 const REFILL := 4.0          # seconds before a nectar drop swells again
-const BAND := 0.02           # most a rival's pace shifts with the gap to Pip
+const BAND := 0.12           # most a rival's pace shifts with the gap to Pip
+const BAND_GAP := 80.0       # cm apart at which it shifts that far
 const RIVALS := ["onyx", "ember", "mint", "vale"]
-const GRID := [Vector2(5.3, 1.7), Vector2(10.6, -1.7), Vector2(10.6, 1.7), Vector2(5.3, -1.7), Vector2(0.0, 1.7)]   # Pip starts in the middle
+const GRID := [Vector2(6.0, 2.5), Vector2(13.0, -4.0), Vector2(13.0, 4.0), Vector2(6.0, -4.0), Vector2(0.0, 0.5)]   # Pip starts in the middle
 
 signal clash(a: int, b: int, strength: float)
 signal took_gate(who: int, gate: int, gum: bool)
@@ -82,7 +83,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			body.step(dt, steering, brake, throttle)
 		else:
 			var lead := body.distance - bodies[0].distance
-			drivers[i].think(bodies, i, elapsed, laps, open, 1.0 - clampf(lead / 12.0, -1.0, 1.0) * BAND)
+			drivers[i].think(bodies, i, elapsed, laps, open, 1.0 - clampf(lead / BAND_GAP, -1.0, 1.0) * BAND)
 			body.step(dt, drivers[i].steering, drivers[i].brake, drivers[i].throttle)
 		if not body.lost.is_empty():
 			debris.drop(body, body.lost)
@@ -121,7 +122,7 @@ func _collect_gates(who: int, before: float, crossings: Array[Dictionary]) -> vo
 	var lap := floorf(before / Course.LENGTH) * Course.LENGTH
 	for gate in range(1, Course.GATES + 1):
 		var at := lap + Course.gate_distance(gate)
-		if before >= at or body.distance < at or absf(body.lane - Course.gate_lane(gate)) > 1.15:
+		if before >= at or body.distance < at or absf(body.lane - Course.gate_lane(gate)) > 1.4:
 			continue
 		crossings.append({"who": who, "gate": gate, "fraction": (at - before) / (body.distance - before)})
 
@@ -179,6 +180,7 @@ func _contacts(dt: float) -> void:
 				force = closing
 			a.lane = clampf(a.lane, -Course.WALL, Course.WALL)
 			b.lane = clampf(b.lane, -Course.WALL, Course.WALL)
+			force /= Body.PACE   # damage is judged as before the pace went up
 			if force > 0.8:
 				var way := Vector3(across, 0, -along * 0.6).normalized()
 				_knock(a, b, way, (force - 0.5) * bump * share)

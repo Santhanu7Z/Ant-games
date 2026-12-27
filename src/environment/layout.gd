@@ -2,7 +2,7 @@ extends RefCounted
 ## Where everything in the yard goes. The ground shader, the planting and the tests all
 ## read the same trails and clearings, so foliage can never grow over a route.
 ## All coordinates are (x, z).
-const YARD_HALF := 120.0
+const YARD_HALF := 390.0
 const HERO := Rect2(-38, -44, 76, 74)
 const TRAILS = [
 	[Vector2(0,20),Vector2(0,-37),3.4],
@@ -47,6 +47,24 @@ static func load_distance(p: Vector2) -> float:
 
 ## Fallen leaves that lead the eye along the first path: model, x, z, scale.
 const BIG_LEAVES = [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.8], ["leaf_dry_b", -1.9, -2.6, 0.6], ["leaf_dry_a", 1.6, -7.6, 0.7], ["leaf_dry_a", -2.3, 9.0, 0.9]]
+const Course = preload("res://src/vehicles/race_course.gd")
+## The cross-country course runs through the outer meadow. Plants there keep
+## this far from its centre line.
+const COURSE_CLEAR := Course.WALL + 3.0
+static var _course := PackedVector2Array()
+
+static func on_course(p: Vector2) -> bool:
+	if _course.is_empty():
+		var d := 0.0
+		while d < Course.LENGTH:
+			var at := Course.flat_point(d, 0.0)
+			_course.append(Vector2(at.x, at.z))
+			d += 4.0
+	for q in _course:
+		if p.distance_squared_to(q) < COURSE_CLEAR * COURSE_CLEAR:
+			return true
+	return false
+
 const TRACK_CENTER := Vector2(20,-19.5)
 const TRACK_RADII := Vector2(12,10)
 const TRACK_HALF := 4.6

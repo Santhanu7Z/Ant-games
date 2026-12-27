@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Check the PLANNED cross-country course in docs/ARCHITECTURE.md. Not used by the game yet."""
+"""Check the shape of the cross-country course. src/vehicles/race_course.gd holds the same points."""
 import math
 
 # (x, z) in cm, closed loop, driven in this order. Start/finish is the first point.
-POINTS = [(0, 190), (110, 215), (215, 270), (305, 215), (275, 120), (320, 20), (255, -75),
-          (305, -190), (215, -285), (95, -235), (-15, -300), (-130, -250), (-240, -295),
-          (-315, -200), (-250, -95), (-325, 10), (-265, 105), (-310, 225), (-195, 285), (-95, 215)]
+POINTS = [
+    (-60, 325), (60, 325), (180, 325), (285, 322), (345, 280), (340, 210), (312, 160),
+    (342, 103), (314, 46), (342, -10), (322, -60), (255, -72), (185, -75), (158, -108),
+    (188, -140), (260, -148), (330, -165), (348, -240), (335, -320), (280, -350), (200, -340),
+    (150, -300), (95, -300), (55, -343), (0, -345), (-30, -300), (-35, -210), (-62, -165),
+    (-100, -165), (-125, -210), (-130, -300), (-170, -345), (-260, -350), (-335, -315), (-348, -230),
+    (-340, -140), (-300, -95), (-305, -45), (-345, -5), (-345, 40), (-300, 62), (-215, 52),
+    (-178, 80), (-200, 115), (-280, 125), (-340, 160), (-345, 240), (-310, 305), (-220, 325)]
 CENTRE_KEEP_OUT = 120.0   # the old yard: nest, pond, trails, mission
 EDGE = 380.0
-IDEAL_PACE = 14.0         # cm/s average; measured carts average 7.4-8.4
+IDEAL_PACE = 23.0         # cm/s average: the quickest build measured on this course
 
 def spline(i, t):
     p0, p1, p2, p3 = (POINTS[(i + k - 1) % len(POINTS)] for k in range(4))

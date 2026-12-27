@@ -30,3 +30,11 @@
 - Open: cross-country course (plan in ARCHITECTURE.md), driving feel, terrain by build, Pip's cloth, appearance hooks, Forward+ collision and scale check. Astra's character and environment branches remain unmerged.
 - Owner decisions applied (DIRECTION 22-24): save list, Onyx is eaten and stays dead (flag `onyx_dead`), first race one lap. Three new dialogue lines in `scenes_race.gd` need the owner's ear. Open: who leads or drives for the carpenters now (field is three rivals).
 - One lap of the old oval lasts about 15 s. The long course is what makes it a real race.
+
+## 27 December · Claude · Cross-country course (delivered as a git bundle)
+- Done: items 18 and 25-26. New 3528 cm course with nine stretches and hills, terrain that depends on wheels, base and drive, faster steering, drift turbo, rubber band, pebble kerbs only. Tables are in ARCHITECTURE.md. `tests/suites/course.gd` covers it.
+- The old road mesh was wound upside down and never drawn; what looked like the oval was the yard's ground shader. Fixed for the new road.
+- Took only `boundary.gd` and `YARD_HALF` 390 from `agent/environment-artist`. Yard planting skips the course.
+- **Lead decision to confirm:** every race is one lap until the owner sets later lap counts.
+- **No judge PASS; do not merge into integration without one.** Rendered in software only, at stations along the lap. Not played by a person: rival strength, drift feel and camera need a real drive. The mission bot, which drives by keys, came fifth.
+- Open for Astra: Forward+ judge pass and frame rate on real hardware, the outer meadow's dressing, the old oval still painted in the yard, and Pip cannot walk the course (Territory stops at 115).

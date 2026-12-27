@@ -75,7 +75,7 @@ func _play_mission() -> void:
 	check(world.story.talking(),"the leaders answer the result")
 	check(world.start_race(),"can race again straight away")
 	world.race.set_physics_process(false)
-	for i in range(18000):
+	for i in range(60 * 900):   # one long lap at a crawl
 		if world.state != "race":
 			break
 		world.race.step(1.0/60.0,0.0,true,true)

@@ -5,8 +5,8 @@ const Course = preload("res://src/vehicles/race_course.gd")
 const CHARGES := 2
 const STUCK := 0.9          # seconds the gum drags
 const KEPT := 0.55          # share of speed left on hitting it
-const REACH := 0.9          # sideways
-const BEHIND := 1.6         # cm behind the cart that drops it
+const REACH := 1.8          # sideways
+const BEHIND := 2.5         # cm behind the cart that drops it
 const ARM := 0.5            # seconds before it can catch anyone
 
 signal dropped(id: int, who: int, distance: float, lane: float)
@@ -53,7 +53,7 @@ func step(dt: float, sim) -> void:
 		for j in range(sim.bodies.size()):
 			var other = sim.bodies[j]
 			var gap: float = Course.separation(other.distance, me.distance)
-			if j != i and other.finished_at < 0.0 and gap > 2.5 and gap < 6.0 and absf(other.lane - me.lane) < REACH:
+			if j != i and other.finished_at < 0.0 and gap > 3.0 and gap < 14.0 and absf(other.lane - me.lane) < REACH:
 				if drop(i, me):
 					_rested[i] = sim.elapsed + 8.0
 				break

@@ -3,8 +3,8 @@ extends RefCounted
 ## throws him aside and it eats Onyx, the big black
 ## carpenter. He is dead and does not come back. He cannot win after that.
 const Course = preload("res://src/vehicles/race_course.gd")
-const RANGE := 14.0         # cm short of the finish
-const GUST := 7.0           # cm/s sideways
+const RANGE := 45.0         # cm short of the finish
+const GUST := 18.0          # cm/s sideways
 const PREY := "onyx"
 
 signal struck(victim: int)

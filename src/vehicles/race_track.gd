@@ -4,10 +4,11 @@ extends Node3D
 const Course = preload("res://src/vehicles/race_course.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Decor = preload("res://src/vehicles/track_decor.gd")
-const EDGE := 4.9
-const LANES := 26
-const STEPS := 360
-const TILE := 69.25 / 28.0
+const EDGE := Course.EDGE
+const LANES := 32
+const CHUNK := 60.0        # cm of road in one mesh, so what is out of sight is not drawn
+const ROW := 0.8           # cm between rows of vertices
+const TILE := 2.5
 var _prizes: Dictionary = {}     # gate -> Node3D
 var _away: Dictionary = {}       # gate -> seconds
 var _decor: Decor
@@ -25,45 +26,68 @@ func _ready() -> void:
 		prize.rotation.y = gate * 1.9
 		_prizes[gate] = prize
 
-## Mesh over the whole width, sinking under the yard's own ground at the edge.
+## Meshes over the whole width, on a bank down to the yard's own ground.
 func _lay_earth() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(STEPS + 1):
-		var d := Course.LENGTH * i / STEPS
-		for j in range(LANES + 1):
-			var lane := lerpf(-EDGE, EDGE, float(j) / LANES)
-			var over := smoothstep(4.15, EDGE, absf(lane))
-			var p := Course.flat_point(d, lane)
-			p.y = lerpf(Course.height(d, lane), -0.10, over * over) + 0.012 * sin(d * 5.3 + lane * 3.1) * sin(lane * 4.7 - d * 2.2)
-			# Two ruts worn along the usual line, wandering a little.
-			var line := -0.9 * Course.bend(d) + 0.35 * sin(d * 0.31)
-			var rut := maxf(_hump(lane - line - 1.05, 0.42), _hump(lane - line + 1.05, 0.42))
-			p.y -= rut * 0.035
-			var on := Course.surface(d, clampf(lane, -3.4, 3.4))
-			st.set_color(Color(1.0 if on == Course.Surface.MUD else 0.0, 1.0 if on == Course.Surface.DUST else 0.0, rut, smoothstep(2.9, 4.0, absf(lane))))
-			st.set_uv(Vector2(lane / TILE, d / TILE))
-			st.add_vertex(p)
-	for i in range(STEPS):
-		for j in range(LANES):
-			var a := i * (LANES + 1) + j
-			var b := a + LANES + 1
-			for v in [a, a + 1, b + 1, a, b + 1, b]:
-				st.add_index(v)
-	st.generate_normals()
-	st.generate_tangents()
-	var road := MeshInstance3D.new()
-	road.name = "Earth"
-	road.mesh = st.commit()
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://src/vehicles/track.gdshader")
 	for id in ["dirt", "dirt_n", "noise"]:
 		m.set_shader_parameter(id, load("res://assets/textures/%s.png" % id))
 	for id in ["earth", "earth_n"]:
 		m.set_shader_parameter(id, load(Kit.DIR + id + ".png"))
-	road.material_override = m
-	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(road)
+	var count := ceili(Course.LENGTH / CHUNK)
+	for c in range(count):
+		var road := MeshInstance3D.new()
+		road.name = "Earth%d" % c
+		road.mesh = _chunk(Course.LENGTH * c / count, Course.LENGTH * (c + 1) / count)
+		road.material_override = m
+		road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(road)
+
+func _chunk(from: float, to: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var rows := ceili((to - from) / ROW)
+	# One extra strip each side carries the bank from the road's edge to the ground.
+	var across := LANES + 3
+	for i in range(rows + 1):
+		var d := lerpf(from, to, float(i) / rows)
+		for j in range(across):
+			var outer := j == 0 or j == across - 1
+			var lane := lerpf(-EDGE, EDGE, clampf(float(j - 1) / LANES, 0.0, 1.0))
+			var inside := clampf(lane, -Course.HALF_WIDTH + 0.3, Course.HALF_WIDTH - 0.3)
+			var h := Course.height(d, lane)
+			var p: Vector3
+			if outer:
+				var foot := signf(lane) * (EDGE + clampf(h * 1.2, 0.3, 8.0))
+				p = Course.flat_point(d, foot)
+				p.y = -0.1
+			else:
+				p = Course.flat_point(d, lane)
+				p.y = h + 0.012 * sin(d * 5.3 + lane * 3.1) * sin(lane * 4.7 - d * 2.2)
+			# Two ruts worn along the usual line, on the inside of each bend.
+			var line := -4.0 * clampf(Course.curvature(d) * 40.0, -1.0, 1.0) + 0.6 * sin(d * 0.11)
+			var rut := maxf(_hump(lane - line - 1.3, 0.7), _hump(lane - line + 1.3, 0.7))
+			var on := Course.surface(d, inside)
+			if on == Course.Surface.STONE or on == Course.Surface.PLANK:
+				rut = 0.0
+			if not outer:
+				p.y -= rut * 0.035
+			var S := Course.Surface
+			st.set_color(Color(float(on == S.MUD), float(on == S.DUST), rut, 1.0 if outer else smoothstep(Course.HALF_WIDTH - 1.0, Course.HALF_WIDTH + 0.4, absf(lane))))
+			st.set_uv(Vector2(lane / TILE, d / TILE))
+			st.set_uv2(Vector2(float(on == S.STONE), float(on == S.PLANK)))
+			st.set_custom(0, Color(float(on == S.GRAVEL), float(on == S.LEAVES), float(on == S.GRASS), float(on == S.ROOTS)))
+			st.add_vertex(p)
+	for i in range(rows):
+		for j in range(across - 1):
+			var a := i * across + j
+			var b := a + across
+			for v in [a, b + 1, a + 1, a, b, b + 1]:   # clockwise seen from above
+				st.add_index(v)
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()
 
 static func _hump(x: float, width: float) -> float:
 	var t := clampf(1.0 - absf(x) / width, 0.0, 1.0)
