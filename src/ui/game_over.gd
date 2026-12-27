@@ -3,7 +3,7 @@ extends Control
 const Look = preload("res://src/ui/look.gd")
 const Title = preload("res://src/ui/title.gd")
 const Backdrop = preload("res://src/ui/backdrop.gd")
-const PAPER := Vector2(520, 388)
+const PAPER := Vector2(520, 424)
 signal leave
 
 var button: Button
@@ -33,7 +33,7 @@ func _ready() -> void:
 	var rule := Look.picture(column, "divider", 360.0)
 	rule.size_flags_horizontal = SIZE_SHRINK_CENTER
 	var line := Look.label(column, Look.sans(), 23, Look.INK)
-	line.text = "The colony has no ground left to stand on."
+	line.text = "The fire ants have taken our last plot,\nand our home tree with it."
 	# Nine plots, every one withered.
 	var plots := HBoxContainer.new()
 	plots.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -47,6 +47,7 @@ func _ready() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 8
 	column.add_child(gap)
-	button = Title.button(column, "Main menu", func(): leave.emit())
+	button = Title.button(column, "Main menu", func(): leave.emit(), "menu", 300.0)
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.size_flags_horizontal = SIZE_SHRINK_CENTER
 	button.grab_focus()

@@ -16,6 +16,7 @@ var speed_clip: Control
 var speed_frame: Control
 var message: Label
 var countdown: Label
+var badge: TextureRect
 var _count: int = -1
 var _go: float = 0.0
 var _place: int = 0
@@ -50,12 +51,13 @@ func _ready() -> void:
 	message = Look.label(self, Look.serif(), 34, Look.GOLD, true)
 	Look.put(message, 240, 146, 800, 44)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	countdown = Look.label(self, Look.serif(900), 130, Look.CREAM, true)
-	Look.put(countdown, 440, 40, 400, 160)
+	# The count is sewn on a round felt badge; "Go!" fits it too.
+	badge = Look.picture(self, "patch", 176)
+	badge.position = Vector2(552, 54)
+	badge.pivot_offset = Vector2(88, 88)
+	countdown = Look.label(badge, Look.serif(900), 104, Look.CREAM)
+	Look.put(countdown, 0, 14, 176, 140)
 	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	countdown.pivot_offset = Vector2(200, 80)
-	countdown.add_theme_constant_override("shadow_outline_size", 22)
-	countdown.add_theme_color_override("font_shadow_color", Color(0.1, 0.05, 0.02, 0.9))
 	hide()
 
 func update(race: Node, delta: float) -> void:
@@ -116,12 +118,14 @@ func _show_countdown(left: float, delta: float) -> void:
 	if count != _count:
 		if count > 0 or _count > 0:
 			countdown.text = str(count) if count > 0 else "Go!"
-			countdown.scale = Vector2.ONE * 1.35  # scale-ok: lettering
+			countdown.add_theme_font_size_override("font_size", 104 if count > 0 else 72)
+			countdown.position.y = 14 if count > 0 else 34
+			badge.scale = Vector2.ONE * 1.35  # scale-ok: lettering
 			_go = 1.0 if count > 0 else 0.8
 		_count = count
 	_go -= minf(delta, 0.05)
-	countdown.scale = countdown.scale.lerp(Vector2.ONE, minf(1.0, delta * 9.0))  # scale-ok: lettering
-	countdown.modulate.a = clampf(_go * 3.0, 0.0, 1.0)
+	badge.scale = badge.scale.lerp(Vector2.ONE, minf(1.0, delta * 9.0))  # scale-ok: lettering
+	badge.modulate.a = clampf(_go * 3.0, 0.0, 1.0)
 
 func start() -> void:
 	_count = -1
@@ -130,6 +134,6 @@ func start() -> void:
 	for entry in order_marks:
 		entry.mark.queue_free()
 	order_marks.clear()
-	countdown.modulate.a = 0.0
+	badge.modulate.a = 0.0
 	message.modulate.a = 0.0
 	show()

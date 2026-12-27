@@ -14,6 +14,8 @@ signal quit_wanted
 
 var settings
 var show_quality: bool = false
+## On the main menu it is only the settings.
+var on_title: bool = false
 var paper: TextureRect
 var items: Array = []
 var selected: int = 0
@@ -28,7 +30,7 @@ func _ready() -> void:
 	paper = Look.picture(self, "panel_menu")
 	paper.position = Vector2(230, 46)
 	var heading := Look.label(paper, Look.serif(), 38, Look.INK)
-	heading.text = "Paused"
+	heading.text = "Settings" if on_title else "Paused"
 	heading.position = Vector2(58, 32)
 	hide()
 
@@ -36,6 +38,10 @@ func build() -> void:
 	var y := 104.0
 	for row in [["Continue", ""], ["Journal", ""], ["", ""], ["Volume", "Master"], ["Music", "Music"], ["Garden", "Ambience"], ["Effects", "SFX"], ["Voices", "Voice"],
 			["Mouse speed", "sensitivity"], ["Picture quality", "quality"], ["Story subtitles", "subtitles"], ["", ""], ["Save and quit", ""]]:
+		if on_title and row[0] in ["Continue", "Journal"]:
+			continue
+		if row[0] == "Save and quit" and on_title:
+			row[0] = "Back"
 		if row[0] == "":
 			y += 14.0
 		elif row[1] != "quality" or show_quality:
@@ -109,7 +115,7 @@ func _activate(index: int) -> void:
 			settings.put("quality", posmod(int(settings.values.quality) + 1, 3))
 		"":
 			match items[index].text:
-				"Continue": resumed.emit()
+				"Continue", "Back": resumed.emit()
 				"Journal": journal_wanted.emit()
 				_: quit_wanted.emit()
 	_refresh()
