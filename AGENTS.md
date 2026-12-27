@@ -10,7 +10,7 @@ git fetch origin && git checkout claude/gifted-dirac-idorh5 && git pull
 python3 tools/handoff.py status                    # who holds what, and unfinished files
 python3 tools/handoff.py claim <area> --as astra   # then do what it prints
 ```
-1. Read this file, `docs/handoff/DIRECTION.md` (what the owner wants and has rejected), then `docs/ARCHITECTURE.md`.
+1. Read this file, `docs/handoff/DIRECTION.md` (what the owner wants and has rejected), `docs/STORY.md` and `docs/STORY_PLAN.md`, then `docs/ARCHITECTURE.md`.
 2. Claim an area before touching its files. If it is refused, the other assistant is active: pick another area. Use `--force` only when the owner says the other one has stopped.
 3. Run the commands that `claim` prints, in order. The autosave holds files the last holder had not committed; they may be half done, so look before building on them.
 4. Read `docs/handoff/LOG.md` for what happened lately and `docs/handoff/areas/<area>.md` **on the area's branch** for state, next steps and traps. If a note disagrees with `DIRECTION.md`, the direction wins.

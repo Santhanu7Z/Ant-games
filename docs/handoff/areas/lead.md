@@ -1,5 +1,9 @@
 # Lead
 
+## 27 December · Claude · The owner's full story
+- `docs/STORY.md` is the story and the authority. `docs/STORY_PLAN.md` has the order of work, conflicts, two open questions and draft script 5. Act I first; build nothing from later acts yet.
+- The owner's bundle v4 (12a8665, on top of `claude/items-17-21` b18f162) goes into `agent/mission-designer`. It is not in integration: no judge PASS yet.
+
 ## First playable build, 26 December (Claude)
 - The owner asked for a playable version so far, **Windows only for now**. All areas are merged here for it at 19b4047: all tests pass, and `tests/dev/play_mission.gd` plays the first mission to the end. Export with `godot --headless --path . --export-release "Windows Desktop"` (4.3 templates needed). It has not been run on a Windows machine.
 - This merge was made for the build, so **it contains visuals without a judge PASS**: Pip's new jaws and crest, Juniper, Ember, Moss, the interface, race camera, workshop, dandelion hill, low ground, wide shot, spider death, centipede. The rule stands for every later merge: PASS first.
