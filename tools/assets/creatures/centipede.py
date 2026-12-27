@@ -154,7 +154,8 @@ for side, tag in ((-1, "L"), (1, "R")):
         q = e + V(side * dx, dy, dz)
         s.blob(q, (.036, .036, .036), "head", BLACK * .6, sides=14, n=10, mat=EYE)
     # Feelers: eleven beads tapering in a long forward sweep, on three bones.
-    path = [V(side * .105, HIGH + .085, -.76), V(side * .20, HIGH + .50, -.98), V(side * .54, HIGH + .66, -1.55), V(side * .92, HIGH + .40, -2.15), V(side * 1.12, HIGH + .10, -2.60)]
+    # A wide V from between the eyes, opening at once so the face stays clear.
+    path = [V(side * .11, HIGH + .09, -.76), V(side * .34, HIGH + .50, -.92), V(side * .82, HIGH + .68, -1.42), V(side * 1.18, HIGH + .42, -2.05), V(side * 1.36, HIGH + .12, -2.55)]
     marks = [0, .30, .62, 1.0]
     for j in range(3):
         rig.bone("feel%s%d" % (tag, j), "head" if j == 0 else "feel%s%d" % (tag, j - 1), catmull(path, marks[j]), catmull(path, marks[j + 1]))
@@ -185,13 +186,21 @@ def ripple(p, t, amount, waves=1.6):
         p.turn(b, y=amount * (math.sin(w - i * waves * math.tau / COUNT) - (math.sin(w - (i - 1) * waves * math.tau / COUNT) if i else 0)))
 
 
-def head_pose(p, t, claws=0.0, feel=0.0, x=0.0, sweep=1.0, drop=0.0):
+def follow(p):
+    """Feet go round with their own plate: they bunch inside a bend and fan outside."""
+    for leg in rig.legs:
+        at = p.feet.get(leg["name"], leg["joints"][3])
+        moved = np.array(p.delta(leg["parent"]) @ Vector(at))
+        p.feet[leg["name"]] = V(moved[0], at[1], moved[2])
+
+
+def head_pose(p, t, claws=0.0, feel=0.0, x=0.0, sweep=1.0, drop=0.0, spread=0.0):
     """drop hangs the open claws below the mouth, so their hooks show from the front."""
     w = math.tau * t
     p.turn("head", x=x, y=.05 * math.sin(w) * sweep)
     for side, tag in ((-1, "L"), (1, "R")):
         p.turn("claw" + tag, y=-side * (claws * .75) * (1 - .45 * drop), x=-.95 * drop, z=side * .35 * drop)
-        p.turn("feel%s0" % tag, x=feel + .10 * math.sin(w + side) * sweep, y=.16 * math.sin(w * 1.0 + side * 1.3) * sweep)
+        p.turn("feel%s0" % tag, x=feel + .10 * math.sin(w + side) * sweep, y=-side * spread + .16 * math.sin(w * 1.0 + side * 1.3) * sweep)
         p.turn("feel%s1" % tag, x=.12 * math.sin(w * 2 + side) * sweep, y=.10 * math.sin(w * 2 + side) * sweep)
         p.turn("feel%s2" % tag, x=.16 * math.sin(w * 2 + side - .9) * sweep)
 
@@ -233,13 +242,27 @@ def lift_front(p, heights, slide=0.0):
 
 def idle(p, t):
     w = math.tau * t
-    p.turn("root", move=(0, .012 * math.sin(w), 0))
-    ripple(p, t, .05)
-    head_pose(p, t, claws=.10 + .06 * math.sin(2 * w))
-    for leg in rig.legs:  # a few feet shuffle in turn
+    ripple(p, t, .42, waves=1.7)
+    # Front plates held off the ground, watching; the S behind them stays.
+    chained = [p.delta(b).copy() for b in SEGS]
+    for i, up in rear(p, (.34, .26, .16, .07)).items():
+        p.world[SEGS[i]] = up @ chained[i]
+    for leg in rig.legs:
         i = int(leg["name"][4:])
-        k = max(0, math.sin(w - i * .8 + (2 if leg["name"][3] == "L" else 0)) - .8) * 5
-        p.feet[leg["name"]] = leg["joints"][3] + V(0, .06 * k, -.03 * k)
+        if i < 4:
+            held = np.array(p.world[SEGS[i]] @ Vector(leg["joints"][3] * V(.85, 1, 1) + V(0, -.02, -.12)))
+            p.feet[leg["name"]] = held
+    p.turn("root", move=(0, .012 * math.sin(w), 0))
+    head_pose(p, t, claws=.22 + .06 * math.sin(2 * w), feel=.06, spread=.12)
+    for leg in rig.legs:  # a wave of small steps runs down the body
+        i = int(leg["name"][4:])
+        if i < 4:
+            continue
+        beat = w - i * .85 + (math.pi * .5 if leg["name"][3] == "L" else 0)
+        p.feet[leg["name"]] = leg["joints"][3] + V(0, .10 * max(0, math.cos(beat)) ** 2, .13 * math.sin(beat))
+        at = p.feet[leg["name"]]
+        moved = np.array(p.delta(leg["parent"]) @ Vector(at))
+        p.feet[leg["name"]] = V(moved[0], at[1], moved[2])
 
 
 def walk(stride, lift, duty, sway, claws):
@@ -247,8 +270,9 @@ def walk(stride, lift, duty, sway, claws):
         gait(rig, p, t, stride, lift, duty, lateral=.25)
         w = math.tau * t
         p.turn("root", move=(0, .012 * math.sin(2 * w), 0))
-        ripple(p, t, sway)
-        head_pose(p, t, claws=claws, feel=-.05)
+        ripple(p, t, sway, waves=1.7)
+        follow(p)
+        head_pose(p, t, claws=claws, feel=.0, spread=.12)
     return f
 
 
@@ -261,7 +285,7 @@ def threat(p, t):
     w = math.tau * t
     ripple(p, t, .045)
     lift_front(p, [h * (1 + .05 * math.sin(w)) for h in RISE])
-    head_pose(p, t, claws=.95 + .2 * math.sin(3 * w), feel=.25, x=-1.16, drop=1)
+    head_pose(p, t, claws=1.2 + .2 * math.sin(3 * w), feel=.25, x=-1.16, drop=1)
 
 
 def windup(p, t):
@@ -312,14 +336,17 @@ def death(p, t):
     for i in range(COUNT):  # curl flat on the ground while every plate rolls onto its side
         at = V(0, HIGH, i * STEP)
         coil = coil @ translate(at) @ rotate(y=(.10 + .013 * i) * smooth((t - i * .018) / .6)) @ translate(-at)
-        roll = 1.75 * smooth((t - i * .02) / .5)
-        p.world["seg%d" % i] = coil @ translate(at + V(0, -.05 * smooth(t) + .20 * k, 0)) @ rotate(z=roll) @ translate(-at)
+        roll = (1.75 + 1.0 * max(0, 1 - i / 9)) * smooth((t - i * .02) / .5)   # the front shows its belly
+        p.world["seg%d" % i] = coil @ translate(at + V(0, -.05 * smooth(t) + (.20 + .08 * max(0, 1 - i / 9)) * k, 0)) @ rotate(z=roll) @ translate(-at)
     head_pose(p, t, claws=.8 * (1 - k), feel=-.3 * k, x=-.3 * k, sweep=1 - k)
+    p.turn("feelR1", x=-.35 * k, y=.45 * k)  # slack, bent
+    p.turn("feelR2", x=.30 * k, y=-.5 * k)
+    p.turn("feelL2", y=.55 * k)
     p.turn("feelL0", y=-.19 * k)  # the lower feeler lies along the ground
     p.turn("feelL1", y=-.10 * k)
     for leg in rig.legs:
         i, x = int(leg["name"][4:]), 1 if leg["name"][3] == "R" else -1
-        f = smooth((t - .25 - i * .02) / .3)
+        f = smooth((t - .25 - i * .02) / .3) * (.25 if (i * 3 + (x > 0)) % 7 == 3 else .75 + .25 * _hash(i, x, 5))   # some stay limp
         d = p.delta("seg%d" % i)
         hip = leg["joints"][0]
         rigid = np.array(d @ Vector(leg["joints"][3]))
@@ -331,7 +358,7 @@ def death(p, t):
 
 
 build("centipede", s, rig, {
-    "idle": (3.0, 1, idle), "walk": (.80, 1, walk(.44, .13, .60, .13, .15)), "run": (.36, 1, walk(.62, .16, .56, .20, .5)),
+    "idle": (3.0, 1, idle), "walk": (.80, 1, walk(.44, .13, .60, .52, .15)), "run": (.36, 1, walk(.62, .16, .56, .55, .5)),
     "threat": (1.6, 1, threat), "windup": (.7, 0, windup), "strike": (.5, 0, strike), "recover": (1.1, 0, recover),
     "hurt": (.4, 0, hurt), "stagger": (1.3, 0, stagger), "death": (1.6, 0, death)},
       look=dict(granule=26.0, relief=.012, dark=(.006, .008, .012, 1), warm=(.75, .22, .04, 1), edge=.25, dust=.03))
