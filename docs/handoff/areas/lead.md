@@ -1,5 +1,22 @@
 # Lead
 
+## 27 December · Claude · Judge fixes, clusters 1-2 (bundle v4, from b18f162)
+**Scores below are Claude's own look at the captures, not an independent judge. Nothing here has a PASS.**
+
+| Frame | Judge before (range) | Claude's own estimate | Still weak |
+|---|---|---|---|
+| Main menu | 2-8 | 8 | picture is 1672x941, so slightly soft at 1080p and above |
+| Game Over | 3-8 | 8 | |
+| Pigeon swoop | 4-6 | 7 | head cut off by the fixture framing; wings stiff |
+| Pigeon full | 4-6 | 7 | wings read as flat fans |
+| Dropped gum | 3-6 | 7 | colour still bright in low sun; strand roots show a notch |
+
+- DONE: menu and Game Over use the owner's picture (`assets/ui/menu_backdrop.webp`), hide-scrap buttons, birch notice; save flow unchanged. Pigeon rebuilt; gum is now `tools/assets/vehicles/gum.py`. 478 checks, 0 failures; scale 185, 0 problems, 0 unlisted.
+- The painted Pip has no crown tuft and no cape, unlike the game model (owner asked for the tuft). Owner to decide whether that matters.
+- Captured in software with `compress/high_quality=false` set locally (BC7 import does not finish on one core); not committed. Recheck on hardware.
+- IN PROGRESS: nothing half-edited.
+- NEXT STEP: independent judge on these five frames; then cluster 3 (outer meadow) and cluster 4 (Pip cloth shots), both untouched.
+
 ## Astra · Items 17–21 continuation
 - DONE: recovered all six Claude commits through d21e3b5, verified identical trees on the GitHub branch, and archived the original bundle on claude/items-17-21-bundle-backup.
 - DONE (Step A): full-yard walking is independent of plot ownership; removed painted oval and matching terrain/planting exclusions; added collision from every real road chunk and layered outer meadow cover, with spatially indexed bank clearance. Course/environment suites pass (0 failures); 432 road raycasts match the mesh. Scale: 183 checked, zero violations/unlisted. Soft foliage is traversable; full visual gate deferred to Step C.

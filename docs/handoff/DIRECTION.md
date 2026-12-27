@@ -29,6 +29,7 @@ Decisions so far, newest last. Later ones win.
 24. The first race is one lap. Lap counts for later races have not been decided.
 25. Race tracks should take after distinctive real circuits: long straights, hairpins, chicanes and S-bends (27 December, reference maps attached in chat). Inspiration only; never copy one.
 26. No matchstick barriers along the race course; they look ugly (27 December).
+27. The menu backdrop is the picture the owner supplied (27 December).
 
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.
