@@ -2,6 +2,7 @@
 """Check models and code against docs/SCALE.md (1 unit = 1 cm). Needs only Python.
 
     tools/check_scale.py [project folder] [--sizes]    --sizes lists every model's size
+An unregistered mesh fails the check, including a renamed node in a known GLB.
 """
 import fnmatch, json, os, re, struct, sys
 
@@ -81,9 +82,9 @@ def main():
                     problems.append(f"CODE  {os.path.relpath(path, ROOT)}:{i} {line.strip()[:110]}")
     print("\n".join(problems))
     print(f"\nSCALE: {len(problems)} problem(s), {checked} models checked, {len(unlisted)} not listed in docs/scale.json")
-    if "--sizes" in sys.argv and unlisted:
+    if unlisted:
         print("Not listed: " + ", ".join(unlisted))
-    sys.exit(1 if problems else 0)
+    sys.exit(1 if problems or unlisted else 0)
 
 
 if __name__ == "__main__":
