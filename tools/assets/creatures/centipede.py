@@ -46,7 +46,7 @@ def plate(i):
         band = smooth((u - .70) / .07) * smooth((.985 - u) / .03)
         edge = smooth((x - .80) / .09) * smooth((math.sin(a) + .45) / .3)
         c = lerp(c, BAND, min(1, band + edge) * (1 - .55 * marble(p, 11, .5, .62)))
-        return lerp(c, SKIN_C * .7, smooth((-.35 - math.sin(a)) / .3))
+        return lerp(c, lerp(SKIN_C, BAND, .35) * (1 - .45 * bump(u, .75, .06)), smooth((-.35 - math.sin(a)) / .3))
     return paint
 
 
@@ -67,7 +67,7 @@ for i in range(COUNT):
     s.tube([(0, HIGH - .022, z - .075), (0, HIGH + .004, z + STEP * .45), (0, HIGH + .022, z + long)],
            [(w * .86, h * .86), (w * 1.0, h), (w * .97, h * 1.05)], bone, plate(i), n=13, sides=38, cap=.14, power=2.5, warp=ridged, mask=(.05, .75, .95))
     s.tube([(0, HIGH - h * .72, z - .02), (0, HIGH - h * .80, z + STEP * .5), (0, HIGH - h * .72, z + STEP * .95)],
-           [(w * .55, .05), (w * .62, .065), (w * .55, .05)], bone, BAND * .55, n=7, sides=18, mask=LIMB)
+           [(w * .55, .05), (w * .62, .065), (w * .55, .05)], bone, lerp(BAND, SKIN_C, .5), n=7, sides=18, mask=LIMB)
     for side in (-1, 1):  # breathing pores
         s.bead(V(side * w * .955, HIGH - .045, z + STEP * .5), V(side, -.1, 0), .030, bone, TIP, mask=HORN)
 
@@ -253,7 +253,7 @@ def idle(p, t):
             held = np.array(p.world[SEGS[i]] @ Vector(leg["joints"][3] * V(.85, 1, 1) + V(0, -.02, -.12)))
             p.feet[leg["name"]] = held
     p.turn("root", move=(0, .012 * math.sin(w), 0))
-    head_pose(p, t, claws=.22 + .06 * math.sin(2 * w), feel=.06, spread=.12)
+    head_pose(p, t, claws=.62 + .06 * math.sin(2 * w), feel=.06, spread=.16, drop=.55)
     for leg in rig.legs:  # a wave of small steps runs down the body
         i = int(leg["name"][4:])
         if i < 4:
@@ -276,16 +276,16 @@ def walk(stride, lift, duty, sway, claws):
     return f
 
 
-RISE = (.95, .90, .74, .55, .36, .20, .08)
+RISE = (1.14, 1.10, .94, .72, .50, .28, .10)
 COIL = (1.22, 1.10, .86, .58, .32, .12, .02)
 THROW = (-.42, -.20, .22, .48, .46, .28, .10)  # arches up and drives the head down
 
 
 def threat(p, t):
     w = math.tau * t
-    ripple(p, t, .045)
+    ripple(p, t, .13, waves=1.0)
     lift_front(p, [h * (1 + .05 * math.sin(w)) for h in RISE])
-    head_pose(p, t, claws=1.2 + .2 * math.sin(3 * w), feel=.25, x=-1.16, drop=1)
+    head_pose(p, t, claws=1.3 + .2 * math.sin(3 * w), feel=.25, x=-1.32, drop=1)
 
 
 def windup(p, t):
