@@ -1,13 +1,15 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Leaves, stems and petals. COLOR.rgb is painted colour (sRGB), COLOR.a is how much sun shines through.
-uniform sampler2D leaf_tex : filter_linear_mipmap_anisotropic, repeat_disable;
+// Shared stem UVs have zero gradients. Avoid invalid anisotropic samples in the bloom pass.
+uniform sampler2D leaf_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float wind = 1.0;
 varying vec3 world;
 varying float shade;
 
 void vertex() {
+	if (!(dot(NORMAL, NORMAL) > 0.1)) NORMAL = vec3(0.0, 1.0, 0.0);
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float h = max(world.y - origin.y, 0.0);

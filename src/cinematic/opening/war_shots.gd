@@ -1,5 +1,5 @@
 extends RefCounted
-## 62-92 s: the scoop, the armies, the clash, and what it cost.
+## 56.6-92 s: the scoop, the armies, the clash, and what it cost.
 ## Screen direction: Ember's side holds the left and moves right, always.
 const Stage = preload("res://src/cinematic/stage.gd")
 
@@ -125,7 +125,7 @@ class Scoop extends Field:
 		pool.scale = Vector3.ONE * maxf(0.01, ramp(t, HIT, HIT + 1.0)) # scale-ok: the puddle spreads
 		shade.material_override.albedo_color.a = 0.75 * ramp(t, 0.5, HIT) * (1.0 if t < HIT else 0.0)
 
-## Everyone they had: the road out of the nest, from knee height.
+## Everyone they had: the road out of the nest, above the foreground rail.
 class Everyone extends Field:
 	var column
 
@@ -157,7 +157,6 @@ class Everyone extends Field:
 
 class Armies extends Field:
 	func build() -> void:
-		set_field()
 		raise_armies(
 			[["fire", -14.0, 6, 16, 0.0], ["fire", -21.0, 6, 16, 1.5], ["weaver", -27.0, 4, 12, 3.0]],
 			[["carpenter", -21.0, 5, 11, 1.0], ["leafcutter", -14.4, 6, 14, 0.0], ["trapjaw", -27.4, 5, 12, 2.5]])
@@ -242,34 +241,44 @@ class Clash extends Field:
 	func update(t: float, _dt: float) -> void:
 		close(lerpf(4.6, 0.5, minf(1.0, t)), t, 1.0 - 0.6 * ramp(t, 0.9, 1.3), ramp(t, 0.7, 1.1))
 
-class Duel extends Field:
+class Branch extends Field:
+	func bough() -> void:
+		put(Props.twig(Vector3(-6, 0, 0), Vector3(6, 0, 0), 0.85, Color("#74432a"), 0.0), Vector3(0, 1.35, -15))
+		put(Props.twig(Vector3.ZERO, Vector3(-3, 2, -3), 0.38), Vector3(-2, 1.35, -15))
+		put(Props.banner("leafcutter", 3.6), Vector3(2.6, 2.2, -15.3))
+
+class Duel extends Branch:
 	var spark: GPUParticles3D
 
 	func build() -> void:
+		bough()
 		raise_armies([["fire", -20.5, 6, 8, 0.4]], [["leafcutter", -20.0, 5, 8, 0.8]])
 		put(Fx.dust(Vector3(5, 0.5, 4), 50, Color(0.80, 0.60, 0.40, 0.22), 2.4), Vector3(0, 0.7, -17))
-		spark = put(Fx.burst(Color(1.0, 0.75, 0.35, 0.9), 40, 5.0, 0.10, 0.6), Vector3(0.2, 1.3, -14.8))
+		spark = put(Fx.burst(Color(1.0, 0.75, 0.35, 0.9), 40, 5.0, 0.10, 0.6), Vector3(0.2, 3.5, -14.8))
 
 	func staging() -> void:
-		var pip = cast("pip")
+		var father = cast("worker_leafcutter")
 		var ember = cast("ember")
+		father.lift = 2.2
+		ember.lift = 2.2
 		var goon = cast("soldier_fire")
-		# Pip turns one blow, and finds the warlord behind it.
-		goon.walk([[0.0, -0.5, -15.2], [0.5, -0.1, -15.1], [0.9, -1.6, -15.8]]).turn(-1.0, pip)
+		goon.lift = 2.2
+		# The commander turns one blow, and finds the warlord behind it.
+		goon.walk([[0.0, -0.5, -15.2], [0.5, -0.1, -15.1], [0.9, -1.6, -15.8]]).turn(-1.0, father)
 		act(0.05, goon, &"attack")
 		act(0.65, goon, &"fall")
-		pip.walk([[0.0, 1.4, -15.0], [0.45, 0.75, -15.0], [1.2, 0.85, -15.0], [2.2, 1.0, -14.9], [2.4, 1.35, -14.8]]).turn(-1.0, Vector3(-2, 0, -15))
-		mood(0.0, pip, &"determined")
-		act(0.35, pip, &"attack")
-		mood(1.35, pip, &"afraid")
-		act(2.25, pip, &"hurt")
-		ember.walk([[0.0, -3.6, -15.1], [0.8, -3.0, -15.1], [2.0, -0.55, -15.0]]).turn(-1.0, pip)
+		father.walk([[0.0, 1.4, -15.0], [0.45, 0.75, -15.0], [1.2, 0.85, -15.0], [2.2, 1.0, -14.9], [2.4, 1.35, -14.8]]).turn(-1.0, Vector3(-2, 0, -15))
+		mood(0.0, father, &"determined")
+		act(0.35, father, &"attack")
+		mood(1.35, father, &"afraid")
+		act(2.25, father, &"hurt")
+		ember.walk([[0.0, -3.6, -15.1], [0.8, -3.0, -15.1], [2.0, -0.55, -15.0]]).turn(-1.0, father)
 		mood(0.0, ember, &"angry")
 		act(1.95, ember, &"attack")
-		gaze(0.0, pip, goon)
-		gaze(1.1, pip, ember)
-		gaze(0.0, ember, pip)
-		focus(0.0, pip)
+		gaze(0.0, father, goon)
+		gaze(1.1, father, ember)
+		gaze(0.0, ember, father)
+		focus(0.0, father)
 		spar(cast("soldier_fire"), cast("soldier_carpenter"), 0.7, 3.4, -17.6)
 		cue(2.28, func(): spark.restart())
 		sound(0.55, &"staff_swing", Vector3(0.6, 1, -15))
@@ -281,8 +290,9 @@ class Duel extends Field:
 	func update(t: float, _dt: float) -> void:
 		close(1.6, t, 0.3, 0.9)
 
-class Above extends Field:
+class Above extends Branch:
 	func build() -> void:
+		bough()
 		set_field()
 		raise_armies(
 			[["fire", -14.6, 7, 14, 0.4], ["fire", -21.2, 6, 14, 0.5], ["weaver", -27.0, 4, 10, 2.6]],
@@ -291,12 +301,14 @@ class Above extends Field:
 		put(Fx.rain(Vector3(12, 0.5, 10), 1100), Vector3(0, 9, -15))
 
 	func staging() -> void:
-		# Pip is down in the middle of it; Ember steps over him and on.
-		var pip = cast("pip")
-		pip.at(0.6, -14.2, Vector3(-3, 0, -15))
-		act(0.0, pip, &"fall")
+		# The commander is down in the middle of it; Ember steps over him and on.
+		var father = cast("worker_leafcutter")
+		father.at(0.6, -14.9, Vector3(-3, 0, -15))
+		act(0.0, father, &"fall")
 		var ember = cast("ember")
-		ember.walk([[0.0, -0.5, -14.6], [0.5, -0.5, -14.6], [4.0, 3.4, -15.0]]).turn(0.0, pip)
+		father.lift = 2.2
+		ember.lift = 2.2
+		ember.walk([[0.0, -0.5, -15.0], [0.5, -0.5, -15.0], [4.0, 3.4, -15.0]]).turn(0.0, father)
 		act(0.6, ember, &"point")
 		spar(cast("soldier_fire"), cast("soldier_carpenter"), 0.8, -2.2, -12.8, true)
 		spar(cast("soldier_fire"), cast("worker_leafcutter"), 1.2, 2.6, -12.6)
@@ -350,7 +362,7 @@ class Aftermath extends Field:
 		var crutch = cast("soldier_weaver")
 		crutch.walk([[0.0, 6.1, -18.1], [7.0, 2.7, -17.9]])
 		mood(0.0, crutch, &"sad")
-		# Pip kneels by a friend who does not get up.
+		# Pip kneels by his father who does not get up.
 		var pip = cast("pip")
 		var friend = cast("worker_leafcutter")
 		friend.at(-0.1, -14.0, 1.9)
@@ -370,3 +382,19 @@ class Aftermath extends Field:
 		if bearers.size() == 2:
 			bed.position = (bearers[0].place(t) + bearers[1].place(t)) * 0.5 + Vector3(0, 1.22 + 0.02 * sin(t * 6.0), 0)
 			bed.rotation.y = PI * 0.5
+
+## The same leafcutter and standard carry through to the duel.
+class Commander extends Stage:
+	func build() -> void:
+		put(Props.banner("leafcutter", 3.6), Vector3(-1.6, 0, -16))
+
+	func staging() -> void:
+		var father = cast("worker_leafcutter")
+		father.walk([[0, -0.6, -16], [2, 0, -15]]).turn(2, Vector3(3, 0, -10))
+		mood(0, father, &"determined")
+		act(2.4, father, &"point")
+		act(4.3, father, &"attack")
+		focus(0, father)
+		for i in 6:
+			var scout = cast("worker_leafcutter")
+			scout.walk([[0, i - 3, -21], [5.8, i - 3, -17]])

@@ -71,7 +71,7 @@ func frame(shot: Dictionary, stage, t: float, clock: float, dt: float, snap: boo
 		var base: Vector3 = Vector3.UP * terrain.height(shot.on[0], shot.on[1])
 		eye += base
 		look += base
-	eye.y = maxf(eye.y, terrain.height(eye.x, eye.z) + 0.28)
+	eye.y = maxf(eye.y, terrain.height(eye.x, eye.z) + 1.05)
 	camera.global_position = eye
 	camera.look_at(look)
 	var shudder := 0.0
@@ -85,6 +85,9 @@ func frame(shot: Dictionary, stage, t: float, clock: float, dt: float, snap: boo
 	camera.rotate_object_local(Vector3.UP, deg_to_rad(_sway.get_noise_2d(c * 0.017, 40.0) * hand * 2.6 * lens + _sway.get_noise_2d(c * 0.2, 60.0) * shudder * 3.0))
 	camera.rotate_object_local(Vector3.BACK, deg_to_rad(_sway.get_noise_2d(c * 0.013, 80.0) * hand * 1.6 + _sway.get_noise_2d(c * 0.18, 99.0) * shudder * 2.5) + float(shot.get("roll", 0.0)))
 	camera.translate_object_local(Vector3(_sway.get_noise_2d(c * 0.25, 120.0), _sway.get_noise_2d(c * 0.24, 140.0), 0.0) * shudder * 0.12)
+	# Shake can translate the eye downhill after the path was sampled.
+	var actual := camera.global_position
+	camera.global_position.y = maxf(actual.y, terrain.height(actual.x, actual.z) + 1.001)
 	var target: Variant = stage.focus_target(t)
 	var wanted := eye.distance_to(target if target is Vector3 else look)
 	_focus = wanted if snap else lerpf(_focus, wanted, minf(1.0, dt * 5.0))

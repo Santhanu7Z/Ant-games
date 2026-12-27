@@ -15,17 +15,32 @@ func run(t, tree) -> void:
 
 	film.begin()
 	t.check(film.running and film.camera.current, "opening takes the camera")
-	t.check(is_equal_approx(film.duration, 150.0), "opening lasts 150 seconds")
+	t.check(film.duration == 150.0, "opening lasts 150 seconds")
 	t.check(not pip.visible and not world.trolley.visible, "gameplay cast and trolley are off the set")
+	var bella := ResourceLoader.exists("res://assets/audio/voice/opening_14.ogg")
+	var matched: bool = film.voice_prefix == ("opening_" if bella else "")
+	if bella:
+		for i in Opening.LINES.size():
+			var clip := load("res://assets/audio/voice/opening_%d.ogg" % (i + 1)) as AudioStream
+			matched = matched and clip != null and absf(clip.get_length() - Opening.LINES[i][1]) < 0.01
+	t.check(matched, "Bella recordings match cue durations or legacy voice is muted")
 	_captions(t, film)
 	var ok := true
+	var lowest := INF
 	for i in range(film.shots.size()):
 		film.seek(film.shot_start(i) + film.shots[i].len * 0.5)
 		await tree.process_frame
 		ok = ok and film.index == i and film.camera.current and film.camera.global_position.is_finite()
+		# Sample the final interpolated transform, including handheld impacts.
+		for tick in range(roundi(film.shots[i].len * 60)):
+			var at := tick / 60.0
+			film.rig.frame(film.shots[i], film.stages[i], at, film.shot_start(i) + at, 0.0, true, pip.camera, film.terrain)
+			var eye: Vector3 = film.camera.global_position
+			lowest = minf(lowest, eye.y - film.terrain.height(eye.x, eye.z))
 		for actor in film.stages[i].actors:
 			ok = ok and actor.visible and actor.global_position.is_finite()
 	t.check(ok, "every shot stages its cast")
+	t.check(lowest >= 1.0, "camera clears terrain throughout the cut (minimum %.3f)" % lowest)
 	t.check(film.shots[-1].get("handover", false), "last shot is the handover")
 
 	# Run up to the last frame: the picture must already be the player's own.
@@ -72,14 +87,31 @@ func run(t, tree) -> void:
 
 func _timeline(t) -> void:
 	var beats := {0.0: false, 16.0: false, 30.0: false, 62.0: false, 84.0: false, 88.0: false, 112.0: false, 125.0: false, 131.2: false, 134.0: false}
+	var cuts := {"above_it_all": 84.0, "aftermath": 88.0, "rival_onyx": 132.4, "rival_vale": 134.0, "rival_mint": 136.6, "rival_ember": 139.6}
 	var clock := 0.0
 	for shot in Opening.shots():
+		if shot.id == "scoop":
+			t.check(is_equal_approx(clock + Opening.War.Scoop.HIT, 64.75), "scoop hits on the score")
+		if cuts.has(shot.id) and is_equal_approx(clock, cuts[shot.id]):
+			cuts.erase(shot.id)
 		for beat in beats:
 			if absf(clock - beat) < 0.01:
 				beats[beat] = true
 		clock += shot.len
 	t.check(is_equal_approx(clock, 150.0), "shot lengths add up to 150 seconds")
+	t.check(cuts.is_empty(), "battle and rival reveals on their marks")
 	t.check(false not in beats.values(), "cuts fall on the shared beats")
+	var starts := [6.0, 30.4, 42.6, 58.4, 68.4, 77.2, 89.6, 95.3, 107.9, 116.4, 124.8, 132.4, 139.6, 143.9]
+	var ends := [14.12, 37.96, 48.91, 65.26, 74.71, 83.88, 94.05, 106.82, 115.33, 123.74, 131.51, 138.71, 142.85, 147.45]
+	var exact := Opening.LINES.size() == starts.size()
+	var words := PackedStringArray()
+	for i in Opening.LINES.size():
+		var cue: Array = Opening.LINES[i]
+		exact = exact and cue[0] == starts[i] and is_equal_approx(cue[0] + cue[1], ends[i])
+		words.append(cue[2])
+	t.check(exact, "all Bella v6 start and end times")
+	# UTF-8 lines joined with LF, from audio-composer 2b353f0 docs/NARRATION.md.
+	t.check("\n".join(words).sha256_text() == "0c3cd7eacc0cfbd6e970a61bbf9cf96bf163b4ecdca16790f77525b5491c95b7", "approved Bella v6 text verbatim")
 	var tidy := true
 	var free := 0.0
 	for line in Opening.LINES:
@@ -109,16 +141,20 @@ func _captions(t, film) -> void:
 	var label: Label = film.overlay._caption
 	var synced := true
 	for cue in Opening.LINES:
+		film.seek(cue[0] - 0.01)
+		synced = synced and label.text.is_empty()
+		film.seek(roundf((cue[0] + cue[1]) * 100.0) / 100.0)
+		synced = synced and label.text.is_empty()
 		film.seek(cue[0] + cue[1] * 0.5)
 		synced = synced and label.text == cue[2] and is_equal_approx(label.modulate.a, 1.0)
 	t.check(synced, "all captions are visible immediately when seeking to mid-line")
-	film.seek(4.0)
+	film.seek(8.0)
 	film.subtitles = false
 	film._process(0.01)
 	t.check(label.text.is_empty() and is_zero_approx(label.modulate.a), "disabling subtitles clears the current line")
 	film.subtitles = true
 	film._process(0.01)
 	t.check(label.text == Opening.LINES[0][2] and is_equal_approx(label.modulate.a, 1.0), "enabling subtitles restores the current line")
-	film.seek(11.7)
+	film.seek(14.2)
 	t.check(label.text.is_empty() and is_zero_approx(label.modulate.a), "seeking between lines leaves no previous caption")
 	film.subtitles = enabled
