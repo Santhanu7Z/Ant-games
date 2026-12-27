@@ -1,5 +1,10 @@
 # Lead
 
+## Astra · Items 17–21 continuation
+- DONE: recovered all six Claude commits through d21e3b5, verified identical trees on the GitHub branch, and archived the original bundle on claude/items-17-21-bundle-backup.
+- IN PROGRESS: Step A — full-yard walking, remove legacy oval, dress the outer meadow.
+- NEXT STEP: Step B cloth roots and appearance hooks, then Step C tests and visual judge. No integration merge before PASS.
+
 ## First playable build, 26 December (Claude)
 - The owner asked for a playable version so far, **Windows only for now**. All areas are merged here for it at 19b4047: all tests pass, and `tests/dev/play_mission.gd` plays the first mission to the end. Export with `godot --headless --path . --export-release "Windows Desktop"` (4.3 templates needed). It has not been run on a Windows machine.
 - This merge was made for the build, so **it contains visuals without a judge PASS**: Pip's new jaws and crest, Juniper, Ember, Moss, the interface, race camera, workshop, dandelion hill, low ground, wide shot, spider death, centipede. The rule stands for every later merge: PASS first.
