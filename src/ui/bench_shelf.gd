@@ -119,6 +119,15 @@ func show_note() -> void:
 func current() -> String:
 	return ids[selected] if not ids.is_empty() else ""
 
+## Show a find that has been taken up, wherever it is on the shelf.
+func select(id: String) -> void:
+	if id not in ids:
+		group = 0
+		refresh(_quest)
+	if id in ids:
+		selected = ids.find(id)
+		move(Vector2i.ZERO)
+
 func choose_group(index: int) -> void:
 	group = posmod(index, tabs.size())
 	selected = 0
