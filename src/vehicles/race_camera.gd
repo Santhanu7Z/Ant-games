@@ -47,13 +47,18 @@ func witness(t: float, bird: Node3D, pip: Vector3, ahead: Vector3) -> void:
 	var hold := smoothstep(0.25, 0.95, t) * (1.0 - smoothstep(4.2, 5.2, t))
 	if hold <= 0.0:
 		return
-	var side := signf(ahead.cross(Vector3.UP).dot(pip - bird.focus(t)))
-	var eye := pip - ahead * 13.0 + Vector3.UP * 4.2 - ahead.cross(Vector3.UP) * side * 3.5
-	var seen: Vector3 = bird.focus(t).lerp(pip, 0.35) + Vector3.UP * 3.5
+	# The bird is 34 cm long and over 50 across: stand well back and low, on
+	# the side of the road it turns to show itself to.
+	# Onyx may be well behind Pip: stand back from whichever is rearmost.
+	var behind := maxf(0.0, -(bird.perch() - pip).dot(ahead))
+	# High while there is only a shadow to see, then down to meet the bird.
+	var height := lerpf(18.0, 9.0, smoothstep(0.55, 0.95, t))
+	var eye: Vector3 = pip - ahead * (36.0 + behind) + Vector3.UP * height + ahead.cross(Vector3.UP) * bird.stage * 13.0
+	var seen: Vector3 = bird.focus(t).lerp(pip, 0.25) + Vector3.UP * 8.0
 	var from := global_transform
 	var to := Transform3D(Basis.IDENTITY, eye).looking_at(seen, Vector3.UP)
 	global_transform = from.interpolate_with(to, hold)
-	fov = lerpf(fov, 66.0, hold)
+	fov = lerpf(fov, 60.0, hold)
 
 func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	_clock += dt

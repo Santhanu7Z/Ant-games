@@ -266,6 +266,7 @@ func _bird() -> void:
 func _on_pigeon(victim: int) -> void:
 	_pigeon = Pigeon.new()
 	_pigeon.victim = victim
+	_pigeon.stage_lane = sim.bodies[0].lane
 	add_child(_pigeon)
 
 func _on_trap(id: int, who: int, distance: float, lane: float) -> void:

@@ -1,5 +1,19 @@
 # vehicle-engineer
 
+## 27 December · Claude · Living pigeon (from 1042214)
+Self-scored against `.claude/agents/visual-judge.md`. **Not an independent judge, and all three frames FAIL (every score must be 8).**
+
+| Frame | light | colour | materials | form | comp. | density | clean | appeal | wow | identity | craft |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mid-dive | 7 | 8 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | 8 | 7 |
+| Peck / take | 7 | 8 | 8 | 8 | 8 | 7 | 7 | 8 | 8 | 8 | 7 |
+| Full wing (free camera) | 7 | 8 | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 8 | 7 |
+
+- DONE: `pigeon.py` rebuilt (smooth skin with baked feather maps, cambered wings, amber eye, cere, jointed coral feet; surfaces plumage/vane/bare/eye). Matte shader, soft neck iridescence. Banked stoop, faces its travel, lands three-quarters on. Camera stands back from the rearmost cart. No outside mesh used.
+- Weak: wing edges read as ribbed bands and the wings as slabs edge-on; bird is backlit and dark from the game camera; its shadow reads as flat shade from that low; face is small mid-dive; Pip is small in the gust frame.
+- NEXT STEP: volume and smoother leading edge on the arm; a bounce light for the ambush; a closer mid-dive beat; then an independent judge.
+- Captures: `tools/race_shots.sh race=1 pigeon=1 at=0.82,1.25,1.75 --yard-quality=2` (default race=2 has no Onyx). Software Vulkan; other textures at reduced compression locally.
+
 ## State
 - Astra, Dec 26: nectar goes to the first cart across the gate within each tick. Contact pushes now trigger gum and nectar too. Both regressions failed before the fix and pass now. Guided starter finishes first in 29.94 s, throttle alone fifth in 54.53 s at 60 Hz.
 - Claude completed a second pass on the buttons, sail, lashings and cocktail stick through 1f7a31d. Keep the detailed mast. The next step is to render round 2 for the judge.
