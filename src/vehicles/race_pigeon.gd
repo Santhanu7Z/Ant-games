@@ -1,6 +1,7 @@
 extends Node3D
-## STAND-IN pigeon built from primitives, for timing and staging only. It has
-## not been sculpted or judged. Times are seconds since the ambush.
+const Kit = preload("res://src/vehicles/part_kit.gd")
+## The first race's pigeon: assets/models/vehicles/pigeon.glb, built by
+## tools/assets/vehicles/pigeon.py. Times are seconds since the ambush.
 const SWOOP := 0.8          # arrives over Pip
 const GRAB := 1.8           # takes the rival
 const GONE := 4.0
@@ -10,33 +11,11 @@ var _wings: Array[Node3D] = []
 var _from := Vector3.ZERO
 
 func _ready() -> void:
-	var grey := StandardMaterial3D.new()
-	grey.albedo_color = Color("#6f7685")
-	grey.roughness = 0.8
-	# A pigeon is about 30 cm long (1 unit = 1 cm).
-	_ball(self, Vector3.ZERO, Vector3(11, 10, 20), grey)
-	_ball(self, Vector3(0, 6, -10), Vector3(6, 6, 7), grey)
-	var horn := grey.duplicate()
-	horn.albedo_color = Color("#d9a441")
-	_ball(self, Vector3(0, 5.5, -14), Vector3(1.6, 1.4, 3.5), horn)
-	for side in [-1.0, 1.0]:
-		var hinge := Node3D.new()
-		add_child(hinge)
-		hinge.position = Vector3(side * 4.0, 2, 0)
-		_ball(hinge, Vector3(side * 11.0, 0, 1), Vector3(24, 1.5, 12), grey)
-		_wings.append(hinge)
+	var model := Kit.part("pigeon")
+	add_child(model)
+	for id in ["wing_l", "wing_r"]:
+		_wings.append(model.find_child(id, true, false))
 	visible = false
-
-func _ball(parent: Node3D, at: Vector3, size: Vector3, material: Material) -> void:
-	var shape := SphereMesh.new()
-	shape.radius = 0.5
-	shape.height = 1.0
-	shape.material = material
-	var piece := MeshInstance3D.new()
-	piece.mesh = shape
-	parent.add_child(piece)
-	piece.position = at
-	piece.scale = size   # scale-ok: unit sphere stretched to its true size
 
 func fly(t: float, drivers: Array[Node3D]) -> void:
 	visible = t < GONE
