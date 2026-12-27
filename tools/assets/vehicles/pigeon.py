@@ -104,23 +104,36 @@ class Mesh:
                 self.faces.append([row[k], row[j], tip] if end == 0 else [row[j], row[k], tip])
 
     def feather(self, root, tip, width, colour, lift=0.12, steps=18, bend=0.0):
-        """A curved blade with a raised shaft, seen from both sides."""
+        """Arched vanes with a fine raised rachis and a round distal cap."""
         along = sub(tip, root)
         side = unit(cross([0, 1, 0], along))
-        ids = []
-        for i in range(steps + 1):
-            t = i / steps
-            w = width * 0.5 * math.sin(math.pi * min(.96, .12 + .84 * t)) ** .55
+        # The last half-width is an elliptical cap. Sample its arc by angle
+        # to keep the end round even on the longest flight feathers.
+        cap = min(.38, width * .52 / math.sqrt(sum(v * v for v in along)))
+        rows = []
+        section = (-1, -.68, -.28, -.07, 0, .07, .28, .68, 1)
+        for i in range(steps + 5):
+            angle = max(0, i - steps) * math.pi / 10
+            t = (1 - cap) * min(1, i / steps) + cap * math.sin(angle)
+            w = width * .5 * (.65 + .35 * math.sin(math.pi * t * .82)) * math.cos(angle)
             c = add(root, mul(along, t))
             c[1] += lift * math.sin(math.pi * t)
-            c[2] += bend * math.sin(math.pi * t * .5) ** 2 - bend * t    # bowed, the ends where they were
-            c[2] += bend * .9 * math.sin(math.pi * t)
+            c[2] += bend * math.sin(math.pi * t)
             tone = colour(t)
-            ids.append([self.vert(add(c, mul(side, -w)), mul(tone, .86)), self.vert(add(c, [0, .10, 0]), mul(tone, .65)),
-                        self.vert(add(c, mul(side, w)), mul(tone, 1.08))])
-        for i in range(steps):
-            for j in range(2):
-                self.faces.append([ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]])
+            row = []
+            for x in section:
+                point = add(c, mul(side, w * x))
+                camber = .18 * (1 - x * x) + (.045 if x == 0 else 0)
+                point[1] += w * (camber + .09 * x * math.sin(t * math.pi))
+                shade = .92 - .13 * abs(x) + (.25 if x == 0 else 0)
+                row.append(self.vert(point, mul(tone, shade)))
+            if rows:
+                for j in range(len(row) - 1):
+                    self.faces.append([rows[-1][j], row[j], row[j + 1], rows[-1][j + 1]])
+            rows.append(row)
+        end = self.vert(tip, mul(colour(1), .90))
+        for j in range(len(section) - 1):
+            self.faces.append([rows[-1][j], end, rows[-1][j + 1]])
 
     def contour(self, root, tip, normal, width, tone, sheen=False):
         """One small body feather: dark at the root, pale at the rounded tip,
@@ -235,8 +248,10 @@ def wing(sign):
     for i in range(10):
         f = i / 9
         root = at(10.0 + 4.0 * (1 - f), .75 - .09 * i, .1 + f * 1.0)
-        tip = at(28.2 - 10.4 * f ** 1.2, 1.5 - .22 * i, 3.0 + 9.0 * f ** .9)
-        m.feather(root, tip, 2.9, lambda t: mix(BLUE, BAR, (t - .25) * 2.2), lift=.9, bend=1.7 - .6 * f)
+        tip = at(26.8 + 1.5 * math.sin(f * math.pi) - 11.8 * f ** 1.8,
+                 1.7 - .22 * i, 1.6 + 11.1 * math.sin(f * 1.48))
+        m.feather(root, tip, 3.25, lambda t: mix(BLUE, mix(DARK, BAR, .35 + .45 * f), (t - .2) * 1.8),
+                  lift=1.25 - .4 * f, steps=24, bend=.75 - .55 * f)
     # A short row over their roots, so the hand is not a comb of bare shafts.
     for i in range(9):
         f = i / 8
@@ -246,7 +261,7 @@ def wing(sign):
     for i in range(10):
         f = i / 9
         out = 10.5 - 10.3 * f
-        m.feather(at(out, .35, .3), at(out * 1.08, -.35, 9.8 - .8 * f), 2.5,
+        m.feather(at(out, .35, .3), at(out * 1.30, -.35 - .10 * i, 12.0 - 3.4 * f ** 2), 2.5,
                   lambda t: BAR if .64 < t < .82 or t > .93 else mix(PALE, BLUE, t * .5))
     # Coverts overlap the roots in two rows.
     for row, (length, width, lift) in enumerate(((5.6, 1.9, 1.0), (3.2, 1.5, 1.45))):
@@ -265,8 +280,8 @@ def wing(sign):
     # Bow the whole wing: tips swept back and curled up, as on a downstroke.
     for v in m.verts:
         u = max(0.0, sign * v[0] - sx) / 28.0
-        v[1] += 6.5 * u * u - 1.2 * math.sin(math.pi * min(1.0, u))  * u
-        v[2] += 5.5 * u ** 2.2
+        v[1] += 5.0 * u * u - 1.6 * math.sin(math.pi * min(1.0, u))  * u
+        v[2] += 4.1 * u ** 2.2
     m.build("wing_l" if sign < 0 else "wing_r", [sign * sx, sy, sz])
 
 

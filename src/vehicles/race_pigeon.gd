@@ -1,5 +1,6 @@
 extends Node3D
 const Kit = preload("res://src/vehicles/part_kit.gd")
+const Atmosphere = preload("res://src/environment/atmosphere.gd")
 const Gust = preload("res://src/vehicles/pigeon_gust.gd")
 ## The first race's pigeon: assets/models/vehicles/pigeon.glb, built by
 ## tools/assets/vehicles/pigeon.py. Times are seconds since the ambush.
@@ -63,7 +64,13 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 	var prey := drivers[victim]
 	var to: Vector3
 	if t < SWOOP:
-		to = (pip + Vector3(-60, 45, 20)).lerp(pip + Vector3(0, 14, 0), t / SWOOP)
+		# Approach out of the sun. The actual feather shadows cross the
+		# drivers as the bird pulls out of the steep descent.
+		var remaining := 1.0 - t / SWOOP
+		var sun := Atmosphere.SUN_TOWARD
+		var approach := Vector3(sun.x, 0, sun.z) / sun.y
+		var height := 14.0 + remaining * (20.0 + 45.0 * remaining)
+		to = pip + Vector3.UP * height + approach * (remaining * 72.0)
 	elif t < GRAB:
 		to = (pip + Vector3(0, 14, 0)).lerp(prey.global_position + Vector3(0, 8, 0), (t - SWOOP) / (GRAB - SWOOP))
 		_from = to
@@ -75,14 +82,17 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 	if Vector2(way.x, way.z).length() > 0.01:
 		rotation.y = atan2(-way.x, -way.z)
 	# Nose down on the dive, flaring to seize, then climbing away, banked into it.
-	var dive := clampf(t / GRAB, 0.0, 1.0)
-	rotation.x = lerpf(-0.32, 0.22, smoothstep(0.45, 1.0, dive)) if t < GRAB else 0.3
-	rotation.z = 0.34 * sin(PI * clampf(t / (GRAB + 0.6), 0.0, 1.0))
+	var flare := smoothstep(SWOOP, GRAB, t)
+	var bank := sin(PI * clampf(t / (GRAB + 0.6), 0.0, 1.0))
+	rotation.x = lerpf(-0.94, 0.30, flare)
+	rotation.z = 0.44 * bank
 	# Wind and grit kicked off the road while it is low.
 	var low := smoothstep(SWOOP * 0.6, SWOOP, t) * (1.0 - smoothstep(GRAB, GRAB + 0.9, t))
 	var ground := prey.global_position if t < GRAB else _from - Vector3(0, 8, 0)
 	_dust.blow(Vector3(to.x, ground.y, to.z), t, low)
 	for i in range(_wings.size()):
-		_wings[i].rotation.z = sin(t * 17.0) * 0.6 * (-1.0 if i == 0 else 1.0)
+		# Hold the wrists high through the dive, then beat to brake.
+		var stroke := lerpf(0.29 + 0.12 * sin(t * 17.0), 0.60 * sin(t * 17.0), flare)
+		_wings[i].rotation.z = stroke * (-1.0 if i == 0 else 1.0)
 		# Pitched so the flight feathers show their faces, not their edges.
 		_wings[i].rotation.x = 0.28 + 0.12 * cos(t * 17.0)
