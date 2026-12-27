@@ -49,7 +49,11 @@ func _pigeon(t) -> void:
 	sim.ambush.armed = true
 	_lead_to_finish(sim)
 	sim.step(DT, 0.0, 0.0, 1.0)
-	t.check(sim.ambush.victim == 1 and sim.ambush.holds_pip, "the pigeon comes for a leading Pip and eats Onyx")
+	t.check(sim.ambush.victim == 1 and not sim.ambush.holds_pip, "the shadow comes for a leading Pip, who still drives")
+	for i in range(int(sim.ambush.GUST_AT / DT) + 2):
+		sim.step(DT, 0.0, 0.0, 1.0)
+	t.check(sim.ambush.holds_pip and sim.bodies[0].finished_at < 0.0, "then the gust throws him aside short of the line")
+	t.check(not sim.ambush.taken(sim), "Onyx is taken after that, in full view")
 	for i in range(3600):
 		if sim.bodies[0].finished_at >= 0.0:
 			break
@@ -176,7 +180,7 @@ func _world(t, tree) -> void:
 	t.check(world.race.sabotage(), "gum drops in a running race")
 	for i in range(130):
 		world.race.step(DT, 0.0, false, true)
-	t.check(world.race.sim.ambush.victim == 1 and not world.race.drivers[1].visible, "in the race scene the pigeon carries its rival out of sight")
+	t.check(world.race.sim.ambush.victim == 1 and world.race.drivers[1].rider_mount().get_node_or_null("Rider") == null, "in the race scene the pigeon lifts its rival out of his cart")
 	world.race.reset()
 	await tree.process_frame
 	t.check(world.race.drivers.is_empty(), "the race clears away afterwards")

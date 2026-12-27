@@ -77,10 +77,11 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			_roll_out(body, dt)
 			continue
 		var before := body.distance
-		if i == ambush.victim:
+		if i == ambush.victim and ambush.taken(self):
+			body.speed = 0.0
 			continue
 		if i == 0 and ambush.holds_pip:
-			ambush.pin(body, dt)
+			ambush.pin(body, dt, elapsed)
 		elif i == 0:
 			body.step(dt, steering, brake, throttle)
 		else:

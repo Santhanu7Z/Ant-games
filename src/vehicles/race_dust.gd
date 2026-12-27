@@ -6,6 +6,7 @@ const TINTS := [Color(0.80, 0.62, 0.42, 0.34), Color(0.30, 0.20, 0.13, 0.75), Co
 	Color(0.70, 0.66, 0.60, 0.50), Color(0.60, 0.42, 0.20, 0.55), Color(0.55, 0.40, 0.26, 0.20), Color(0.78, 0.74, 0.68, 0.22), Color(0.45, 0.62, 0.25, 0.45), Color(0.45, 0.32, 0.22, 0.35)]
 var _trails: Array[CPUParticles3D] = []
 var _bursts: Array[CPUParticles3D] = []
+var _gusts: Array[CPUParticles3D] = []
 var _next := 0
 static var _puff: Mesh
 
@@ -103,8 +104,68 @@ func burst(at: Vector3, strength: float) -> void:
 	p.scale_amount_max = 0.45 + strength * 0.5
 	p.restart()
 
+## The pigeon's wing stroke: a sheet of dust thrown outward along the ground,
+## with scraps of leaf and down in it.
+func gust(at: Vector3, ahead: Vector3) -> void:
+	for kind in range(2):
+		var p := _cloud(150 if kind == 0 else 70, 1.5 if kind == 0 else 2.4)
+		p.one_shot = true
+		p.explosiveness = 0.86
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		p.emission_ring_axis = Vector3.UP
+		p.emission_ring_radius = 9.0
+		p.emission_ring_inner_radius = 2.0
+		p.emission_ring_height = 0.4
+		p.direction = -ahead + Vector3.UP * (0.12 if kind == 0 else 0.5)
+		p.spread = 62.0
+		p.flatness = 0.75 if kind == 0 else 0.3
+		p.initial_velocity_min = 12.0
+		p.initial_velocity_max = 34.0
+		p.damping_min = 14.0
+		p.damping_max = 24.0
+		p.scale_amount_min = 2.0
+		p.scale_amount_max = 5.0
+		p.color = Color(0.86, 0.72, 0.52, 0.42)
+		if kind == 1:
+			p.mesh = _scrap()
+			p.gravity = Vector3(0, -7.0, 0)
+			p.damping_min = 6.0
+			p.damping_max = 14.0
+			p.scale_amount_curve = null
+			p.scale_amount_min = 0.5
+			p.scale_amount_max = 1.5
+			p.angular_velocity_min = -500.0
+			p.angular_velocity_max = 500.0
+			p.particle_flag_rotate_y = true
+			p.color = Color.WHITE
+			var tones := Gradient.new()
+			tones.offsets = PackedFloat32Array([0.0, 0.35, 0.36, 0.7, 0.71, 1.0])
+			tones.colors = PackedColorArray([Color("#6f8b34"), Color("#8fae45"), Color("#b0793a"), Color("#8a5426"), Color("#c9ced6"), Color("#eceff2")])
+			p.color_initial_ramp = tones
+		p.global_position = Vector3(at.x, 0.4 + Course.BASE, at.z)
+		p.emitting = true
+		_gusts.append(p)
+
+static func _scrap() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring := [Vector3(0, 0, -0.5), Vector3(0.2, 0.06, -0.15), Vector3(0.17, 0.05, 0.2), Vector3(0, 0, 0.5), Vector3(-0.17, 0.05, 0.2), Vector3(-0.2, 0.06, -0.15)]
+	for i in range(6):
+		for p: Vector3 in [Vector3.ZERO, ring[i], ring[(i + 1) % 6]]:
+			st.add_vertex(p)
+	st.generate_normals()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.backlight_enabled = true
+	m.backlight = Color(0.4, 0.4, 0.3)
+	m.roughness = 0.8
+	st.set_material(m)
+	return st.commit()
+
 func clear() -> void:
-	for p in _trails + _bursts:
+	for p in _trails + _bursts + _gusts:
 		p.queue_free()
+	_gusts.clear()
 	_trails.clear()
 	_bursts.clear()

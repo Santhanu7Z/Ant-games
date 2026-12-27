@@ -199,10 +199,12 @@ func _show(dt: float, snap: bool = false) -> void:
 		_dust.follow(i, cart.global_transform, way, body)
 	_litter.move(dt, sim)
 	if is_instance_valid(_pigeon):
-		_pigeon.fly(sim.elapsed - sim.ambush.at, drivers)
+		_bird()
 	_track.live(dt, sim)
 	if is_instance_valid(camera):
 		camera.chase(dt, sim.bodies[0], countdown, snap)
+		if is_instance_valid(_pigeon):
+			camera.witness(sim.elapsed - sim.ambush.at, _pigeon, drivers[0].global_position, Course.tangent(sim.bodies[0].distance))
 		camera.clear_view(drivers, dt)
 	_skid = maxf(0.0, _skid - dt)
 	if sim.bodies[0].turbos != _turbos:
@@ -250,13 +252,21 @@ func _on_shed(who: int, keys: Array, before: Dictionary) -> void:
 		cart.rider_mount().add_child(rider)
 		Seating.settle(cart, rider)
 
+func _bird() -> void:
+	var t := sim.elapsed - sim.ambush.at
+	_pigeon.fly(t, drivers)
+	if t >= Pigeon.GUST and not _pigeon.gusted:
+		_pigeon.gusted = true
+		_dust.gust(_pigeon.global_position, Course.tangent(sim.bodies[0].distance))
+		Audio.sfx(&"clash", drivers[0].global_position)
+		Audio.sfx(&"staff_swing", drivers[0].global_position, 6.0)
+		_say("A pigeon!")
+		message_timer = 3.0
+
 func _on_pigeon(victim: int) -> void:
 	_pigeon = Pigeon.new()
 	_pigeon.victim = victim
 	add_child(_pigeon)
-	Audio.sfx(&"clash", drivers[0].global_position)
-	_say("A pigeon!")
-	message_timer = 3.0
 
 func _on_trap(id: int, who: int, distance: float, lane: float) -> void:
 	var blob := Kit.part("track_gum")

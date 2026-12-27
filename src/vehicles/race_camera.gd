@@ -5,7 +5,8 @@ const Course = preload("res://src/vehicles/race_course.gd")
 var _pace := 0.0
 var _shake := 0.0
 var _swing := 0.0
-var _focus := Vector3.ZERO
+var _focus := Vector3.ZERO     # both measured from the cart
+var _offset := Vector3.ZERO
 var _clock := 0.0
 
 func _ready() -> void:
@@ -40,6 +41,20 @@ func _fade(cart: Node3D, amount: float) -> void:
 	for part in cart.find_children("*", "GeometryInstance3D", true, false):
 		part.transparency = amount
 
+## The pigeon: draw back and down so that Pip, the bird and the road between them
+## are all in the picture, then settle behind Pip again.
+func witness(t: float, bird: Node3D, pip: Vector3, ahead: Vector3) -> void:
+	var hold := smoothstep(0.25, 0.95, t) * (1.0 - smoothstep(4.2, 5.2, t))
+	if hold <= 0.0:
+		return
+	var side := signf(ahead.cross(Vector3.UP).dot(pip - bird.focus(t)))
+	var eye := pip - ahead * 13.0 + Vector3.UP * 4.2 - ahead.cross(Vector3.UP) * side * 3.5
+	var seen: Vector3 = bird.focus(t).lerp(pip, 0.35) + Vector3.UP * 3.5
+	var from := global_transform
+	var to := Transform3D(Basis.IDENTITY, eye).looking_at(seen, Vector3.UP)
+	global_transform = from.interpolate_with(to, hold)
+	fov = lerpf(fov, 66.0, hold)
+
 func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	_clock += dt
 	var blend := 1.0 if snap else 1.0 - exp(-dt * 7.0)
@@ -50,8 +65,8 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	at.y = body.height
 	var ahead := Course.tangent(body.distance)
 	var out := Course.normal(body.distance)
-	var back := lerpf(4.5, 5.3, _pace) - 0.4 * minf(1.0, body.boost)
-	var lift := lerpf(4.7, 5.1, _pace)
+	var back := lerpf(4.3, 4.9, _pace) - 0.4 * minf(1.0, body.boost)
+	var lift := lerpf(5.0, 5.4, _pace)
 	# Follow the road, not the tail: inside the bunting and the kerbs.
 	var trail := Course.flat_point(body.distance - back, clampf(body.lane - _swing * 1.6, -8.6, 8.6))
 	trail.y = at.y
@@ -59,7 +74,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	want.y = maxf(want.y, Course.height(body.distance - back, body.lane) + 1.4)
 	var turn := Course.flat_point(body.distance + 9.0 + 6.0 * _pace, body.lane * 0.6)
 	turn.y = Course.height(body.distance + 4.0, 0.0) + 0.55
-	var look := at.lerp(turn, 0.22) + Vector3.UP * 1.15
+	var look := at.lerp(turn, 0.22) + Vector3.UP * 1.2
 	if countdown > 0.0:
 		# Start in front of the leaders, slip down the outside of the grid and
 		# settle behind the cart. Stays over the track, where nothing grows.
@@ -67,14 +82,16 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 		var along: float = body.distance + lerpf(12.5, -back, t)
 		var lane := lerpf(lerpf(-0.8, body.lane, t), 9.0, sin(t * PI))
 		var pass_by := Course.flat_point(along, lane)
-		pass_by.y = Course.height(along, lane) + lerpf(1.5, 4.7, t)
+		pass_by.y = Course.height(along, lane) + lerpf(1.5, 5.0, t)
 		want = pass_by.lerp(want, smoothstep(0.75, 1.0, t))
 		var grid := Course.flat_point(body.distance + 4.0, 0.0) + Vector3.UP * 1.5
 		look = grid.lerp(look, smoothstep(0.35, 1.0, t))
 		blend = 1.0
-	global_position = global_position.lerp(want, blend)
-	_focus = look if snap or countdown > 0.0 else _focus.lerp(look, 1.0 - exp(-dt * 10.0))
-	look_at(_focus, Vector3.UP + out * clampf(body.roll * 0.5, -0.12, 0.12))
+	# Eased as an offset from the cart: eased in the open it trails at speed.
+	_offset = _offset.lerp(want - at, blend)
+	global_position = at + _offset
+	_focus = look - at if snap or countdown > 0.0 else _focus.lerp(look - at, 1.0 - exp(-dt * 10.0))
+	look_at(at + _focus, Vector3.UP + out * clampf(body.roll * 0.5, -0.12, 0.12))
 	h_offset = sin(_clock * 53.0) * _shake * 0.12
 	v_offset = sin(_clock * 71.0) * _shake * 0.12
 	fov = lerpf(fov, 58.0 + 11.0 * _pace + (7.0 if body.boost > 0.0 else 0.0), 1.0 - exp(-dt * 4.0))
