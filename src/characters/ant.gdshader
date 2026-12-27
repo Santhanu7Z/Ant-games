@@ -166,7 +166,7 @@ void fragment() {
 			float thin = pow(1.0 - facing, 1.4);
 			float fibre = texture(skin_map, rest.xy * 3.0 + rest.z * 1.7 + view_dir_flat(VIEW) * 0.05).b;
 			col = mix(col * vec3(0.80, 0.66, 0.50), col * vec3(1.25, 1.10, 0.80), thin) * mix(0.78, 1.18, fibre);
-			BACKLIGHT = skin_through.rgb * 0.9;
+			BACKLIGHT = skin_through.rgb * 0.45;
 			EMISSION += skin_through.rgb * (0.05 + 0.22 * thin) * skin_through.a * ao;
 		}
 		CLEARCOAT = skin_coat;

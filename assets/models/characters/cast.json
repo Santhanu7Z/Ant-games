@@ -564,6 +564,177 @@
   "tempo": 1.1,
   "tris": 68446
  },
+ "mint": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.0492,
+     0.123
+    ],
+    "bone": "hips",
+    "r": 0.133
+   },
+   {
+    "at": [
+     0.0,
+     0.0038,
+     0.2457
+    ],
+    "bone": "hips",
+    "r": 0.1204
+   },
+   {
+    "at": [
+     0.0,
+     0.0739,
+     0.3476
+    ],
+    "bone": "hips",
+    "r": 0.0828
+   },
+   {
+    "at": [
+     0.0,
+     0.2093,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.1137
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "streamer1_1",
+     "streamer1_2",
+     "streamer1_3"
+    ],
+    "drag": 2.2,
+    "flutter": 5.0,
+    "solid": true,
+    "stiff": 3.6,
+    "tip": [
+     0.0,
+     -0.1238,
+     0.0
+    ],
+    "weight": 6.0
+   },
+   {
+    "bones": [
+     "streamer2_1",
+     "streamer2_2",
+     "streamer2_3"
+    ],
+    "drag": 2.2,
+    "flutter": 5.0,
+    "solid": true,
+    "stiff": 3.6,
+    "tip": [
+     0.0,
+     -0.0984,
+     0.0
+    ],
+    "weight": 6.0
+   },
+   {
+    "bones": [
+     "streamer3_1",
+     "streamer3_2",
+     "streamer3_3"
+    ],
+    "drag": 2.2,
+    "flutter": 9.0,
+    "solid": true,
+    "stiff": 3.6,
+    "tip": [
+     0.0,
+     -0.1093,
+     0.0
+    ],
+    "weight": 3.0
+   },
+   {
+    "bones": [
+     "streamer4_1",
+     "streamer4_2",
+     "streamer4_3"
+    ],
+    "drag": 2.2,
+    "flutter": 9.0,
+    "solid": true,
+    "stiff": 3.6,
+    "tip": [
+     0.0,
+     -0.1384,
+     0.0
+    ],
+    "weight": 3.0
+   },
+   {
+    "bones": [
+     "streamer5_1",
+     "streamer5_2",
+     "streamer5_3"
+    ],
+    "drag": 2.2,
+    "flutter": 9.0,
+    "solid": true,
+    "stiff": 3.6,
+    "tip": [
+     0.0,
+     -0.0874,
+     0.0
+    ],
+    "weight": 3.0
+   }
+  ],
+  "cock": 0.016,
+  "eye": {
+   "dn": -0.2371,
+   "r": 0.132,
+   "side": 0.5236,
+   "slant": 0.3,
+   "up": 0.2979
+  },
+  "eye_height": 0.1376,
+  "eye_pitch": 0.0352,
+  "eye_yaw": 0.3749,
+  "height": 1.791,
+  "hold": null,
+  "iris": 0.034,
+  "lid": 0.06,
+  "lid_travel": 0.5349,
+  "rank": false,
+  "seat": {
+   "behind": 0.425,
+   "grip": [
+    0.169,
+    0.261,
+    -0.42
+   ],
+   "rest": [
+    0.288,
+    0.202,
+    -0.236
+   ],
+   "sole": [
+    0.143,
+    0.155,
+    -0.681
+   ]
+  },
+  "skin": "tin",
+  "slant": 0.1,
+  "stride": [
+   1.3096,
+   2.4722,
+   3.1403
+  ],
+  "tempo": 1.22,
+  "tris": 72884
+ },
  "moss": {
   "balls": [
    {
@@ -1077,9 +1248,9 @@
     "solid": true,
     "stiff": 6.0,
     "tip": [
-     0.0366,
+     0.0382,
      -0.2912,
-     -0.0186
+     -0.0149
     ],
     "weight": 6.0
    },
@@ -1095,7 +1266,7 @@
     "stiff": 6.0,
     "tip": [
      -0.0138,
-     -0.1729,
+     -0.1911,
      -0.0157
     ],
     "weight": 6.0
@@ -1111,9 +1282,9 @@
     "solid": true,
     "stiff": 6.0,
     "tip": [
-     -0.0218,
-     -0.3777,
-     0.1075
+     0.0,
+     -0.3731,
+     0.0802
     ],
     "weight": 6.0
    }
@@ -1161,6 +1332,6 @@
    4.8389
   ],
   "tempo": 0.82,
-  "tris": 74625
+  "tris": 74345
  }
 }

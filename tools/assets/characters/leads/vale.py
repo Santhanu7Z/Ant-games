@@ -23,7 +23,7 @@ class Vale(Body):
             thorax_y=1.060, thorax_r=(0.096, 0.150, 0.080), waist=0.026, shoulder=(0.098, 1.130, 0.004), shoulder2=(0.080, 1.020, -0.004),
             gaster_c=(0.0, 0.830, 0.110), gaster_r=(0.094, 0.098, 0.230), gaster_tilt=-0.30,
             hip=(0.056, 0.850, -0.006), leg=(0.402, 0.386), arm=(0.224, 0.220), arm2=(0.180, 0.176), hand=0.96, foot=0.92, toe=(0.030, 0.124),
-            worn="#ffd27a", setae=False,
+            worn="#c98a34", setae=False,
             plates=dict(arm1=((0, 0.0150), (0.12, 0.0175), (0.40, 0.0190), (0.72, 0.0135), (0.90, 0.0175), (1, 0.0150)),
                         arm2=((0, 0.0140), (0.08, 0.0165), (0.28, 0.0180), (0.62, 0.0135), (1, 0.0125)),
                         leg1=((0, 0.0195), (0.10, 0.0255), (0.34, 0.0300), (0.68, 0.0195), (0.84, 0.0155), (0.92, 0.0225), (1, 0.0185)),
@@ -32,7 +32,7 @@ class Vale(Body):
             brow=dict(r=0.0058, len=0.044, y=0.070, drop=0.012, tilt=-0.020, col="#6b3a0c"),
             mouth=dict(y=-0.124, w=0.030, curve=0.004, smirk=0.003, lip=0.0042, lip_col="#8f4d14"),
             antenna=(0.180, 0.230, 0.200), ant_dir=((0.22, 1, 0.20), (0.50, 0.95, 0.60), (0.60, 0.10, 0.90)), ant_r=0.82,
-            shell="#b06a16", face="#c17a20", dark="#4a2608", accent="#3d6a55"))
+            shell="#7c420c", face="#8f5012", dark="#4a2608", accent="#3d6a55"))
         self._seed()
         self._robe()
         self._collar()
@@ -76,13 +76,21 @@ class Vale(Body):
             d = base(p)
             # A mask: tall smooth brow, long flat cheeks, a narrow chin; the skull is drawn back into a teardrop.
             d = union(d, capsule(q, vec(0, 0.060, 0.010), vec(0, 0.120, 0.170), 0.120, 0.034), 0.05)
-            d = union(d, ellipsoid(a, vec(0.070, 0.010, -0.080), vec(0.046, 0.034, 0.046)), 0.045)
+            d = union(d, ellipsoid(a, vec(0.066, -0.052, -0.080), vec(0.036, 0.026, 0.040)), 0.040)
             d = union(d, ellipsoid(a, vec(0, -0.196, -0.082), vec(0.026, 0.030, 0.030)), 0.040)
             # One clean ridge from brow to mouth; edge of the mask runs behind the cheek.
             d = union(d, capsule(q, vec(0, 0.110, -0.128), vec(0, -0.050, -0.158), 0.007, 0.010), 0.030)
             edge = q[:, 2] + 0.012 - 0.22 * q[:, 1]
             d = d - 0.0055 * smooth(0.004, -0.004, edge)
             if carve:
+                # Open the eyes again: the mask was laid over the sockets.
+                e = self.s["eye"]
+                l = (a + c - self.eye_c) @ self.eye_rot
+                v = l[:, 1] - e["slant"] * l[:, 0]
+                rim = ((np.abs(l[:, 0]) / e["a"]) ** 2.3 + (np.abs(v) / np.where(v > 0, e["up"], e["dn"])) ** 2.1) ** (1 / 2.2)
+                hole = (rim - 1) * e["dn"] * 0.95
+                d = d - 0.005 * np.exp(-((hole - 0.012) / 0.012) ** 2) * (l[:, 2] < 0)
+                d = cut(d, np.maximum(hole, l[:, 2] + e["r"] * 0.45), 0.006)
                 for k in (0.050, 0.092, 0.134):
                     d = groove(d, np.where(q[:, 2] > 0.02, q[:, 2] - k - 0.30 * q[:, 1], 1), 0.0045, 0.0045)
             return d
@@ -95,12 +103,12 @@ class Vale(Body):
             col = g(p, n)
             # Poured in swirls: honey against dark syrup.
             swirl = np.sin((p[:, 1] * 9 + p[:, 0] * 4 + 1.6 * noise(p, 5, 3)) * 2.2)
-            col = mix(col, srgb("#6d3608"), smooth(0.35, 0.95, swirl) * 0.50)
-            col = mix(col, srgb("#e0a338"), smooth(-0.5, -0.95, swirl) * 0.45)
+            col = mix(col, srgb("#4a2206"), smooth(0.35, 0.95, swirl) * 0.50)
+            col = mix(col, srgb("#b87a22"), smooth(-0.5, -0.95, swirl) * 0.45)
             # Weaver's marks: three fine pale lines drawn down from each eye.
             q = np.abs((p - c) * [1, 0, 0]) + (p - c) * [0, 1, 1]
             for u, v in MARKS:
-                col = mix(col, srgb("#f0dca8"), np.exp(-(capsule(q, u, v, 0.0) / 0.0036) ** 2) * 0.9)
+                col = mix(col, srgb("#dcc48a"), np.exp(-(capsule(q, u, v, 0.0) / 0.0036) ** 2) * 0.9)
             return col
         return f
 
@@ -145,16 +153,16 @@ class Vale(Body):
         self.body.append(sweep(q, [0.0150] * 46, JADE, CLOTH, "chest", sides=9, caps=False, up=(0, 1, 0), squash=(0.55, 1.4)))
         self.cape = []
         # Three long panels of different length fall from the sash: a full one on her right, a slip on her left, a train behind.
-        for k, (a0, wide, ln, flare, seed) in enumerate(((1.10, 1.45, 0.640, 0.095, 1), (-0.72, 0.62, 0.380, 0.060, 2), (np.pi + 0.20, 1.30, 0.830, 0.230, 3))):
+        for k, (a0, wide, ln, flare, seed) in enumerate(((1.20, 1.60, 0.640, 0.095, 1), (-0.72, 0.70, 0.420, 0.060, 2), (np.pi, 2.50, 0.820, 0.170, 3))):
             rear = k == 2
 
             def place(s, v, a0=a0, wide=wide, ln=ln, flare=flare, seed=seed, rear=rear):
                 az = a0 + s * wide * 0.5 * (1 + 0.12 * v)
                 r = 0.086 + 0.040 * smooth(0, 0.2, v) + flare * v ** 1.1
                 if rear:
-                    r = r + 0.200 * smooth(0.0, 0.32, v)      # over the abdomen
+                    r = r + 0.235 * smooth(0.0, 0.30, v) * np.exp(-(s * 1.15) ** 2)      # over the abdomen
                 pleat = 0.013 * np.sin(s * 9 + seed + 1.5 * v) * smooth(0.04, 0.5, v)
-                y = 0.925 - ln * v + 0.060 * s * v * (1 if k < 2 else 0.4) + (0.030 * np.sin(np.pi * np.clip(v / 0.35, 0, 1)) if rear else 0)
+                y = 0.925 - ln * v + 0.060 * s * v * (1 if k < 2 else 0.4) + (0.050 * np.sin(np.pi * np.clip(v / 0.40, 0, 1)) * np.exp(-(s * 1.6) ** 2) if rear else 0)
                 rr = r + pleat
                 return np.stack([rr * np.sin(az), y, 0.006 - rr * np.cos(az)], 1)
             tops = (0.20, 0.45, 0.72)
@@ -201,7 +209,7 @@ class Vale(Body):
                 return mix(c, srgb("#8a6a2a"), smooth(0.93, 1.0, s) * 0.8)
             self.body.append(sheet(fold, 40, 12, 0.0055, dye, LEAF, "chest"))
         # Silk stitches hold the two leaves in front and behind.
-        for a in (0.02, 3.35):
+        for a in (3.35,):
             for i in range(4):
                 q, d = self.around(np.array([a - 0.16, a + 0.16]), np.array([1.158 + 0.010 * i, 1.166 + 0.010 * i]), 0.024 + 0.010 * i * 0.5)
                 self.body.append(sweep(list(q), [0.0036, 0.0036], THREAD, CLOTH, "chest", sides=5))
