@@ -29,7 +29,8 @@ void fragment() {
 	float fringe = 1.0 - smoothstep(0.0, 0.065, height + (f.a - 0.5) * 0.045 + (dust.g - 0.5) * 0.05);
 	ALBEDO = mix(ALBEDO * vec3(0.83, 0.92, 1.04), vec3(0.16, 0.092, 0.043) * (0.33 + dust.g), fringe * 0.87);
 	ROUGHNESS = 0.95;
-	SPECULAR = 0.15;
-	RIM = 0.25;
+	SPECULAR = 0.02;
+	// No rim: looking into a low sun it turned every flat cushion near white.
+	RIM = 0.0;
 	RIM_TINT = 0.8;
 }

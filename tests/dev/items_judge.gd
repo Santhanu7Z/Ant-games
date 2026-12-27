@@ -119,7 +119,15 @@ func _cloth_views() -> void:
 	var ant := Ant.new()
 	root.add_child(ant)
 	ant.position = Vector3(0, 0, 1.5)
-	_look(Vector3(1.2, 1.25, 4.8), Vector3(0, 1.0, 1.5), 42.0)
+	# Low and to the left, so head and tuft stand against the pale house and the
+	# staff clears the scarf; the yard behind is let go soft.
+	var soft := CameraAttributesPractical.new()
+	soft.dof_blur_far_enabled = true
+	soft.dof_blur_far_distance = 6.0
+	soft.dof_blur_far_transition = 6.0
+	soft.dof_blur_amount = 0.11
+	cam.attributes = soft
+	_look(Vector3(-0.7, 0.68, 4.7), Vector3(0.15, 1.12, 1.5), 40.0)
 	await _shot("pip_cloth_idle")
 	if wanted.is_empty() or "pip_cloth_run" in wanted:
 		ant.set_locomotion(2.6)
@@ -128,5 +136,5 @@ func _cloth_views() -> void:
 			ant.position.z -= 2.6 / 30.0
 			await process_frame
 		RenderingServer.render_loop_enabled = true
-		_look(ant.position + Vector3(1.2, 1.25, 3.3), ant.position + Vector3.UP, 42.0)
+		_look(ant.position + Vector3(-0.7, 0.85, 3.4), ant.position + Vector3(0.1, 1.08, 0.0), 42.0)
 		await _shot("pip_cloth_run")
