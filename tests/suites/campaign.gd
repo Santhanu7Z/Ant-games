@@ -1,0 +1,118 @@
+extends RefCounted
+## DIRECTION 17-21: unhitching, sabotage, the pigeon, game over and the menu.
+const Sim = preload("res://src/vehicles/race_sim.gd")
+const Traps = preload("res://src/vehicles/race_traps.gd")
+const Build = preload("res://src/build_design.gd")
+const Campaign = preload("res://src/progress.gd")
+const Quest = preload("res://src/mission/quest.gd")
+const Title = preload("res://src/ui/title.gd")
+const GameOver = preload("res://src/ui/game_over.gd")
+const DT := 1.0 / 60.0
+
+func run(t, tree) -> void:
+	_sabotage(t)
+	_pigeon(t)
+	_saves(t)
+	await _world(t, tree)
+
+func _sabotage(t) -> void:
+	var sim := Sim.new(Build.defaults())
+	var pip = sim.bodies[0]
+	var rival = sim.bodies[1]
+	pip.distance = 30.0
+	pip.lane = 0.0
+	t.check(sim.traps.drop(0, pip), "Pip can drop gum")
+	var trap: Dictionary = sim.traps.down[0]
+	trap.age = 1.0
+	rival.lane = trap.lane
+	rival.speed = 8.0
+	rival.distance = trap.distance + 0.1
+	sim.traps.cross(1, rival, trap.distance - 0.1)
+	t.check(rival.speed < 5.0 and rival.gum > 0.0 and sim.traps.down.is_empty(), "a rival is caught by Pip's gum, once")
+	t.check(sim.traps.drop(0, pip) and not sim.traps.drop(0, pip) and sim.traps.left(0) == 0, "gum runs out")
+	sim.elapsed = 20.0
+	rival.distance = 40.0
+	pip.distance = 36.0
+	pip.lane = rival.lane
+	var before: int = sim.traps.left(1)
+	sim.traps.step(DT, sim)
+	t.check(sim.traps.left(1) == before - 1, "a rival drops gum on Pip when he follows close")
+
+func _lead_to_finish(sim) -> void:
+	sim.bodies[0].distance = sim.goal - 13.0
+	for i in range(1, sim.bodies.size()):
+		sim.bodies[i].distance = sim.goal - 22.0 - i * 4.0
+
+func _pigeon(t) -> void:
+	var sim := Sim.new(Build.defaults())
+	sim.ambush.armed = true
+	_lead_to_finish(sim)
+	sim.step(DT, 0.0, 0.0, 1.0)
+	t.check(sim.ambush.victim == 1 and sim.ambush.holds_pip, "the pigeon comes for a leading Pip and takes the nearest rival")
+	for i in range(3600):
+		if sim.bodies[0].finished_at >= 0.0:
+			break
+		sim.step(DT, 0.0, 0.0, 1.0)
+	t.check(sim.bodies[0].finished_at >= 0.0 and sim.rank_of(0) > 1, "Pip still finishes, and has lost")
+	t.check(sim.rank_of(1) == 5 and sim.bodies[1].finished_at < 0.0, "the taken rival is out of the race")
+	var behind := Sim.new(Build.defaults())
+	behind.ambush.armed = true
+	_lead_to_finish(behind)
+	behind.bodies[2].distance = behind.goal - 5.0
+	behind.step(DT, 0.0, 0.0, 1.0)
+	t.check(behind.ambush.victim < 0, "no pigeon when Pip is not leading")
+	var later := Sim.new(Build.defaults())
+	_lead_to_finish(later)
+	later.step(DT, 0.0, 0.0, 1.0)
+	t.check(later.ambush.victim < 0, "no pigeon after the first race")
+
+func _saves(t) -> void:
+	var path := "user://test_campaign_menu.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	t.check(not Title.saved_game(path), "no save, nothing to load")
+	var campaign := Campaign.new()
+	campaign.save_campaign(path)
+	t.check(Title.saved_game(path), "a living colony can be loaded")
+	campaign.land = 0
+	campaign.save_campaign(path)
+	t.check(not Title.saved_game(path), "a fallen colony cannot")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var kept := Quest.modernise({"started": true, "hitched": false, "parked": [3, -4]})
+	t.check(not kept.hitched and kept.parked == [3.0, -4.0], "an unhitched trolley survives a save")
+	t.check(Quest.modernise({}).hitched, "old saves come back hitched")
+
+func _world(t, tree) -> void:
+	var world = load("res://world.tscn").instantiate()
+	tree.root.add_child(world)
+	await tree.process_frame
+	t.check(not world.toggle_trolley(), "no trolley to unhitch before the mission")
+	world.start_mission()
+	t.check(world.toggle_trolley() and not world.pip.cart_attached and not world.trolley.follow_enabled, "Pip unhitches the trolley")
+	world.pip.position += Vector3(20, 0, 0)
+	var item: Node3D = world.pickups[0]
+	t.check(not world.collect(item) and item in world.pickups, "nothing is collected far from the trolley")
+	t.check(not world.toggle_trolley(), "it cannot be taken up from across the yard")
+	world.quest.built = true
+	t.check(not world.start_race(), "no race with the cart left behind")
+	world.pip.position = world.trolley.position
+	t.check(world.toggle_trolley() and world.pip.cart_attached, "and hitches again beside it")
+	world.quest.design = Build.defaults()
+	world.race.pigeon_due = true
+	world.race.set_physics_process(false)
+	world.race.start(Build.defaults())
+	world.race.countdown = 0.0
+	_lead_to_finish(world.race.sim)
+	t.check(world.race.sabotage(), "gum drops in a running race")
+	for i in range(240):
+		world.race.step(DT, 0.0, false, true)
+	t.check(world.race.sim.ambush.victim == 1 and not world.race.drivers[1].visible, "in the race scene the pigeon carries its rival out of sight")
+	world.race.reset()
+	await tree.process_frame
+	t.check(world.race.drivers.is_empty(), "the race clears away afterwards")
+	world.campaign.land = 0
+	world.hud.result.show()
+	world.menus.on_key(KEY_ENTER)
+	var screen = world.hud.get_node_or_null("GameOver")
+	t.check(world.state == "over" and screen is GameOver and not world.pip.can_move, "closing the result with no land left shows Game Over")
+	world.queue_free()
+	await tree.process_frame

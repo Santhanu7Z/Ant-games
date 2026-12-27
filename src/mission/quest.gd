@@ -13,6 +13,9 @@ signal changed
 var campaign
 var started: bool = false
 var built: bool = false
+## False while Pip has unhitched the trolley; parked is then [x, z].
+var hitched: bool = true
+var parked: Array = []
 ## {id: how many}. One entry per single button.
 var inventory: Dictionary = {}
 ## Loads still on the trolley. Everything else in the inventory is at the bench.
@@ -30,6 +33,8 @@ func setup(saved_campaign) -> void:
 	inventory = saved.get("inventory", {})
 	cargo = saved.get("cargo", [])
 	design = saved.get("design", {})
+	hitched = bool(saved.get("hitched", true))
+	parked = saved.get("parked", [])
 	if not Build.validate(design, inventory):
 		built = false
 		fit_design()
@@ -38,7 +43,10 @@ func setup(saved_campaign) -> void:
 ## Any saved mission in the current shape. Saves from the three-slot workshop
 ## named their parts differently and counted four wheels as one.
 static func modernise(source: Dictionary) -> Dictionary:
-	var out := {"started": bool(source.get("started", false)), "built": bool(source.get("built", false)), "inventory": {}, "cargo": [], "design": {}}
+	var out := {"started": bool(source.get("started", false)), "built": bool(source.get("built", false)), "inventory": {}, "cargo": [], "design": {}, "hitched": bool(source.get("hitched", true)), "parked": []}
+	var spot: Variant = source.get("parked", [])
+	if spot is Array and spot.size() == 2:
+		out.parked = [float(spot[0]), float(spot[1])]
 	var owned: Variant = source.get("inventory", {})
 	if owned is Dictionary:
 		for kind in owned:
@@ -61,7 +69,7 @@ static func modernise(source: Dictionary) -> Dictionary:
 	return out
 
 func store() -> void:
-	campaign.mission = {"started": started, "built": built, "inventory": inventory.duplicate(), "cargo": cargo.duplicate(), "design": design.duplicate(true)}
+	campaign.mission = {"started": started, "built": built, "inventory": inventory.duplicate(), "cargo": cargo.duplicate(), "design": design.duplicate(true), "hitched": hitched, "parked": parked.duplicate()}
 
 ## Put out every find Pip does not own.
 func restock() -> void:

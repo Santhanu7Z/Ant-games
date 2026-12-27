@@ -8,4 +8,4 @@ static func finish_time(top: float, accel: float, length: float = 150.0) -> floa
 	return top / accel + (length - ramp) / top
 
 static func territory_after(current: int, won: bool) -> int:
-	return clampi(current + (1 if won else -1), 1, 9)
+	return clampi(current + (1 if won else -1), 0, 9)

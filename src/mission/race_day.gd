@@ -34,6 +34,7 @@ func start() -> bool:
 	world.encounters.gather(false)
 	world.encounters.set_paused(true)
 	world.scent.visible = false
+	world.race.pigeon_due = world.campaign.races == 0
 	world.race.start(world.quest.design)
 	world.hud.race.start()
 	world._refresh_hud()
@@ -43,6 +44,10 @@ func start() -> bool:
 
 func finish(place: int, seconds: float) -> void:
 	var order := _finishing_order(place)
+	var taken: int = world.race.sim.ambush.victim if world.race.sim != null else -1
+	if taken >= 0:
+		world.campaign.flags.pigeon = true
+		world.campaign.note("A pigeon blew me off the course and made off with %s." % str(world.race.RACER_ROLES[taken]).capitalize(), "world")
 	var land_before: int = world.campaign.land
 	world.campaign.apply_result(place)
 	world._share_experience()
@@ -61,6 +66,7 @@ func finish(place: int, seconds: float) -> void:
 	world.hud.race.hide()
 	world.pip.show()
 	world.trolley.show()
+	world._hitch()
 	world._put_pip(Places.GRID_SIDE)
 	world.trolley.position = world._on_ground(Places.GRID_SIDE + Vector3(-2.4, 0, 1.4))
 	world._play(&"victory" if place == 1 else &"defeat")
@@ -73,6 +79,8 @@ func _finishing_order(place: int) -> Array:
 	var rank := func(i: int) -> float:
 		if i == 0:
 			return place - 0.5
+		if world.race.sim != null and world.race.sim.ambush.victim == i:
+			return 200000.0
 		var time: float = world.race.finish_times[i] if world.race.finish_times.size() > i else -1.0
 		return time if time >= 0.0 else 100000.0 - world.race.positions[i]
 	var rivals := racers.slice(1)

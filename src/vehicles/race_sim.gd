@@ -4,6 +4,8 @@ const Course = preload("res://src/vehicles/race_course.gd")
 const Body = preload("res://src/vehicles/cart_body.gd")
 const Driver = preload("res://src/vehicles/rival_driver.gd")
 const Build = preload("res://src/build_design.gd")
+const Traps = preload("res://src/vehicles/race_traps.gd")
+const Ambush = preload("res://src/vehicles/race_ambush.gd")
 const Rivals = preload("res://src/vehicles/rival_builds.gd")
 const LAPS := 3
 const SNUG := 0.86           # ragged shapes can overlap a little before they touch
@@ -25,6 +27,8 @@ var refill: Array[float] = []
 var debris := preload("res://src/vehicles/debris.gd").new()
 var elapsed := 0.0
 var goal := Course.LENGTH * LAPS
+var traps := Traps.new()
+var ambush := Ambush.new()
 
 func _init(player_design: Dictionary, with_rivals: bool = true) -> void:
 	refill.resize(Course.GATES + 1)
@@ -62,7 +66,11 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			_roll_out(body, dt)
 			continue
 		var before := body.distance
-		if i == 0:
+		if i == ambush.victim:
+			continue
+		if i == 0 and ambush.holds_pip:
+			ambush.pin(body, dt)
+		elif i == 0:
 			body.step(dt, steering, brake, throttle)
 		else:
 			var lead := body.distance - bodies[0].distance
@@ -75,6 +83,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		if upright and body.spilled > 0.0:
 			spilled.emit(i)
 		_collect_gates(i, before, crossings)
+		traps.cross(i, body, before)
 		pre_contact[i] = body.distance
 		if body.distance >= goal:
 			body.finished_at = elapsed - dt + dt * (goal - before) / maxf(0.001, body.distance - before)
@@ -88,6 +97,8 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			_collect_gates(i, pre_contact[i], crossings)
 	_apply_gates(crossings)
 	debris.step(dt, bodies)
+	traps.step(dt, self)
+	ambush.step(self)
 	# Contact correction can push a cart over the line at the end of the tick.
 	# Record it now, before the next step interpolates from beyond the goal.
 	for body in bodies:
@@ -128,7 +139,7 @@ func _contacts(dt: float) -> void:
 		for j in range(i + 1, bodies.size()):
 			var a := bodies[i]
 			var b := bodies[j]
-			if a.finished_at >= 0.0 or b.finished_at >= 0.0:
+			if a.finished_at >= 0.0 or b.finished_at >= 0.0 or ambush.removes(i) or ambush.removes(j):
 				continue
 			var along := Course.separation(a.distance, b.distance)
 			var across := b.lane - a.lane
@@ -180,10 +191,12 @@ func _sideways(body: Body) -> float:
 	return body.speed * sin(body.heading) + body.slip
 
 func rank_of(who: int) -> int:
+	if who == ambush.victim:
+		return bodies.size()
 	var me := bodies[who]
 	var place := 1
 	for i in range(bodies.size()):
-		if i == who:
+		if i == who or i == ambush.victim:
 			continue
 		var other := bodies[i]
 		if me.finished_at >= 0.0:

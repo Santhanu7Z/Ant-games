@@ -27,7 +27,7 @@ func run() -> void:
 	check(campaign.land == 4 and campaign.region_open(4),"victory unlocks east trail")
 	for n in range(12):
 		campaign.apply_result(5)
-	check(campaign.land == 1,"loss cannot destroy home territory")
+	check(campaign.land == 0,"enough losses take every plot")
 	await _play_mission()
 	# Each file in tests/suites defines `func run(t, tree) -> void`; t.check(ok, text).
 	for file in DirAccess.get_files_at("res://tests/suites"):

@@ -32,8 +32,15 @@ const HOME := Places.HOME
 const BENCH := Places.BENCH
 const GRID := Places.GRID
 const REACH: float = 2.4
+## The tow rope holds the trolley further off than arm's length.
+const TROLLEY_REACH: float = 8.0
 ## Seconds of walking about between one quarrel among the rivals and the next.
 const NEWS_EVERY: float = 170.0
+const MENU := "res://menu.tscn"
+const GameOver = preload("res://src/ui/game_over.gd")
+## Set by the main menu before the world loads: "new", "load", or "" when the
+## world scene is run directly.
+static var boot: String = ""
 
 var yard
 var pip
@@ -78,7 +85,8 @@ var _border: float = 0.0
 func _ready() -> void:
 	test_mode = "--ant-game-test" in OS.get_cmdline_user_args()
 	if not test_mode:
-		campaign.load_campaign()
+		if boot != "new":
+			campaign.load_campaign()
 		settings.load_settings()
 	yard = Yard.new()
 	if "quality" in yard and not test_mode:
@@ -122,8 +130,11 @@ func _ready() -> void:
 	_connect_parts()
 	props.peg.visible = not story.flag("peg")
 	if quest.started:
-		_hitch()
-	if test_mode or "--skip-intro" in OS.get_cmdline_user_args():
+		if quest.hitched:
+			_hitch()
+		else:
+			_park()
+	if test_mode or boot == "load" or "--skip-intro" in OS.get_cmdline_user_args():
 		_start_explore()
 	else:
 		_set_hud_visible(false)
@@ -189,7 +200,8 @@ func _play(id: StringName) -> void:
 		Audio.music(id)
 
 func _save() -> void:
-	if not test_mode:
+	# A fallen colony is never written: Load Game returns to the last save before it.
+	if not test_mode and campaign.land > 0:
 		quest.store()
 		campaign.save_campaign()
 
@@ -208,11 +220,40 @@ func _start_explore() -> void:
 	Audio.ambience(&"garden")
 
 func _hitch() -> void:
+	quest.hitched = true
+	quest.parked = []
 	trolley.target = pip
 	trolley.follow_enabled = true
 	pip.cart_attached = true
 	if quest.built:
 		trolley.set_design(quest.design)
+
+## Put a saved, unhitched trolley back where it was left.
+func _park() -> void:
+	if quest.parked.size() == 2:
+		trolley.position = _on_ground(Vector3(quest.parked[0], 0, quest.parked[1]))
+	if quest.built:
+		trolley.set_design(quest.design)
+
+func trolley_in_reach() -> bool:
+	return _flat(pip.position, trolley.global_position) <= TROLLEY_REACH
+
+## Leave the trolley where it stands, or take it up again when beside it.
+func toggle_trolley() -> bool:
+	if state != "explore" or not quest.started or story.talking():
+		return false
+	if quest.hitched:
+		quest.hitched = false
+		quest.parked = [trolley.position.x, trolley.position.z]
+		trolley.follow_enabled = false
+		pip.cart_attached = false
+	elif trolley_in_reach():
+		_hitch()
+	else:
+		hud.say("Pip", "My trolley's back where I left it.")
+		return false
+	_save()
+	return true
 
 func start_mission() -> void:
 	if quest.started:
@@ -227,6 +268,9 @@ func collect(item: Node3D) -> bool:
 		return false
 	if not campaign.region_open(int(item.get_meta("land_required"))):
 		hud.say("Pip", "I can't take that. It isn't our land.")
+		return false
+	if not quest.hitched and not trolley_in_reach():
+		hud.say("Pip", "I need the trolley to carry that.")
 		return false
 	var kind := str(item.get_meta("part"))
 	quest.pickups.erase(item)
@@ -257,6 +301,8 @@ func _interact() -> void:
 				collect(entry.node)
 		"person":
 			story.begin(story.scene_for(entry.id), entry.id)
+		"trolley":
+			toggle_trolley()
 		"bench":
 			start_build()
 		"race":
@@ -275,7 +321,8 @@ func story_call(action: String) -> void:
 		"escort":
 			encounters.escort()
 			pip.position = _on_ground(Places.PATROL_EXIT)
-			trolley.position = pip.position + Vector3(0.6, 0, 7.0)
+			if quest.hitched:
+				trolley.position = pip.position + Vector3(0.6, 0, 7.0)
 			hud.blink()
 		"swap_cargo":
 			var kind := str(story.dialogue.values.part)
@@ -343,6 +390,9 @@ func _put_pip(at: Vector3) -> void:
 # --- The bench and the race ----------------------------------------------------
 
 func start_build() -> bool:
+	if not quest.hitched and not quest.cargo.is_empty() and _flat(trolley.position, BENCH) > TROLLEY_REACH:
+		hud.say("Pip", "The loads are still on my trolley. I should bring it to the bench.")
+		return false
 	return workshop.open()
 
 func cycle_slot(slot_index: int) -> void:
@@ -352,7 +402,24 @@ func commit_build() -> bool:
 	return workshop.commit()
 
 func start_race() -> bool:
+	if not quest.hitched and not trolley_in_reach():
+		hud.say("Pip", "I can't race without my cart. I left it behind.")
+		return false
 	return race_day.start()
+
+## Every plot is gone. The screen offers only the way back to the main menu.
+func game_over() -> void:
+	state = "over"
+	pip.can_move = false
+	encounters.set_paused(true)
+	scent.visible = false
+	hud.explore.hide()
+	_capture_mouse(false)
+	_play(&"defeat")
+	var screen := GameOver.new()
+	screen.name = "GameOver"
+	screen.leave.connect(func(): get_tree().change_scene_to_file(MENU))
+	hud.add_child(screen)
 
 func end_race(place: int, seconds: float) -> void:
 	race_day.finish(place, seconds)

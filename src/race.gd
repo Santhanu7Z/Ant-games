@@ -12,6 +12,8 @@ const Track = preload("res://src/vehicles/race_track.gd")
 const Chase = preload("res://src/vehicles/race_camera.gd")
 const Dust = preload("res://src/vehicles/race_dust.gd")
 const Litter = preload("res://src/vehicles/race_litter.gd")
+const Pigeon = preload("res://src/vehicles/race_pigeon.gd")
+const Kit = preload("res://src/vehicles/part_kit.gd")
 const Build = preload("res://src/build_design.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const LAPS: int = Sim.LAPS
@@ -36,11 +38,15 @@ var message_timer: float = 0.0
 ## What came off Pip's vehicle, as {id: count}, for collecting afterwards.
 var lost_parts: Dictionary = {}
 var sim: Sim
+## Set before start() for the first race: the pigeon may come.
+var pigeon_due: bool = false
+var _pigeon: Pigeon
 var _track: Track
 var _dust: Dust
 var _litter: Litter
 var _said_count := 4
 var _skid := 0.0
+var _blobs: Dictionary = {}   # trap id -> its gum on the ground
 
 static func point(distance: float, lane: float = 0.0) -> Vector3:
 	return Course.point(distance, lane)
@@ -64,6 +70,10 @@ func start(design: Dictionary) -> void:
 	sim.took_gate.connect(_on_gate)
 	sim.shed.connect(_on_shed)
 	sim.spilled.connect(_on_spill)
+	sim.ambush.armed = pigeon_due
+	sim.ambush.struck.connect(_on_pigeon)
+	sim.traps.dropped.connect(_on_trap)
+	sim.traps.sprung.connect(_on_sprung)
 	stats = Build.stats(design)
 	active = true
 	countdown = COUNT
@@ -114,6 +124,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if (event is InputEventKey and event.physical_keycode == KEY_SPACE) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_X):
 		toggle_sail()
+	if (event is InputEventKey and event.physical_keycode == KEY_F) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B):
+		sabotage()
+
+## Leave a wad of gum behind for whoever is following.
+func sabotage() -> bool:
+	return active and countdown <= 0.0 and not sim.ambush.holds_pip and sim.traps.drop(0, sim.bodies[0])
 
 ## Drop or raise Pip's sail. Does nothing on a cart without one.
 func toggle_sail() -> void:
@@ -174,6 +190,8 @@ func _show(dt: float, snap: bool = false) -> void:
 				cart.visual().set_loose(bit.key, body.looseness(bit.key))
 		_dust.follow(i, cart.global_transform, way, body)
 	_litter.move(dt, sim)
+	if is_instance_valid(_pigeon):
+		_pigeon.fly(sim.elapsed - sim.ambush.at, drivers)
 	_track.live(dt, sim)
 	if is_instance_valid(camera):
 		camera.chase(dt, sim.bodies[0], countdown, snap)
@@ -219,6 +237,30 @@ func _on_shed(who: int, keys: Array, before: Dictionary) -> void:
 		cart.rider_mount().add_child(rider)
 		Seating.settle(cart, rider)
 
+func _on_pigeon(victim: int) -> void:
+	_pigeon = Pigeon.new()
+	_pigeon.victim = victim
+	add_child(_pigeon)
+	Audio.sfx(&"clash", drivers[0].global_position)
+	_say("A pigeon!")
+	message_timer = 3.0
+
+func _on_trap(id: int, who: int, distance: float, lane: float) -> void:
+	var blob := Kit.part("track_gum")
+	add_child(blob)
+	blob.position = Course.point(distance, lane)
+	_blobs[id] = blob
+	if who == 0:
+		_say("Gum dropped, %d left" % sim.traps.left(0))
+
+func _on_sprung(id: int, who: int) -> void:
+	if _blobs.has(id):
+		_blobs[id].queue_free()
+		_blobs.erase(id)
+	if who == 0:
+		Audio.sfx(&"sticky", drivers[0].global_position)
+		_say("Gum on the wheels")
+
 func _on_spill(who: int) -> void:
 	_dust.burst(drivers[who].global_position, 1.0)
 	Audio.sfx(&"clash", drivers[who].global_position)
@@ -234,6 +276,12 @@ func reset() -> void:
 	finish_times.clear()
 	_dust.clear()
 	_litter.clear()
+	for blob in _blobs.values():
+		blob.queue_free()
+	_blobs.clear()
+	if is_instance_valid(_pigeon):
+		_pigeon.queue_free()
+	_pigeon = null
 	_track.rest()
 	if is_instance_valid(camera):
 		camera.queue_free()
@@ -257,7 +305,7 @@ func get_telemetry() -> Dictionary:
 		"countdown": countdown, "message": message if message_timer > 0.0 else "", "off_track": me.surface == Course.Surface.MOSS,
 		"order": order.map(func(i): return RACER_ROLES[i]),
 		"durability": me.condition(), "sail": -1 if me.stats.sails.is_empty() else int(me.sail_up), "wind": me.wind, "surface": Course.SURFACE_NAMES[me.surface],
-		"boost": me.boost, "tilt": me.tilt, "lost": lost_parts.duplicate(),
+		"boost": me.boost, "gum_left": sim.traps.left(0), "tilt": me.tilt, "lost": lost_parts.duplicate(),
 	}
 
 func status_text() -> String:
