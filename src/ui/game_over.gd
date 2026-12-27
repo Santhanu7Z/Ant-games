@@ -28,7 +28,7 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 12)
 	paper.add_child(column)
 	Look.put(column, 60, 44, PAPER.x - 120, PAPER.y - 88)
-	var heading := Look.label(column, Look.serif(800), 64, Look.INK)
+	var heading := Look.label(column, Look.serif(800), 64, Color("#6e1f14"))
 	heading.text = "Game Over"
 	var rule := Look.picture(column, "divider", 360.0)
 	rule.size_flags_horizontal = SIZE_SHRINK_CENTER

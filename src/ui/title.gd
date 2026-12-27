@@ -108,12 +108,15 @@ static func button(parent: Node, text: String, action: Callable, height: float =
 	var dress := func():
 		var chosen := not result.disabled and (result.has_focus() or result.is_hovered())
 		# The same piece of hide, dyed gold when chosen and faded when unusable.
-		var dye := Color(2.5, 2.5, 1.15) if chosen else Color.WHITE
+		var dye := Color(2.3, 1.95, 0.95) if chosen else Color.WHITE
 		hide.modulate = Color(0.6, 0.6, 0.6, 0.65) if result.disabled else dye
-		var ink: Color = Look.INK if chosen else Look.CREAM
+		var ink: Color = Color.WHITE if chosen else Look.CREAM
 		for colour in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 			result.add_theme_color_override(colour, ink)
 		result.add_theme_color_override("font_disabled_color", Color(Look.CREAM, 0.45))
+		# Light lettering with a dark edge reads on both the gold weave and the plain hide.
+		result.add_theme_color_override("font_outline_color", Color(0.16, 0.07, 0.02, 0.95))
+		result.add_theme_constant_override("outline_size", 7 if chosen else 3)
 	# draw fires on every change of focus, hover and disabled.
 	result.draw.connect(func():
 		var key := [result.disabled, result.has_focus(), result.is_hovered()]
