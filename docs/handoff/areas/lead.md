@@ -1,5 +1,17 @@
 # Lead
 
+## Dropped gum · Owner approved
+
+**DONE** — The owner explicitly accepted this version despite the blind review falling below the automatic threshold. The gum has a compressed skirt, tooth impressions, stretched strands, local wet highlights, embedded dirt and a torn wrapper. The 1440×810 Godot 4.3 Forward+ capture used yard quality 2 at fixed 60 fps. Scale passed for 185 models with 0 violations and 0 unlisted.
+
+| Frame | Blind result | 1 Light | 2 Colour | 3 Materials | 4 Form | 5 Composition | 6 Density | 7 Cleanliness | 8 Appeal | 9 Wow | 10 Identity | 11 Design | 12 Craft |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dropped_gum | FAIL | 8 | 8 | 7 | 7 | 8 | 7 | 7 | — | — | 8 | — | 8 |
+
+**IN PROGRESS** — No further gum edits requested. The reviewer flagged angular grit, sparse foreground relief, wrapper bands and aliasing on rope fibres.
+
+**NEXT STEP** — Retain this approved version. The override applies only to dropped gum.
+
 ## Pip · Blind review of idle and run
 
 **DONE** — Both character stills passed. Pip now has matte wool wraps, interlocking stitches over a backed collar, curled fringe and two scarf tails with different arcs. The planted idle and forward stride separate the staff from the face and open the four-arm silhouette. Re-exported `pip.glb` and its cast metadata.

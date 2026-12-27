@@ -20,7 +20,7 @@ func _shot(id: String) -> void:
 	root.scaling_3d_scale = 0.5
 	for i in 2:
 		await process_frame
-	root.scaling_3d_scale = 1.3 if id.begins_with("pip_cloth_") else 1.0
+	root.scaling_3d_scale = 1.3 if id.begins_with("pip_cloth_") or id == "dropped_gum" else 1.0
 	for i in 2:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -104,8 +104,20 @@ func run() -> void:
 	race.sabotage()
 	var trap: Dictionary = race.sim.traps.down[0]
 	var gum := Course.point(trap.distance, trap.lane)
-	_look(gum - Course.tangent(trap.distance) * 2.7 + Vector3.UP * 1.2 + Course.normal(trap.distance) * 0.7, gum + Vector3.UP * 0.15, 38.0)
-	await _shot("dropped_gum")
+	if wanted.is_empty() or "dropped_gum" in wanted:
+		var previous_size := root.size
+		root.size = Vector2i(1440, 810)
+		var macro := CameraAttributesPractical.new()
+		macro.exposure_multiplier = 0.64
+		macro.dof_blur_far_enabled = true
+		macro.dof_blur_far_distance = 3.17
+		macro.dof_blur_far_transition = 2.4
+		macro.dof_blur_amount = 0.24
+		cam.attributes = macro
+		_look(gum - Course.tangent(trap.distance) * 0.83 + Vector3.UP * 1.97 + Course.normal(trap.distance) * 2.81, gum - Course.tangent(trap.distance) * 0.109 + Vector3.UP * 0.049, 27.3)
+		await _shot("dropped_gum")
+		cam.attributes = null
+		root.size = previous_size
 
 	# Put the actual race state into the near-finish condition which triggers the ambush.
 	_pose_race(Course.LENGTH - 32.0)
