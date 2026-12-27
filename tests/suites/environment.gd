@@ -37,6 +37,9 @@ const LOADS = {
 }
 
 func run(t, tree: SceneTree) -> void:
+	_check_brush(t)
+	if RenderingServer.get_rendering_device() != null:
+		await _gpu_bend(t, tree)
 	var yard = Yard.new()
 	yard.quality = 0
 	tree.root.add_child(yard)
@@ -52,7 +55,7 @@ func run(t, tree: SceneTree) -> void:
 		for z in range(-100, 111, 20):
 			solid = solid and not _drop(space, Vector2(x, z)).is_empty()
 	t.check(solid, "ground is solid across the yard")
-	_check_outer_lawn(t, space)
+	_check_outer_lawn(t, space, yard)
 	_check_props(t, tree, space)
 	_check_floor(t, yard, space)
 	_check_loads(t, yard, space)
@@ -83,16 +86,26 @@ func run(t, tree: SceneTree) -> void:
 		var hit := _drop(space, p)
 		rooted = rooted and not hit.is_empty() and absf(hit.position.y - yard.ground_height(p.x, p.y)) < 0.15
 	t.check(rooted and yard.ground_height(18, 7.5) > 3.0, "collision follows the hills")
+	await _contacts(t, tree, yard)
 	yard.queue_free()
 	await tree.process_frame
 
-func _check_outer_lawn(t, space: PhysicsDirectSpaceState3D) -> void:
+func _check_outer_lawn(t, space: PhysicsDirectSpaceState3D, yard: Yard) -> void:
 	var supported := true
 	for x in range(-350, 351, 50):
 		for z in range(-350, 351, 50):
 			if abs(x) < 120 and abs(z) < 120:
 				continue
 			var hit := _drop(space, Vector2(x, z))
+			# The old patio covers one grid point. Verify the visible slab,
+			# then continue the same ray through it to test the lawn below.
+			if x == -50 and z == -150:
+				var slab: bool = not hit.is_empty() and hit.collider.get_parent() is MeshInstance3D and hit.collider.get_parent().mesh == yard.kit.mesh(&"edging", &"paver_a")
+				t.check(slab and hit.position.y > 0, "the raised patio remains solid above the lawn")
+				if slab:
+					var ray := PhysicsRayQueryParameters3D.create(Vector3(x, 60, z), Vector3(x, -5, z))
+					ray.exclude = [hit.rid]
+					hit = space.intersect_ray(ray)
 			if hit.is_empty() or absf(hit.position.y) > 0.02:
 				supported = false
 	t.check(supported, "outer lawn supports travel across all four quadrants")
@@ -228,3 +241,108 @@ func _check_pads(t, yard: Yard) -> void:
 				afloat = false
 	t.check(pads.size() == 7 and sizes_ok, "seven lily pads grow at natural sizes")
 	t.check(separate and afloat, "floating lily rims clear each other and the banks")
+
+const Brush = preload("res://src/environment/foliage_brush.gd")
+const Leaves = preload("res://shaders/foliage.gdshader")
+
+func _check_brush(t) -> void:
+	var uniforms := Leaves.get_shader_uniform_list().map(func(u): return u.name)
+	t.check("brushes" in uniforms and "brush_y" in uniforms and "brush_count" in uniforms and "wind" in uniforms, "foliage shader compiles with contact and wind inputs")
+	var brush := Brush.new()
+	t.check(not brush.advance(0.1) and brush.count == 0, "idle brush leaves ambient wind alone")
+	for frame in 12:
+		for id in 20:
+			brush.update_actor(id, Vector3(frame, 1, id), 1.0, 4.0)
+		brush.advance(0.05)
+	t.check(brush.count == Brush.LIMIT and brush.slots.size() == Brush.LIMIT and brush.slots[4].x == 11 and brush.slots[5].x == 10, "live actors keep priority over bounded trailing points")
+	brush.advance(0.01)
+	var bounded := true
+	var rebounds := false
+	for tick in 49:
+		brush.advance(1.0 / 60.0)
+		for slot in brush.slots:
+			bounded = bounded and slot.is_finite() and absf(slot.w) <= 1.0
+			rebounds = rebounds or slot.w < 0.0
+	t.check(bounded and rebounds and brush.count == 0 and brush.slots.count(Vector4.ZERO) == Brush.LIMIT, "spring overshoots gently and all slots clear in 0.8 s")
+
+class CartProbe extends Node3D:
+	func race_pose() -> void:
+		pass
+
+	func load_mass() -> float:
+		return 1.0
+
+func _contacts(t, tree: SceneTree, yard: Yard) -> void:
+	var brush = yard.kit.brush
+	t.check(brush.count == 0, "standalone yard has no contacts")
+	var pip := Node3D.new()
+	var creature := Node3D.new()
+	var cart := CartProbe.new()
+	yard.add_child(cart)
+	cart.position = Vector3(3, 0, 0)
+	yard.add_child(pip)
+	yard.add_child(creature)
+	pip.add_to_group(&"player")
+	creature.add_to_group(&"creatures")
+	creature.position = Vector3(2, 0, 1)
+	await tree.physics_frame
+	await tree.physics_frame
+	var leaf := yard.kit.mesh(&"foliage", &"clover_a") as Mesh
+	var uploaded := false
+	for i in leaf.get_surface_count():
+		var material := leaf.surface_get_material(i)
+		if material is ShaderMaterial and material.shader == Leaves:
+			uploaded = material.get_shader_parameter("brush_count") == 3
+	t.check(uploaded and brush.slots[1].x == 2 and brush.slots[2].x == 3, "player, creature and cart reach the existing clover material")
+	cart.queue_free()
+	pip.queue_free()
+	creature.queue_free()
+	await tree.process_frame
+
+## Probe the production shader function on Forward+ in a tiny test-only target.
+## Encode signed offsets as colour so a failed compile cannot pass as zero.
+func _gpu_bend(t, tree: SceneTree) -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(8, 2)
+	view.disable_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	tree.root.add_child(view)
+	var rect := ColorRect.new()
+	rect.size = view.size
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	var start := Leaves.code.find("uniform vec4 brushes")
+	var end := Leaves.code.find("void vertex()")
+	mat.shader.code = "shader_type canvas_item;\n" + Leaves.code.substr(start, end - start) + """
+void fragment() {
+	float x = floor(UV.x * 8.0);
+	float h = 1.0;
+	if (x == 0.0) h = 0.0;
+	vec3 point = vec3(0.25, 0.0, 0.0);
+	if (x == 2.0) point.x = -0.25;
+	if (x == 3.0) point.x = 3.0;
+	if (x == 4.0) point.x = 0.0;
+	if (x == 5.0) point.y = 4.0;
+	if (x == 6.0) h = 0.5;
+	COLOR = vec4(0.5 + brush_offset(point, h) * 0.5, 1.0);
+}"""
+	rect.material = mat
+	view.add_child(rect)
+	await RenderingServer.frame_post_draw
+	var idle := view.get_texture().get_image().get_pixel(1, 0)
+	var hits := PackedVector4Array()
+	hits.resize(Brush.LIMIT)
+	hits.fill(Vector4(0, 0, 1, 1))
+	mat.set_shader_parameter("brushes", hits)
+	mat.set_shader_parameter("brush_count", Brush.LIMIT)
+	await RenderingServer.frame_post_draw
+	var image := view.get_texture().get_image()
+	var right := image.get_pixel(1, 0)
+	var left := image.get_pixel(2, 0)
+	var half_height := image.get_pixel(6, 0)
+	var fixed := absf(idle.r - 0.5) < 0.01 and absf(idle.g - 0.5) < 0.01
+	for i in [0, 3, 4, 5]:
+		fixed = fixed and image.get_pixel(i, 0) == idle
+	t.check(fixed, "no bend when idle, at roots, on axis, above or beyond contact")
+	t.check(right.r > 0.7 and right.r <= 0.905 and absf(left.r + right.r - 1.0) < 0.01 and right.g >= 0.295 and right.g < 0.5 and absf(half_height.r - (right.r + 0.5) * 0.5) < 0.01, "eight overlapping contacts bend radially and down within the arc, proportional to height")
+	view.queue_free()

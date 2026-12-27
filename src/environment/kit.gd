@@ -6,6 +6,8 @@ var quality: int = 2
 var _meshes: Dictionary = {}
 var _materials: Dictionary = {}
 var _loaded: Dictionary = {}
+var brush := preload("res://src/environment/foliage_brush.gd").new()
+var _leaves: Array[ShaderMaterial] = []
 
 var heights := PackedFloat32Array()
 var grid := Vector2i.ZERO
@@ -53,6 +55,8 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 			for i in m.get_surface_count():
 				var source := m.surface_get_material(i)
 				if source is ShaderMaterial:
+					if source.shader == preload("res://shaders/foliage.gdshader") and not source in _leaves:
+						_leaves.append(source)
 					continue  # cached meshes are shared: another kit has dressed this one already
 				var label := source.resource_name if source else "plant"
 				if file == &"edging" and label == "stone":
@@ -86,7 +90,9 @@ func shader(name: String, params: Dictionary = {}) -> ShaderMaterial:
 func _create(name: String) -> Material:
 	match name:
 		"plant":
-			return shader("foliage", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise")})
+			var leaves := shader("foliage", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise")})
+			_leaves.append(leaves)
+			return leaves
 		"moss":
 			return shader("moss", {"moss_tex": texture("moss")})
 		"water":
@@ -192,3 +198,13 @@ static func block(parent: Node3D, size: Vector3, where: Transform3D) -> StaticBo
 	var b := BoxShape3D.new()
 	b.size = size
 	return solid(parent, b, where)
+
+## Cached glTF surfaces may already be wearing another kit's material.
+func sync_brush(clear := false) -> void:
+	for leaves in _leaves:
+		leaves.set_shader_parameter("brush_count", 0 if clear else brush.count)
+		if not clear and brush.count > 0:
+			var b := brush.bounds
+			leaves.set_shader_parameter("brush_bounds", Vector4(b.position.x, b.position.y, b.end.x, b.end.y))
+			leaves.set_shader_parameter("brushes", brush.slots)
+			leaves.set_shader_parameter("brush_y", brush.elevations)
