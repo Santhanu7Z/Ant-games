@@ -12,7 +12,7 @@ const Course = preload("res://src/vehicles/race_course.gd")
 const Assembly = preload("res://src/vehicles/assembly.gd")
 const Balance = preload("res://src/vehicles/assembly_stats.gd")
 const GRAVITY := 9.8
-const FOLLOW := 0.86         # share of the bend taken without steering
+const FOLLOW := 0.55         # share of the bend taken without steering
 ## Race feel. Engines, wheels and air are worked out at speed / PACE, so every
 ## build keeps its character and all of them move this much faster.
 const PACE := 2.3
@@ -240,7 +240,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		lane = side * Course.WALL
 		heading *= -0.25
 		slip *= -0.25
-		speed *= 1.0 - minf(0.22, hit * 0.07 + 0.013)   # the kerb also drags
+		speed *= 1.0 - minf(0.22, hit * 0.07 + 0.018)   # the kerb also drags
 		if hit > 0.8 * PACE:   # leaning on the pebbles costs speed, not parts
 			drift_charge = 0.0
 			hurt(hit * 1.8 / PACE, Vector3(side, 0, -0.6))
@@ -344,7 +344,8 @@ func looseness(key: String) -> float:
 ## hangs on by a thread.
 func _shed(key: String) -> void:
 	var rest := Assembly.detach(design, key)
-	if not Assembly.is_legal(rest):
+	# Nor its last motor: on foot, the rest of the lap would take ten minutes.
+	if not Assembly.is_legal(rest) or (stats.drives.size() > 0 and Assembly.stats(rest, rider).drives.is_empty()):
 		_holds[key] = 6.0
 		return
 	var names := Assembly.keys(design)

@@ -8,11 +8,11 @@ const STYLES := {
 	# Holds the middle, brakes early, shuts the door on anyone behind.
 	"onyx": {"pace": 8.30, "nerve": 0.86, "line": 0.35, "nectar": 0.25, "avoid": 0.15, "block": 1.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
 	# Late on the brakes, slides wide, leans on whoever is alongside.
-	"ember": {"pace": 7.75, "nerve": 1.22, "line": 0.75, "nectar": 0.55, "avoid": 0.1, "block": 0.0, "lunge": 0.8, "flick": 0.0, "last": 1.0},
+	"ember": {"pace": 8.45, "nerve": 1.22, "line": 0.75, "nectar": 0.55, "avoid": 0.1, "block": 0.0, "lunge": 0.8, "flick": 0.0, "last": 1.0},
 	# Darts from drop to drop and never keeps a line.
-	"mint": {"pace": 7.45, "nerve": 1.0, "line": 0.5, "nectar": 1.0, "avoid": 0.9, "block": 0.0, "lunge": 0.0, "flick": 0.5, "last": 0.985},
+	"mint": {"pace": 7.85, "nerve": 1.0, "line": 0.5, "nectar": 1.0, "avoid": 0.9, "block": 0.0, "lunge": 0.0, "flick": 0.5, "last": 0.985},
 	# Clean inside line, no contact, saves the cart for the final lap.
-	"vale": {"pace": 7.30, "nerve": 0.95, "line": 1.0, "nectar": 0.35, "avoid": 1.0, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.03},
+	"vale": {"pace": 7.75, "nerve": 0.95, "line": 1.0, "nectar": 0.35, "avoid": 1.0, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.03},
 	# Reference driver for balance tests: competent, no quirks.
 	"steady": {"pace": 20.00, "nerve": 1.0, "line": 0.85, "nectar": 0.8, "avoid": 0.7, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
 }
@@ -85,4 +85,4 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 	brake = 1.0 if body.speed > safe + 0.7 else 0.0
 	# Sail up while it helps, down when the wind is wrong or the bend is tight.
 	if not body.stats.sails.is_empty():
-		body.sail_up = Balance.sail_force(body.stats.sails[0], body.speed, body.wind, true).x > 0.1 and body.tilt < 0.4 and body.speed < wanted + 0.7
+		body.sail_up = Balance.sail_force(body.stats.sails[0], body.speed / body.PACE, body.wind, true).x > 0.1 and body.tilt < 0.4 and body.speed < wanted + 0.7
