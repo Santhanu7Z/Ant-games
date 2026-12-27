@@ -40,12 +40,12 @@ class Onyx(Body):
                         arm2=((0, 0.0300), (0.08, 0.0390), (0.30, 0.0490), (0.62, 0.0420), (0.86, 0.0340), (0.93, 0.0400), (1, 0.0300)),
                         leg1=((0, 0.0400), (0.10, 0.0560), (0.36, 0.0700), (0.68, 0.0500), (0.82, 0.0400), (0.91, 0.0580), (1, 0.0440)),
                         leg2=((0, 0.0380), (0.08, 0.0500), (0.30, 0.0590), (0.60, 0.0480), (0.84, 0.0380), (0.93, 0.0460), (1, 0.0360))),
-            eye=dict(x=0.074, y=0.004, r=0.090, a=0.040, up=0.025, dn=0.022, slant=0.10, iris="#c98a3a", white="#e8d6b0", lid=0.10, scowl=0.05),
+            eye=dict(x=0.074, y=0.004, r=0.090, a=0.040, up=0.025, dn=0.022, slant=0.10, iris="#d99a3e", white="#efe0c0", lid=0.06, scowl=0.05),
             brow=dict(r=0.0135, len=0.046, y=0.052, drop=0.006, tilt=-0.004, col="#0f0c0d"),
             mandible=0.10,
             mouth=dict(y=-0.092, w=0.066, curve=-0.004, lip=0.0055),
             antenna=(0.090, 0.110, 0.120), ant_dir=((0.75, 1, 0.10), (1.0, 0.75, 0.10), (0.85, -0.25, -0.45)), ant_r=1.35,
-            shell="#231d1f", face="#282123", dark="#0e0b0c", accent="#d6b078"))
+            shell="#2c2527", face="#352c2e", dark="#0e0b0c", accent="#d6b078"))
         self._collar()
         self._shoulders()
         self._shield()
@@ -130,6 +130,9 @@ class Onyx(Body):
             col = g(p, n)
             # Lacquer wears through only on hard edges, in broken chips with a brown halo.
             e = np.where(p[:, 1] > split, edge(fs[1], p, n), edge(fs[0], p, n)) + 0.0016 * noise(p, 34, 4) + 0.0010 * noise(p, 90, 7)
+            # The face is kept oiled: no wear round the eyes, where it would read as a mask.
+            q = np.abs(p - self.head_c) * [1, 0, 0] + (p - self.head_c) * [0, 1, 1]
+            e = e * smooth(0.075, 0.125, np.linalg.norm((q - [0.060, 0.000, -0.150]) / [1.25, 0.80, 1.0], axis=1))
             col = mix(col, PALE_D * 0.55, smooth(0.0024, 0.0036, e) * 0.7)
             return mix(col, PALE * (0.85 + 0.15 * noise(p, (14, 60, 14), 2))[:, None], smooth(0.0036, 0.0044, e) * 0.85)
         return f

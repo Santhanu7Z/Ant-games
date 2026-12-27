@@ -11,7 +11,7 @@ const MOODS := {
 	&"surprised": {"lid": -0.12, "slant": -0.05, "low": -0.10, "brow": 0.026, "tilt": -0.12, "cock": 0.0, "mouth": {"ooh": 1.0}},
 	&"afraid": {"lid": -0.08, "slant": -0.20, "low": 0.0, "brow": 0.018, "tilt": -0.38, "cock": 0.0, "mouth": {"frown": 0.7, "open": 0.4}},
 }
-const CLEAR := 0.025   # cm kept outside the sculpted shape
+const CLEAR := 0.018 # cm kept outside the sculpted shape
 const SHAPES := ["smile", "frown", "open", "ooh", "grit"]
 
 var info: Dictionary
@@ -168,12 +168,14 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 		var links: Array = c.links
 		var parent := sk.get_bone_parent(links[0].bone)
 		var frame := sk.get_bone_global_pose(parent)
+		var calm := frame # the chain as sculpted, before any swing
 		var n := 0
 		for l in links:
 			var local := sk.get_bone_pose(l.bone)
 			var joint := frame * Transform3D(local.basis.orthonormalized(), sk.get_bone_rest(l.bone).origin)
 			var goal: Vector3 = xf * (joint * (l.tip as Vector3))
 			var hinge := xf * joint.origin
+			calm = calm * sk.get_bone_rest(l.bone)
 			if _settle or goal.distance_squared_to(l.pos) > 4.0 * size * size:
 				l.pos = goal
 				l.old = goal
@@ -190,7 +192,8 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 			var reach: float = l.len * size
 			p = hinge + (p - hinge).normalized() * reach
 			if c.solid:
-				p = _outside(p, goal, balls, CLEAR * size)
+				# Measured from the sculpted shape. From the swung one, every link would push the next further out.
+				p = _outside(p, xf * (calm * (l.tip as Vector3)), balls, CLEAR * size)
 				p = hinge + (p - hinge).normalized() * reach
 				for b in balls:
 					var away: Vector3 = p - b[0]
