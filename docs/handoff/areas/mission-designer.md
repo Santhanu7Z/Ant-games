@@ -1,7 +1,13 @@
 # mission-designer
 
 ## State
-The first mission plays start to finish: ten conversations with lasting choices, journal, free assembly at the bench, race screen and hand-made interface. Dialogue follows the version 4 voices and writing rules, which are also in `docs/LORE.md`.
+Act I plays start to finish as in `docs/STORY.md`: find parts, build, lose the first race, rebuild in the evening, beat Ember, closing scene and card. Dialogue follows the clarity-first rules in `docs/LORE.md` (DIRECTION 31).
+
+- **Land:** `src/rules.gd`. First race 3 to 1, a win after that back to 3 (`carts_won`), then races move nothing. Losing at 1 ends the game. Saves are version 3; `progress.gd` brings older ones in.
+- **First race:** `src/vehicles/race_ambush.gd`. Ember always wins. She and Onyx are pushed up behind the leader in the second half; if Pip leads in the last 45 cm the pigeon takes Onyx and everyone but Ember stops. Nobody may cross before her.
+- **Act flags:** `rebuild` (due, done), `evening_told`, `carts_won`, `act_one_told`, `onyx_dead`. Scenes at the bench are in `scenes_home.gd`; `evening.gd` borrows the yard's sun and sky and restores them.
+- **After Onyx dies** Burl stands in his place at the grid and the west patrol is gone.
+- The winged seed needs four plots, so it cannot be reached in Act I. Nothing else is locked.
 
 - **Finds:** `src/mission/places.gd` lists every load, its place, its count and Pip's line. `src/mission/finds.gd` holds names for running speech, Juniper's note on each, and the bench groups. A find that is only in the vehicle catalogue still works, with the catalogue's words.
 - **Inventory:** `{id: count}` in `src/mission/quest.gd`. `Quest.modernise` reads saves from the three-slot workshop.
@@ -13,11 +19,6 @@ The first mission plays start to finish: ten conversations with lasting choices,
 - **Places moved with the track:** its centre is now (20, -19.5), so `GRID` is (20, 0, -9.5) and the grid side, the leaders, Juniper's spot and Thistle moved with it. Mint and her buttons stand inside the loop, the washers at (22, -36). Nothing lies on the road. This branch, vehicle-engineer and environment-artist must be merged together.
 - **Towing:** `ROPE` in `src/cart.gd` is 5 long so the follow camera stands between Pip and the cart; a true-size loaded cart hides him from any view behind it.
 - `tests/dev/play_mission.gd` plays the whole mission with keys only and prints it. Run it after changing places, dialogue or the course; try several seeds.
-
-## Race consequences and saves
-Juniper now acknowledges the seven workers after a winning wager, including across a save and reload. The result screen clears the temporary stake, so her conversation reads the lasting `captives_home` flag and sets `homecoming_told` once. Existing saves need no migration. Five checks in `_homecoming` exercise the result screen, a temporary campaign file, the east trail hint and a second victory. The return line failed before this change. Godot 4.3 now passes all 196 checks on this branch without script errors. The headless renderer still logs null mesh errors and missing vehicle parts.
-
-Recovered the UI autosave including the wider hide and shot changes. The world script leaves attack input to Player.
 
 ## Defeat and saves
 Recovered the mission autosave. Pip now drops and saves the last load at defeat, before the 1.4 s fall. A full-health catch uses the same path. Patrol dialogue waits until recovery so it cannot interrupt the return home. The remaining cargo, inventory and restocked pickup survive reloading. The save format is unchanged.
@@ -73,11 +74,24 @@ Polish: empty find slots hard to see on dark soil; the same corner knot on every
 
 Round 3 needs: explore, dialogue, choices, aside, race with the bar part filled, countdown, pause, bench, bench with a part in hand, one 200% hide crop.
 
+## Judge, main menu and Game Over, round 1: FAIL, close
+Menu without saves 8 7 7 7 8 7; with saves 7 7 7 7 8 7; Start over? 7 7 7 7 8 7; save list 7 6 6 7 7 7; Game Over 7 7 8 8 8 7.
+
+1. Chosen strip: a real gold-dyed strip with dark thread, not the brown one multiplied. Use the round 3 hide.
+2. Game Over: Pip smiles under it. Grade him to a near silhouette with one low warm light on the cart. Do not edit the picture file.
+3. Title: a made thing (bark, hide, twigs, thread) with the crest in it.
+4. Save list: a proper low strip, name at left, plots as clovers at right, Back set apart.
+5. Line up title, rule, strips and labels.
+6. "Start over?" gets its own dye and a line saying what is lost.
+
+Also asked by the lead: Settings on the main menu (same as pause), and a 21:9 window filled by cropping with everything on screen. Round 2 needs menu with saves, Start over, full save list, Game Over at 1920x1080 and a 200% crop of the gold strip. Keep the dark left side, faded Load Game, birch card, withered clovers, motes and wording.
+
 ## Next
 1. Finish the round 2 list below, then judge round 3. Done: items 2, 3 and 5, the race bar's symbol, the pause spacing. Open: item 1, the countdown, the choice strips' stitching, the empty slots (all in `tools/assets/ui/art.html`).
+2. Main menu round 2, above.
 2. True size (`docs/SCALE.md`): pickups and cargo come from `Cart`, so check them after each merge of `agent/vehicle-engineer`.
-3. The race will be three laps. Dialogue avoids saying how many.
-4. The scripted play finishes on this branch (nine seeds before the vehicle merge, three after) and on a copy of the merged playable game (two seeds). It never takes the spoon, so the patrol, a defeat and the combat finds are only covered by the suites.
+3. Dialogue avoids saying how many laps a race has.
+4. `tests/dev/play_mission.gd` plays the whole act. It never takes the spoon, so the patrol, a defeat and the combat finds are only covered by the suites.
 5. Render explore and pause again: the scent key now reads G.
 
 ## Tools
