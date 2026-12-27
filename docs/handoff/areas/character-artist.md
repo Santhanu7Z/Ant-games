@@ -26,10 +26,23 @@ Round 4 frames, quality 2: neutral and happy busts, head-on, walk front right, f
 **Approved for other leads**: shell, feet, plates, scarf, limbs, strike. Jaws wait for Pip.
 
 ## Next
-1. Pip round 4 is built (c657a9b) and looks right in the studio; it has not been rendered in the yard or sent to the judge. Render the five frames listed above, then submit. He also needs a lighter version for distance and crowded race shots.
-   Juniper and Ember have the approved plated limbs (`plates`, with `worn` and `setae` per lead); Juniper has a one-handed `stab` and a lighter eye socket. **Built but not yet imported or looked at.** Check: Juniper's under-eye, her sash and pegs on the new limbs, the stab at t .14/.20/.27, Ember's vambraces over the new forearms. Their yard frames need a spot clear of the lamp post (not `at=-1.6,2.4`). Their jaws wait for Pip's pass.
-   Onyx has a first model (`leads/onyx.py`, skin `lacquer`, which borrows the chestnut texture through `MAPS`): anvil head, limewood yoke with knotwork, ringed shoulder plates, bark shield on his back, a brad nail as hammer using the staff clips. **Never imported or looked at**: expect faults. Check first: collar against jaw, shield against abdomen and in the seat, nail against the ground, chip wear. Vale and Mint are not started.
-   Moss is Astra's first version. Keep the idea, hood, acorn pack and face; rework the whiskers (flat blocks), the slab-like moss and the plain limbs before judging.
+1. State of each model (27 December). "Seen" means looked at in the studio; nothing below has a judge PASS until it says so.
+
+   | Role id | Who | State |
+   |---|---|---|
+   | `pip` | Pip | Round 4: jaws, crest, cloth fixed; yard frames being rendered for the judge |
+   | `juniper` | Juniper | Plated limbs, stab, light sockets: seen, good. Needs yard frames, then judge |
+   | `ember` | Ember | Plated limbs, finer match head: seen. Mandibles still curl like a moustache; redo by Pip's jaw method |
+   | `onyx` | Onyx | Mask, collar, bark, jaws fixed: seen, good. Needs yard frames, then judge |
+   | `commander` | Pip's father (opening) | Seen, good |
+   | `queen` | Leafcutter Queen (opening) | Seen; leaves and lace then toned down, look again |
+   | `child` | Pip as a child (opening) | Seen, good |
+   | `carver` | Juniper's father (opening) | Seen; apron then widened, look again |
+   | `moss` | Moss | Astra's version; whiskers, slab moss and limbs still to rework |
+   | `vale`, `mint`, `elder`, Burl, ranks | | Not built; Vale and Mint show a stand-in |
+
+   He also needs a lighter version for distance and crowded race shots.
+   Cloth: links are kept outside the *sculpted* shape (`calm` in `ant_life.gd`). Measuring from the swung parent makes scarves flare like wings. Check with `tests/dev/cloth_probe.gd` (now 0.01%).
 2. Driving pose is agreed with the vehicle engineer: do not change the `drive` clip. `AntModel.seat_points()` gives grip, sole and abdomen reach per character (from `cast.json`), `set_steer(-1..1)` leans.
 3. Finish Juniper (narrator, on screen in the opening), then Ember, then Moss, Thistle, Onyx, Vale, Mint from `docs/CHARACTERS.md` and the materials table in `docs/STYLE_GUIDE.md`.
 4. Rank and file (`Body` with `rank=True`, under about 5k triangles).
