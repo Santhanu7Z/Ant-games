@@ -58,7 +58,7 @@ class Pip(Body):
                        leg1=(0.0270, 0.0350, 0.0365, 0.0290, 0.0270), leg2=(0.0245, 0.0310, 0.0265, 0.0200, 0.0190)),
             eye=dict(x=0.094, y=0.016, a=0.079, up=0.053, dn=0.037, slant=0.24, iris="#e0780f", lid=0.10, scowl=0.10, cock=0.010),
             brow=dict(r=0.0125, len=0.064, y=0.080, drop=0.014, tilt=-0.010, col="#15100f", bristle=True),
-            mouth=dict(y=-0.082, w=0.074, curve=0.016, smirk=0.007),
+            mouth=dict(y=-0.082, w=0.074, curve=0.016, smirk=0.007, lip_col="#5e504c"),
             antenna=(0.165, 0.170, 0.135), ant_dir=((0.34, 1, 0.10), (0.59, 1.03, 0.30), (0.95, -0.12, -0.25)), ant_r=1.22,
             mandible=0.10, claw="#c9ad7c",
             shell="#403d43", face="#454248", dark="#15100f", accent="#f2ac12"))
@@ -241,7 +241,7 @@ class Pip(Body):
         rad = np.interp(t, (0, 0.25, 0.55, 0.85, 1), (0.0215, 0.0225, 0.0175, 0.0080, 0.0022))
         part = sweep(list(a + pts), list(rad), srgb("#2b2726"), HUSK, "jaw_r", sides=14, up=(1, 0, 0), squash=(1.0, 0.86))
         reach = np.repeat(np.concatenate([[0] * 3, t, [1] * 3]), 15)
-        part.c[:, :3] = mix(part.c[:, :3], srgb("#c07a2c"), smooth(0.60, 0.88, reach))
+        part.c[:, :3] = mix(part.c[:, :3], srgb("#e09a3c"), smooth(0.45, 0.78, reach))
         part.c[:, 3] = 0.8
         self.both(part)
         # A soft clay collar seats each one in the cheek.
@@ -266,11 +266,11 @@ class Pip(Body):
             all_parts += knit(p, a, o, half * lump, thick * lump, 7, yarn * 1.18, YELLOW, lambda v: [("chest", np.ones(len(v)))], seed=3 + i, skip=inner, fly=24, sides=4)
         # Two long tails leave the wrap behind his right shoulder.
         for k, (pts, half, seed) in enumerate((
-                ([(-0.020, 1.105, 0.075), (-0.035, 1.112, 0.135), (-0.075, 1.050, 0.215), (-0.125, 0.93, 0.280), (-0.175, 0.79, 0.325), (-0.215, 0.63, 0.345), (-0.235, 0.45, 0.345)], 0.043, 11),
-                ([(0.075, 1.085, 0.060), (0.104, 1.080, 0.100), (0.140, 1.015, 0.136), (0.190, 0.91, 0.150), (0.250, 0.79, 0.170), (0.300, 0.67, 0.180)], 0.037, 12))):
+                ([(-0.020, 1.105, 0.112), (-0.045, 1.130, 0.215), (-0.085, 1.075, 0.300), (-0.135, 0.93, 0.340), (-0.175, 0.79, 0.325), (-0.215, 0.63, 0.345), (-0.235, 0.45, 0.345)], 0.043, 11),
+                ([(0.075, 1.100, 0.122), (0.135, 1.120, 0.221), (0.195, 1.050, 0.246), (0.245, 0.91, 0.220), (0.250, 0.79, 0.170), (0.300, 0.67, 0.180)], 0.037, 12))):
             p, a, o = path_frames(pts, (0.35 if k else -0.45, 0.05, 1))
             n = 5 if k == 0 else 4
-            ts = np.linspace(0.18, 0.86, n)
+            ts = np.linspace(0.24, 0.86, n)
             names = ["tail%d_%d" % (k + 1, i + 1) for i in range(n)]
             for i in range(n):
                 self.bone(names[i], names[i - 1] if i else "chest", p[int(ts[i] * 39)])
@@ -284,7 +284,7 @@ class Pip(Body):
             root = p[-1] + a[-1] * (np.linspace(-1, 1, m) * wide[-1] * 0.9)[:, None] - (p[-1] - p[-2]) * rng.uniform(0, 1.5, m)[:, None]
             parts.append(tassel(root, p[-1] - p[-4], m, 0.070, yarn * 0.62, YELLOW * 1.05, [(names[-1], np.ones(m))], seed))
             all_parts += parts
-        self.body += all_parts
+        self.scarf = all_parts
 
     def _cape(self):
         """Half-cape: a real leaf over the left shoulder, nibbled to shape. Nothing pinned on or near it."""
@@ -293,7 +293,7 @@ class Pip(Body):
 
         def place(s, v):
             y = 1.092 - 0.060 * v ** 0.7 - 0.555 * v ** 1.25
-            r = 0.116 + 0.118 * smooth(0.0, 0.35, v) + 0.100 * v
+            r = 0.116 + 0.165 * smooth(0.0, 0.35, v) + 0.100 * v + 0.025 * smooth(0.0, 0.18, v) * smooth(0.9, 0.55, v)
             w = 0.325 * np.sin(np.pi * np.clip(v * 0.93 + 0.055, 0, 1) ** 0.62) ** 0.85 + 0.004
             az = 0.86 - 0.16 * v
             ang = az + s * w / np.maximum(r, 0.1)
@@ -301,7 +301,7 @@ class Pip(Body):
             wave = 0.016 * np.sin(s * 4.2 + v * 3.0) * smooth(0.15, 0.7, v) + 0.030 * np.abs(s) ** 3 * v
             rr = r + wave + 0.018 * smooth(0.82, 1.0, v)
             x, z = -rr * np.sin(ang), rr * np.cos(ang)
-            return np.stack([x, y - 0.045 * s ** 2 * (1 - v) + 0.015 * s, z * 0.92 + 0.004], 1)
+            return np.stack([x, y - 0.045 * s ** 2 * (1 - v) + 0.015 * s, z * 0.92 + 0.004 + 0.105 * smooth(0.0, 0.22, v) * smooth(0.95, 0.58, v)], 1)
         mid = place(np.zeros(5), np.array(tops + (1.0,)))
         names = ["cape%d" % (i + 1) for i in range(n)]
         for i in range(n):
@@ -309,9 +309,9 @@ class Pip(Body):
         self.spring(names, mid[-1], stiff=5.0, drag=3.0, weight=7.0, flutter=1.6)
         ch = chain_weights(["chest"] + names, (0.0,) + tops)
         bites = ((1, 0.60, 0.060), (1, 0.71, 0.048), (-1, 0.50, 0.055), (-1, 0.83, 0.050), (1, 0.86, 0.040), (-1, 0.40, 0.035))
-        self.body.append(leaf_panel(place, 25, 31, 0.0065, srgb("#68a82c"), lambda s, v: ch(v), veins=8, bites=bites, seed=2))
+        self.cape = [leaf_panel(place, 25, 31, 0.0065, srgb("#68a82c"), lambda s, v: ch(v), veins=8, bites=bites, seed=2)]
         a = place(np.zeros(2), np.array([0.0, 0.08]))
-        self.body.append(sweep([a[0] + [0.012, 0.030, 0.004], a[0] + [0.0, 0.014, 0.006], a[1]], [0.0085, 0.0095, 0.007], srgb("#9ab04a"), LEAF, "chest", sides=8))
+        self.cape.append(sweep([a[0] + [0.012, 0.030, 0.004], a[0] + [0.0, 0.014, 0.006], a[1]], [0.0085, 0.0095, 0.007], srgb("#9ab04a"), LEAF, "chest", sides=8))
 
     def on_torso(self, phi, y, off):
         f = self.torso_sdf()

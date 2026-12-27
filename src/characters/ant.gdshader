@@ -23,6 +23,8 @@ instance uniform float crest = 0.0;
 uniform bool gem = false; // resin is a clear stone centred on its rest origin, not burning coal
 uniform float resin_glow = 1.0; // coal burns, amber only smoulders
 uniform vec4 skin_sheen : source_color = vec4(0.36, 0.38, 0.62, 0.35); // edge colour and strength
+instance uniform vec4 shell_tint : source_color = vec4(1.0);
+instance uniform vec4 part_tint : source_color = vec4(1.0);
 instance uniform vec4 flash : source_color = vec4(1.0, 0.2, 0.1, 0.0);
 
 varying vec3 rest;
@@ -224,6 +226,7 @@ void fragment() {
 			SPECULAR = 0.35;
 		}
 	}
+	col *= part_tint.rgb * (kind == 0 ? shell_tint.rgb : vec3(1.0));
 	ALBEDO = mix(col, flash.rgb, flash.a);
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.45;

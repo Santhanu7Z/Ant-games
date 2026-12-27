@@ -141,22 +141,11 @@ def nectar(p):
     p.blob(V(-.30, .08, -.42), V(.06, .05, .06), "nectar", (1, 1, 1), 12, 8)
 
 
-def gum(p):
-    p.blob(V(0, .06, 0), V(.60, .20, .52), "gum", (1, 1, 1), 40, 22, .10)
-    p.blob(V(.30, .10, -.20), V(.30, .19, .26), "gum", V(1.05, 1, 1), 26, 14, .10)
-    p.blob(V(-.32, .06, .28), V(.26, .13, .24), "gum", V(.95, .95, .95), 24, 14, .10)
-    for i in range(7):       # pulled strings
-        a = i * 1.9
-        s, e = V(math.cos(a) * .42, .08, math.sin(a) * .36), V(math.cos(a + .3) * .92, .01, math.sin(a + .3) * .84)
-        q = [s + (e - s) * t + V(0, .10 * math.sin(t * math.pi), 0) for t in np.linspace(0, 1, 9)]
-        p.tube(q, .035 - .022 * np.sin(np.linspace(0, 1, 9) * math.pi) , "gum", (1, 1, 1), 7)
-
-
 BUILD = {
     "pennon": lambda: simple("pennon", 57, pennon, None, strength=.4),
     "arch": lambda: simple("track_arch", 51, arch, 0.0), "pole": lambda: simple("track_pole", 52, pole, 0.0),
     "pennant": lambda: simple("track_pennant", 53, pennant, None, strength=0.0), "pebbles": pebbles,
-    "kerb": lambda: simple("track_kerb", 54, kerb, 0.0), "nectar": lambda: simple("track_nectar", 55, nectar, 0.0, strength=.5), "gum": lambda: simple("track_gum", 56, gum, 0.0),
+    "kerb": lambda: simple("track_kerb", 54, kerb, 0.0), "nectar": lambda: simple("track_nectar", 55, nectar, 0.0, strength=.5),
 }
 
 if __name__ == "__main__":

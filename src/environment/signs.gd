@@ -58,8 +58,6 @@ func _road_stones() -> void:
 		for i in range(1, 16):
 			for k in [-1.0, 1.0]:
 				var p: Vector2 = a.lerp(b, (i + rng.randf_range(-0.3, 0.3)) / 16.0) + side * k * rng.randf_range(1.9, 2.4)
-				if Layout.track_distance(p) < 0.3:
-					continue
 				var s := rng.randf_range(0.3, 0.5)
 				stones.add(kit.mesh(&"rocks", ["stone_a", "stone_c", "stone_d"][rng.randi() % 3]),
 					Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, kit.height(p.x, p.y), p.y)), Color(1.35, 1.28, 1.15))  # scale-ok: stones vary

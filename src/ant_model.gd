@@ -35,6 +35,8 @@ var _prop: MeshInstance3D
 var _painted: Array[MeshInstance3D] = []
 var _glow: OmniLight3D ## light carried in the prop, such as Pip's amber
 var _hands: Dictionary = {}
+var _appearance_parts: Dictionary = {}
+var _appearance_sockets: Dictionary = {}
 var _ankle := 0.07
 var _feet: Array[int] = []
 var _press: Array[Decal] = [] ## soft contact darkening under each foot
@@ -65,6 +67,8 @@ func _ready() -> void:
 				_painted.append(mesh)
 		if mesh.name == "Hair":
 			mesh.set_instance_shader_parameter(&"crest", 1.0)
+		if shown == "pip" and mesh.name in ["Body", "Hair", "Cape"]:
+			_appearance_parts[str(mesh.name)] = mesh
 		if mesh.name == "Prop":
 			_prop = mesh
 		# Own layer, so the contact shadow falls on the ground and not on the feet.
@@ -176,3 +180,29 @@ func hand(side: String = "r") -> BoneAttachment3D:
 func set_flash(amount: float, tint: Color = Color(1.0, 0.25, 0.12)) -> void:
 	for mesh in _painted:
 		mesh.set_instance_shader_parameter(&"flash", Color(tint, clampf(amount, 0.0, 1.0)))
+
+## Pip-only, per-instance appearance. Default colours preserve the authored material;
+## the shell tint does not recolour his scarf, eyes, staff or other crafted materials.
+func set_appearance(shell: Color = Color.WHITE, crest: Color = Color.WHITE, cape: Color = Color.WHITE,
+		show_crest: bool = true, show_cape: bool = true) -> void:
+	if role != "pip" or not _appearance_parts.has("Body"):
+		return
+	_appearance_parts.Body.set_instance_shader_parameter(&"shell_tint", shell)
+	for slot in [["Hair", crest, show_crest], ["Cape", cape, show_cape]]:
+		if _appearance_parts.has(slot[0]):
+			var part: MeshInstance3D = _appearance_parts[slot[0]]
+			part.set_instance_shader_parameter(&"part_tint", slot[1])
+			part.visible = slot[2]
+
+## Bone-space mount for future alternative head or shoulder accessories.
+## A replacement flexible cape must use the original cape1..cape4 skin, not a rigid socket.
+func appearance_socket(slot: StringName) -> BoneAttachment3D:
+	if role != "pip" or not skeleton or slot not in [&"crest", &"cape"]:
+		return null
+	if not _appearance_sockets.has(slot):
+		var at := BoneAttachment3D.new()
+		at.name = "Appearance_" + str(slot)
+		at.bone_name = "head" if slot == &"crest" else "chest"
+		skeleton.add_child(at)
+		_appearance_sockets[slot] = at
+	return _appearance_sockets[slot]
