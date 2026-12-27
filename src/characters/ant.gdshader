@@ -18,6 +18,7 @@ uniform float skin_metal = 0.0;
 uniform float skin_cavity = 0.22;
 uniform float skin_coat = 0.0;
 uniform vec4 skin_dust : source_color = vec4(0.42, 0.33, 0.24, 0.0); // settles in creases and hollows
+uniform vec4 skin_through : source_color = vec4(0.0); // cast resin: light carried through the body, and how much
 uniform bool felt = false;
 instance uniform float crest = 0.0;
 uniform bool gem = false; // resin is a clear stone centred on its rest origin, not burning coal
@@ -53,6 +54,10 @@ void vertex() {
 	kind_wear = UV2.y;
 	surf = CUSTOM0.xy;
 	rest_n = unpack_oct(CUSTOM0.zw);
+}
+
+vec2 view_dir_flat(vec3 v) {
+	return v.xy / max(v.z, 0.3);
 }
 
 vec4 pick(int kind, vec2 uv) {
@@ -155,6 +160,14 @@ void fragment() {
 			SPECULAR = 0.12 * ao;
 			RIM = 0.52 * ao;
 			ROUGHNESS = max(ROUGHNESS, 0.82);
+		}
+		if (skin_through.a > 0.0) {
+			// Thin parts and edges pass light; the core stays deeper. Fibres hang inside at another depth.
+			float thin = pow(1.0 - facing, 1.4);
+			float fibre = texture(skin_map, rest.xy * 3.0 + rest.z * 1.7 + view_dir_flat(VIEW) * 0.05).b;
+			col = mix(col * vec3(0.80, 0.66, 0.50), col * vec3(1.25, 1.10, 0.80), thin) * mix(0.78, 1.18, fibre);
+			BACKLIGHT = skin_through.rgb * 0.9;
+			EMISSION += skin_through.rgb * (0.05 + 0.22 * thin) * skin_through.a * ao;
 		}
 		CLEARCOAT = skin_coat;
 		CLEARCOAT_ROUGHNESS = 0.25;
