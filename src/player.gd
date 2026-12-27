@@ -50,6 +50,8 @@ var level: int = 1
 var abilities: Array[StringName] = []
 var sneaking: bool = false
 var sprinting: bool = false
+var _to_cart := Vector3.ZERO
+var _tow_drag := 0.0
 var _coyote := 0.0
 var _buffered := 0.0
 var _grounded := true
@@ -78,7 +80,8 @@ func _ready() -> void:
 	collider.position.y = capsule.height * 0.5
 	add_child(collider)
 	collision_mask = 1 | 2  # ground and creatures
-	floor_snap_length = 0.3
+	floor_snap_length = 0.32
+	floor_constant_speed = true
 	floor_max_angle = deg_to_rad(50.0)
 
 	visual = AntModel.new()
@@ -172,6 +175,10 @@ func _physics_process(delta: float) -> void:
 		visual.look_at_point(hunter.global_position + Vector3.UP * 0.8)
 	pivot.follow(delta, Vector2(velocity.x, velocity.z).length(), sprinting)
 
+func set_tow_drag(amount: float, direction: Vector3) -> void:
+	_to_cart = direction
+	_tow_drag = clampf(amount, 0.0, 1.0) if cart_attached else 0.0
+
 func _move(delta: float) -> void:
 	var wish := wish_direction()
 	sneaking = can_move and has_ability(&"sneak") and Input.is_action_pressed(&"sneak") and not staff.busy()
@@ -179,13 +186,24 @@ func _move(delta: float) -> void:
 		and not cart_attached and not staff.busy() and not _winded
 	var top := sneak_speed if sneaking else (sprint_speed if sprinting else speed)
 	if cart_attached:
-		top *= 0.82
+		top *= 0.82 * (1.0 - 0.09 * _tow_drag)
+	else:
+		_tow_drag = 0.0
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	if staff.act == Staff.Act.DODGE:
 		flat = staff.dodge_velocity()
 	else:
 		var goal := wish * top * staff.mobility()
+		# When the puller meets a wall almost square on, favour the side
+		# the drawbar is already on. Deliberate sideways input wins.
+		if cart_attached and is_on_wall() and is_on_floor() and not staff.busy():
+			var tangent := get_wall_normal().cross(Vector3.UP).normalized()
+			var along := wish.dot(tangent)
+			if wish.dot(get_wall_normal()) < -0.93 and absf(along) < 0.30:
+				goal += tangent * (_to_cart.dot(tangent) * 0.52 - along) * top
 		var rate := (acceleration if goal.length() > flat.length() * 0.9 else friction) if is_on_floor() else air_control
+		if is_on_floor() and goal.length_squared() > 0.0:
+			rate *= (1.0 - 0.22 * _tow_drag) * (1.0 + 0.18 * _squash)
 		flat = flat.move_toward(goal, rate * delta)
 		if _push.length_squared() > 0.01:
 			flat = _push
@@ -193,7 +211,6 @@ func _move(delta: float) -> void:
 	velocity.x = flat.x
 	velocity.z = flat.z
 
-	_buffered = maxf(0.0, _buffered - delta)
 	_coyote = COYOTE if is_on_floor() else maxf(0.0, _coyote - delta)
 	if not is_on_floor():
 		# Falling is quicker than rising, and letting go early cuts the jump.
@@ -204,12 +221,13 @@ func _move(delta: float) -> void:
 			pull *= 1.9
 		velocity.y -= pull * delta
 	else:
-		velocity.y = maxf(velocity.y, 0.0) if velocity.y < 0.0 else 0.0
+		velocity.y = 0.0
 	if _buffered > 0.0 and _coyote > 0.0 and can_move and not cart_attached and staff.mobility() >= 1.0:
 		_buffered = 0.0
 		_coyote = 0.0
 		velocity.y = jump_speed
 		Audio.sfx(&"jump", global_position)
+	_buffered = maxf(0.0, _buffered - delta)
 	_fall_speed = -velocity.y
 	move_and_slide()
 	if is_on_floor() and not _grounded and _fall_speed > 2.5:

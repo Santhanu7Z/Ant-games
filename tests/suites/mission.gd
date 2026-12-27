@@ -10,6 +10,7 @@ const Finds = preload("res://src/mission/finds.gd")
 const Territory = preload("res://src/mission/territory.gd")
 
 func run(t, tree) -> void:
+	await _traversal(t, tree)
 	_story_data(t)
 	_politics(t)
 	_saves(t)
@@ -335,4 +336,97 @@ func _playthroughs(t, tree) -> void:
 			stuck.append("no cart possible in game %d" % game)
 	t.check(stuck.is_empty(), "sixty random playthroughs finish %s" % [stuck])
 	world.queue_free()
+	await tree.process_frame
+
+func _solid(parent: Node, at: Vector3, size: Vector3) -> StaticBody3D:
+	var solid := StaticBody3D.new()
+	var collider := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	collider.shape = box
+	solid.add_child(collider)
+	solid.position = at
+	parent.add_child(solid)
+	return solid
+
+func _traversal(t, tree) -> void:
+	const DT := 1.0 / 60.0
+	var yard := Node3D.new()
+	tree.root.add_child(yard)
+	_solid(yard, Vector3(0, -0.5, 0), Vector3(20, 1, 32))
+	_solid(yard, Vector3(20, -0.5, 0), Vector3(10, 1, 32)).rotation.x = -0.24
+	_solid(yard, Vector3(5, 1, 0), Vector3(0.4, 2, 8))
+	var pip := preload("res://src/player.gd").new()
+	var cart := preload("res://src/cart.gd").new()
+	yard.add_child(pip)
+	yard.add_child(cart)
+	pip.set_physics_process(false)
+	cart.set_physics_process(false)
+	cart.set_process(false)
+	cart.target = pip
+	pip.cart_attached = true
+	pip.position = Vector3(0, 0, -cart._hitch - cart.ROPE - 0.6)
+	await tree.physics_frame
+	await tree.physics_frame
+	cart._tow(DT)
+	var empty := cart._speed
+	var empty_drag := pip._tow_drag
+	cart.position = Vector3.ZERO
+	cart._speed = 0.0
+	for kind in ["button", "pencil", "thread_reel"]:
+		cart.add_cargo(kind)
+	cart._tow(DT)
+	t.check(cart._speed < empty and pip._tow_drag > empty_drag, "cargo slows pickup and pulls back on Pip")
+	cart.position = Vector3(20, 0, 0)
+	pip.position = Vector3(20, -1.3, -cart._hitch - 4.3)
+	cart._speed = 1.0
+	for tick in range(30):
+		cart._tow(DT)
+	cart._draw_rope()
+	var slack := cart._sag
+	t.check(cart._pitch < -0.15 and cart._speed > 1.0 and pip._tow_drag == 0, "wagon coasts down the slope on slack rope")
+	pip.position.z -= 3.0
+	var before := cart.position
+	cart._tow(DT)
+	cart._draw_rope()
+	t.check(cart._sag < slack and pip._tow_drag > 0 and cart.position.distance_to(before) < 0.15, "rope takes up without snapping")
+	cart.position = Vector3(1, 0, 0)
+	cart._slide(Vector3(7, 0, 2))
+	t.check(cart.position.x <= 4.8 - cart._clearance.radius + 0.01 and cart.position.x > 3 and cart.position.z > 1.9, "swept bed slides alongside a thin fence")
+	cart._slide(Vector3(0, 0, 4))
+	cart._slide(Vector3(4, 0, 0))
+	t.check(cart.position.x > 6, "cart clears the fence end")
+
+	# Straight into the fence with the cart off to one side. Pip should
+	# slide toward the open end without going through the post.
+	pip.position = Vector3(4.4, 0, 3.4)
+	pip.yaw = -PI * 0.5
+	pip.set_tow_drag(0.25, Vector3.BACK)
+	Input.action_press(&"move_forward")
+	for tick in range(100):
+		pip._move(DT)
+	Input.action_release(&"move_forward")
+	t.check(pip.position.z > 4.0 and pip.position.x > 5.2, "tow line guides Pip around a corner on square contact")
+	pip.cart_attached = false
+	pip.position = Vector3(20, 0.1, 0)
+	pip.velocity = Vector3.DOWN * 2
+	pip.yaw = 0
+	Input.action_press(&"move_forward")
+	for tick in range(30):
+		pip._move(DT)
+	Input.action_release(&"move_forward")
+	t.check(pip.is_on_floor() and pip.position.y < -0.15, "Pip follows a descending ramp without hopping")
+	pip.position = Vector3(12, 2, 0)
+	pip._move(DT)
+	pip._buffered = pip.JUMP_BUFFER
+	pip._move(DT)
+	t.check(pip.velocity.y > 0 and pip._coyote == 0, "coyote jump consumes the window after leaving a ledge")
+	pip.position = Vector3(0, 0.04, 0)
+	pip.velocity = Vector3.DOWN * 4
+	pip._buffered = pip.JUMP_BUFFER
+	pip._move(DT)
+	t.check(pip.is_on_floor() and pip._squash > 0, "landing absorbs the fall")
+	pip._move(DT)
+	t.check(pip.velocity.y > 0 and pip._buffered == 0, "jump buffered before landing fires on contact recovery")
+	yard.queue_free()
 	await tree.process_frame
