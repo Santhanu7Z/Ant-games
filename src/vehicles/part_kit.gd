@@ -39,7 +39,8 @@ const MATERIALS := {
 	"dew": ["", 0.05, 0.0, 0.0, "glass:#dff2f0:0.35"],
 	"nectar": ["", 0.06, 0.0, 0.0, "glow:#ffae1a:0.75"],
 	"honey": ["", 0.04, 0.0, 0.0, "honey:#ffffff:0.86"],
-	"gum": ["", 0.12, 0.0, 0.0, "wet"],
+	"gum": ["", 0.57, 0.0, 0.0, "chewed"],
+	"gum_dry": ["", 0.76, 0.0, 0.0, "chewed"],
 }
 static var _materials: Dictionary = {}
 static var _scenes: Dictionary = {}
@@ -100,13 +101,13 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.rim = 0.3
 			m.subsurf_scatter_enabled = true
 			m.subsurf_scatter_strength = 0.4
-		"wet":       # chewed gum: a wet skin over a soft, faintly lit body
-			m.clearcoat_enabled = true
-			m.clearcoat = 0.8
-			m.clearcoat_roughness = 0.06
-			m.metallic_specular = 0.7
+		"chewed":
+			m.metallic_specular = 0.28
 			m.subsurf_scatter_enabled = true
-			m.subsurf_scatter_strength = 0.12
+			m.subsurf_scatter_strength = 0.19
+			m.subsurf_scatter_transmittance_enabled = true
+			m.subsurf_scatter_transmittance_color = Color("ff9878")
+			m.subsurf_scatter_transmittance_depth = 0.12
 		"metal":
 			m.metallic = 0.8
 			m.metallic_specular = 0.7

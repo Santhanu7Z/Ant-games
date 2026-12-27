@@ -3,7 +3,7 @@
     blender --background --python tools/assets/vehicles/gum.py
 
 Godot axes, 1 unit = 1 cm, sitting on y = 0. Colour is painted per vertex;
-the wet surface is the "gum" material in src/vehicles/part_kit.gd.
+the soft surface is the "gum" material in src/vehicles/part_kit.gd.
 """
 import math
 import os
@@ -21,7 +21,7 @@ def lin(text):
 
 
 BODY, CREST, FOLD, GRIT = lin("#8c3654"), lin("#bd6b82"), lin("#45182a"), lin("#4c3122")
-PRESSED, SOIL, STONE = lin("#2a120f"), lin("#57301f"), lin("#80604a")
+PRESSED, SOIL, STONE = lin("#674034"), lin("#926440"), lin("#80604a")
 # angle, extra reach, half width of each pulled tongue
 TONGUES = [(0.35, .28, .20), (2.55, .34, .15), (3.9, .18, .26), (5.25, .30, .16)]
 # x, z, height, spread of each lump
@@ -93,7 +93,10 @@ def build():
             x, z = math.cos(a) * r, math.sin(a) * r
             y, dent = height(x, z, q, a)
             tone = mix(BODY, CREST, (y - .26) * 2.6)
-            tone = mix(tone, FOLD, -dent * 14 + max(0, q - .82) * 2.0)
+            tone = mix(tone, FOLD, -dent * 14 + max(0, q - .82) * .5)
+            # Dust catches on the thin, stretched edges.
+            dust = noise(x * 10, z * 10)
+            tone = mix(tone, SOIL, (q - .94 + .10 * (dust - .5)) * 7)
             if q > .6 and noise(x * 23, z * 23) > .80:
                 tone = mix(tone, GRIT, .9)
             row.append(vert([x, y, z], tone))
@@ -105,20 +108,20 @@ def build():
         for i in range(rings - 1):
             faces.append([rows[i][j], rows[i][k], rows[i + 1][k], rows[i + 1][j]])
 
-    # Where it is pressed into the dirt: a tight dark rim, then grit around it.
+    # Broken patches of pressed soil taper into the road between grains.
     soil = len(faces)
-    rim = []
-    for reach, high, tone in ((.96, .040, PRESSED), (1.012, .018, PRESSED), (1.075, .003, SOIL)):
-        ring = []
-        for j in range(sides):
-            a = math.tau * j / sides
-            r = outline(a) * reach + (.11 * (noise(j * .31, 3.7) - .5) if reach > 1.05 else 0)
-            ring.append(vert([math.cos(a) * r, high, math.sin(a) * r], tone))
-        rim.append(ring)
-    for j in range(sides):
-        k = (j + 1) % sides
-        for i in range(2):
-            faces.append([rim[i][j], rim[i][k], rim[i + 1][k], rim[i + 1][j]])
+    for n in range(42):
+        a = math.tau * hash2(n, 5.3)
+        width = .03 + .09 * hash2(n, 4.6)
+        for j in range(-2, 3):
+            angle = a + width * j / 2
+            x, z = math.cos(angle), math.sin(angle)
+            r = outline(angle)
+            spread = .1 * (1 - abs(j) * .47) * hash2(n, 8)
+            inner = vert([x * (r - .03), .013, z * (r - .03)], PRESSED)
+            outer = vert([x * (r + spread), -.004, z * (r + spread)], SOIL)
+            if j > -2:
+                faces.append([inner - 2, inner, outer, outer - 2])
 
     for n in range(150):
         a = math.tau * hash2(n, 1.3)
@@ -145,11 +148,15 @@ def build():
     col.layer_name = "Col"
     mat.node_tree.links.new(col.outputs["Color"], mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
     data.materials.append(mat)
+    dry = mat.copy()
+    dry.name = "gum_dry"
+    data.materials.append(dry)
     matte = mat.copy()
     matte.name = "grit"       # not in part_kit's table: plain matte
     data.materials.append(matte)
     for i, poly in enumerate(data.polygons):
-        poly.material_index = 1 if i >= soil else 0
+        x, z, _ = poly.center
+        poly.material_index = 2 if i >= soil else int(noise(x * 5, z * 5) > .48)
         poly.use_smooth = True
     bpy.context.scene.collection.objects.link(bpy.data.objects.new("gum", data))
 
