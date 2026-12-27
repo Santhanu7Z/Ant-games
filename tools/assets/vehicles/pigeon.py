@@ -68,6 +68,7 @@ def spline(points, t):
 class Mesh:
     def __init__(self):
         self.verts, self.cols, self.faces = [], [], []
+        self.sheen = set()   # faces that take the iridescent material
 
     def vert(self, p, c):
         self.verts.append(p)
@@ -119,6 +120,23 @@ class Mesh:
             for j in range(2):
                 self.faces.append([ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]])
 
+    def contour(self, root, tip, normal, width, tone, sheen=False):
+        """One small body feather: dark at the root, pale at the rounded tip,
+        so that neighbours overlap into visible scallops."""
+        along = sub(tip, root)
+        side = unit(cross(normal, along))
+        ids = []
+        for t, w, lift, shade in ((0.0, .45, .02, .62), (.42, 1.0, .16, .86), (.78, .82, .22, 1.04), (1.0, .10, .20, 1.22)):
+            c = add(add(root, mul(along, t)), mul(normal, lift))
+            ids.append([self.vert(add(c, mul(side, -width * w / 2)), mul(tone, shade)),
+                        self.vert(add(c, mul(normal, .07)), mul(tone, shade * .78)),
+                        self.vert(add(c, mul(side, width * w / 2)), mul(tone, shade))])
+        for i in range(3):
+            for j in range(2):
+                if sheen:
+                    self.sheen.add(len(self.faces))
+                self.faces.append([ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]])
+
     def build(self, name, origin=(0, 0, 0)):
         # Godot (x, y, z) -> Blender (x, -z, y), which the exporter turns back.
         data = bpy.data.meshes.new(name)
@@ -139,6 +157,12 @@ class Mesh:
         mat.node_tree.links.new(col.outputs["Color"], bsdf.inputs["Base Color"])
         bsdf.inputs["Roughness"].default_value = 0.62
         data.materials.append(mat)
+        if self.sheen:
+            glint = bpy.data.materials.get("sheen") or mat.copy()
+            glint.name = "sheen"
+            data.materials.append(glint)
+            for i in self.sheen:
+                data.polygons[i].material_index = 1
         obj = bpy.data.objects.new(name, data)
         obj.location = (origin[0], -origin[2], origin[1])
         bpy.context.scene.collection.objects.link(obj)
@@ -152,6 +176,47 @@ def body_colour(t, a, p):
     neck = max(0.0, 1 - abs(p[2] + 8.6) / 2.6) * (1.0 if p[1] > 1.5 else 0.0)
     sheen = mix(GREEN, PURPLE, (p[1] - 5) / 3 + .25 * math.sin(p[0] * 2.3 + p[2] * 3.7))
     return mix(c, sheen, neck * .95)
+
+
+BODY_PATH = [[0, 1.0, 11.0], [0, .4, 6.5], [0, -.3, 1.0], [0, .4, -4.0], [0, 3.0, -7.4], [0, 6.0, -9.2], [0, 7.7, -10.8], [0, 7.4, -12.9]]
+BODY_RADII = [[1.2, .6], [3.4, 3.0], [5.0, 4.9], [4.6, 4.5], [2.7, 2.9], [1.95, 2.0], [2.45, 2.35], [.55, .55]]
+
+
+def skin(t, a):
+    """A point on the body loft, and the direction out of it."""
+    c = spline(BODY_PATH, t)
+    rx, ry = spline(BODY_RADII, t)
+    ahead = unit(sub(spline(BODY_PATH, min(1, t + .01)), spline(BODY_PATH, max(0, t - .01))))
+    side = unit(cross([0, 1, 0], ahead))
+    up = cross(ahead, side)
+    p = add(c, add(mul(side, math.cos(a) * rx), mul(up, math.sin(a) * ry)))
+    out = unit(add(mul(side, math.cos(a) / max(rx, .05)), mul(up, math.sin(a) / max(ry, .05))))
+    return p, out
+
+
+def plumage(m):
+    """Rows of overlapping feathers from the tail to the brow, laid backwards.
+    They shrink on the neck and head and leave the eyes and bill clear."""
+    t, row = .10, 0
+    while t < .93:
+        rx, ry = spline(BODY_RADII, t)
+        small = t > .60
+        width = 1.05 if small else 1.9
+        count = max(8, int(math.pi * (rx + ry) / (width * .62)))
+        for j in range(count):
+            a = math.tau * (j + .5 * (row % 2)) / count
+            root, out = skin(t, a)
+            if t > .84 and abs(root[0]) > 1.3 and root[1] > 7.2:
+                continue
+            tip, _ = skin(max(0, t - (.040 if small else .075)), a)
+            tone = body_colour(t, a, root)
+            jitter = 1.0 + .13 * math.sin(j * 12.9 + row * 4.1)
+            neck = .60 < t < .80
+            if neck:
+                tone = mix(GREEN, PURPLE, (root[1] - 3.0) / 3.5)
+            m.contour(add(root, mul(out, .04)), add(tip, mul(out, .24)), out, width, mul(tone, jitter), sheen=neck)
+        t += .019 if small else .030
+        row += 1
 
 
 def wing(sign):
@@ -185,12 +250,21 @@ def wing(sign):
     m.build("wing_l" if sign < 0 else "wing_r", [sign * sx, sy, sz])
 
 
+def scaled(m, path, thick, thin, plates):
+    """A leg or toe in overlapping horny rings."""
+    rows = plates * 4
+    for i in range(plates):
+        t0, t1 = i / plates, (i + 1.12) / plates
+        r = thick + (thin - thick) * t0
+        m.loft([spline(path, t0), spline(path, (t0 + t1) / 2), spline(path, min(1, t1))], [[r * .84, r * .84], [r, r], [r * 1.12, r * 1.12]],
+               lambda t, a, p: mul(PINK, (.55 + .55 * t) * (1.1 if math.sin(a) > 0 else .9)), rows=4, sides=10)
+
+
 def body():
     m = Mesh()
     # Tail stock, deep breast, neck and head in one piece.
-    m.loft([[0, 1.0, 11.0], [0, .4, 6.5], [0, -.3, 1.0], [0, .4, -4.0], [0, 3.0, -7.4], [0, 6.0, -9.2], [0, 7.7, -10.8], [0, 7.4, -12.9]],
-           [[1.2, .6], [3.4, 3.0], [5.0, 4.9], [4.6, 4.5], [2.7, 2.9], [1.95, 2.0], [2.45, 2.35], [.55, .55]],
-           body_colour, rows=84, sides=40, ruffle=.012)
+    m.loft(BODY_PATH, BODY_RADII, body_colour, rows=84, sides=40, ruffle=.012)
+    plumage(m)
     # Tail fan with its dark end band.
     for i in range(11):
         f = (i - 5) / 5
@@ -207,11 +281,14 @@ def body():
         # Legs tucked under, toes spread to seize.
         hip = [side * 1.9, -3.6, .6]
         foot = [side * 2.3, -7.6, -.2]
-        m.loft([hip, [side * 2.2, -5.6, 1.0], foot], [[.9, .9], [.42, .42], [.36, .36]], lambda t, a, p: PINK, rows=10, sides=10)
+        m.loft([hip, [side * 2.2, -5.0, 1.0], [side * 2.25, -5.9, .85]], [[1.0, 1.0], [.62, .62], [.46, .46]], lambda t, a, p: mix(BLUE, DARK, t), rows=10, sides=12)
+        shank = [[side * 2.25, -5.8, .9], [side * 2.3, -6.7, .45], foot]
+        scaled(m, shank, .46, .40, 9)
         for toe in ([side * 1.4, -.5, -2.4], [0, -.6, -2.9], [side * -1.2, -.5, -2.3], [0, -.4, 1.8]):
             end = add(foot, toe)
-            m.loft([foot, add(foot, add(mul(toe, .55), [0, .35, 0])), end], [[.34, .34], [.24, .24], [.16, .16]], lambda t, a, p: PINK, rows=8, sides=8)
-            m.loft([end, add(end, mul(toe, .18)), add(end, add(mul(toe, .28), [0, -.55, 0]))], [[.16, .16], [.11, .11], [.02, .02]], lambda t, a, p: CLAW, rows=6, sides=8)
+            knuckle = add(foot, add(mul(toe, .55), [0, .35, 0]))
+            scaled(m, [foot, knuckle, end], .42, .24, 8)
+            m.loft([end, add(end, mul(toe, .18)), add(end, add(mul(toe, .28), [0, -.55, 0]))], [[.19, .19], [.13, .13], [.02, .02]], lambda t, a, p: CLAW, rows=6, sides=8)
     m.build("body")
 
 
