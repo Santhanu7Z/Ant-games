@@ -52,6 +52,8 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 			var m: Mesh = node.mesh
 			for i in m.get_surface_count():
 				var source := m.surface_get_material(i)
+				if source is ShaderMaterial:
+					continue  # cached meshes are shared: another kit has dressed this one already
 				var label := source.resource_name if source else "plant"
 				if file == &"edging" and label == "stone":
 					label = "paving"
