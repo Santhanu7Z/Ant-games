@@ -1,0 +1,116 @@
+extends SceneTree
+## Repeatable Forward+ judge fixtures; use isolated saves, no --ant-game-test (menu bypasses itself).
+## godot --path . --script tests/dev/items_judge.gd -- --yard-quality=2
+const Yard = preload("res://src/yard.gd")
+const Race = preload("res://src/race.gd")
+const Course = preload("res://src/vehicles/race_course.gd")
+const Build = preload("res://src/build_design.gd")
+const Ant = preload("res://src/ant_model.gd")
+const GameOver = preload("res://src/ui/game_over.gd")
+var cam: Camera3D
+var race: Race
+var wanted := PackedStringArray()
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func _shot(id: String) -> void:
+	if not wanted.is_empty() and id not in wanted:
+		return
+	root.scaling_3d_scale = 0.5
+	for i in 2:
+		await process_frame
+	root.scaling_3d_scale = 1.0
+	for i in 2:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var frame := root.get_texture().get_image()
+	var error := frame.save_png("res://build/items_judge/%s.png" % id)
+	print("SHOT ", id, " ", error)
+
+func _pose_race(at: float) -> void:
+	race.countdown = 0.0
+	for i in race.sim.bodies.size():
+		var body = race.sim.bodies[i]
+		body.distance = at - i * 5.0
+		body.lane = [1.5, -3.2, 5.0, -5.5, 0.0][i]
+		body.height = Course.height(body.distance, body.lane)
+		body.speed = 17
+	race._read()
+	race._show(1.0 / 60.0, true)
+
+func _look(at: Vector3, to: Vector3, fov: float = 55.0) -> void:
+	cam.fov = fov
+	cam.look_at_from_position(at, to)
+	cam.make_current()
+
+func run() -> void:
+	root.size = Vector2i(960, 540)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("only="):
+			wanted = arg.trim_prefix("only=").split(",")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/items_judge"))
+	var menu := load("res://menu.tscn").instantiate() as Control
+	root.add_child(menu)
+	await _shot("main_menu")
+	menu.queue_free()
+	await process_frame
+
+	var yard := Yard.new()
+	yard.quality = 2
+	root.add_child(yard)
+	race = Race.new()
+	race.pigeon_due = true
+	root.add_child(race)
+	race.start(Build.starter())
+	race.set_physics_process(false)
+	cam = Camera3D.new()
+	cam.near = 0.05
+	cam.far = 3000.0
+	root.add_child(cam)
+
+	_pose_race(1000.0)
+	race.camera.make_current()
+	await _shot("course_mid")
+	var at := Course.point(1016.0, -1.0)
+	_look(at + Vector3.UP * 2.1 - Course.tangent(1016.0) * 6.0, Course.point(1040.0, 0.0) + Vector3.UP, 62.0)
+	await _shot("course_hill")
+
+	_pose_race(Course.MIRE + 30.0)
+	race.sabotage()
+	var trap: Dictionary = race.sim.traps.down[0]
+	var gum := Course.point(trap.distance, trap.lane)
+	_look(gum - Course.tangent(trap.distance) * 2.7 + Vector3.UP * 1.2 + Course.normal(trap.distance) * 0.7, gum + Vector3.UP * 0.15, 38.0)
+	await _shot("dropped_gum")
+
+	# Put the actual race state into the near-finish condition which triggers the ambush.
+	_pose_race(Course.LENGTH - 32.0)
+	race.sim.elapsed = 175.0
+	race.sim.ambush.step(race.sim)
+	race.sim.elapsed += 1.25
+	race._show(1.0 / 60.0, true)
+	var pip := race.drivers[0].global_position
+	var pigeon := race._pigeon.global_position
+	_look(pip - Course.tangent(Course.LENGTH - 32.0) * 23.0 + Course.normal(Course.LENGTH - 32.0) * 11.0 + Vector3.UP * 5.0, pip.lerp(pigeon, 0.52), 63.0)
+	await _shot("pigeon_swoop")
+	# Full bird silhouette, still framed with the actual carts for true scale.
+	_look(pip - Course.tangent(Course.LENGTH - 32.0) * 58.0 + Course.normal(Course.LENGTH - 32.0) * 35.0 + Vector3.UP * 20.0, pip.lerp(pigeon, 0.70), 65.0)
+	await _shot("pigeon_full")
+	var over := GameOver.new()
+	root.add_child(over)
+	await _shot("game_over")
+	over.queue_free()
+	race.queue_free()
+	await process_frame
+
+	# Real yard lighting, actual character rig and moving skinned cloth.
+	var ant := Ant.new()
+	root.add_child(ant)
+	ant.position = Vector3(0, 0, 1.5)
+	_look(Vector3(1.2, 1.25, 4.8), Vector3(0, 1.0, 1.5), 42.0)
+	await _shot("pip_cloth_idle")
+	ant.set_locomotion(2.6)
+	for i in 15:
+		await process_frame
+	await _shot("pip_cloth_run")
+	quit()
