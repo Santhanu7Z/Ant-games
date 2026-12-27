@@ -35,9 +35,47 @@ def chain_weights(names, ts):
     return f
 
 
+def woven_band(path, across, out, half, thick, ribs, weigh, seed):
+    """Continuous cords bound by a diagonal weft, with uninterrupted skin weights."""
+    # Sample each cord from valley to valley. Keep the surface closed around
+    # the narrow selvages so the reverse is woven when the tail twists.
+    count = ribs * 5
+    u = np.arange(count) / count
+    v = np.linspace(0, 1, len(path))
+    angle = 2 * np.pi * u
+    c, s = np.cos(angle), np.sin(angle)
+    ridge = (1 - np.cos(ribs * angle)) * 0.5
+    distance = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    twists = round(distance[-1] / 0.044)
+    weft = np.sin(2 * np.pi * (distance[:, None] / distance[-1] * twists + u * ribs / 2))
+    relief = 0.005 * ridge + 0.0016 * weft
+    # Flatten the broad faces, with rounded edges on each side.
+    def section(x, radius):
+        return (np.sign(x) * np.abs(x) ** 0.8 * radius[:, None] + x * relief)[..., None]
+    pos = (path[:, None] + across[:, None] * section(c, half)
+           + out[:, None] * section(s, thick))
+    du = np.roll(pos, -1, axis=1) - np.roll(pos, 1, axis=1)
+    normal = np.cross(du, np.gradient(pos, axis=0))
+    index = np.arange((len(path) - 1) * count)
+    nxt = index + 1 - (index % count == count - 1) * count
+    faces = np.vstack([np.stack([index, nxt, index + count], 1),
+                       np.stack([nxt, nxt + count, index + count], 1)])
+    if np.sum(normal[:, 0] * across) < 0:
+        faces = faces[:, ::-1]
+        normal *= -1
+    tone = 0.72 + 0.33 * ridge + 0.11 * weft
+    t = np.repeat(v, count)
+    band = Part(pos.reshape(-1, 3), faces, normal.reshape(-1, 3),
+                YELLOW * tone.reshape(-1, 1), YARN, weigh(t))
+    band.c[:, 3] = np.tile(0.52 + 0.48 * ridge, len(path))
+    band.suv = np.stack([np.tile(u * ribs, len(path)), np.repeat(distance / 0.022, count)], 1)
+    fibres = flyaways(band.v, band.n, 64, YELLOW, weigh, t, np.random.default_rng(seed), 0.005)
+    return [band, fibres]
+
+
 class Pip(Body):
     skin = "clay"
-    style = dict(hold="staff", cape=True, left="hip", low="hips", idle_len=3.6, lean=8, energy=0.8, stride=1.0,
+    style = dict(hold="staff", cape=True, left="hip", low="hips", idle_len=3.6, lean=8, drive_knee=True, energy=0.8, stride=1.0,
                  stand={"+hips": (0.012, -0.082, 0.030), "+hips_r": (0, -16, 0), "+chest": (-7, 10, 0), "+neck": (3, 3, 0), "+head": (0, 4, 0),
                         "low_l": (0.46, -0.74, -0.16), "low_l_f": (-0.05, -1, -0.25), "low_l_n": (-1, 0, 0.2), "low_l_p": (1, 0, 0.7),
                         "low_r": (0.34, -0.10, 0.12), "low_r_f": (-0.12, -0.85, 0.10), "low_r_n": (-1, 0.05, 0), "low_r_p": (1, 0.1, 0.7),
@@ -251,7 +289,6 @@ class Pip(Body):
     def _scarf(self):
         yarn = 0.0112
         th = np.linspace(0, 2 * np.pi, 64)
-        inner = lambda a, v: np.sin(a) < 0.05
         all_parts = []
         for i, (cy, rx, rz, half, thick, dip, tw) in enumerate(((1.108, 0.092, 0.086, 0.036, 0.026, 0.020, 0.3), (1.062, 0.120, 0.112, 0.040, 0.029, 0.034, -0.4))):
             # Starts and ends at the back; lower in front, a little askew.
@@ -262,8 +299,9 @@ class Pip(Body):
             tan = np.gradient(p, axis=0)
             a = np.cross(tan, o)
             a /= np.linalg.norm(a, axis=1, keepdims=True)
-            lump = 1 + 0.10 * np.sin(th * 2 + i) + 0.07 * np.sin(th * 5 + 2 * i)
-            all_parts += knit(p, a, o, half * lump, thick * lump, 7, yarn * 1.18, YELLOW, lambda v: [("chest", np.ones(len(v)))], seed=3 + i, skip=inner, fly=24, sides=4)
+            lump = 1 + 0.05 * np.sin(th * 2 + i) + 0.07 * np.sin(th * 5 + 2 * i)
+            all_parts += woven_band(p, a, o, half * lump + 0.006, thick * lump + 0.007,
+                                     14, lambda v: [("chest", np.ones(len(v)))], 3 + i)
         # Two long tails leave the wrap behind his right shoulder.
         for k, (pts, half, seed) in enumerate((
                 ([(-0.020, 1.105, 0.112), (-0.045, 1.130, 0.215), (-0.085, 1.075, 0.300), (-0.135, 0.93, 0.340), (-0.175, 0.79, 0.325), (-0.215, 0.63, 0.345), (-0.235, 0.45, 0.345)], 0.043, 11),
@@ -278,11 +316,11 @@ class Pip(Body):
             weigh = chain_weights(["chest"] + names, np.concatenate([[0.0], ts]))
             v = np.linspace(0, 1, 40)
             wide = half * (0.82 + 0.25 * smooth(0.1, 0.6, v))
-            parts = knit(p, a, o, wide, np.full(40, 0.0120), 5 if k else 6, yarn * 1.24, YELLOW, weigh, seed=seed, fly=30, ragged=0.45, sides=4)
+            parts = woven_band(p, a, o, wide, np.full(40, 0.013), 12, weigh, seed)
             rng = np.random.default_rng(seed)
             m = 16
             root = p[-1] + a[-1] * (np.linspace(-1, 1, m) * wide[-1] * 0.9)[:, None] - (p[-1] - p[-2]) * rng.uniform(0, 1.5, m)[:, None]
-            parts.append(tassel(root, p[-1] - p[-4], m, 0.070, yarn * 0.62, YELLOW * 1.05, [(names[-1], np.ones(m))], seed))
+            parts.append(tassel(root, p[-1] - p[-4], m, 0.066, yarn * 0.39, YELLOW * 1.05, [(names[-1], np.ones(m))], seed))
             all_parts += parts
         self.scarf = all_parts
 

@@ -21,6 +21,7 @@ var mood: StringName = &"neutral"
 var talking := false
 var focused := false ## no blinking, during a strike or a dodge
 var target: Variant = null
+var ground_speed := 0.0
 var step := 0.0 ## seconds to advance, fed by AntModel each frame
 var resting := 0.0 ## 1 closes the eyes (sleep, death)
 
@@ -57,7 +58,8 @@ func prepare(skeleton: Skeleton3D, data: Dictionary, mouth_mesh: MeshInstance3D)
 			if i + 1 < names.size():
 				tip = skeleton.get_bone_rest(_bones[names[i + 1]]).origin
 			links.append({"bone": bone, "tip": tip, "len": tip.length(), "pos": Vector3.ZERO, "old": Vector3.ZERO})
-		_chains.append({"links": links, "stiff": c.stiff, "drag": c.drag, "weight": c.weight, "flutter": c.get("flutter", 0.0), "phase": randf() * 9.0, "solid": c.get("solid", true)})
+		var tail := -1 if names[0] == "tail1_1" else (1 if names[0] == "tail2_1" else 0)
+		_chains.append({"links": links, "tail": tail, "stiff": c.stiff, "drag": c.drag, "weight": c.weight, "flutter": c.get("flutter", 0.0), "phase": randf() * 9.0, "solid": c.get("solid", true)})
 	for b in data.get("balls", []):
 		_balls.append({"bone": _bones[b.bone], "at": Vector3(b.at[0], b.at[1], b.at[2]), "r": b.r})
 	_settle = true
@@ -197,6 +199,18 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 					if away.length_squared() < b[1] * b[1]:
 						p = b[0] + away.normalized() * b[1]
 				p = hinge + (p - hinge).normalized() * reach
+			if c.tail != 0:
+				# Bound every link in the runner's frame, independent of the
+				# previous link's swing. Positive Z trails the direction of travel.
+				var axes := xf.basis.orthonormalized()
+				var trail := axes.inverse() * (p - hinge) / reach
+				var pace := smoothstep(0.55, 2.0, ground_speed)
+				var wave := sin(_clock * 9.0 - n * 1.1 + c.phase)
+				var stream := Vector3(c.tail * 0.19, -0.18 + c.tail * 0.16 + wave * 0.19, 1.0)
+				trail = trail.lerp(stream, pace * 0.82)
+				trail.z = maxf(trail.z, lerpf(0.02, 0.8, pace))
+				trail.y = minf(trail.y, 0.22 * trail.z)
+				p = hinge + axes * trail.normalized() * reach
 			l.pos = p
 			var basis_w := (xf.basis * joint.basis).orthonormalized()
 			var dir := (basis_w.inverse() * (p - hinge)).normalized()

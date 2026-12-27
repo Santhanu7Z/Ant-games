@@ -152,11 +152,12 @@ func _cloth_views() -> void:
 	_look(Vector3(-0.7, 0.68, 4.7), Vector3(0.15, 1.12, 1.5), 40.0)
 	await _shot("pip_cloth_idle")
 	if wanted.is_empty() or "pip_cloth_run" in wanted:
+		ant.set_expression(&"determined")
 		ant.set_locomotion(2.6)
 		RenderingServer.render_loop_enabled = false
-		for i in 30:
-			ant.position.z -= 2.6 / 30.0
+		for i in 36:
+			ant.position.z -= 2.6 * ant.get_process_delta_time()
 			await process_frame
 		RenderingServer.render_loop_enabled = true
-		_look(ant.position + Vector3(-0.7, 0.85, 3.4), ant.position + Vector3(0.1, 1.08, 0.0), 42.0)
+		_look(ant.position + Vector3(-2.95, 0.79, -1.25), ant.position + Vector3(0, 0.94, 0.04), 39.0)
 		await _shot("pip_cloth_run")

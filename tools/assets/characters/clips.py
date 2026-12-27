@@ -107,6 +107,11 @@ class Clips:
 
     def _gait(self, u, L, duty, bob, lift, lean, swing, run):
         y, p = self.y, self.base(stand=False)
+        driving = run and y.get("drive_knee", False)
+        if driving:
+            lean += 6 * run
+            lift *= 1.32
+            swing *= 1.18
         L *= y["stride"]
         for s, off in (("_r", 0.0), ("_l", 0.5)):
             k = (u + off) % 1.0
@@ -122,6 +127,9 @@ class Clips:
                 h0, h1 = 2 * v ** 3 - 3 * v ** 2 + 1, -2 * v ** 3 + 3 * v ** 2
                 z = h0 * half - h1 * half + (v ** 3 - 2 * v ** 2 + v) * m * 0.9 + (v ** 3 - v ** 2) * m * 0.9
                 h = lift * np.sin(np.pi * v ** (0.85 if run else 1.0)) ** 1.25
+                if driving:
+                    # Reach behind on toe-off and lead with the knee on recovery.
+                    z += 0.072 * np.sin(TAU * v) * np.sin(np.pi * v)
                 a = -(30 + 14 * run) * (1 - ease(v / 0.65)) + 20 * ease((v - 0.45) / 0.55)
             p["foot" + s] = (y["width"] * (0.0 if not run else -0.5) - 0.022, h, z)
             p["foot" + s + "_a"] = (a, -y["toe"] * (0.4 if not run else 0.15))
