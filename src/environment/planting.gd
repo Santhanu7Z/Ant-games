@@ -3,6 +3,7 @@ extends Node3D
 ## then tall clover and grass, which keeps routes open and frames them.
 const Layout = preload("res://src/environment/layout.gd")
 const Scatter = preload("res://src/environment/scatter.gd")
+const Meadow = preload("res://src/environment/meadow.gd")
 ## Apply this after the plant, angle and tint have been sampled. Skipping
 ## earlier advances the shared generator differently at every later site.
 class PlantScatter extends Scatter:
@@ -32,7 +33,11 @@ func _ready() -> void:
 		_crumbs()
 		_near_ground()
 	_lawn()
-	_outer_meadow()
+	var meadow := Meadow.new()
+	meadow.kit = kit
+	meadow.density = density
+	add_child(meadow)
+	instances += meadow.instances
 	if kit.quality > 0:
 		_drifting_seeds()
 
@@ -295,12 +300,6 @@ func _lawn() -> void:
 			far.add(_m("clover_far"), _pose(p, size, 0.2), _tint())
 		else:
 			far.add(_m("grass_far"), _pose(p, size, 0.3), _tint(1.0))
-	# Beyond the original clearing, patches of clover flank a winding mown walk.
-	for i in int(22000 * density):
-		var p := _spot(Rect2(-378, -368, 756, 746))
-		if yard.has_point(p) or absf(p.x - 80.0 * sin(p.y / 75.0)) < 7.0:
-			continue
-		far.add(_m("clover_far" if patches.get_noise_2d(p.x * 0.45, p.y * 0.45) > 0.12 else "grass_far"), _pose(p, rng.randf_range(1.0, 1.3), 0.2), _tint(1.0))
 	for i in int(420 * density):
 		var p := _spot(yard)
 		if Layout.HERO.has_point(p) or Layout.planting_distance(p) < 2.0:
@@ -309,27 +308,3 @@ func _lawn() -> void:
 		if n > 0.0 or rng.randf() < 0.3:
 			accents.add(_pick(["daisy_b", "dandelion", "dandelion", "dandelion_puff"]), _pose(p, rng.randf_range(0.8, 1.3)), Color.WHITE)
 	instances += far.flush(self) + accents.flush(self)
-
-## Soft meadow cover is intentionally traversable, like the central grass.
-## Layer low clover and grasses in irregular drifts instead of a uniform green plane.
-func _outer_meadow() -> void:
-	var distant := PlantScatter.new(64.0, 0.0, false)
-	var foreground := PlantScatter.new(36.0, 65.0, true)
-	foreground.detail = 2.0
-	var blooms := PlantScatter.new(48.0, 125.0, true)
-	blooms.detail = 3.0
-	var area := Rect2(-369, -365, 738, 734)
-	for i in int(21000 * density):
-		var p := _spot(area)
-		if Rect2(-116, -110, 232, 226).has_point(p) or Layout.on_course(p):
-			continue
-		var meadow := patches.get_noise_2d(p.x * 0.28, p.y * 0.28)
-		if meadow < -0.24 and rng.randf() < 0.75:
-			continue
-		var size := rng.randf_range(0.72, 1.27)
-		distant.add(_m("clover_far" if meadow > 0.06 else "grass_far"), _pose(p, size, 0.25), _tint(1.0))
-		if rng.randf() < 0.36:
-			foreground.add(_pick(["clover_low_a", "clover_low_b", "grass_c"]), _pose(p, size * 0.9, 0.2), _tint())
-		if meadow > 0.18 and rng.randf() < 0.055:
-			blooms.add(_pick(["daisy_b", "dandelion", "dandelion_puff"]), _pose(p, size, 0.1), Color.WHITE)
-	instances += distant.flush(self) + foreground.flush(self) + blooms.flush(self)

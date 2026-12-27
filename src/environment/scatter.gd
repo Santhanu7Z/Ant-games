@@ -6,6 +6,8 @@ var reach: float
 var shadow: bool
 ## Above 1 keeps detail longer: small open shapes break when the engine simplifies them.
 var detail: float = 1.0
+## Nearer than this a finer set stands in; give both sets the same chunk size.
+var begin: float = 0.0
 var _cells: Dictionary = {}
 
 func _init(chunk_size: float, visible_to: float, casts_shadow: bool) -> void:
@@ -44,6 +46,9 @@ func flush(parent: Node3D) -> int:
 			# Ranges are measured from the chunk centre.
 			node.visibility_range_end = reach + chunk * 0.7
 			node.visibility_range_end_margin = 2.0
+		if begin > 0.0:
+			node.visibility_range_begin = begin + chunk * 0.7
+			node.visibility_range_begin_margin = 2.0
 		if not shadow:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(node)

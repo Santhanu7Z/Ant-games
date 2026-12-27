@@ -53,6 +53,7 @@ func run(t, tree: SceneTree) -> void:
 			solid = solid and not _drop(space, Vector2(x, z)).is_empty()
 	t.check(solid, "ground is solid across the yard")
 	_check_outer_lawn(t, space)
+	_check_tree(t, yard, space)
 	_check_props(t, tree, space)
 	_check_floor(t, yard, space)
 	_check_loads(t, yard, space)
@@ -90,12 +91,27 @@ func _check_outer_lawn(t, space: PhysicsDirectSpaceState3D) -> void:
 	var supported := true
 	for x in range(-350, 351, 50):
 		for z in range(-350, 351, 50):
-			if abs(x) < 120 and abs(z) < 120:
+			if abs(x) < 120 and abs(z) < 120 or Vector2(x, z).distance_to(Vector2(Layout.TREE.x, Layout.TREE.y)) < 70.0:
 				continue
 			var hit := _drop(space, Vector2(x, z))
 			if hit.is_empty() or absf(hit.position.y) > 0.02:
 				supported = false
 	t.check(supported, "outer lawn supports travel across all four quadrants")
+
+## The leafcutters' oak stands clear of the course, and its broad branch is level enough to fight on.
+func _check_tree(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
+	var tree: Node3D = yard.parts.great_tree
+	var foot := Vector2(Layout.TREE.x, Layout.TREE.y)
+	t.check(Layout.course_distance(foot) > 31.9, "the oak stands well inside the loop of the course")
+	var level := true
+	var from: Vector3 = tree.BROAD[0]
+	var to: Vector3 = tree.BROAD[1]
+	for i in 9:
+		for side in [-7.0, 0.0, 7.0]:
+			var at := tree.to_global(from.lerp(to, i / 8.0) + Vector3(side, 0, 0))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 8.0, at + Vector3.DOWN * 8.0))
+			level = level and not hit.is_empty() and absf(hit.position.y - 172.5) < 3.0
+	t.check(level, "the broad branch is solid and level, 14 cm across for its whole length")
 
 func _check_props(t, tree: SceneTree, space: PhysicsDirectSpaceState3D) -> void:
 	var counts := {"settlement_fence": 4, "settlement_lamp": 5, "settlement_rack": 1, "fallen_leaf": Layout.BIG_LEAVES.size(), "canopy_clover": 9}

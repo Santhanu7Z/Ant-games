@@ -57,6 +57,10 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 				var label := source.resource_name if source else "plant"
 				if file == &"edging" and label == "stone":
 					label = "paving"
+				if file == &"meadow" and node.name.begins_with("bush"):
+					label = "shrub"
+				if file == &"great_tree":
+					label = {"bark": "tree_bark", "wood": "tree_wood", "thread": "tree_wood", "leafcloth": "tree_cloth", "glow": "tree_glow", "ember": "tree_ember", "plant": "shrub"}.get(label, "tree_wood")
 				if file == &"backdrop":
 					label = "far_lit" if label in ["window", "glow"] else ("far_leaf" if label == "plant" else "far")
 				m.surface_set_material(i, material(label))
@@ -87,6 +91,18 @@ func _create(name: String) -> Material:
 	match name:
 		"plant":
 			return shader("foliage", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise")})
+		"tree_bark":
+			return shader("tree", {"grain": texture("bark"), "grain_n": texture("bark_n"), "moss_tex": texture("moss"), "noise_tex": texture("noise"), "sculpt": 1.0, "moss_amount": 0.30})
+		"tree_wood":
+			return shader("tree", {"grain": texture("wood"), "grain_n": texture("wood_n"), "moss_tex": texture("moss"), "noise_tex": texture("noise"), "uv_scale": 0.4, "normal_strength": 0.5})
+		"tree_cloth":
+			return shader("tree", {"grain": texture("leaf"), "noise_tex": texture("noise"), "cloth": 1.0})
+		"tree_glow":
+			return shader("tree", {"grain": texture("leaf"), "noise_tex": texture("noise"), "cloth": 1.0, "glow": 5.5})
+		"tree_ember":
+			return shader("tree", {"grain": texture("leaf"), "noise_tex": texture("noise"), "cloth": 1.0, "glow": 1.6})
+		"shrub":
+			return shader("shrub", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise")})
 		"moss":
 			return shader("moss", {"moss_tex": texture("moss")})
 		"water":
