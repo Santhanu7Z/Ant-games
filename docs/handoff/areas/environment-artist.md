@@ -1,5 +1,13 @@
 # environment-artist
 
+## Surface particles
+
+`yard.surface_fx.emit_step(pos, speed)`, `emit_land(pos, impact_speed)` and `emit_wheel(pos, velocity)` take world positions and cm/s. Steps accept an optional third argument of `&"dirt"`, `&"moss"` or `&"water"`. Visible player and creature groups and the world's towed trolley are sampled automatically. Avoid double-triggering tracked actors.
+
+Ground.surface_at uses route and clearing boundaries, colony earth, pond and puddle outlines. Fine texture variation remains visual. A single shadowless MultiMesh on layer 18 recycles 24 four-grain contacts over 0.38 s. It hides when empty. Fast turns and hard landings disturb moss. Water spray starts at the film or bank.
+
+Godot 4.3 environment, wake, pond_mirror, dandelion_hill and shared_materials passed headlessly (63) and on Forward+ llvmpipe (66). No script errors. The headless dummy renderer still logs null meshes. S1 home and S2 nest at 320×180 Q0 matched byte-for-byte with the FX layer excluded in simultaneous views. The landing control differed. The original outer-lawn ray hit a prop at (-50, -150) on 5f138b7. The test now probes just above the lawn and requires YardGround at every point.
+
 ## State
 - In and working: golden-hour light, painted sky, haze, textured terrain with relief, planting, leafcutter settlement, pond with real reflections, ice cream, soda can, flowerpot, house, fence, trees, rival colonies, carved signs. Every part is a file in `src/environment/`, loaded by `src/yard.gd` from its `PARTS` list.
 - Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
