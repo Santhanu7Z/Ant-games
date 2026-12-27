@@ -1,5 +1,13 @@
 # Lead
 
+## Items 17–21 · Gum and course follow-up from cd186f4
+
+**DONE** — Pushed the v5 fast-forward, then 61e880d (gum) and f42165e (course) on `claude/items-17-21`. Gum now has two roughness levels, warm transmission and broken soil patches. The course uses shallow shader relief along the wheel paths, scattered verge litter, ferns and a dandelion landmark. Collision and raycast logic are unchanged.
+
+**IN PROGRESS** — No edits outstanding. Godot 4.3 Forward+ at yard quality 2 saved all three fixtures successfully. The hill has a clear cross-road shadow and foreground foliage. Wheel channels are subtler in the mid view. The full 4.3 suite reported 0 failures and scale passed for 185 models with 0 unlisted. The earlier 4.7.2 run hit four mission reload failures that passed on CI’s 4.3.
+
+**NEXT STEP** — Independently rejudge `dropped_gum`, `course_mid` and `course_hill`, especially rut visibility against gravel. The scores below predate these changes.
+
 ## 27 December · Claude · Judge items, steps 1-4 (bundle v5, from b18f162)
 
 **Independent judge: every frame still FAILS.** Nothing here is mergeable as visual work without another round. Criteria numbers are those of `.claude/agents/visual-judge.md`; the judge saw only the nine fixture frames (no own angles, no character line-up).
