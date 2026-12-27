@@ -303,9 +303,10 @@ def death(p, t):
     roll = smooth(t / .5)
     fold = smooth((t - .35) / .5)
     slump = smooth((t - .45) / .3)
-    p.turn("root", x=-.08 * slump, z=(math.pi - .34 * slump) * roll, move=(.7 * roll, .55 * hop - .11 * roll, 0))
+    # Front end propped a little, so the face and its dead eyes clear the soil.
+    p.turn("root", x=.16 * slump, z=(math.pi - .34 * slump) * roll, move=(.7 * roll, .55 * hop - .10 * roll, 0))
     p.turn("abdomen", x=-.04 * slump, y=.16 * slump)
-    face(p, t, .6 * (1 - fold), -.5 * slump, .55 * slump)
+    face(p, t, .6 * (1 - fold) - .12 * slump, -.5 * slump, .18 * slump)
     d = p.delta("root")
     turn = d.to_3x3()
     for leg in rig.legs:
@@ -314,7 +315,7 @@ def death(p, t):
         rest = np.array(d @ Vector(leg["joints"][3]))
         lively = V(0, .12 * math.sin(t * 40 + i * 2 + x), 0) * (1 - fold) * roll
         p.feet[leg["name"]] = lerp(leg["joints"][3], rest, roll) + lively
-        # Curled like a closing hand: knees out, shins over the belly, feet crossing. One leg falls open.
+        # Curled like a loose hand: knees out, each leg its own height, none through another. One falls open.
         late = smooth((t - .32 - .05 * ((3 * i + 2 * (x > 0)) % 5)) / .42)
         ankle, toe, pole = CURL[leg["name"]]
         p.folds[leg["name"]] = (np.array(d @ Vector(ankle)), np.array(turn @ Vector(toe)), late)
@@ -323,10 +324,14 @@ def death(p, t):
 
 # In the body's own frame, belly at -y: ankle, toe direction, knee direction.
 CURL = {
-    "legL0": (V(-.62, .02, -1.25), V(.5, .1, -.6), V(-1, -.24, -.8)), "legR0": (V(.70, -.12, -1.20), V(-.3, .2, -.7), V(1, -.5, -.5)),
-    "legL1": (V(-.05, -.34, -.62), V(.8, .4, -.25), V(-.5, -1, -.35)), "legR1": (V(.42, -.30, -.50), V(-.9, .3, .3), V(1, -.05, -.25)),
-    "legL2": (V(-.62, .10, -.20), V(.9, .1, -.4), V(-.8, .6, .3)), "legR2": (V(.08, -.42, -.18), V(-.6, .5, -.5), V(1, -.60, .35)),
-    "legL3": (V(-.10, -.34, .12), V(.7, .4, -.5), V(-.7, .8, .8)), "legR3": (V(1.75, .70, 1.25), V(.8, .5, .3), V(1, -.35, .5)),
+    "legL0": (V(-1.30, 0.03, -1.55), V(0.47, 0.54, -0.40), V(-0.96, -0.43, -0.55)),
+    "legR0": (V(1.34, 0.16, -1.33), V(-0.29, 0.63, -0.68), V(0.98, -0.66, -0.52)),
+    "legL1": (V(-0.75, -0.30, -0.95), V(0.90, 0.40, -0.20), V(-1.00, -0.80, -0.20)),
+    "legR1": (V(0.60, -0.45, -0.80), V(-0.80, 0.50, 0.00), V(1.00, -0.70, -0.10)),
+    "legL2": (V(-0.52, -0.45, -0.09), V(0.94, 0.30, 0.10), V(-0.97, -0.77, 0.21)),
+    "legR2": (V(0.81, -0.20, 0.04), V(-0.73, 0.63, 0.30), V(1.08, -0.62, 0.32)),
+    "legL3": (V(-0.83, -0.20, 0.71), V(0.56, 0.51, 0.68), V(-1.06, -0.56, 0.73)),
+    "legR3": (V(1.47, 1.69, 1.16), V(0.70, 0.32, 0.60), V(1.21, -0.43, 0.39)),
 }
 
 build("spider", s, rig, {

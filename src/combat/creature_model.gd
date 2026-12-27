@@ -62,6 +62,7 @@ func _material(label: String, stem: String, data: Dictionary) -> ShaderMaterial:
 		mat.set_shader_parameter("hair", label == "hair")
 		if label == "eye":
 			_eye = mat
+			mat.set_shader_parameter("dead_dark", data.get("dead_eye", 0.0))
 	_mats.append(mat)
 	return mat
 

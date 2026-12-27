@@ -3,6 +3,7 @@ render_mode cull_back;
 // Eyes and hair: colour comes from the vertices.
 uniform bool hair = false;
 uniform float dull : hint_range(0.0, 1.0) = 0.0; // clouded over in death
+uniform float dead_dark : hint_range(0.0, 1.0) = 0.0; // 1: the dead eye stays near black
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
 varying vec3 paint;
 
@@ -43,6 +44,8 @@ void fragment() {
 		float film = 0.35 + 0.65 * smoothstep(0.25, 0.95, facing);
 		ALBEDO = mix(ALBEDO, ALBEDO * 0.45 + vec3(0.050, 0.054, 0.052) * film, dull * step(0.004, max(paint.r, max(paint.g, paint.b))));
 		EMISSION *= 1.0 - dull * 0.55;
+		ALBEDO = mix(ALBEDO, vec3(0.008, 0.012, 0.011) + vec3(0.020, 0.024, 0.026) * film, dull * dead_dark);
+		EMISSION *= 1.0 - dull * dead_dark * 0.85;
 	}
 	ALBEDO = mix(ALBEDO, vec3(1.0, 0.86, 0.7), flash * 0.7);
 }
