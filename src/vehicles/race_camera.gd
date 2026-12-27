@@ -5,7 +5,8 @@ const Course = preload("res://src/vehicles/race_course.gd")
 var _pace := 0.0
 var _shake := 0.0
 var _swing := 0.0
-var _focus := Vector3.ZERO
+var _focus := Vector3.ZERO     # both measured from the cart
+var _offset := Vector3.ZERO
 var _clock := 0.0
 
 func _ready() -> void:
@@ -50,8 +51,8 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	at.y = body.height
 	var ahead := Course.tangent(body.distance)
 	var out := Course.normal(body.distance)
-	var back := lerpf(4.5, 5.3, _pace) - 0.4 * minf(1.0, body.boost)
-	var lift := lerpf(4.7, 5.1, _pace)
+	var back := lerpf(4.3, 4.9, _pace) - 0.4 * minf(1.0, body.boost)
+	var lift := lerpf(5.0, 5.4, _pace)
 	# Follow the road, not the tail: inside the bunting and the kerbs.
 	var trail := Course.flat_point(body.distance - back, clampf(body.lane - _swing * 1.6, -8.6, 8.6))
 	trail.y = at.y
@@ -59,7 +60,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	want.y = maxf(want.y, Course.height(body.distance - back, body.lane) + 1.4)
 	var turn := Course.flat_point(body.distance + 9.0 + 6.0 * _pace, body.lane * 0.6)
 	turn.y = Course.height(body.distance + 4.0, 0.0) + 0.55
-	var look := at.lerp(turn, 0.22) + Vector3.UP * 1.15
+	var look := at.lerp(turn, 0.22) + Vector3.UP * 1.2
 	if countdown > 0.0:
 		# Start in front of the leaders, slip down the outside of the grid and
 		# settle behind the cart. Stays over the track, where nothing grows.
@@ -67,14 +68,16 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 		var along: float = body.distance + lerpf(12.5, -back, t)
 		var lane := lerpf(lerpf(-0.8, body.lane, t), 9.0, sin(t * PI))
 		var pass_by := Course.flat_point(along, lane)
-		pass_by.y = Course.height(along, lane) + lerpf(1.5, 4.7, t)
+		pass_by.y = Course.height(along, lane) + lerpf(1.5, 5.0, t)
 		want = pass_by.lerp(want, smoothstep(0.75, 1.0, t))
 		var grid := Course.flat_point(body.distance + 4.0, 0.0) + Vector3.UP * 1.5
 		look = grid.lerp(look, smoothstep(0.35, 1.0, t))
 		blend = 1.0
-	global_position = global_position.lerp(want, blend)
-	_focus = look if snap or countdown > 0.0 else _focus.lerp(look, 1.0 - exp(-dt * 10.0))
-	look_at(_focus, Vector3.UP + out * clampf(body.roll * 0.5, -0.12, 0.12))
+	# Eased as an offset from the cart: eased in the open it trails at speed.
+	_offset = _offset.lerp(want - at, blend)
+	global_position = at + _offset
+	_focus = look - at if snap or countdown > 0.0 else _focus.lerp(look - at, 1.0 - exp(-dt * 10.0))
+	look_at(at + _focus, Vector3.UP + out * clampf(body.roll * 0.5, -0.12, 0.12))
 	h_offset = sin(_clock * 53.0) * _shake * 0.12
 	v_offset = sin(_clock * 71.0) * _shake * 0.12
 	fov = lerpf(fov, 58.0 + 11.0 * _pace + (7.0 if body.boost > 0.0 else 0.0), 1.0 - exp(-dt * 4.0))
