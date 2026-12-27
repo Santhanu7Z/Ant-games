@@ -49,7 +49,7 @@ func _pigeon(t) -> void:
 	sim.ambush.armed = true
 	_lead_to_finish(sim)
 	sim.step(DT, 0.0, 0.0, 1.0)
-	t.check(sim.ambush.victim == 1 and sim.ambush.holds_pip, "the pigeon comes for a leading Pip and takes Onyx")
+	t.check(sim.ambush.victim == 1 and sim.ambush.holds_pip, "the pigeon comes for a leading Pip and eats Onyx")
 	for i in range(3600):
 		if sim.bodies[0].finished_at >= 0.0:
 			break
@@ -120,8 +120,23 @@ func _first_race(t, tree) -> void:
 			break
 		said.append(world.hud.dialogue.find_children("*", "Label", true, false).map(func(l): return l.text))
 		world.story.dialogue.advance()
-	t.check(world.campaign.flags.get("pigeon_now", false) and str(said).contains("taken Onyx"), "people speak of Onyx being taken")
+	t.check(world.campaign.flags.get("pigeon_now", false) and str(said).contains("ate Onyx"), "people speak of Onyx being eaten")
 	t.check(not str(said).contains("walked away"), "and nobody says everyone walked away")
+	var encounters = world.encounters
+	encounters.refresh()
+	encounters.gather(true)
+	t.check(not encounters.leaders.onyx.visible and encounters.leaders.ember.visible, "Onyx is gone from the grid")
+	world.start_race()
+	var riders: Array = world.race.sim.bodies.map(func(b): return b.rider)
+	t.check(riders.size() == 4 and "onyx" not in riders and world.race.drivers.size() == 4, "and never races again")
+	world.race.reset()
+	world.end_race(1, 30.0)
+	var saved := Campaign.new()
+	saved.colonies.from_data(world.campaign.colonies.to_data())
+	var named := false
+	for i in range(60):
+		named = named or "Onyx" in str(saved.colonies.tick().get("text", ""))
+	t.check(world.campaign.flags.get("onyx_dead", false) and not named, "he stays dead and out of the news after saving")
 	world.queue_free()
 	await tree.process_frame
 

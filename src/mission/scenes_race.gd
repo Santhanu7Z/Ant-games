@@ -72,7 +72,7 @@ const SCENES := {
 	"result": [
 		{"if": ["place=1", "!first_race"], "who": "thistle", "say": "Pip's first! He was clear over the line, I saw it. Does anyone want to argue?", "act": "cheer", "mood": "happy", "sfx": "crowd"},
 		{"if": ["place=1", "first_race"], "who": "thistle", "say": "That's Pip first again, in {time}.", "act": "cheer", "mood": "happy", "sfx": "crowd"},
-		{"if": ["pigeon_now"], "who": "thistle", "say": "That bird's taken Onyx. Somebody go and tell the carpenters.", "mood": "sad"},
+		{"if": ["pigeon_now"], "who": "thistle", "say": "That bird ate Onyx. Somebody has to tell the carpenters.", "mood": "sad"},
 		{"if": ["place>1"], "who": "thistle", "say": "Pip's {nth}. We have to give up a plot, that's what we all signed. I'll go and move the marker.", "mood": "sad"},
 		{"if": ["place=1", "!first_race"], "who": "juniper", "say": "You won! Get out, get out, I need to look at the back axle. Did you hear it? I've been listening to it since the first corner.", "act": "celebrate", "mood": "happy"},
 		{"if": ["place=1", "!first_race"], "who": "pip", "say": "I thought that was Mint."},
@@ -88,7 +88,7 @@ const SCENES := {
 		{"if": ["stake=captives"], "who": "pip", "ask": [
 			{"say": "[Wave to them]", "set": {"waved": true}, "to": "waved"},
 			{"say": "I want to race for them again.", "to": "vow"}]},
-		{"if": ["stake=bridge", "pigeon_now"], "who": "pip", "say": "I can't ask him about the trail now.", "mood": "sad", "note": "The pigeon took Onyx before the finish. The west trail's still shut.", "to": "vale"},
+		{"if": ["stake=bridge", "pigeon_now"], "who": "pip", "say": "I can't ask him about the trail now.", "mood": "sad", "note": "The pigeon ate Onyx before the finish. The west trail's still shut.", "to": "vale"},
 		{"if": ["stake=bridge", "place=1"], "who": "onyx", "say": "The trail's open. I said it would be.", "mood": "happy", "set": {"bridge_open": true}, "rel": [["leafcutter", "carpenter", 22]], "note": "I came first, so Onyx is opening the west trail.", "to": "vale"},
 		{"if": ["stake=bridge"], "who": "onyx", "say": "I said first. Ask me again.", "rel": [["leafcutter", "carpenter", 3]], "note": "I didn't come first, so the west trail's staying shut. Onyx said I could ask again.", "to": "vale"},
 		{"if": ["stake=none", "place=1"], "who": "ember", "say": "You could have had them back today.", "mood": "neutral", "to": "vale"},

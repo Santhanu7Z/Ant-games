@@ -38,6 +38,7 @@ func start() -> bool:
 	world.race.pigeon_due = first
 	world.race.laps = 1 if first else world.race.LAPS
 	world.campaign.flags.erase("pigeon_now")
+	world.race.absent = ["onyx"] if world.story.flag("onyx_dead") else []
 	world.race.start(world.quest.design)
 	world.hud.race.start()
 	world._refresh_hud()
@@ -50,7 +51,9 @@ func finish(place: int, seconds: float) -> void:
 	var taken: int = world.race.sim.ambush.victim if world.race.sim != null else -1
 	if taken >= 0:
 		world.campaign.flags.pigeon_now = true
-		world.campaign.note("A pigeon blew me off the course and made off with %s." % str(world.race.RACER_ROLES[taken]).capitalize(), "world")
+		world.campaign.flags.onyx_dead = true
+		world.campaign.colonies.fall("Onyx")
+		world.campaign.note("A pigeon blew me off the course. It ate Onyx. He isn't coming back.", "world")
 	var land_before: int = world.campaign.land
 	world.campaign.apply_result(place)
 	world._share_experience()
@@ -76,8 +79,8 @@ func finish(place: int, seconds: float) -> void:
 	world.story.begin("result")
 
 func _finishing_order(place: int) -> Array:
-	var racers := range(Colonies.RACER_COLONY.size())
-	if world.race.positions.size() < racers.size():
+	var racers := range(world.race.positions.size())
+	if racers.is_empty():
 		return []
 	var rank := func(i: int) -> float:
 		if i == 0:
@@ -89,7 +92,7 @@ func _finishing_order(place: int) -> Array:
 	var rivals := racers.slice(1)
 	rivals.sort_custom(func(a, b): return rank.call(a) < rank.call(b))
 	rivals.insert(clampi(place - 1, 0, rivals.size()), 0)
-	return rivals.map(func(i): return Colonies.RACER_COLONY[i])
+	return rivals.map(func(i): return Colonies.RACER_COLONY[world.race.RACER_ROLES.find(world.race.sim.bodies[i].rider)])
 
 func reckon() -> void:
 	world.campaign.flags.first_race = true

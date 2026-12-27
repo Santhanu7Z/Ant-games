@@ -56,6 +56,8 @@ const DISPUTES := [
 var relations: Dictionary = START.duplicate()
 var holdings: Dictionary = START_HOLDINGS.duplicate()
 var recent: Array = []
+## Names of the dead. News that needs them never happens again.
+var fallen: Array = []
 var turn: int = 0
 
 static func key(a: String, b: String) -> String:
@@ -109,12 +111,18 @@ func after_race(order: Array) -> String:
 	return "The %s have got the plot we lost." % str(INFO[winner].name).to_lower()
 
 ## One quarrel or settlement between two rivals. Deterministic for a given save.
+func fall(who: String) -> void:
+	if who not in fallen:
+		fallen.append(who)
+
 func tick() -> Dictionary:
 	turn += 1
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7919 * turn + 131
 	var pool: Array = []
 	for event in DISPUTES:
+		if fallen.any(func(name): return name in event.text):
+			continue
 		var value := relation(event.a, event.b)
 		if value < int(event.get("low", -100)) or value > int(event.get("high", 100)) or event.id in recent:
 			continue
@@ -134,7 +142,7 @@ func tick() -> Dictionary:
 	return chosen
 
 func to_data() -> Dictionary:
-	return {"relations": relations.duplicate(), "holdings": holdings.duplicate(), "recent": recent.duplicate(), "turn": turn}
+	return {"relations": relations.duplicate(), "holdings": holdings.duplicate(), "recent": recent.duplicate(), "turn": turn, "fallen": fallen.duplicate()}
 
 func from_data(data: Dictionary) -> void:
 	var saved: Variant = data.get("relations", {})
@@ -148,3 +156,5 @@ func from_data(data: Dictionary) -> void:
 	var used: Variant = data.get("recent", [])
 	recent = used.duplicate() if used is Array else []
 	turn = maxi(0, int(data.get("turn", 0)))
+	var dead: Variant = data.get("fallen", [])
+	fallen = dead.duplicate() if dead is Array else []

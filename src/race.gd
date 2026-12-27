@@ -42,6 +42,7 @@ var sim: Sim
 var pigeon_due: bool = false
 ## Also set before start().
 var laps: int = LAPS
+var absent: Array = []
 var _pigeon: Pigeon
 var _track: Track
 var _dust: Dust
@@ -67,7 +68,7 @@ func _ready() -> void:
 func start(design: Dictionary) -> void:
 	if active:
 		return
-	sim = Sim.new(design)
+	sim = Sim.new(design, true, absent)
 	sim.set_laps(laps)
 	sim.clash.connect(_on_clash)
 	sim.took_gate.connect(_on_gate)
@@ -85,9 +86,11 @@ func start(design: Dictionary) -> void:
 	message = ""
 	message_timer = 0.0
 	lost_parts = {}
-	finish_times = [-1.0, -1.0, -1.0, -1.0, -1.0]
-	for i in range(RACER_ROLES.size()):
-		var role: String = RACER_ROLES[i]
+	finish_times = []
+	finish_times.resize(sim.bodies.size())
+	finish_times.fill(-1.0)
+	for i in range(sim.bodies.size()):
+		var role: String = sim.bodies[i].rider
 		var cart := Cart.new()
 		cart.follow_enabled = false
 		cart.racing = true
@@ -306,7 +309,7 @@ func get_telemetry() -> Dictionary:
 		"place": rank, "racers": sim.bodies.size(), "lap": clampi(1 + int(maxf(0.0, me.distance) / LENGTH), 1, sim.laps), "laps": sim.laps,
 		"time": elapsed, "speed": me.speed, "top_speed": maxf(me.top, me.stats.wind_speed), "progress": clampf(me.distance / sim.goal, 0.0, 1.0),
 		"countdown": countdown, "message": message if message_timer > 0.0 else "", "off_track": me.surface == Course.Surface.MOSS,
-		"order": order.map(func(i): return RACER_ROLES[i]),
+		"order": order.map(func(i): return sim.bodies[i].rider),
 		"durability": me.condition(), "sail": -1 if me.stats.sails.is_empty() else int(me.sail_up), "wind": me.wind, "surface": Course.SURFACE_NAMES[me.surface],
 		"boost": me.boost, "gum_left": sim.traps.left(0), "tilt": me.tilt, "lost": lost_parts.duplicate(),
 	}

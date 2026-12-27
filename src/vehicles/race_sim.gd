@@ -31,15 +31,18 @@ var goal := Course.LENGTH * LAPS
 var traps := Traps.new()
 var ambush := Ambush.new()
 
-func _init(player_design: Dictionary, with_rivals: bool = true) -> void:
+## absent: rivals who will never race again.
+func _init(player_design: Dictionary, with_rivals: bool = true, absent: Array = []) -> void:
 	refill.resize(Course.GATES + 1)
 	refill.fill(0.0)
 	_enter(player_design, 0, "pip")
 	drivers.append(null)
 	if with_rivals:
-		for i in range(RIVALS.size()):
-			_enter(Rivals.design(RIVALS[i]), i + 1, RIVALS[i])
-			drivers.append(Driver.new(RIVALS[i]))
+		for id in RIVALS:
+			if id in absent:
+				continue
+			_enter(Rivals.design(id), bodies.size(), id)
+			drivers.append(Driver.new(id))
 
 func _enter(design: Dictionary, slot: int, rider: String) -> void:
 	var body := Body.new()

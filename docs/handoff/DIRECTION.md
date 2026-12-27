@@ -25,7 +25,7 @@ Decisions so far, newest last. Later ones win.
 20. Start on a main menu with New Game and Load Game. Play the opening cinematic when the player chooses New Game. Allow for future Pip appearance customization.
 21. Use procedural instancing, PBR textures, planar reflections, volumetric light, color grading and emissive bloom where they improve the scene. Verify changes against the judge and previously approved views.
 22. After Game Over the player returns to the main menu and chooses which save to load (27 December).
-23. The rival the pigeon takes is the big black ant, Onyx. He is a named leader, so for now he returns in later races.
+23. The pigeon eats the big black ant, Onyx. He is dead and there is no coming back (27 December; replaces the earlier "returns for now").
 24. The first race is one lap. Lap counts for later races have not been decided.
 
 ## Open questions
