@@ -36,25 +36,26 @@ Finish one act before starting the next. Quality comes before features, so **Act
 | Losing the last plot ends the game | "Pip is their only hope left" | Keep: this is why the second race matters |
 | After Onyx, nobody leads the carpenters | Sergeant Burl | Burl takes the seat and the talk; whether he also drives is open |
 
-## Questions for the owner
-1. **Fighting before Act III.** Pip is a pacifist who learns to defend himself only in Act III, but today he hits and kills the scorpion, spider and centipede with his staff. Suggestion: he fends them off and they retreat, and nothing dies by his hand until the final choice. Until answered, combat stays as it is.
-2. **Opening script version 5**, below.
+## Owner's answers, 27 December
+- Fighting stays as it is for now: Pip can still kill creatures. It may change later.
+- Script version 5 was rejected as "too rhyming poetic; people should clearly get the picture of what happens".
 
-## Opening script, version 5 (draft, not approved, not recorded)
-Narrator Juniper. Same cues and windows as version 4, so the music and cutting can stay. The pictures under lines 2 to 8 must be restaged.
+## Opening script, version 6 (draft, not approved, not recorded)
+Narrator Juniper. Clarity first: every line says who did what, and why, so that someone who knows nothing can retell the story afterwards. Cue times are set after approval, and pictures are cut to match the words.
 
-| n | Window (s) | Line |
-|---|---|---|
-| 1 | 8.4 | My name's Juniper. I'm a leafcutter. We live up in that tree, at the edge of the garden, and there are four other colonies down below us. |
-| 2 | 8.0 | It rained for days, and the fire ants' nest filled up with water. They live underground. Most of them didn't get out. |
-| 3 | 8.6 | The ones who did said they'd never sleep anywhere low again. Our tree's the highest place there is, so they came for that. |
-| 4 | 8.0 | The other colonies got pulled in after that. I was little. I thought everybody's food tasted of smoke. |
-| 5 | 9.6 | Pip's dad was in charge of our front line. He used to stop on his way past and ask me what I was making. |
-| 6 | 9.0 | That's Ember. She leads their soldiers. She got as far as the upper branches, and he went out to stop her. |
-| 7 | 6.8 | She killed him. My dad went and found Pip, and brought him home to live with us. |
-| 8 | 12.6 | Everybody thought he'd grow up and be a soldier too. He won't do it. He's told them so to their faces, and most of them don't talk to him now. The Queen does. |
-| 9 | 8.0 | There's an old ant called Thistle who isn't from any colony. He got all five queens to stop. If you want land now, you race for it. |
-| 10 | 3.9 | It's called the Ant Games. Pip's driving for us. |
-| 11 | 6.2 | That's Onyx, from the carpenters. Vale's a weaver, and Mint's with the trap-jaws. |
-| 12 | 2.4 | And Ember's driving too. |
-| 13 | 6.4 | I told Pip I'd build him something that could keep up with them. I haven't started yet. |
+| n | Line |
+|---|---|
+| 1 | My name is Juniper, and I'm a leafcutter ant. Five ant colonies live in this backyard. Our home is the big tree at the edge. |
+| 2 | A few years ago there was a huge storm. The fire ants live underground, so their nest flooded, and most of them drowned. |
+| 3 | The survivors wanted a home that could never flood again. They chose our tree, and they attacked us to get it. |
+| 4 | The other three colonies were pulled into the fighting too. The war lasted for years, and thousands of ants died. |
+| 5 | Pip is my best friend. His father was the commander of our soldiers, and he led the defense of our tree. |
+| 6 | The fire ants were led by a warrior named Ember. She fought Pip's father in the branches, and she killed him. |
+| 7 | Pip had no family left, so my father took him in, and we grew up together. |
+| 8 | Everyone expected Pip to become a soldier like his father. He refused, because he hates what the war did to us. Most of the colony calls him a coward, but our Queen believes in him. |
+| 9 | When all five colonies were close to being wiped out, an old ant named Thistle convinced the five Queens to sign a truce. |
+| 10 | Under the truce, nobody is allowed to fight over land. Colonies have to win it in a competition called the Ant Games. |
+| 11 | The first event is a cart race, and Pip is going to drive for us. If we lose all our land, we lose our home. |
+| 12 | He'll be racing Onyx from the carpenter ants, Vale from the weaver ants, and Mint from the trap-jaw ants. |
+| 13 | He'll also be racing Ember, the ant who killed his father. |
+| 14 | I'm going to build his cart, but first we need to find the parts. |
