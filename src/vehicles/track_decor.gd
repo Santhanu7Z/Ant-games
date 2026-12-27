@@ -9,6 +9,7 @@ var _hung: Array = []          # per string: Array of [transform, phase]
 var _rng := RandomNumberGenerator.new()
 
 const Yard = preload("res://src/environment/kit.gd")
+const Meadow = preload("res://src/vehicles/track_meadow.gd")
 const CHUNK := 120.0
 const KERB := Course.WALL + 1.4     # the middle of a cart stops at WALL; its wheels meet the kerb
 var _yard := Yard.new()
@@ -17,6 +18,7 @@ func _ready() -> void:
 	_rng.seed = 41
 	_kerbs()
 	_verges()
+	_meadow()
 	_start_line()
 	_bunting()
 
@@ -96,6 +98,13 @@ func _verges() -> void:
 		_many(_yard.mesh(&"foliage", &"clover_low_a"), low, [], 150.0)
 		_many(_yard.mesh(&"foliage", &"clover_a"), tall, [], 220.0)
 		_many(_yard.mesh(&"foliage", &"grass_far"), far, [], 0.0)
+
+func _meadow() -> void:
+	Meadow.new().grow(func(id: String, spots: Array, tints: Array, reach: float, shadow: bool) -> void:
+		var before := get_child_count()
+		_many(_yard.mesh(&"foliage", StringName(id)), spots, tints, reach)
+		if get_child_count() > before and not shadow:
+			(get_child(before) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 
 ## A plant rooted on the yard's own ground beside the bank.
 func _ground(d: float, lane: float, size: float) -> Transform3D:

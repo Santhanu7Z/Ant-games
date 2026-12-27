@@ -330,14 +330,24 @@ def tree(seed, h, r, cols):
     return m
 
 
-def shrub(seed, h, r, cols, n=900):
+def shrub(seed, h, r, cols, n=4600):
+    """A loose mound of many small leaves: a small dark heart for depth, lumpy
+    boughs that leave gaps between them, and sprigs breaking the outline."""
     m = Mesh(seed)
     g = m.rng
-    blobs = [((0, h * .55, 0), (r * .6, h * .42, r * .6))]
-    for i in range(6):
-        a = i / 6 * TAU + g.uniform(-.3, .3)
-        blobs.append(((math.cos(a) * r * .55, h * g.uniform(.25, .5), math.sin(a) * r * .55), (r * g.uniform(.38, .5), h * g.uniform(.28, .4), r * g.uniform(.38, .5))))
-    crown(m, blobs, cols, r * .075, n // 5)
+    boughs = [((0, h * .55, 0), (r * .66, h * .44, r * .66)), ((0, h * .22, 0), (r * .72, h * .30, r * .72))]
+    for i in range(10):
+        a = i / 10 * TAU + g.uniform(-.35, .35)
+        out = g.uniform(.42, .75)
+        boughs.append(((math.cos(a) * r * out, h * g.uniform(.16, .70), math.sin(a) * r * out),
+                       (r * g.uniform(.34, .48), h * g.uniform(.22, .34), r * g.uniform(.34, .48))))
+    for c, rad in boughs:
+        m.blob(c, tuple(x * .78 for x in rad), "plant", mix(cols[0], "#1c2420", .55), seg=12, rings=8, rough=.4)
+        leaf_cloud(m, np.asarray(c, float), np.asarray(rad, float) * 1.05, n // len(boughs), r * .105, cols)
+    for i in range(14):
+        a = g.uniform(0, TAU)
+        tip = np.asarray((math.cos(a) * r * g.uniform(.9, 1.15), h * g.uniform(.25, 1.0), math.sin(a) * r * g.uniform(.9, 1.15)), float)
+        leaf_cloud(m, tip, np.asarray((r * .13, h * .09, r * .13), float), 16, r * .075, cols)
     return m
 
 
