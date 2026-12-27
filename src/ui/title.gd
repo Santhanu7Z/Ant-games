@@ -117,7 +117,7 @@ static func button(parent: Node, text: String, action: Callable, height: float =
 	# draw fires on every change of focus, hover and disabled.
 	result.draw.connect(func():
 		var key := [result.disabled, result.has_focus(), result.is_hovered()]
-		if result.get_meta("dressed", null) != key:
+		if not result.has_meta("dressed") or result.get_meta("dressed") != key:
 			result.set_meta("dressed", key)
 			dress.call_deferred())
 	dress.call()
