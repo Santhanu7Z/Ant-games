@@ -44,7 +44,10 @@ var kit
 func _ready() -> void:
 	name = "Settlement"
 	for p in PIECES:
-		kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
+		var piece: MeshInstance3D = kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
+		if p[0] in ["fence", "lamp", "rack"]:
+			piece.create_trimesh_collision()
+			piece.get_child(0).add_to_group(StringName("settlement_" + str(p[0])))
 		if p[0] == "lamp" and kit.quality > 0:
 			var b := Basis(Vector3.UP, p[3])
 			_light(Vector3(p[1], 0, p[2]) + b * Vector3(0.68, 1.5, 0.05) * p[4], Color("#ff9d3c"), 1.3, 4.0)
@@ -52,8 +55,17 @@ func _ready() -> void:
 		var along: Vector3 = l[1] - l[0]
 		var b := Basis(Quaternion(Vector3.RIGHT, along.normalized()))
 		kit.place(self, kit.mesh(&"settlement", &"bunting"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 7.5, 1, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
+	var clover_shapes := {}
 	for c in CANOPY:
-		kit.place(self, kit.mesh(&"foliage", c[0]), kit.at(c[1], c[2], c[3], c[4], kit.height(c[1], c[2])), 160.0)
+		var mesh: Mesh = kit.mesh(&"foliage", c[0])
+		var pose: Transform3D = kit.at(c[1], c[2], c[3], c[4], kit.height(c[1], c[2]))
+		kit.place(self, mesh, pose, 160.0)
+		if not clover_shapes.has(c[0]):
+			var shape := mesh.create_trimesh_shape()
+			shape.backface_collision = true
+			clover_shapes[c[0]] = shape
+		var body := kit.solid(self, clover_shapes[c[0]], pose) as StaticBody3D
+		body.add_to_group(&"canopy_clover")
 	_gobos()
 	_nest_light()
 	_light(Vector3(6.3, 2.1, -5.4), Color("#ffa044"), 1.6, 5.0)

@@ -127,7 +127,11 @@ func _specimens() -> void:
 	# Keep the notched rims, overlapping petals and individual seed filaments.
 	feature.detail = 8.0
 	for f in Layout.SPECIMENS:
-		feature.add(_m(f[0]), _pose(Vector2(f[1], f[2]), f[3], 0.05), _tint())
+		# Keep the same random draws even when a specimen has an authored orientation.
+		var pose := _pose(Vector2(f[1], f[2]), f[3], 0.05)
+		if f.size() > 4:
+			pose = kit.at(f[1], f[2], f[4], f[3], pose.origin.y)
+		feature.add(_m(f[0]), pose, _tint())
 	instances += feature.flush(self)
 	var small := PlantScatter.new(24.0, 50.0, false)
 	small.detail = 4.0
@@ -174,7 +178,13 @@ func _stones() -> void:
 				rock.add(kit.mesh(&"rocks", item), pose, tint)
 	# Fallen leaves placed by hand where the first path needs a shape to lead the eye.
 	for l in Layout.BIG_LEAVES:
-		rock.add(kit.mesh(&"rocks", l[0]), _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0), Color.WHITE)
+		var shape: Mesh = kit.mesh(&"rocks", l[0])
+		var pose := _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0)
+		rock.add(shape, pose, Color.WHITE)
+		var leaf := shape.create_trimesh_shape()
+		leaf.backface_collision = true
+		var body := kit.solid(self, leaf, pose) as StaticBody3D
+		body.add_to_group(&"fallen_leaf")
 	# Crushed leaf and twig trodden into the trails.
 	for i in int(1500 * density):
 		var p := _spot(Layout.HERO)
@@ -283,10 +293,10 @@ func _lawn() -> void:
 			far.add(_m("clover_far"), _pose(p, size, 0.2), _tint())
 		else:
 			far.add(_m("grass_far"), _pose(p, size, 0.3), _tint(1.0))
-	# Past the brick edging the lawn thins out into the haze.
-	for i in int(4200 * density):
-		var p := _spot(Rect2(-250, -95, 500, 345))
-		if Rect2(-116, -110, 232, 226).has_point(p):
+	# Beyond the original clearing, patches of clover flank a winding mown walk.
+	for i in int(22000 * density):
+		var p := _spot(Rect2(-378, -368, 756, 746))
+		if yard.has_point(p) or absf(p.x - 80.0 * sin(p.y / 75.0)) < 7.0:
 			continue
 		far.add(_m("clover_far" if patches.get_noise_2d(p.x * 0.45, p.y * 0.45) > 0.12 else "grass_far"), _pose(p, rng.randf_range(1.0, 1.3), 0.2), _tint(1.0))
 	for i in int(420 * density):

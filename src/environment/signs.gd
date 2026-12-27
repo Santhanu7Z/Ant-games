@@ -20,9 +20,7 @@ func _ready() -> void:
 	var font := FontVariation.new()
 	font.base_font = ThemeDB.fallback_font
 	font.spacing_glyph = 2
-	var ink := StandardMaterial3D.new()
-	ink.albedo_color = Color("#f1ddae")
-	ink.roughness = 0.9
+	var ink: ShaderMaterial = kit.shader("sign_paint", {"wood": kit.texture("wood"), "noise_tex": kit.texture("noise")})
 	for s in SIGNS:
 		var node: MeshInstance3D = kit.place(self, kit.mesh(&"colonies", s[0]), kit.at(s[1], s[2], s[3], 1.0, kit.height(s[1], s[2])), 90.0)
 		var wide: bool = s[0] == "sign_a"

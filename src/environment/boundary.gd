@@ -2,7 +2,7 @@ extends Node3D
 ## The edge of play: brick edging, patio and garage step. Beyond it, at true size and
 ## distance, stand the fence, the house and the trees. 1 unit is 1 cm.
 const Scatter = preload("res://src/environment/scatter.gd")
-const EDGE := 112.0
+const EDGE := 380.0
 const FENCE := 450.0
 const HOUSE_Z := -1030.0
 var kit
@@ -36,8 +36,9 @@ func _edging() -> void:
 	for side in 3:
 		var turn := Basis(Vector3.UP, [PI / 2, 0.0, -PI / 2][side])
 		var middle: Vector3 = [Vector3(-EDGE, 0, 0), Vector3(0, 0, EDGE), Vector3(EDGE, 0, 0)][side]
-		for i in 11:
-			var p: Vector3 = middle + turn * Vector3((i - 5) * 21.9, rng.randf_range(-0.5, 0.4), rng.randf_range(-0.5, 0.5))
+		var count := ceili(2.0 * EDGE / 21.9)
+		for i in count:
+			var p: Vector3 = middle + turn * Vector3((i - (count - 1) * 0.5) * 21.9, rng.randf_range(-0.5, 0.4), rng.randf_range(-0.5, 0.5))
 			var v := rng.randf_range(0.8, 1.1)
 			bricks.add(kit.mesh(&"edging", names[rng.randi() % 3]), Transform3D(turn * Basis(Vector3.UP, rng.randf_range(-0.03, 0.03)) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05)), p), Color(v, v, v))
 		kit.block(self, Vector3(EDGE * 2.0, 40, 10), Transform3D(turn, middle + Vector3.UP * 20.0))
@@ -45,7 +46,13 @@ func _edging() -> void:
 
 func _patio() -> void:
 	## Where an ant meets the house: paving to the west, the garage step to the east.
-	var front := -105.0
+	# The neutral quest trails still arrive at the old patio and garage step.
+	# Keep those physical destinations while the lawn continues around them.
+	var paver: Mesh = kit.mesh(&"edging", &"paver_a")
+	var step: Mesh = kit.mesh(&"edging", &"step")
+	kit.place(self, paver, kit.at(-29, -106)).create_trimesh_collision()
+	kit.place(self, step, kit.at(31, -108)).create_trimesh_collision()
+	var front := -EDGE + 7.0
 	for row in 2:
 		for i in range(-3, 0):
 			var stone: StringName = &"paver_a" if (i + row) % 2 == 0 else &"paver_b"

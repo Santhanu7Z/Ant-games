@@ -2,7 +2,7 @@ extends RefCounted
 ## Where everything in the yard goes. The ground shader, the planting and the tests all
 ## read the same trails and clearings, so foliage can never grow over a route.
 ## All coordinates are (x, z).
-const YARD_HALF := 120.0
+const YARD_HALF := 390.0
 const HERO := Rect2(-38, -44, 76, 74)
 const TRAILS = [
 	[Vector2(0,20),Vector2(0,-37),3.4],
@@ -164,17 +164,21 @@ static func relief(p: Vector2, lump: float, roll: float) -> float:
 	var rim := minf(minf(p.x - HERO.position.x, HERO.end.x - p.x), minf(p.y - HERO.position.y, HERO.end.y - p.y))
 	return h * smoothstep(0.0, 5.0, rim)
 
-## Hand-placed plants: model, x, z, size.
+## Hand-placed plants: model, x, z, size, optional yaw in radians.
 const SPECIMENS = [
 	["mound_b", -5.9, -11.9, 0.62], ["mound_a", -7.2, 2.6, 0.9], ["mound_b", 9.4, 1.0, 0.85], ["mound_a", 5.2, 14.4, 1.0], ["mound_c", 4.6, 1.3, 0.8],
 	["mound_a", -6.2, 14.8, 1.1], ["mound_b", -11.2, -20.2, 0.7], ["mound_a", 20, -19, 1.0], ["mound_c", 17.4, -21, 1.0], ["mound_c", 23.3, -18, 1.1],
 	["mound_a", 6.0, -31.0, 1.1], ["mound_b", 26.4, -4.0, 1.1], ["mound_a", 38.0, -10.0, 1.2], ["mound_b", 36.0, -21.5, 1.0],
 	["mound_a", -17.0, 2.5, 1.2], ["mound_c", -16.6, -7.9, 0.9],
-	["daisy_a", -9.6, 5.4, 1.0], ["daisy_b", -12.0, 7.0, 1.0], ["daisy_b", 12.0, 5.4, 0.95], ["daisy_a", 30.5, -31.0, 1.0],
+	["daisy_a", -9.6, 5.4, 1.0], ["daisy_b", -12.0, 7.0, 1.0], ["daisy_b", 10.8, 4.3, 0.95], ["daisy_a", 30.5, -31.0, 1.0],
 	["daisy_b", -7.5, -32.0, 1.0], ["daisy_a", 38, 3, 1.2], ["daisy_a", -33, -6, 1.2], ["daisy_b", 19.0, -22.0, 0.62],
 	["dandelion", 22.5, 2.0, 1.0], ["dandelion", -13.5, 12.0, 1.0], ["dandelion", 6.6, -34.4, 0.9], ["dandelion", 21.4, -17.0, 0.45],
 	["daisy_b", 13.6, 11.8, 0.5], ["daisy_b", 15.6, 11.4, 0.6], ["daisy_a", 18.8, 12.0, 0.55], ["daisy_b", 12.2, 9.4, 0.55], ["violet", 11.6, 13.2, 1.0], ["violet", 12.5, 12.5, 0.9], ["violet", 14.6, 12.6, 1.0], ["violet", 16.8, 12.2, 1.0], ["violet", 13.2, 10.6, 0.9],
-	["dandelion_puff", 17.5, 7.0, 1.15], ["dandelion_puff", 20.2, 5.0, 0.9], ["dandelion_puff", 14.8, 8.8, 0.95], ["dandelion_puff", 21.0, 9.6, 1.05], ["dandelion_puff", 12.6, 8.6, 0.8], ["dandelion_puff", 23.6, 7.0, 0.95], ["dandelion", 16.0, 4.4, 0.9], ["dandelion", 13.0, 6.0, 0.8],
+	# Fixed yaw on the hill keeps seed heads clear of their neighbours as they sway.
+	["dandelion_puff", 17.5, 7.0, 1.07, 0.0], ["dandelion_puff", 19.0, 4.2, 1.12, 2.0],
+	["dandelion_puff", 11.6, 6.1, 0.95, 2.2], ["dandelion_puff", 21.0, 9.6, 1.12, 0.0],
+	["dandelion_puff", 12.6, 8.6, 0.8, 2.0], ["dandelion_puff", 23.6, 11.6, 1.23, 0.0],
+	["dandelion", 16.0, 4.4, 0.9], ["dandelion", 13.0, 6.0, 0.8],
 	["dandelion_puff", -20.0, -3.4, 1.0], ["dandelion_puff", 24.5, -34.5, 1.0], ["dandelion_puff", 34.5, -5.6, 1.0],
 	["shrooms_a", -4.6, -7.6, 0.62], ["plum_a", -3.6, -12.9, 0.7], ["plum_a", 4.9, -13.6, 0.8], ["shrooms_a", 4.5, 6.4, 0.7], ["broad_a", -5.4, 1.2, 0.8], ["plum_a", -5.2, 8.0, 0.8],
 	["fern", -9.4, -21.2, 0.8], ["fern", 21.6, 14.0, 0.9], ["fern", -15.4, -32.2, 0.9], ["fern", -17.5, 7.0, 1.2], ["fern", 34.5, -31.5, 1.0], ["fern", 6.6, 20.0, 1.0],
