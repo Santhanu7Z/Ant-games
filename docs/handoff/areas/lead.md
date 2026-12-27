@@ -1,5 +1,38 @@
 # Lead
 
+## 27 December · Claude · Judge items, steps 1-4 (bundle v5, from b18f162)
+
+**Independent judge: every frame still FAILS.** Nothing here is mergeable as visual work without another round. Criteria numbers are those of `.claude/agents/visual-judge.md`; the judge saw only the nine fixture frames (no own angles, no character line-up).
+
+| Frame | Scores (criterion:score) | Judge's most valuable fix |
+| --- | --- | --- |
+| main_menu | 1:9 2:9 3:8 4:9 5:9 6:8 7:8 8:9 9:9 10:8 11:7 12:7 | art has no tuft, cape or pauldron: it is not the game's Pip |
+| game_over | 1:8 2:7 3:8 4:9 5:8 6:8 7:7 8:5 9:7 10:8 11:7 12:7 | Pip still smiles; needs a defeated pose (new art) |
+| pip_cloth_idle | 1:8 2:7 3:6 4:7 5:8 6:7 7:6 8:5 10:8 11:6 12:6 | scarf reads as corn kernels, not yarn |
+| pip_cloth_run | 1:8 2:7 3:6 4:7 5:8 6:7 7:5 8:4 10:8 11:6 12:6 | run pose does not read; one scarf tail flips over the head |
+| course_mid | 1:7 2:6 3:6 4:6 5:7 6:5 7:7 9:5 10:7 12:6 | path too flat and even: ruts, humps, litter, cast shadow |
+| course_hill | 1:6 2:6 3:5 4:5 5:4 6:4 7:6 9:3 10:5 12:4 | no landmark or near layer; half the frame is bare path |
+| dropped_gum | 1:7 2:6 3:6 4:7 5:5 6:5 7:6 10:7 12:7 | vinyl shine; the dark rim reads as an outline |
+| pigeon_swoop | 1:6 2:6 3:5 4:5 5:7 6:6 7:6 8:6 9:5 10:7 12:5 | hovers upright; needs a true dive and a big shadow |
+| pigeon_full | 1:7 2:7 3:5 4:5 5:8 6:6 7:6 8:5 9:6 10:7 12:5 | raised wing is a flat stair-edged triangle |
+
+### DONE
+- Pigeon: whole head in the swoop fixture (the harness now checks it), bowed layered wings, banked and pitched flight, road dust (`src/vehicles/pigeon_gust.gd`). Fixture camera moved to a front three-quarter view.
+- Gum: loose strands removed, peaks lowered, contact rim and grit.
+- Course: meadow drifts (`src/vehicles/track_meadow.gd`), mossy banks, pebbled earth, the woven tile gone from gravel, leafier shrubs.
+- Pip: the white ground glare was rim light on `shaders/moss.gdshader` (removed, yard-wide). The judge fixture now frames Pip low with a soft background; **that framing and depth of field are in the fixture only, not in play.**
+- Menu and Game Over: light lettering with a dark edge on the chosen button, Load Game rows checked; Game Over has a red last light, darker ground and falling dead clover.
+- Checks: 0 test failures, scale 185 models / 0 problems / 0 unlisted, cloth probe 0.00%.
+
+### IN PROGRESS
+- Nothing uncommitted.
+
+### NEXT STEP
+1. Course hill view: a landmark and near-layer objects, road ruts and litter.
+2. Pip: yarn scarf sculpt and a readable run cycle.
+3. Pigeon: a real dive pose with rounded layered wing feathers.
+4. Owner's call: menu and Game Over use the approved concept picture, which differs from the game's Pip and smiles on defeat.
+
 ## 27 December · Claude · Judge fixes, clusters 1-2 (bundle v4, from b18f162)
 **Scores below are Claude's own look at the captures, not an independent judge. Nothing here has a PASS.**
 
