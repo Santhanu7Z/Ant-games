@@ -103,7 +103,7 @@ class Mesh:
                 k = (j + 1) % sides
                 self.faces.append([row[k], row[j], tip] if end == 0 else [row[j], row[k], tip])
 
-    def feather(self, root, tip, width, colour, lift=0.12, steps=18):
+    def feather(self, root, tip, width, colour, lift=0.12, steps=18, bend=0.0):
         """A curved blade with a raised shaft, seen from both sides."""
         along = sub(tip, root)
         side = unit(cross([0, 1, 0], along))
@@ -113,6 +113,8 @@ class Mesh:
             w = width * 0.5 * math.sin(math.pi * min(.96, .12 + .84 * t)) ** .55
             c = add(root, mul(along, t))
             c[1] += lift * math.sin(math.pi * t)
+            c[2] += bend * math.sin(math.pi * t * .5) ** 2 - bend * t    # bowed, the ends where they were
+            c[2] += bend * .9 * math.sin(math.pi * t)
             tone = colour(t)
             ids.append([self.vert(add(c, mul(side, -w)), mul(tone, .86)), self.vert(add(c, [0, .10, 0]), mul(tone, .65)),
                         self.vert(add(c, mul(side, w)), mul(tone, 1.08))])
@@ -229,12 +231,17 @@ def wing(sign):
     # The arm: a rounded leading edge out to the wrist.
     m.loft([at(-.6, 0, .4), at(5, .9, -.8), at(10, 1.1, -.6), at(15, .9, 1.0)],
            [[1.6, 1.0], [1.25, .8], [.85, .55], [.35, .22]], lambda t, a, p: mix(BLUE, DARK, t * .6), rows=18, sides=12)
-    # Primaries fan from the hand, dark-tipped.
+    # Primaries sweep from the hand, dark-tipped, each bowed and lying over the next.
     for i in range(10):
         f = i / 9
-        root = at(10.5 + 3.5 * (1 - f), .55 - .05 * i, .2 + f * .8)
-        tip = at(27 - 9.0 * f ** 1.3, .6 - .1 * i, 2.0 + 9.5 * f)
-        m.feather(root, tip, 2.7, lambda t: mix(BLUE, BAR, (t - .25) * 2.2), lift=.5)
+        root = at(10.0 + 4.0 * (1 - f), .75 - .09 * i, .1 + f * 1.0)
+        tip = at(28.2 - 10.4 * f ** 1.2, 1.5 - .22 * i, 3.0 + 9.0 * f ** .9)
+        m.feather(root, tip, 2.9, lambda t: mix(BLUE, BAR, (t - .25) * 2.2), lift=.9, bend=1.7 - .6 * f)
+    # A short row over their roots, so the hand is not a comb of bare shafts.
+    for i in range(9):
+        f = i / 8
+        m.feather(at(9.6 + 5.0 * (1 - f), 1.25 - .05 * i, f * .7), at(19.5 - 7.0 * f, 1.1 - .12 * i, 2.6 + 6.4 * f), 2.4,
+                  lambda t: mix(BLUE, DARK, t * .8), lift=.5, bend=.8)
     # Secondaries, with the two black bars a rock dove carries.
     for i in range(10):
         f = i / 9
@@ -247,6 +254,19 @@ def wing(sign):
             out = .3 + 13.0 * i / 12
             m.feather(at(out, lift, -.5 + .1 * row), at(out + 1.3, lift - .55, length - .5 + .8 * math.sin(i)), width,
                       lambda t, row=row: BAR if row == 0 and .55 < t < .88 else mix(BLUE, PALE, t * .7), lift=.3)
+    # Small feathers wrap the leading edge, above and below, so the arm never shows.
+    for y, drop, back in ((1.25, -.25, 2.6), (.55, -.35, 2.2), (-.75, .15, 2.4)):
+        for i in range(24):
+            out = .2 + 14.6 * i / 23
+            arm = .9 * math.sin(math.pi * min(1.0, out / 17.0))
+            thick = 1.0 - out / 24.0
+            m.feather(at(out, arm + y * thick, -1.45 + .12 * out ** .8 * (out > 10)), at(out + .7, arm + y * thick + drop, back - 1.2),
+                      1.35, lambda t: mix(BLUE, PALE, t * .5) if y > 0 else mix(PALE, BLUE, t * .4), lift=.3, steps=8)
+    # Bow the whole wing: tips swept back and curled up, as on a downstroke.
+    for v in m.verts:
+        u = max(0.0, sign * v[0] - sx) / 28.0
+        v[1] += 6.5 * u * u - 1.2 * math.sin(math.pi * min(1.0, u))  * u
+        v[2] += 5.5 * u ** 2.2
     m.build("wing_l" if sign < 0 else "wing_r", [sign * sx, sy, sz])
 
 

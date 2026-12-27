@@ -1,5 +1,6 @@
 extends Node3D
 const Kit = preload("res://src/vehicles/part_kit.gd")
+const Gust = preload("res://src/vehicles/pigeon_gust.gd")
 ## The first race's pigeon: assets/models/vehicles/pigeon.glb, built by
 ## tools/assets/vehicles/pigeon.py. Times are seconds since the ambush.
 const SWOOP := 0.8          # arrives over Pip
@@ -9,6 +10,7 @@ const GONE := 4.0
 var victim := -1
 var _wings: Array[Node3D] = []
 var _from := Vector3.ZERO
+var _dust: Node3D
 
 func _ready() -> void:
 	var model := Kit.part("pigeon")
@@ -16,6 +18,9 @@ func _ready() -> void:
 	_dress(model)
 	for id in ["wing_l", "wing_r"]:
 		_wings.append(model.find_child(id, true, false))
+	_dust = Gust.new()
+	_dust.top_level = true
+	add_child(_dust)
 	visible = false
 
 const FEATHERS := """
@@ -69,6 +74,14 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 	global_position = to
 	if Vector2(way.x, way.z).length() > 0.01:
 		rotation.y = atan2(-way.x, -way.z)
+	# Nose down on the dive, flaring to seize, then climbing away, banked into it.
+	var dive := clampf(t / GRAB, 0.0, 1.0)
+	rotation.x = lerpf(-0.32, 0.22, smoothstep(0.45, 1.0, dive)) if t < GRAB else 0.3
+	rotation.z = 0.34 * sin(PI * clampf(t / (GRAB + 0.6), 0.0, 1.0))
+	# Wind and grit kicked off the road while it is low.
+	var low := smoothstep(SWOOP * 0.6, SWOOP, t) * (1.0 - smoothstep(GRAB, GRAB + 0.9, t))
+	var ground := prey.global_position if t < GRAB else _from - Vector3(0, 8, 0)
+	_dust.blow(Vector3(to.x, ground.y, to.z), t, low)
 	for i in range(_wings.size()):
 		_wings[i].rotation.z = sin(t * 17.0) * 0.6 * (-1.0 if i == 0 else 1.0)
 		# Pitched so the flight feathers show their faces, not their edges.
