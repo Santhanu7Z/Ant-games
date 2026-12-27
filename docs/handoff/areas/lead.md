@@ -1,5 +1,22 @@
 # Lead
 
+## Pip · Blind review of idle and run
+
+**DONE** — Both character stills passed. Pip now has matte wool wraps, interlocking stitches over a backed collar, curled fringe and two scarf tails with different arcs. The planted idle and forward stride separate the staff from the face and open the four-arm silhouette. Re-exported `pip.glb` and its cast metadata.
+
+| Frame | Result | 1 Light | 2 Colour | 3 Materials | 4 Form | 5 Composition | 6 Density | 7 Cleanliness | 8 Appeal | 9 Wow | 10 Identity | 11 Design | 12 Craft |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pip_cloth_idle | PASS | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | — | 9 | 9 | 8 |
+| pip_cloth_run | PASS | 8 | 9 | 9 | 8 | 8 | 8 | 8 | 9 | — | 9 | 9 | 9 |
+
+The final independent reviewer saw both current 1440×810 Godot 4.3 Forward+ captures at yard quality 2 and fixed 60 fps, the approved Pip image, style guide, art bible, character sheet and judge rubric. No prior scores were supplied. Earlier versions missed the threshold on the arm silhouette and exposed shoulder gaps. These scores cover visible design in the two stills. Criterion 9 is inapplicable to character studies.
+
+Godot 4.3 passed 478 tests with 0 failures. The headless log includes the known dummy mesh cleanup diagnostic. Scale checked 185 models with 0 violations and 0 unlisted. The cloth probe measured 0.00% body penetration in idle, walk, run, stop and turn. The exporter reported 0.019 leg overreach in sprint, outside the two reviewed poses.
+
+**IN PROGRESS** — No open failures for these two stills. The shorter idle tail overlaps the longer one near the collar, and the staff sits close to a lower arm. In run the front fist partly covers the toggle and pouch.
+
+**NEXT STEP** — For a wider design review, check the rear silhouette, the cast lineup and the transition from idle to run in motion. Watch for overlap at the scarf roots and check whether the wrist clears the pouch through the stride.
+
 ## Items 17–21 · Independent 3D review at `bab6311`
 
 **DONE** — On `claude/items-17-21`, `298ccd0` rebuilt Pip’s scarf with continuous yarn ribs and frayed ends, adjusted his stride and constrained both tails behind him. `bab6311` rounded the pigeon’s flight feathers, added camber and banked the dive so the sun casts the bird’s shadow across the carts. Both build on the gum (`61e880d`) and course (`f42165e`) changes.

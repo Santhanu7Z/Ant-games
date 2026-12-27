@@ -205,11 +205,20 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 				var axes := xf.basis.orthonormalized()
 				var trail := axes.inverse() * (p - hinge) / reach
 				var pace := smoothstep(0.55, 2.0, ground_speed)
-				var wave := sin(_clock * 9.0 - n * 1.1 + c.phase)
-				var stream := Vector3(c.tail * 0.19, -0.18 + c.tail * 0.16 + wave * 0.19, 1.0)
-				trail = trail.lerp(stream, pace * 0.82)
+				var u := float(n) / (links.size() - 1)
+				var wave := sin(_clock * 8.0 - u * 5.0 + c.phase)
+				# The short end fans out over
+				# the cape. The heavier end curls down beside it.
+				var long_end: bool = c.tail < 0
+				var outward := 2.9 * (1.0 - u) if long_end else 4.1 - 3.4 * u
+				var hang := Vector3(-outward, -0.48 - u if long_end else 0.38 - 1.6 * u, 0.24)
+				# Lift the short end over the longer, heavier one. Both move
+				# across the cape while the travelling wave reaches the torn tips.
+				var rise := 0.05 + 0.17 * cos(u * PI) if long_end else 0.72 - 0.36 * u
+				var stream := Vector3(-0.12 if long_end else 0.12, rise + wave * 0.13, 1.0)
+				trail = trail.lerp(hang.normalized().lerp(stream, pace), lerpf(0.76, 0.88, pace))
 				trail.z = maxf(trail.z, lerpf(0.02, 0.8, pace))
-				trail.y = minf(trail.y, 0.22 * trail.z)
+				trail.y = minf(trail.y, 0.76 * trail.z)
 				p = hinge + axes * trail.normalized() * reach
 			l.pos = p
 			var basis_w := (xf.basis * joint.basis).orthonormalized()

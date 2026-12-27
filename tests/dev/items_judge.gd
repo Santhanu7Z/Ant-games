@@ -20,7 +20,7 @@ func _shot(id: String) -> void:
 	root.scaling_3d_scale = 0.5
 	for i in 2:
 		await process_frame
-	root.scaling_3d_scale = 1.0
+	root.scaling_3d_scale = 1.3 if id.begins_with("pip_cloth_") else 1.0
 	for i in 2:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -147,23 +147,32 @@ func _cloth_views() -> void:
 	var ant := Ant.new()
 	root.add_child(ant)
 	ant.position = Vector3(0, 0, 1.5)
-	# Low and to the left, so head and tuft stand against the pale house and the
-	# staff clears the scarf; the yard behind is let go soft.
+	ant.rotation.y = 0.34
+	# Use the yard's quality-2 supersampling for the fine wool and antennae.
+	root.size = Vector2i(1440, 810)
 	var soft := CameraAttributesPractical.new()
 	soft.dof_blur_far_enabled = true
-	soft.dof_blur_far_distance = 6.0
-	soft.dof_blur_far_transition = 6.0
-	soft.dof_blur_amount = 0.11
+	soft.dof_blur_far_distance = 4.2
+	soft.dof_blur_far_transition = 4.0
+	soft.dof_blur_amount = 0.15
+	soft.exposure_multiplier = 0.92
 	cam.attributes = soft
-	_look(Vector3(-0.7, 0.68, 4.7), Vector3(0.15, 1.12, 1.5), 40.0)
+	# Settle the springs under gravity before the first exposure.
+	ant.look_at_point(ant.to_global(Vector3(-1.35, 1.28, -3.0)))
+	RenderingServer.render_loop_enabled = false
+	for i in 24:
+		await process_frame
+	RenderingServer.render_loop_enabled = true
+	_look(ant.to_global(Vector3(-0.62, 1.12, -3.64)), ant.to_global(Vector3(0.02, 1.0, 0.0)), 39.0)
 	await _shot("pip_cloth_idle")
 	if wanted.is_empty() or "pip_cloth_run" in wanted:
+		ant.look_at_point(ant.to_global(Vector3(-1.0, 1.45, -6.0)))
 		ant.set_expression(&"determined")
 		ant.set_locomotion(2.6)
 		RenderingServer.render_loop_enabled = false
-		for i in 36:
-			ant.position.z -= 2.6 * ant.get_process_delta_time()
+		for i in 24:
+			ant.position -= ant.basis.z * 2.6 * ant.get_process_delta_time()
 			await process_frame
 		RenderingServer.render_loop_enabled = true
-		_look(ant.position + Vector3(-2.95, 0.79, -1.25), ant.position + Vector3(0, 0.94, 0.04), 39.0)
+		_look(ant.to_global(Vector3(-2.46, 1.02, -2.48)), ant.to_global(Vector3(0, 0.90, -0.06)), 37.0)
 		await _shot("pip_cloth_run")

@@ -4,7 +4,7 @@ from sculpt import *
 from body import Body, spec
 from craft import *
 
-YELLOW, TWINE, BONE = srgb("#d08a08"), srgb("#a88f5e"), srgb("#ead6a4")
+YELLOW, TWINE, BONE = srgb("#e4c44a"), srgb("#987442"), srgb("#ead6a4")
 
 
 def path_frames(points, out):
@@ -35,11 +35,11 @@ def chain_weights(names, ts):
     return f
 
 
-def woven_band(path, across, out, half, thick, ribs, weigh, seed):
+def woven_band(path, across, out, half, thick, ribs, weigh, seed, closed=False):
     """Continuous cords bound by a diagonal weft, with uninterrupted skin weights."""
     # Sample each cord from valley to valley. Keep the surface closed around
     # the narrow selvages so the reverse is woven when the tail twists.
-    count = ribs * 5
+    count = ribs * 3
     u = np.arange(count) / count
     v = np.linspace(0, 1, len(path))
     angle = 2 * np.pi * u
@@ -48,12 +48,15 @@ def woven_band(path, across, out, half, thick, ribs, weigh, seed):
     distance = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
     twists = round(distance[-1] / 0.044)
     weft = np.sin(2 * np.pi * (distance[:, None] / distance[-1] * twists + u * ribs / 2))
-    relief = 0.005 * ridge + 0.0016 * weft
+    # Alternate the weft over and under neighboring cords.
+    relief = 0.0025 * ridge + 0.0018 * weft
     # Flatten the broad faces, with rounded edges on each side.
     def section(x, radius):
         return (np.sign(x) * np.abs(x) ** 0.8 * radius[:, None] + x * relief)[..., None]
+    # Recess the backing only slightly under the curved collar stitches.
+    backing = thick + 0.003 if closed else thick
     pos = (path[:, None] + across[:, None] * section(c, half)
-           + out[:, None] * section(s, thick))
+           + out[:, None] * section(s, backing))
     du = np.roll(pos, -1, axis=1) - np.roll(pos, 1, axis=1)
     normal = np.cross(du, np.gradient(pos, axis=0))
     index = np.arange((len(path) - 1) * count)
@@ -63,24 +66,56 @@ def woven_band(path, across, out, half, thick, ribs, weigh, seed):
     if np.sum(normal[:, 0] * across) < 0:
         faces = faces[:, ::-1]
         normal *= -1
-    tone = 0.72 + 0.33 * ridge + 0.11 * weft
+    tone = 0.78 + 0.23 * ridge + 0.075 * weft
     t = np.repeat(v, count)
     band = Part(pos.reshape(-1, 3), faces, normal.reshape(-1, 3),
                 YELLOW * tone.reshape(-1, 1), YARN, weigh(t))
-    band.c[:, 3] = np.tile(0.52 + 0.48 * ridge, len(path))
+    band.c[:, 3] = np.tile(0.46 + 0.49 * ridge, len(path))
     band.suv = np.stack([np.tile(u * ribs, len(path)), np.repeat(distance / 0.022, count)], 1)
-    fibres = flyaways(band.v, band.n, 64, YELLOW, weigh, t, np.random.default_rng(seed), 0.005)
-    return [band, fibres]
+    fibres = flyaways(band.v, band.n, 40, YELLOW * 0.72, weigh, t, np.random.default_rng(seed), 0.005)
+    # Interlocking loops over a continuous backing. The two legs of each
+    # stitch tuck under the next crown. Skin each sample along the loop
+    # to the same bones as the fabric underneath, including across hinges.
+    rows = round(distance[-1] / 0.043)
+    cols = 3 if closed else 4
+    face, row, col = np.meshgrid([1] if closed else [-1, 1], np.arange(rows), np.arange(cols))
+    face, row, col = [x.ravel() for x in (face, row, col)]
+    rng = np.random.default_rng(seed)
+    shift = rng.uniform(-0.05, 0.05, len(row))
+    def sample(values, at):
+        return np.column_stack([np.interp(at, v, axis) for axis in values.T])
+    loops, times = [], []
+    # Coordinates in stitch widths, courses and radial lift respectively.
+    for x, y, h in ((-.12, -.18, -.003), (-.28, .36, .006), (-.40, .88, .004),
+                    (0, 1.08, -.001), (.40, .88, .004), (.28, .36, .006), (.12, -.18, -.003)):
+        t = (row + y + shift) / rows
+        t = t % 1 if closed else np.clip(t, 0, 1)
+        a, o = sample(across, t), sample(out, t)
+        u = (col + .5 + x + shift - cols / 2) * 1.86 / cols
+        # Match the rounded section of the backing.
+        depth = (1 - np.abs(u) ** 2.5) ** .4 * np.interp(t, v, thick)
+        loops.append(sample(path, t) + a * (u * np.interp(t, v, half))[:, None]
+                     + o * (face * (depth + h))[:, None])
+        times.append(t)
+    normals = sample(out, (row + .5) / rows) * face[:, None]
+    tint = YELLOW * rng.uniform(.90, 1.08, (len(row), 1))
+    stitch = strands(np.stack(loops, 1), np.array([.005, .008, .007, .006, .007, .008, .005]),
+                     normals, tint, [], sides=4)
+    stitch.weights = weigh(np.repeat(np.stack(times, 1).ravel(), 5))
+    stitch.c[:, 3] = np.clip(.70 + .30 * (stitch.n * np.repeat(normals, 35, axis=0)).sum(1), .42, 1)
+    return [band, stitch, fibres]
 
 
 class Pip(Body):
     skin = "clay"
     style = dict(hold="staff", cape=True, left="hip", low="hips", idle_len=3.6, lean=8, drive_knee=True, energy=0.8, stride=1.0,
-                 stand={"+hips": (0.012, -0.082, 0.030), "+hips_r": (0, -16, 0), "+chest": (-7, 10, 0), "+neck": (3, 3, 0), "+head": (0, 4, 0),
-                        "low_l": (0.46, -0.74, -0.16), "low_l_f": (-0.05, -1, -0.25), "low_l_n": (-1, 0, 0.2), "low_l_p": (1, 0, 0.7),
-                        "low_r": (0.34, -0.10, 0.12), "low_r_f": (-0.12, -0.85, 0.10), "low_r_n": (-1, 0.05, 0), "low_r_p": (1, 0.1, 0.7),
-                        "arm_r": (0.86, 0.10, -0.26), "arm_r_f": (-0.55, 0.16, -0.80), "arm_r_n": (-0.80, -0.14, 0.52),
-                        "foot_r": (0.105, 0, 0.115), "foot_r_a": (0, -34), "foot_l": (0.080, 0, -0.135), "foot_l_a": (0, -4)})
+                 stand={"+hips": (0.096, -0.149, 0.090), "+hips_r": (0, -16, 0), "+chest": (-7, 10, 0), "+neck": (3, 3, 0), "+head": (-2, 2, -5),
+                        "arm_l": (0.72, -0.14, -0.43), "arm_l_p": (1, 0.28, -0.16),
+                        "arm_l_f": (-0.56, -0.83, -0.2), "arm_l_n": (-0.82, 0.56, 0.1),
+                        "low_l": (0.57, -0.57, -0.34), "low_l_f": (-0.88, -0.47, -0.15), "low_l_n": (-0.42, 0.84, 0.2), "low_l_p": (0.84, -0.68, 0.12),
+                        "low_r": (0.30, -0.54, -0.38), "low_r_f": (-0.72, -0.62, -0.20), "low_r_n": (-1, 0.05, 0), "low_r_p": (1, 0.15, 0.24),
+                        "arm_r": (0.99, 0.36, -0.26), "arm_r_f": (-0.55, 0.26, -0.80), "arm_r_n": (-0.80, -0.10, 0.52),
+                        "foot_r": (0.105, 0, 0.115), "foot_r_a": (0, -34), "foot_l": (0.119, 0, -0.145), "foot_l_a": (0, -4)})
 
     def __init__(self):
         super().__init__(spec(detail=0.60, torso_tris=6500, head_tris=10500, head_pad=0.12,
@@ -94,10 +129,10 @@ class Pip(Body):
                         leg2=((0, 0.0215), (0.06, 0.0270), (0.20, 0.0335), (0.50, 0.0235), (0.80, 0.0185), (1, 0.0175))),
             limbs=dict(arm1=(0.0235, 0.0250, 0.0215, 0.0205, 0.0215), arm2=(0.0215, 0.0265, 0.0235, 0.0180, 0.0170),
                        leg1=(0.0270, 0.0350, 0.0365, 0.0290, 0.0270), leg2=(0.0245, 0.0310, 0.0265, 0.0200, 0.0190)),
-            eye=dict(x=0.094, y=0.016, a=0.079, up=0.053, dn=0.037, slant=0.24, iris="#e0780f", lid=0.10, scowl=0.10, cock=0.010),
+            eye=dict(x=0.094, y=0.016, a=0.079, up=0.053, dn=0.037, slant=0.18, iris="#df8818", iris_size=0.044, lid=0.08, scowl=0.08, cock=0.010),
             brow=dict(r=0.0125, len=0.064, y=0.080, drop=0.014, tilt=-0.010, col="#15100f", bristle=True),
             mouth=dict(y=-0.082, w=0.074, curve=0.016, smirk=0.007),
-            antenna=(0.165, 0.170, 0.135), ant_dir=((0.34, 1, 0.10), (0.59, 1.03, 0.30), (0.95, -0.12, -0.25)), ant_r=1.22,
+            antenna=(0.165, 0.170, 0.135), ant_dir=((0.34, 1, 0.10), (0.39, 1.03, 0.30), (0.76, -0.12, -0.48)), ant_r=1.22,
             mandible=0.10, claw="#c9ad7c",
             shell="#403d43", face="#454248", dark="#15100f", accent="#f2ac12"))
         self.hair = self._hair()
@@ -290,37 +325,55 @@ class Pip(Body):
         yarn = 0.0112
         th = np.linspace(0, 2 * np.pi, 64)
         all_parts = []
-        for i, (cy, rx, rz, half, thick, dip, tw) in enumerate(((1.108, 0.092, 0.086, 0.036, 0.026, 0.020, 0.3), (1.062, 0.120, 0.112, 0.040, 0.029, 0.034, -0.4))):
+        for i, (cy, rx, rz, half, thick, dip, tw) in enumerate(((1.108, 0.092, 0.086, 0.036, 0.026, 0.020, 0.3), (1.051, 0.120, 0.112, 0.040, 0.029, 0.034, -0.4))):
             # Starts and ends at the back; lower in front, a little askew.
             x, z = np.sin(th), np.cos(th)
             p = np.stack([x * rx, cy + dip * z * 0.6 + 0.012 * x * (1 if i else -1) + 0.004 * np.sin(th * 3), z * rz - 0.004], 1)
+            # Bridge the cape shoulder above the moving arm socket.
+            shoulder = np.maximum(-x, 0) ** 3
+            p[:, 0] -= shoulder * (0.049 if i else 0.030)
+            p[:, 1] += shoulder * (0.029 if i else 0.014)
             o = np.stack([x, np.full(64, 0.25 if i else 0.05), z], 1)
             o /= np.linalg.norm(o, axis=1, keepdims=True)
             tan = np.gradient(p, axis=0)
             a = np.cross(tan, o)
             a /= np.linalg.norm(a, axis=1, keepdims=True)
             lump = 1 + 0.05 * np.sin(th * 2 + i) + 0.07 * np.sin(th * 5 + 2 * i)
-            all_parts += woven_band(p, a, o, half * lump + 0.006, thick * lump + 0.007,
-                                     14, lambda v: [("chest", np.ones(len(v)))], 3 + i)
-        # Two long tails leave the wrap behind his right shoulder.
+            all_parts += woven_band(p, a, o, half * lump + 0.006, thick * lump + 0.009 + shoulder * 0.007,
+                                     14, lambda v: [("chest", np.ones(len(v)))], 3 + i, closed=True)
+        # Two long tails leave the wrap behind his cape shoulder.
         for k, (pts, half, seed) in enumerate((
-                ([(-0.020, 1.105, 0.112), (-0.045, 1.130, 0.215), (-0.085, 1.075, 0.300), (-0.135, 0.93, 0.340), (-0.175, 0.79, 0.325), (-0.215, 0.63, 0.345), (-0.235, 0.45, 0.345)], 0.043, 11),
-                ([(0.075, 1.100, 0.122), (0.135, 1.120, 0.221), (0.195, 1.050, 0.246), (0.245, 0.91, 0.220), (0.250, 0.79, 0.170), (0.300, 0.67, 0.180)], 0.037, 12))):
+                ([(-0.020, 1.105, 0.112), (-0.045, 1.130, 0.215), (-0.085, 1.075, 0.300), (-0.185, 0.93, 0.390), (-0.265, 0.79, 0.402), (-0.302, 0.63, 0.395), (-0.335, 0.45, 0.385)], 0.064, 11),
+                ([(-0.064, 1.115, 0.092), (-0.154, 1.140, 0.148), (-0.243, 1.125, 0.183), (-0.33, 1.04, 0.202), (-0.39, 0.93, 0.224), (-0.405, 0.83, 0.252)], 0.056, 12))):
             p, a, o = path_frames(pts, (0.35 if k else -0.45, 0.05, 1))
             n = 5 if k == 0 else 4
             ts = np.linspace(0.24, 0.86, n)
             names = ["tail%d_%d" % (k + 1, i + 1) for i in range(n)]
             for i in range(n):
                 self.bone(names[i], names[i - 1] if i else "chest", p[int(ts[i] * 39)])
-            self.spring(names, p[-1], stiff=6.0, drag=3.2, weight=9.0, flutter=6.0)
+            self.spring(names, p[-1], stiff=7.0, drag=5.2, weight=10.0, flutter=3.6)
             weigh = chain_weights(["chest"] + names, np.concatenate([[0.0], ts]))
             v = np.linspace(0, 1, 40)
-            wide = half * (0.82 + 0.25 * smooth(0.1, 0.6, v))
-            parts = woven_band(p, a, o, wide, np.full(40, 0.013), 12, weigh, seed)
+            wide = half * (0.82 + 0.25 * smooth(0.1, 0.6, v) - 0.16 * smooth(0.82, 1.0, v))
+            # A rolling edge exposes the broad weave along the trailing length.
+            roll = (1 if k else -1) * (0.54 * np.sin(v * 6) + 1.30 * v)
+            cs, sn = np.cos(roll)[:, None], np.sin(roll)[:, None]
+            a, o = a * cs + o * sn, o * cs - a * sn
+            parts = woven_band(p, a, o, wide, np.full(40, 0.018), 12, weigh, seed)
             rng = np.random.default_rng(seed)
             m = 16
             root = p[-1] + a[-1] * (np.linspace(-1, 1, m) * wide[-1] * 0.9)[:, None] - (p[-1] - p[-2]) * rng.uniform(0, 1.5, m)[:, None]
-            parts.append(tassel(root, p[-1] - p[-4], m, 0.066, yarn * 0.39, YELLOW * 1.05, [(names[-1], np.ones(m))], seed))
+            # Unravelling plies turn back on themselves at different lengths.
+            t = np.linspace(0, 1, 7)[None, :, None]
+            curl = rng.uniform(0.6, 4.1, (m, 1, 1))
+            reach = rng.uniform(0.032, 0.078, (m, 1, 1)) / curl
+            tangent = p[-1] - p[-4]
+            tangent /= np.linalg.norm(tangent)
+            side = a[-1] * rng.uniform(-.65, .65, (m, 1, 1)) + o[-1] * rng.choice([-1, 1], (m, 1, 1))
+            fringe = root[:, None] + reach * (tangent * np.sin(curl*t) + side * (1 - np.cos(curl*t)))
+            parts.append(strands(fringe, yarn * np.linspace(.57, .26, 7),
+                                 rng.normal(size=(m, 3)), YELLOW * rng.uniform(.78, 1, (m, 1)),
+                                 [(names[-1], np.ones(m))], 4))
             all_parts += parts
         self.scarf = all_parts
 
@@ -332,22 +385,22 @@ class Pip(Body):
         def place(s, v):
             y = 1.092 - 0.060 * v ** 0.7 - 0.555 * v ** 1.25
             r = 0.116 + 0.165 * smooth(0.0, 0.35, v) + 0.100 * v + 0.025 * smooth(0.0, 0.18, v) * smooth(0.9, 0.55, v)
-            w = 0.325 * np.sin(np.pi * np.clip(v * 0.93 + 0.055, 0, 1) ** 0.62) ** 0.85 + 0.004
+            w = 0.293 * np.sin(np.pi * np.clip(v * 0.93 + 0.055, 0, 1) ** 0.62) ** 0.85 + 0.004
             az = 0.86 - 0.16 * v
             ang = az + s * w / np.maximum(r, 0.1)
             # Long curling waves and a lifted hem.
             wave = 0.016 * np.sin(s * 4.2 + v * 3.0) * smooth(0.15, 0.7, v) + 0.030 * np.abs(s) ** 3 * v
             rr = r + wave + 0.018 * smooth(0.82, 1.0, v)
             x, z = -rr * np.sin(ang), rr * np.cos(ang)
-            return np.stack([x, y - 0.045 * s ** 2 * (1 - v) + 0.015 * s, z * 0.92 + 0.004 + 0.105 * smooth(0.0, 0.22, v) * smooth(0.95, 0.58, v)], 1)
+            return np.stack([x, y - 0.036 * s ** 2 * (1 - v) + 0.015 * s, z * 0.92 + 0.004 + 0.105 * smooth(0.0, 0.22, v) * smooth(0.95, 0.58, v)], 1)
         mid = place(np.zeros(5), np.array(tops + (1.0,)))
         names = ["cape%d" % (i + 1) for i in range(n)]
         for i in range(n):
             self.bone(names[i], names[i - 1] if i else "chest", mid[i])
-        self.spring(names, mid[-1], stiff=5.0, drag=3.0, weight=7.0, flutter=1.6)
+        self.spring(names, mid[-1], stiff=9.0, drag=5.6, weight=10.0, flutter=1.3)
         ch = chain_weights(["chest"] + names, (0.0,) + tops)
-        bites = ((1, 0.60, 0.060), (1, 0.71, 0.048), (-1, 0.50, 0.055), (-1, 0.83, 0.050), (1, 0.86, 0.040), (-1, 0.40, 0.035))
-        self.cape = [leaf_panel(place, 25, 31, 0.0065, srgb("#68a82c"), lambda s, v: ch(v), veins=8, bites=bites, seed=2)]
+        bites = ((1, 0.60, 0.083), (1, 0.72, 0.048), (-1, 0.50, 0.085), (-1, 0.82, 0.068), (1, 0.86, 0.040), (-1, 0.40, 0.035))
+        self.cape = [leaf_panel(place, 25, 42, 0.011, srgb("#79a736"), lambda s, v: ch(v), veins=8, bites=bites, seed=2, rib=0.009)]
         a = place(np.zeros(2), np.array([0.0, 0.08]))
         self.cape.append(sweep([a[0] + [0.012, 0.030, 0.004], a[0] + [0.0, 0.014, 0.006], a[1]], [0.0085, 0.0095, 0.007], srgb("#9ab04a"), LEAF, "chest", sides=8))
 
@@ -410,7 +463,7 @@ class Pip(Body):
             a, b = self.pos("arm2" + side), self.pos("hand" + side)
             self.body += wrap(a + (b - a) * 0.28, a + (b - a) * 0.90, 0.0238, 0.0180, 10 if sx > 0 else 8, 0.0058, TWINE, "arm2" + side, seed=6 + sx)
             a, b = self.pos("leg2" + side), self.pos("foot" + side)
-            self.body += wrap(a + (b - a) * 0.70, a + (b - a) * 0.93, 0.0215, 0.0200, 5, 0.0060, TWINE, "leg2" + side, seed=8 + sx, spill=sx > 0)
+            self.body += wrap(a + (b - a) * 0.70, a + (b - a) * 0.92, 0.0215, 0.0200, 4, 0.0070, TWINE, "leg2" + side, seed=8 + sx, spill=sx > 0)
 
     def _staff(self):
         from costume import stick, in_hand
@@ -442,7 +495,7 @@ class Pip(Body):
             t = np.linspace(0, 2 * np.pi, 24)
             ring = np.stack([a[0] + np.cos(t) * 0.086, a[1] + h + np.sin(t + 1) * tilt * 0.06, np.sin(t) * 0.066], 1)
             parts.append(rope(ring, 0.0058, TWINE, "hand_r", step=0.012))
-        parts += wrap(vec(-0.003, -0.11, 0.003), vec(0.004, 0.10, 0), 0.0335, 0.0325, 12, 0.0085, srgb("#8b7048"), "hand_r", seed=2, spill=False)
+        parts += wrap(vec(-0.003, -0.11, 0.003), vec(0.004, 0.10, 0), 0.031, 0.030, 11, 0.0055, srgb("#8b7048"), "hand_r", seed=2, spill=False)
         parts += wrap(vec(-0.012, y1 - 0.115, 0.002), vec(-0.002, y1 - 0.030, 0), 0.0375, 0.0405, 5, 0.0090, TWINE, "hand_r", seed=3)
         self.light = dict(bone="hand_r", color="#ffa544", energy=0.10, range=1.0, at=a)
         parts += wrap(vec(0.010, -0.80, -0.004), vec(0.016, -0.745, -0.008), 0.0245, 0.0270, 4, 0.0075, TWINE, "hand_r", seed=5, spill=False)
