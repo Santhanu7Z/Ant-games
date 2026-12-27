@@ -77,7 +77,7 @@ func build(value: Dictionary) -> void:
 			spinner.add_child(model)
 			if p.use.role == "wheel":
 				spinner.rotation.x = _wheels.size() * 0.9 + 0.4
-			_wheels.append([spinner, float(p.use.radius) if p.use.role == "wheel" else 0.0, p.transform.origin.z < stats.balance.z - 0.38, p.key, float(p.use.width), holder, p.transform.basis])
+			_wheels.append([spinner, float(p.use.radius) if p.use.role == "wheel" else 0.0, p.transform.origin.z < stats.balance.z - 0.38, p.key, float(p.use.width), holder, p.transform.basis, holder.position.y])
 			if p.id == "button":
 				Kit.tint(model, "button", BUTTONS[painted % BUTTONS.size()])
 				painted += 1
@@ -230,7 +230,7 @@ func pose(steer: float, roll: float, pitch: float, heave: float) -> void:
 		if w[2]:
 			w[5].basis = Basis(Vector3.UP, steer) * w[6]
 	if is_instance_valid(_tiller):
-		_tiller.rotation.y = steer * 0.5
+		_tiller.rotation.y = steer * 0.95
 	_body.rotation = Vector3(pitch, 0.0, roll)
 	_body.position.y = heave
 
@@ -242,6 +242,7 @@ func set_loose(key: String, amount: float) -> void:
 ## sail_fill -1..1 as in cart_body.gd.
 func run_drive(speed: float, effort: float, dt: float, sail_set: float = 1.0, sail_fill: float = 0.0) -> void:
 	_clock += dt
+	_race_motion(dt)
 	for m in _movers:
 		var node: Node3D = m[0]
 		if not is_instance_valid(node):
@@ -259,12 +260,33 @@ func run_drive(speed: float, effort: float, dt: float, sail_set: float = 1.0, sa
 			var slack := 1.0 - minf(1.0, absf(sail_fill) * 2.5)
 			var belly := lerpf(0.25, 1.15, clampf(absf(sail_fill), 0.0, 1.0)) * (1.0 if sail_fill >= -0.02 else -0.6)
 			sail.scale = Vector3(1.0, lerpf(0.14, 1.0, sail_set), lerpf(1.6, belly + flap * 0.16 * slack, sail_set))   # scale-ok: furling and filling
-			sail.rotation.x = flap * 0.035 * sail_set
+			sail.rotation.x = flap * (0.015 + slack * 0.09) * sail_set
 	for sheet in _sheets:
 		if is_instance_valid(sheet):
 			sheet.visible = sail_set > 0.8
 	for key in _loose:
 		var node: Node3D = _parts.get(key)
 		if is_instance_valid(node) and node.get_child_count() > 0:
-			var shake: float = maxf(0.0, _loose[key] - 0.35) * minf(1.0, speed / 5.0)
-			node.get_child(0).rotation.z = sin(_clock * 37.0 + node.get_index()) * shake * 0.16
+			var shake: float = maxf(0.0, _loose[key] - 0.35) * maxf(_loose[key] * 0.8, minf(1.0, speed / 5.0))
+			node.get_child(0).rotation.z = sin(_clock * 37.0 + node.get_index()) * shake * 0.28
+
+## The race owns both arrays in grid order. Read only, never advance the sim.
+## Cart already rolls the wheels by distance travelled, so add only wheelspin.
+func _race_motion(dt: float) -> void:
+	var cart := get_parent()
+	if cart == null or cart.get("racing") != true:
+		return
+	var race := cart.get_parent()
+	if race == null or race.get("sim") == null:
+		return
+	var index: int = race.drivers.find(cart)
+	if index < 0:
+		return
+	var state = race.sim.bodies[index]
+	roll_wheels(state.spin_up * state.top * 0.55 * dt)
+	_body.position.y -= state.compression
+	var drop := 0.13 if state.airborne else 0.0
+	for w in _wheels:
+		w[5].position.y = move_toward(w[5].position.y, w[7] - drop, dt * 1.8)
+	for bit in state.stats.bits:
+		set_loose(bit.key, state.looseness(bit.key))

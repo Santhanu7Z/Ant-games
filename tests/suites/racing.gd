@@ -9,11 +9,15 @@ const DT := 1.0 / 60.0
 func run(t, _tree) -> void:
 	_gate_crossings(t)
 	_traffic(t)
+	_damage(t)
+	_ram(t)
+	_hump(t)
+	_kerb(t)
 	_debris(t)
 	var guided := _race(true)
 	var straight := _race(false)
 	t.check(guided.time > 0.0 and guided.place == 1, "starter can win on a good line %s" % [guided])
-	t.check(straight.time > guided.time and straight.place > 1, "holding throttle alone loses %s" % [straight])
+	t.check(straight.time > guided.time and straight.place == 5, "holding throttle alone loses %s" % [straight])
 	t.check(_race(true) == guided, "fixed inputs reproduce finish time and place")
 
 func _race(guided: bool) -> Dictionary:
@@ -28,7 +32,7 @@ func _race(guided: bool) -> Dictionary:
 		sim.step(DT, turn, 0.0, 1.0)
 		if sim.bodies[0].finished_at >= 0.0:
 			break
-	return {"time": sim.bodies[0].finished_at, "place": sim.rank_of(0)}
+	return {"time": sim.bodies[0].finished_at, "place": sim.rank_of(0), "state": [pip.distance, pip.speed, pip.roll, pip.damage, pip.lane]}
 
 func _traffic(t) -> void:
 	t.check(is_equal_approx(Course.separation(Course.LENGTH - 0.5, 0.25), 0.75), "lapped traffic just ahead")
@@ -63,9 +67,22 @@ func _debris(t) -> void:
 	pip.speed = 5.0
 	sim.debris.step(DT, sim.bodies)
 	t.check(pip.speed < 5.0 and bit.rise > 0.0, "a loose part on the next lap slows a cart without rendering")
+	t.check(pip.spin != 0 and pip.slip != 0, "debris deflects the wheels")
 	var after := pip.speed
 	sim.debris.step(DT, sim.bodies)
 	t.check(pip.speed == after, "airborne debris cannot hit twice in a row")
+
+	# A trailing cart can strike the same piece while it is still tumbling.
+	for tick in range(24):
+		sim.debris.step(DT, [])
+	var trailing := Sim.new(Build.starter(), false).bodies[0]
+	trailing.distance = bit.along - 0.3
+	trailing.lane = bit.lane
+	trailing.height = Course.height(bit.along, bit.lane)
+	trailing.speed = 15
+	var moving: float = bit.speed
+	sim.debris.step(DT, [trailing])
+	t.check(moving > 0 and bit.speed > moving and trailing.speed < 15, "moving debris rebounds off trailing cart")
 
 func _gate_crossings(t) -> void:
 	var sim := Sim.new(Build.starter())
@@ -89,3 +106,61 @@ func _gate_crossings(t) -> void:
 	rival.lane = pip.lane
 	sim.step(DT, 0.0, 0.0, 0.0)
 	t.check(pip.distance >= Course.gate_distance(3) and pip.gum > 0.0, "a collision cannot push a cart past gum without touching it")
+
+func _damage(t) -> void:
+	for side in [-1.0, 1.0]:
+		var body := Sim.new(Build.modern(Build.defaults()), false).bodies[0]
+		var key := "button" if side < 0.0 else "button#2"
+		body.hurt(200.0, Vector3(side, 0, -1))
+		t.check(body.looseness(key) == 1.0 and body.lost.is_empty(), "wheel shudders before release")
+		for tick in range(14):
+			body.step(DT, 0, 0, 0)
+		t.check(key in body.lost, "struck wheel comes off")
+		body.spin = 0
+		body.heading = 0
+		body.slip = 0
+		body.speed = 10
+		for tick in range(12):
+			body.step(DT, 0, 0, 0)
+		t.check(body.heading * side > 0.005 and body.roll * side > 0.03, "pull and sag toward missing wheel")
+
+func _ram(t) -> void:
+	var sim := Sim.new(Build.starter())
+	sim.elapsed = 8
+	var heavy := sim.bodies[0]
+	var light := sim.bodies[1]
+	heavy.mass = 3
+	light.mass = 1
+	heavy.distance = 100
+	light.distance = 100 + (heavy.stats.length + light.stats.length) * 0.5 * Sim.SNUG - 0.1
+	heavy.lane = 0
+	light.lane = 0.45
+	heavy.speed = 16
+	light.speed = 4
+	sim._contacts(DT)
+	t.check(light.speed > 12 and is_equal_approx(light.speed - 4, (16 - heavy.speed) * 3), "ram transfers momentum by mass")
+	t.check(light.spin != 0 and light.slip > 0 and heavy.slip < 0, "offset impact kicks carts apart and spins")
+
+func _hump(t) -> void:
+	var body := Sim.new(Build.starter(), false).bodies[0]
+	body.distance = Course.BRIDGE
+	body.height = Course.height(body.distance, body.lane)
+	body.speed = 32
+	var flew := false
+	var peak := 0.0
+	for tick in range(120):
+		body.distance += body.speed * DT
+		body._suspend(DT, 0)
+		flew = flew or body.airborne
+		if flew and not body.airborne:
+			peak = maxf(peak, body.compression)
+	t.check(flew and peak > 0.005 and body.compression < peak, "bridge hump launches, compresses and rebounds")
+
+func _kerb(t) -> void:
+	var body := Sim.new(Build.starter(), false).bodies[0]
+	body.distance = 100
+	body.lane = Course.WALL
+	body.speed = 18
+	body.heading = 0.3
+	body.step(DT, 0, 0, 1)
+	t.check(body.speed < 16 and body.spin < 0 and body.slip < 0, "kerb scrubs speed and kicks nose away")

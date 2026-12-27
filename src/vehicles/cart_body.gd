@@ -71,6 +71,13 @@ var drifting := false
 var drift_charge := 0.0
 var turbos := 0              # how many drift pushes have been earned
 var _loose := 0.0
+var compression := 0.0
+var _bounce := 0.0
+var spin := 0.0
+var _sag := Vector2.ZERO # lateral and longitudinal support lost
+var _scrape := 0.0
+var _pending := ""
+var _shake := 0.0
 var _holds: Dictionary = {}
 
 func setup(value: Dictionary, who: String = "pip") -> void:
@@ -147,6 +154,13 @@ func tip_limit() -> float:
 
 func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	jolt = 0.0
+	if _pending != "":
+		_shake -= dt
+		if _shake <= 0.0:
+			_shed(_pending)
+			_pending = ""
+	heading += spin * dt
+	spin *= exp(-6.0 * dt)
 	surface = Course.surface(distance, lane)
 	boost = maxf(0.0, boost - dt)
 	gum = maxf(0.0, gum - dt)
@@ -189,6 +203,8 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	spin_up = clampf((ground - room) / (4.0 * mass), 0.0, 1.0) if speed < top * 0.6 else 0.0
 	ground = minf(ground, room)
 	var resist: float = ground_drag(surface, u) * mass + air_drag(surface) * u * u
+	if not airborne:
+		resist += mass * _scrape * minf(u, 6.0)
 	if gum > 0.0 and speed > top * 0.5:
 		resist += 14.0 * mass
 	if snagged > 0.0:
@@ -209,12 +225,14 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	# lets the tail go, which is how a tap of the brake starts a drift.
 	var sharp: float = (6.0 + handling * 2.2) * (1.0 - 0.45 * stats.spring)
 	steer = move_toward(steer, clampf(steering, -1.0, 1.0), dt * sharp)
-	var front := clampf(1.0 - dive * 0.42 / stability, 0.72, 1.40)
+	var front := clampf(1.0 - dive * 0.42 * stats.transfer / stability, 0.72, 1.40)
 	var lively: float = 0.6 + stats.loose * 0.7
 	_loose = lerpf(_loose, clampf((-dive * 1.5 + spin_up * 0.7) * absf(steer) * lively, 0.0, 1.0), minf(1.0, dt * 7.0))
 	var bite := clampf(grip / (8.5 * CORNER), 0.25, 1.1)
 	var keen := 1.7 if drifting else 1.3
 	var turn: float = (steer * keen * (0.42 + 0.30 * handling) * front * bite + stats.pull * 0.55 + side_wind / mass * 0.02) * clampf(speed / 3.0, 0.0, 1.0)
+	if not airborne:
+		turn += _sag.x * clampf(speed * 0.025, 0.0, 0.4)
 	var settle: float = heading * (2.7 if absf(steer) < 0.05 else 1.5) * (1.0 + 0.4 * maxf(0.0, stats.steady))
 	var over_ground := speed * cos(heading) / (1.0 + Course.curvature(distance) * lane)
 	heading += (turn * (1.0 + _loose * 0.7) - settle + Course.curvature(distance) * over_ground * (1.0 - FOLLOW)) * dt
@@ -250,6 +268,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 ## time to steer out of it before it goes over.
 func _topple(dt: float, g: float) -> void:
 	var limit: float = tip_limit() if g > 0.0 else stats.tip_in + HIKE
+	limit /= clampf(1.0 + stats.lean * signf(g) * 0.2 + (stats.transfer - 1.0) * 0.08, 0.85, 1.15)
 	var excess := absf(g) / limit - 1.0
 	tilt = clampf(tilt + (excess * 5.0 if excess > 0.0 else -2.6) * dt, 0.0, 1.0)
 	if tilt >= 1.0:
@@ -295,8 +314,9 @@ func _suspend(dt: float, yaw: float) -> void:
 	height += rise * dt
 	airborne = height > floor_y + 0.02
 	if height <= floor_y:
-		var ahead := Course.height(distance + 0.2, lane)
-		var climb := (ahead - floor_y) / 0.2 * speed
+		var span: float = stats.wheelbase * 0.18
+		var ahead := Course.height(distance + span, lane)
+		var climb := (ahead - floor_y) / span * speed
 		var landing := climb - rise
 		var soak: float = stats.spring
 		load = clampf(1.0 + (landing - GRAVITY * dt) * 0.22 / PACE * (1.0 - 0.7 * soak), 0.55, 1.5)
@@ -308,19 +328,36 @@ func _suspend(dt: float, yaw: float) -> void:
 			speed = maxf(0.0, speed - throw * 1.1)
 			slip += throw * 0.9 * (1.0 if lane >= 0.0 else -1.0)
 		height = floor_y
-		rise = climb
+		# A rearward load keeps the rear axle pushing up over the crest.
+		rise = climb + maxf(climb, 0.0) * clampf(stats.rear_bias * 0.6 + (stats.transfer - 1.0) * 0.12, -0.2, 0.3)
 	else:
 		load = 0.42
-	var slope := atan2(Course.height(distance + 0.55, lane) - Course.height(distance - 0.55, lane), 1.1)
-	pitch = lerpf(pitch, slope + dive * 0.075 / stability, minf(1.0, dt * 13.0))
-	roll = lerpf(roll, clampf(speed * yaw * 0.017 / stability, -0.32, 0.32), minf(1.0, dt * 8.0))
+	var arm: float = stats.wheelbase * 0.5
+	var slope := atan2(Course.height(distance + arm, lane) - Course.height(distance - arm, lane), arm * 2.0)
+	var squat: float = stats.transfer * (1.0 + stats.rear_bias)
+	var target: float = slope + dive * 0.085 * squat + _sag.y * 0.09
+	if airborne:
+		target = atan2(rise, maxf(speed, 3.0)) + stats.rear_bias * 0.45
+	pitch = lerpf(pitch, target, minf(1.0, dt * 13.0))
+	var lean: float = speed * yaw * 0.017 / stability + stats.lean * 0.14 + _sag.x * 0.14
+	roll = lerpf(roll, clampf(lean, -0.38, 0.38), minf(1.0, dt * 8.0))
+	# Damped spring. Preserve a landing pulse after load returns to normal.
+	_bounce += ((load - 1.0) * 0.26 - compression) * 320.0 * dt
+	_bounce *= exp(-12.0 * dt)
+	compression += _bounce * dt
 
 ## An impact. from points at where it came from, in vehicle space. The parts
 ## nearest take it, loosen, and in the end come off.
 func hurt(points: float, from: Vector3 = Vector3.ZERO) -> void:
+	# RaceSim already weights the blow by closing speed, mass share and ram.
+	if from.y == 0.0 and from != Vector3.ZERO:
+		var kick := minf(points, 8.0)
+		slip -= from.x * kick * 0.32
+		spin += from.x * from.z * kick * 0.55
+		_bounce += kick * 0.18
 	damage = minf(toughness, damage + points)
 	jolt = maxf(jolt, points)
-	if points < 1.0 or not lost.is_empty() or stats.bits.is_empty():
+	if _pending != "" or points < 1.0 or not lost.is_empty() or stats.bits.is_empty():
 		return
 	var worst := ""
 	var best := -INF
@@ -332,7 +369,8 @@ func hurt(points: float, from: Vector3 = Vector3.ZERO) -> void:
 			best = facing
 			worst = bit.key
 	if worst != "":
-		_shed(worst)
+		_pending = worst
+		_shake = 0.20
 
 func looseness(key: String) -> float:
 	for bit in stats.bits:
@@ -348,6 +386,12 @@ func _shed(key: String) -> void:
 	if not Assembly.is_legal(rest) or (stats.drives.size() > 0 and Assembly.stats(rest, rider).drives.is_empty()):
 		_holds[key] = 6.0
 		return
+	for bit in stats.bits:
+		if bit.key == key:
+			var severity := 1.0 if bit.support else 0.24
+			var at: Vector3 = bit.position
+			_sag += Vector2(at.x / stats.track, at.z / stats.wheelbase).limit_length() * severity * 2.0
+			_scrape += severity * 0.14
 	var names := Assembly.keys(design)
 	var gone := Assembly.with_children(design, key)
 	var kept := names.filter(func(n): return not n in gone)
