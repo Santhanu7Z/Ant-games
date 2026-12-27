@@ -55,3 +55,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-27 10:58 **claude** took environment-artist
 - 2026-12-27 10:58 **claude** took character-artist
 - 2026-12-27 11:09 **claude** took audio-composer
+- 2026-12-27 11:09 **claude** took vehicle-engineer
