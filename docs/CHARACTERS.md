@@ -50,6 +50,26 @@ Tall, very thin, translucent amber-gold, lit from inside in backlight. Long narr
 ## Mint, trap-jaw ants: duellist and racer
 Lean, coiled, nearly black with luminous mint-green war paint. Flat hammer-shaped head with enormous mandibles held wide open at 180 degrees, hair-trigger. Cropped racing jacket of beetle shell, one ragged green sash, foil streamers, bandaged feet. Twitches, tilts, explodes into motion.
 
+## Pip's father, the Commander (opening only)
+**Story:** commands the leafcutter soldiers, leads the defence of the tree, stops on his rounds to be kind to children, and is killed by Ember among the branches. We must like him in under twenty seconds. The owner has not given him a name; use "the Commander" or "Pip's father".
+- **Family:** Pip's charcoal clay shell with the violet edge, the same amber eyes, the same bristle brows, and Pip's crest grown up: longer, fuller, chestnut to amber, running from brow to nape like a helmet plume.
+- **Heirloom: the yellow scarf.** One heirloom only, so nobody misses it. On him it is worn once round the neck with one long tail behind, whole and bright. On Pip it goes round twice because it is too big, and the tails are torn. He carries no amber staff: that is Pip's own.
+- **Size and shape:** 2.9 cm, a leafcutter major. Broad heart-shaped head, deep chest, long strong legs; an upright triangle where Pip is a low crouch. Taller than Ember, so her win frightens us.
+- **Armour:** practical and much repaired. Paired seed-husk pauldrons in three lapped rows (Pip's single husk pauldron is the same kind), a breastplate of lapped bark with stitched repairs, husk greaves, a cord belt.
+- **Weapon:** a rose-thorn glaive on a straight peeled twig, held in two hands.
+- **Face:** older, crow's-foot creases, one healed notch in the brow plate, a tired kind half smile like Pip's. Stout jaws as Pip's, one chipped.
+- **Bearing:** straight-backed, unhurried, places himself between danger and others.
+
+## Pip as a child (opening only)
+- About 0.9 cm, clearly a small child: large round head on a short body, short limbs, big wet amber eyes, stubby antennae, a crest of six or seven short bristles standing up.
+- Clay a shade lighter than the adult. No armour, cape, staff or pouch: only the yellow scarf, trailing on the ground behind him, whole on the end he holds and freshly torn at the other.
+- Uses the ordinary clips; needs a quiet stand, a slow walk and a sad face. He is shown safe, being taken in, never being hurt.
+
+## Juniper's father (opening only)
+- 2.1 cm, simpler: seen briefly and mostly from the middle distance. Same chestnut wood as Juniper, darker and duller with age, a broad square carpenter's face, green eyes, greying brow tufts.
+- Teal work apron with a cream hem (Juniper's cloth was cut from the same bolt), rolled sleeves, a stub of pencil lead behind one antenna. No goggles: those are hers.
+- **Bearing:** stoops to a child's height, one hand held out.
+
 ## The Leafcutter Queen
 **Story:** ruler and mother of the tree colony; the one ant who sees strength in Pip. She praises him before everyone, then dies defending her people.
 - **Size and shape:** 3.4 cm without crown, the largest leafcutter by far. A real queen's build: high domed thorax that once held wing muscle, four worn wing stubs behind the shoulders, a long full abdomen that trails behind and never turns into a skirt. Silhouette at 100 px: a tall bell with a low sweep behind.
