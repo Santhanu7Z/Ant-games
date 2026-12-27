@@ -13,6 +13,10 @@ varying vec4 more;
 
 void vertex() {
 	more = CUSTOM0;
+	// Keep relief shallow and fade it out before the kerbs and hard surfaces.
+	float earth_mask = (1.0 - max(UV2.x, UV2.y)) * (1.0 - smoothstep(3.0, 4.0, abs(UV.x)));
+	float hummock = textureLod(noise, UV * 0.17, 0.0).g - 0.5;
+	VERTEX.y += earth_mask * (0.13 * hummock - 0.038 * COLOR.b);
 }
 
 void fragment() {
@@ -95,9 +99,16 @@ void fragment() {
 	c = mix(c, c * vec3(0.46, 0.38, 0.32), soil);
 	float moss = smoothstep(10.3, 11.1, lane + ragged);
 	c = mix(c, mix(vec3(0.035, 0.085, 0.018), vec3(0.19, 0.29, 0.055), smoothstep(0.3, 0.7, texture(noise, UV * 3.1).g)), moss * 0.92);
+	// Compressed soil in the wheel channels, loose pale shoulders beside them.
+	float worn = smoothstep(0.06, 0.64, COLOR.b + (fine - 0.5) * 0.18);
+	float lip = 4.0 * worn * (1.0 - worn);
+	c *= 1.0 + loose_way * (0.15 * lip - worn * (0.28 + big.r * 0.18));
 	ALBEDO = c * (0.84 + big.g * 0.32);
 	// (dirt_n alone reads as sackcloth at this distance, so it is mostly earth.)
 	vec3 n = mix(mix(texture(dirt_n, UV * 0.7).rgb, texture(earth_n, UV * 0.62).rgb, 0.75), texture(earth_n, UV * 1.35).rgb, verge * 0.8);
+	// Recover slopes from the displaced triangles while retaining the fine grain.
+	vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	NORMAL = normalize(mix(NORMAL, face * sign(dot(face, NORMAL)), 0.55 * loose_way));
 	NORMAL_MAP = n;
 	NORMAL_MAP_DEPTH = mix(0.45, 0.30, max(dust, rut * 0.5)) * mix(1.0, 0.6, mud) * mix(1.0, 0.25, max(stone, plank));
 	float puddle = mud * smoothstep(0.50, 0.62, big.r);

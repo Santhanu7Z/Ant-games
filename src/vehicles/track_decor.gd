@@ -21,6 +21,31 @@ func _ready() -> void:
 	_meadow()
 	_start_line()
 	_bunting()
+	_litter()
+
+## Windrows just inside the kerb. Render instances only, with no physics bodies.
+func _litter() -> void:
+	var pieces := [&"leaf_dry_a", &"leaf_dry_b", &"twig_a", &"twig_b"]
+	for c in range(ceili(Course.LENGTH / CHUNK)):
+		var piles := [[], [], [], [], []]
+		for i in range(30):
+			var d := CHUNK * c + _rng.randf() * CHUNK
+			if d >= Course.LENGTH or Course.stretch(d) == Course.Surface.PLANK:
+				continue
+			var side := -1.0 if _rng.randf() < 0.5 else 1.0
+			var lane := side * _rng.randf_range(7.2, 10.3)
+			for j in range(_rng.randi_range(2, 5)):
+				var kind := mini(4, _rng.randi_range(0, 7))
+				var size := _rng.randf_range(0.14, 0.32) if kind == 4 else _rng.randf_range(0.36, 0.84)
+				var at := d + _rng.randf_range(-1.3, 1.3)
+				var spot := _at(at, lane + _rng.randf_range(-0.7, 0.7),
+					-0.02, _rng.randf() * TAU, Vector3.ONE * size) # scale-ok: fallen fragments vary
+				var up := Vector3.UP - Course.tangent(at) * Course.grade(at) - Course.normal(at) * Course.bank_slope(at)
+				spot.basis = Basis(Quaternion(Vector3.UP, up.normalized())) * spot.basis
+				piles[kind].append(spot)
+		for i in pieces.size():
+			_many(_yard.mesh(&"rocks", pieces[i]), piles[i], [], 110.0)
+		_many(Kit.mesh("track_pebbles", "pebble2"), piles[4], [], 110.0)
 
 func _scatter(id: String, node_name: String, spots: Array, tints: Array = []) -> void:
 	_many(Kit.mesh(id, node_name), spots, tints, 0.0)

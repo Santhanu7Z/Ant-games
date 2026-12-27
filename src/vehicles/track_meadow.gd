@@ -24,6 +24,7 @@ var _rng := RandomNumberGenerator.new()
 func grow(into: Callable) -> void:
 	_rng.seed = 907
 	_map_road()
+	_hill_grove(into)
 	for c in range(ceili(Course.LENGTH / CHUNK)):
 		var batches: Dictionary = {}
 		var from := CHUNK * c
@@ -100,3 +101,19 @@ func _road(p: Vector3) -> Array:
 					best = gap
 					there = sample[1]
 	return [best, there]
+
+## Seed heads mark the descent. Ferns rooted in the bank shade the shoulders.
+func _hill_grove(into: Callable) -> void:
+	for group in [
+		["dandelion_puff", [[1034, -11.4, 1.75], [1037, -12.0, 1.32]]],
+		["dandelion", [[1032, -11.3, 1.26], [1035, -11.1, 0.9]]],
+		["fern", [[997, 11.3, 1.62], [1005, -11.4, 1.5], [1019, -11.2, 1.45],
+			[1022, 11.3, 1.62], [1036, -11.6, 1.3]]],
+	]:
+		var spots := []
+		for plant in group[1]:
+			var p := Course.point(plant[0], plant[1])
+			p.y -= 0.32
+			var basis := Basis(Vector3.UP, plant[0] * 2.4) * Basis.from_scale(Vector3.ONE * plant[2]) # scale-ok: mature plants
+			spots.append(Transform3D(basis, p))
+		into.call(group[0], spots, [], 240.0, true)
