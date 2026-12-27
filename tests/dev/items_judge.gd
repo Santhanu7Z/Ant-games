@@ -50,24 +50,32 @@ func run() -> void:
 		if arg.begins_with("only="):
 			wanted = arg.trim_prefix("only=").split(",")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/items_judge"))
-	var menu := load("res://menu.tscn").instantiate() as Control
-	root.add_child(menu)
-	await _shot("main_menu")
-	menu.queue_free()
-	await process_frame
+	if wanted.is_empty() or "main_menu" in wanted:
+		var menu := load("res://menu.tscn").instantiate() as Control
+		root.add_child(menu)
+		await _shot("main_menu")
+		menu.queue_free()
+		await process_frame
+		if wanted == PackedStringArray(["main_menu"]):
+			quit()
+			return
 
 	var yard := Yard.new()
 	yard.quality = 2
 	root.add_child(yard)
+	cam = Camera3D.new()
+	cam.near = 0.05
+	cam.far = 3000.0
+	root.add_child(cam)
+	if not wanted.is_empty() and Array(wanted).all(func(id): return id.begins_with("pip_cloth_")):
+		await _cloth_views()
+		quit()
+		return
 	race = Race.new()
 	race.pigeon_due = true
 	root.add_child(race)
 	race.start(Build.starter())
 	race.set_physics_process(false)
-	cam = Camera3D.new()
-	cam.near = 0.05
-	cam.far = 3000.0
-	root.add_child(cam)
 
 	_pose_race(1000.0)
 	race.camera.make_current()
@@ -103,14 +111,22 @@ func run() -> void:
 	race.queue_free()
 	await process_frame
 
+	await _cloth_views()
+	quit()
+
+func _cloth_views() -> void:
 	# Real yard lighting, actual character rig and moving skinned cloth.
 	var ant := Ant.new()
 	root.add_child(ant)
 	ant.position = Vector3(0, 0, 1.5)
 	_look(Vector3(1.2, 1.25, 4.8), Vector3(0, 1.0, 1.5), 42.0)
 	await _shot("pip_cloth_idle")
-	ant.set_locomotion(2.6)
-	for i in 15:
-		await process_frame
-	await _shot("pip_cloth_run")
-	quit()
+	if wanted.is_empty() or "pip_cloth_run" in wanted:
+		ant.set_locomotion(2.6)
+		RenderingServer.render_loop_enabled = false
+		for i in 30:
+			ant.position.z -= 2.6 / 30.0
+			await process_frame
+		RenderingServer.render_loop_enabled = true
+		_look(ant.position + Vector3(1.2, 1.25, 3.3), ant.position + Vector3.UP, 42.0)
+		await _shot("pip_cloth_run")

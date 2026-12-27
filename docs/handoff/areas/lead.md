@@ -5,8 +5,27 @@
 - DONE (Step A): full-yard walking is independent of plot ownership; removed painted oval and matching terrain/planting exclusions; added collision from every real road chunk and layered outer meadow cover, with spatially indexed bank clearance. Course/environment suites pass (0 failures); 432 road raycasts match the mesh. Scale: 183 checked, zero violations/unlisted. Soft foliage is traversable; full visual gate deferred to Step C.
 - DONE (Step B): rebuilt Pip with outward tail roots, later first spring joints and cape clearance; Cape and Scarf export separately on the unchanged bone names/rig. CPU cloth probe: 0.00% body penetration in idle, walk, run, stop and turn. Probe includes all dynamic scarf/cape links but no longer mislabels rigid scarf stitches as body; self-contact is not certified. Character suite passed, including per-instance tint/toggles and bone sockets. Scale: 185 meshes, zero violations/unlisted.
 - DONE (Step C traversal correction): a 720-point bank-normal probe found 9 steep samples, maximum 52.70°. Expanded/capped bank aprons by curvature, corrected bank UV stretching and rooted verge plants on the bank surface. Retest max 47.03°, 0 failures in course/environment suites.
-- IN PROGRESS: Step C — final combined tests and Forward+ review. Added `tests/dev/items_judge.gd`: actual menu, race state, gum and pigeon trigger, Game Over overlay fixture, Pip idle/run in yard. Run with `godot --path . --script tests/dev/items_judge.gd -- --yard-quality=2` (no --ant-game-test); optional `only=course_mid,pigeon_full`. Initial course/menu/gum/pigeon/Game Over FAIL on visual criteria; final corrected road and cloth captures underway. Distant shrubs/grass are faceted and meadow sparse.
-- NEXT STEP: render course, pigeon, menu, Game Over, dropped gum and final Pip cloth; obtain independent judge verdict. Do not merge integration without PASS.
+- DONE (Step C test verification): final full suite 478 passing checks, 0 failures, 0 SCRIPT ERROR; scale 185 models, 0 problems and 0 unlisted. Headless dummy renderer emits 2,143 mesh_get_surface_count null-mesh messages (engine diagnostics, not test failures).
+- IN PROGRESS: Step C — visual acceptance remains unresolved. Added `tests/dev/items_judge.gd`: actual menu, race state, gum and pigeon trigger, Game Over overlay fixture, Pip idle/run in yard. Run with `godot --path . --script tests/dev/items_judge.gd -- --yard-quality=2` (no --ant-game-test); optional `only=course_mid,pigeon_full`. Course/menu/gum/pigeon/Game Over FAIL on visual criteria; all nine captures saved, including corrected road and moving cloth. Distant shrubs/grass are faceted and meadow sparse.
+- NEXT STEP: correct the independent visual gate failures. Keep this branch isolated and preserve Claude’s recovered features. Do not merge integration without PASS.
+
+
+### Step C visual gate — independent judge, 27 December
+Forward+ at quality 2, 960×540, software Vulkan (llvmpipe). Capture script is committed; rendered images are not source assets. A score below 8 fails, Pip character design needs 9. — = not applicable/insufficient evidence.
+ 
+| Frame | Light | Colour | Material | Form | Depth | Density | Clean | Character | Wow | Identity | Design | Craft | Gate |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Main menu | — | 4 | 2 | 4 | 4 | 3 | 8 | — | 2 | 3 | — | 2 | FAIL |
+| Course mid (corrected bank) | 5 | 5 | 5 | 5 | 6 | 4 | 6 | 5 | 4 | 6 | — | 6 | FAIL |
+| Course hill | 5 | 5 | 4 | 4 | 5 | 3 | 7 | — | 3 | 4 | — | 4 | FAIL |
+| Dropped gum | 6 | 5 | 5 | 3 | 5 | 6 | 5 | — | 4 | 4 | — | 6 | FAIL |
+| Pigeon swoop | 6 | 5 | 4 | 4 | 6 | 5 | 4 | 4 | 5 | 5 | — | 5 | FAIL |
+| Pigeon full | 6 | 5 | 4 | 5 | 6 | 4 | 6 | 5 | 5 | 5 | — | 5 | FAIL |
+| Game Over | 5 | 5 | 3 | 4 | 5 | — | 8 | — | 3 | 4 | — | 3 | FAIL |
+| Pip cloth idle | 6 | 6 | 7 | 7 | 6 | 7 | 5 | 7 | 5 | 7 | 7 | 7 | FAIL |
+| Pip cloth run | 6 | 6 | 7 | 7 | 6 | 7 | 5 | 7 | 5 | 7 | 7 | 7 | FAIL |
+
+Judge priorities: irregular sculpted meadow drifts with shaded gaps and richer material detail; contrast and cleaner banks; crafted menu/defeat treatments without changing save flow; gum a continuous irregular sticky wad rather than pink plastic lobes; pigeon layered feathers/iridescence and scaled feet; clear background behind Pip, less bright ground. Character idle shows attached scarf and cape but the right tail overlaps the staff in projection, not proof of physical contact. Moving frame shows both anchored tails streaming right without obvious shell penetration, but tuft blends into greens and staff overlaps scarf in projection; rear views cannot establish 100 px front silhouette. Bright patches are not literal pixel clipping (idle pure black/white both 0%). Game Over capture is an overlay fixture, actual lost-territory transition is exercised by the campaign suite. No hardware frame-rate or Windows playtest has been certified.
 
 ## First playable build, 26 December (Claude)
 - The owner asked for a playable version so far, **Windows only for now**. All areas are merged here for it at 19b4047: all tests pass, and `tests/dev/play_mission.gd` plays the first mission to the end. Export with `godot --headless --path . --export-release "Windows Desktop"` (4.3 templates needed). It has not been run on a Windows machine.
