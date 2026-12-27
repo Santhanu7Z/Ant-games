@@ -12,12 +12,13 @@ const SKINS := {
 	"lacquer": {"skin_scale": 1.3, "skin_rough": 0.30, "skin_bump": 0.55, "skin_cavity": 0.55, "skin_coat": 0.55, "skin_dust": Color(0.46, 0.38, 0.28, 0.35), "skin_sheen": Color(0.55, 0.52, 0.50, 0.30)},
 	"amber": {"skin_scale": 1.2, "skin_rough": 0.22, "skin_bump": 0.30, "skin_cavity": 0.35, "skin_coat": 0.7, "skin_through": Color(0.80, 0.40, 0.08, 0.45), "skin_sheen": Color(1.0, 0.78, 0.36, 0.40)},
 	"tin": {"skin_scale": 1.8, "skin_rough": 0.30, "skin_bump": 0.45, "skin_cavity": 0.55, "skin_metal": 0.25, "skin_coat": 0.6, "skin_dust": Color(0.35, 0.28, 0.20, 0.30), "skin_sheen": Color(0.30, 0.80, 0.62, 0.30)},
+	"terracotta": {"skin_scale": 1.9, "skin_rough": 0.62, "skin_bump": 1.0, "skin_cavity": 0.55, "skin_coat": 0.0, "skin_dust": Color(0.55, 0.40, 0.26, 0.40), "skin_sheen": Color(0.95, 0.52, 0.28, 0.35)},
 	"yarn": {"felt": true, "skin_scale": 3.4, "skin_rough": 0.93, "skin_bump": 0.7, "skin_cavity": 0.65, "skin_coat": 0.0, "skin_sheen": Color(0.93, 0.59, 0.27, 0.45)},
 	"clay": {"skin_scale": 2.0, "gem": true, "skin_rough": 0.56, "skin_bump": 1.0, "skin_cavity": 0.40, "skin_coat": 0.0, "skin_dust": Color(0.42, 0.36, 0.31, 0.55), "skin_sheen": Color(0.52, 0.52, 0.62, 0.50)},
 }
 
 ## Skins that borrow another skin's detail texture.
-const MAPS := {"lacquer": "chestnut", "amber": "chestnut", "tin": "copper"}
+const MAPS := {"lacquer": "chestnut", "amber": "chestnut", "tin": "copper", "terracotta": "clay"}
 
 static var _cast: Dictionary = {}
 static var _materials: Dictionary = {}
