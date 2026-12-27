@@ -19,6 +19,21 @@ Decisions so far, newest last. Later ones win.
 15. Always prefer visual quality over simple savings (26 December). The garden's cost, 3.6 million triangles in the opening view, is accepted as it is: do not cut it. Triangle budgets elsewhere are guides, not limits.
 16. Give Pip a distinctive tuft of hair in addition to his bristle brows (26 December). Keep his antennae and expression readable.
 
+17. Expand the playable backyard to at least ten times its previous area while keeping centimetre scale. Remove the picnic ice cream. Matchstick walls, posts and substantial leaves should have physical presence. Pip’s cloth must clear his body throughout third-person movement.
+18. Give the race a wide, original cross-country course through varied surfaces and uneven ground. An ideal single lap should take at least two minutes. Vehicle builds should handle terrain differently. Allow racers on both sides to sabotage rivals. Give the player a way to unequip the cart.
+19. When Pip is leading near the first finish, a pigeon swoops down, blows him off course, eats a rival and flies away. Pip loses that race. Losing all territory ends the game.
+20. Start on a main menu with New Game and Load Game. Play the opening cinematic when the player chooses New Game. Allow for future Pip appearance customization.
+21. Use procedural instancing, PBR textures, planar reflections, volumetric light, color grading and emissive bloom where they improve the scene. Verify changes against the judge and previously approved views.
+22. After Game Over the player returns to the main menu and chooses which save to load (27 December).
+23. The pigeon eats the big black ant, Onyx. He is dead and there is no coming back (27 December; replaces the earlier "returns for now").
+24. The first race is one lap. Lap counts for later races have not been decided.
+25. Race tracks should take after distinctive real circuits: long straights, hairpins, chicanes and S-bends (27 December, reference maps attached in chat). Inspiration only; never copy one.
+26. No matchstick barriers along the race course; they look ugly (27 December).
+27. The menu backdrop is the picture the owner supplied (27 December).
+28. **The full story is decided: `docs/STORY.md`** (27 December). It replaces the older lore wherever they disagree. Conversion plan and conflicts: `docs/STORY_PLAN.md`.
+29. This answers who leads the carpenters after Onyx is eaten: Sergeant Burl.
+30. The opening script must change to fit the story. Draft version 5 is in `docs/STORY_PLAN.md`; **do not record it before the owner approves it**.
+
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.
 

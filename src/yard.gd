@@ -31,5 +31,5 @@ func _ready() -> void:
 		add_child(node)
 
 func ground_height(x: float, z: float) -> float:
-	## Visible and walkable height of the terrain. Trails, clearings and the track are at 0.
+	## Visible and walkable height of the terrain. Settlement trails and clearings are at 0.
 	return kit.height(x, z)

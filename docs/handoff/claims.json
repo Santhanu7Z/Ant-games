@@ -1,15 +1,15 @@
 {
   "lead": {
     "holder": "claude",
-    "since": 1798298772
+    "since": 1798369073
   },
   "character-artist": {
     "holder": "claude",
-    "since": 1798298623
+    "since": 1798369111
   },
   "environment-artist": {
     "holder": "claude",
-    "since": 1798298774
+    "since": 1798369110
   },
   "vehicle-engineer": {
     "holder": "claude",
@@ -21,7 +21,7 @@
   },
   "mission-designer": {
     "holder": "claude",
-    "since": 1798278088
+    "since": 1798369108
   },
   "cinematic-director": {
     "holder": "claude",

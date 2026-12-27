@@ -37,10 +37,12 @@ func nearest() -> Dictionary:
 		best = {"type": "person", "id": person.id, "prompt": person.prompt}
 	if world._flat(world.pip.position, BENCH) < minf(REACH + 0.4, distance):
 		best = {"type": "bench", "prompt": "Work at Juniper's bench"}
-	if world.quest.built and best.get("type", "") != "bench" and world._flat(world.pip.position, GRID) < 4.2:
+	if world.quest.built and world.quest.hitched and best.get("type", "") != "bench" and world._flat(world.pip.position, GRID) < 4.2:
 		best = {"type": "race", "prompt": "Step up to the grid"}
 	if not world.story.flag("peg") and world._flat(world.pip.position, Places.PEG) < REACH:
 		best = {"type": "peg", "prompt": "Pull it out of the moss"}
+	if best.is_empty() and world.quest.started and not world.quest.hitched and world.trolley_in_reach():
+		best = {"type": "trolley", "prompt": "Take the trolley (R)"}
 	return best
 
 func point() -> void:

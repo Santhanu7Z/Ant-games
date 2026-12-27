@@ -1,5 +1,5 @@
 extends RefCounted
-## Campaign state and save format. The player's home zone is never forfeited.
+## Campaign state and save format. Losing the last plot ends the game.
 ## Version 1 held land, races, wins and xp. Version 2 adds choices, colony
 ## relations, the journal and the state of the mission in hand.
 const VERSION: int = 2
@@ -66,7 +66,7 @@ func load_campaign(path: String = SAVE_PATH) -> bool:
 	data = migrate(data)
 	if data.is_empty():
 		return false
-	land = clampi(int(data.get("land", 3)), 1, 9)
+	land = clampi(int(data.get("land", 3)), 0, 9)
 	races = maxi(0, int(data.get("races", 0)))
 	wins = clampi(int(data.get("wins", 0)), 0, races)
 	xp = maxi(0, int(data.get("xp", 0)))

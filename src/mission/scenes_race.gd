@@ -72,6 +72,7 @@ const SCENES := {
 	"result": [
 		{"if": ["place=1", "!first_race"], "who": "thistle", "say": "Pip's first! He was clear over the line, I saw it. Does anyone want to argue?", "act": "cheer", "mood": "happy", "sfx": "crowd"},
 		{"if": ["place=1", "first_race"], "who": "thistle", "say": "That's Pip first again, in {time}.", "act": "cheer", "mood": "happy", "sfx": "crowd"},
+		{"if": ["pigeon_now"], "who": "thistle", "say": "That bird ate Onyx. Somebody has to tell the carpenters.", "mood": "sad"},
 		{"if": ["place>1"], "who": "thistle", "say": "Pip's {nth}. We have to give up a plot, that's what we all signed. I'll go and move the marker.", "mood": "sad"},
 		{"if": ["place=1", "!first_race"], "who": "juniper", "say": "You won! Get out, get out, I need to look at the back axle. Did you hear it? I've been listening to it since the first corner.", "act": "celebrate", "mood": "happy"},
 		{"if": ["place=1", "!first_race"], "who": "pip", "say": "I thought that was Mint."},
@@ -87,6 +88,7 @@ const SCENES := {
 		{"if": ["stake=captives"], "who": "pip", "ask": [
 			{"say": "[Wave to them]", "set": {"waved": true}, "to": "waved"},
 			{"say": "I want to race for them again.", "to": "vow"}]},
+		{"if": ["stake=bridge", "pigeon_now"], "who": "pip", "say": "I can't ask him about the trail now.", "mood": "sad", "note": "The pigeon ate Onyx before the finish. The west trail's still shut.", "to": "vale"},
 		{"if": ["stake=bridge", "place=1"], "who": "onyx", "say": "The trail's open. I said it would be.", "mood": "happy", "set": {"bridge_open": true}, "rel": [["leafcutter", "carpenter", 22]], "note": "I came first, so Onyx is opening the west trail.", "to": "vale"},
 		{"if": ["stake=bridge"], "who": "onyx", "say": "I said first. Ask me again.", "rel": [["leafcutter", "carpenter", 3]], "note": "I didn't come first, so the west trail's staying shut. Onyx said I could ask again.", "to": "vale"},
 		{"if": ["stake=none", "place=1"], "who": "ember", "say": "You could have had them back today.", "mood": "neutral", "to": "vale"},
@@ -123,6 +125,7 @@ const SCENES := {
 		{"who": "mint", "say": "You keep braking for the corners! I don't, I just sort of lean and hope. I did hit a brick. But only once!", "mood": "happy", "to": "close"},
 		{"id": "close", "if": ["place=1", "land=4"], "who": "thistle", "say": "That gets us the east trail. Go and tell them at home, will you? They should hear it from you.", "mood": "happy", "to": "end"},
 		{"if": ["place=1"], "who": "thistle", "say": "Well done, Pip. That's another plot. I'll go and move the marker.", "mood": "happy", "to": "end"},
+		{"if": ["pigeon_now"], "who": "thistle", "say": "Get some food, Pip, and help Juniper with the cart. We'll race again.", "mood": "neutral", "to": "end"},
 		{"who": "thistle", "say": "Everyone's walked away from it, and that'll do me for today. Get some food and help Juniper with the cart. You're racing again.", "mood": "neutral", "to": "end"},
 	],
 }

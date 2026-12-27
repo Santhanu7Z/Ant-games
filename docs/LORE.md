@@ -1,5 +1,7 @@
 # Lore
 
+> **Superseded in part.** `docs/STORY.md` (27 December) is the authority. The conflicts are listed in `docs/STORY_PLAN.md`. This file is being rewritten to match.
+
 The reference for story, dialogue and politics. The spoken opening, told by Juniper, is in `docs/NARRATION.md`; this file must never contradict it. The opening covers the raids, the flood, Ember, the ice cream and Thistle's deal, and shows the five drivers. It says nothing about the bridge, the raft, Vale's sale of the warning, Mint's nest or the captives, so the mission has to introduce each of those before anyone relies on it. How everybody looks is in `docs/CHARACTERS.md`. Dialogue lives in `src/mission/scenes_*.gd`, starting relations in `src/mission/colonies.gd`.
 
 ## The garden

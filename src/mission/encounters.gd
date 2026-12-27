@@ -76,7 +76,10 @@ func actor(id: String) -> Node3D:
 ## Show whoever belongs in the world as things now stand.
 func refresh() -> void:
 	for entry in Places.PEOPLE:
-		people[entry.id].visible = holds.call(entry.get("when", []))
+		people[entry.id].visible = holds.call(entry.get("when", [])) and not _dead(entry.id)
+
+func _dead(id: String) -> bool:
+	return holds.call(["%s_dead" % id])
 
 func stand_juniper(at: Vector3, towards: Vector3) -> void:
 	people.juniper.position = Vector3(at.x, ground.call(at), at.z)
@@ -89,7 +92,7 @@ func gather(value: bool, with_juniper: bool = false) -> void:
 			leaders[entry.id] = _ant(entry.role, entry.at)
 			_face(leaders[entry.id], Places.GRID_SIDE)
 	for id in leaders:
-		leaders[id].visible = value
+		leaders[id].visible = value and not _dead(id)
 	gathered = value
 	people.juniper.position = Places.JUNIPER_AT_GRID if with_juniper else Places.PEOPLE[0].at
 	_face(people.juniper, Places.GRID if with_juniper else Places.HOME)

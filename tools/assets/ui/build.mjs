@@ -14,6 +14,7 @@ await page.goto('file://' + path.join(here, 'art.html'));
 for (const name of await page.evaluate(() => Object.keys(ART))) {
 	if (only.length && !only.includes(name)) continue;
 	await page.evaluate(n => { document.getElementById('stage').innerHTML = ART[n]; }, name);
+	await page.waitForTimeout(250); // the grain picture decodes after the drawing is placed
 	await page.locator('#stage svg').screenshot({ path: path.join(out, name + '.png'), omitBackground: true });
 }
 await browser.close();

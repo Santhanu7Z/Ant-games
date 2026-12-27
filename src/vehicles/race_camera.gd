@@ -43,7 +43,7 @@ func _fade(cart: Node3D, amount: float) -> void:
 func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	_clock += dt
 	var blend := 1.0 if snap else 1.0 - exp(-dt * 7.0)
-	_pace = lerpf(_pace, clampf(body.speed / 9.0, 0.0, 1.3), 1.0 if snap else 1.0 - exp(-dt * 3.0))
+	_pace = lerpf(_pace, clampf(body.speed / 17.0, 0.0, 1.3), 1.0 if snap else 1.0 - exp(-dt * 3.0))
 	_shake = maxf(_shake * exp(-dt * 7.0), clampf(body.jolt * 0.035, 0.0, 0.5))
 	_swing = lerpf(_swing, body.heading * 0.55 + body.slip * 0.05, blend)
 	var at := Course.flat_point(body.distance, body.lane)
@@ -53,11 +53,11 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	var back := lerpf(4.5, 5.3, _pace) - 0.4 * minf(1.0, body.boost)
 	var lift := lerpf(4.7, 5.1, _pace)
 	# Follow the road, not the tail: inside the bunting and the kerbs.
-	var trail := Course.flat_point(body.distance - back, clampf(body.lane - _swing * 1.6, -2.9, 2.9))
+	var trail := Course.flat_point(body.distance - back, clampf(body.lane - _swing * 1.6, -8.6, 8.6))
 	trail.y = at.y
 	var want := trail.lerp(at - ahead * back, 0.5) + Vector3.UP * lift
 	want.y = maxf(want.y, Course.height(body.distance - back, body.lane) + 1.4)
-	var turn := Course.flat_point(body.distance + 7.0 + 3.0 * _pace, body.lane * 0.6)
+	var turn := Course.flat_point(body.distance + 9.0 + 6.0 * _pace, body.lane * 0.6)
 	turn.y = Course.height(body.distance + 4.0, 0.0) + 0.55
 	var look := at.lerp(turn, 0.22) + Vector3.UP * 1.15
 	if countdown > 0.0:
@@ -65,7 +65,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 		# settle behind the cart. Stays over the track, where nothing grows.
 		var t := smoothstep(0.0, 1.0, clampf((3.2 - countdown) / 2.8, 0.0, 1.0))
 		var along: float = body.distance + lerpf(12.5, -back, t)
-		var lane := lerpf(lerpf(-0.8, body.lane, t), 3.7, sin(t * PI))
+		var lane := lerpf(lerpf(-0.8, body.lane, t), 9.0, sin(t * PI))
 		var pass_by := Course.flat_point(along, lane)
 		pass_by.y = Course.height(along, lane) + lerpf(1.5, 4.7, t)
 		want = pass_by.lerp(want, smoothstep(0.75, 1.0, t))
