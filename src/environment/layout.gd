@@ -50,8 +50,8 @@ const BIG_LEAVES = [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.
 const Course = preload("res://src/vehicles/race_course.gd")
 ## The cross-country course runs through the outer meadow. Plants there keep
 ## this far from its centre line.
-const COURSE_CLEAR := Course.EDGE + 8.0 + 2.0
-const COURSE_CELL := 24.0
+const COURSE_CLEAR := Course.EDGE + Course.BANK_RUN_MAX + 2.0
+const COURSE_CELL := 32.0
 static var _course_cells: Dictionary = {}
 
 ## Conservative sampled clearance, including the road bank and plant crown.

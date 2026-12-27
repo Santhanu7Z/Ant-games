@@ -60,8 +60,10 @@ func _chunk(from: float, to: float) -> ArrayMesh:
 			var inside := clampf(lane, -Course.HALF_WIDTH + 0.3, Course.HALF_WIDTH - 0.3)
 			var h := Course.height(d, lane)
 			var p: Vector3
+			var tex_lane := lane
 			if outer:
-				var foot := signf(lane) * (EDGE + clampf(h * 1.2, 0.3, 8.0))
+				var foot := signf(lane) * Course.bank_foot(d, signf(lane))
+				tex_lane = foot
 				p = Course.flat_point(d, foot)
 				p.y = -0.1
 			else:
@@ -77,7 +79,7 @@ func _chunk(from: float, to: float) -> ArrayMesh:
 				p.y -= rut * 0.035
 			var S := Course.Surface
 			st.set_color(Color(float(on == S.MUD), float(on == S.DUST), rut, 1.0 if outer else smoothstep(Course.HALF_WIDTH - 1.0, Course.HALF_WIDTH + 0.4, absf(lane))))
-			st.set_uv(Vector2(lane / TILE, d / TILE))
+			st.set_uv(Vector2(tex_lane / TILE, d / TILE))
 			st.set_uv2(Vector2(float(on == S.STONE), float(on == S.PLANK)))
 			st.set_custom(0, Color(float(on == S.GRAVEL), float(on == S.LEAVES), float(on == S.GRASS), float(on == S.ROOTS)))
 			st.add_vertex(p)

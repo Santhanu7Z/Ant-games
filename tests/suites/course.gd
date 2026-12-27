@@ -177,5 +177,17 @@ func _walkable(t, tree: SceneTree) -> void:
 	t.check(walk and not Territory.walkable(Vector3(381, 0, 0)), "full cross-country course is inside Pip's walking territory")
 	t.check(match_floor, "road collision matches the visible surface at 432 sampled points")
 	t.check(exclusion, "meadow planting keeps the whole driven width clear")
+	var worst := 0.0
+	for i in 360:
+		var d := Course.LENGTH * i / 360.0
+		for side in [-1.0, 1.0]:
+			var foot := Course.bank_foot(d, side)
+			var p := Course.flat_point(d, side * lerpf(Course.EDGE, foot, 0.5))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 20.0, p - Vector3.UP))
+			if hit.is_empty():
+				worst = 90.0
+			else:
+				worst = maxf(worst, rad_to_deg(acos(clampf(hit.normal.y, -1, 1))))
+	t.check(worst < 50.0, "bank approaches fit Pip's walking slope (%.2f degrees maximum)" % worst)
 	track.queue_free()
 	await tree.process_frame

@@ -19,6 +19,7 @@ const POINTS := [
 const LENGTH := 3528.04
 const HALF_WIDTH := 9.0      # driven surface; loose verge beyond
 const WALL := 9.4            # the middle of a cart goes no further than the kerb
+const BANK_RUN_MAX := 12.0
 const EDGE := 11.2           # outermost ground the course covers
 const STEP := 0.5            # cm between samples of the line
 const BASE := 0.05
@@ -172,6 +173,23 @@ static func height(distance: float, lane: float) -> float:
 	if w > 0.0:
 		y += w * 0.07 * (1.0 + sin(d * 0.9 + lane * 0.7) * sin(d * 0.37 - lane * 0.45))
 	return y
+
+## Bank apron: keep the slope walkable and prevent inside offsets folding over tight turns.
+static func bank_foot(distance: float, side: float) -> float:
+	var h := height(distance, side * EDGE)
+	var run := clampf(h * 1.55 + 0.22, 0.6, BANK_RUN_MAX)
+	var bend_here := curvature(distance)
+	if side * bend_here < 0.0:
+		run = minf(run, maxf(0.6, 1.0 / absf(bend_here) - EDGE - 0.6))
+	return EDGE + run
+
+## Surface above the flat lawn at a lane outside the driven road.
+static func bank_height(distance: float, lane: float) -> float:
+	if absf(lane) <= EDGE:
+		return height(distance, lane)
+	var side := signf(lane)
+	var t := clampf((absf(lane) - EDGE) / (bank_foot(distance, side) - EDGE), 0.0, 1.0)
+	return maxf(0.0, lerpf(height(distance, side * EDGE), -0.1, t))
 
 ## Which stretch a distance is on, before patches and verges.
 static func stretch(distance: float) -> int:

@@ -100,8 +100,7 @@ func _verges() -> void:
 ## A plant rooted on the yard's own ground beside the bank.
 func _ground(d: float, lane: float, size: float) -> Transform3D:
 	var spot := Course.flat_point(d, lane)
-	if absf(lane) < Course.EDGE + 1.0:
-		spot.y = Course.height(d, lane)
+	spot.y = Course.bank_height(d, lane)
 	return Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * size), spot)   # scale-ok: plants vary
 
 func _start_line() -> void:
