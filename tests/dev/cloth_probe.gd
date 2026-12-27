@@ -1,7 +1,8 @@
 extends SceneTree
 ## How much of Pip's cloth is inside his body while he moves (the body is
 ## sampled, so read it as a comparison). Skins the real
-## mesh on the CPU. godot --headless --fixed-fps 60 --path . --script tests/dev/cloth_probe.gd
+## mesh on the CPU. Separate cape/scarf surfaces from the solid body: a fixed
+## stitch at the scarf knot is not body geometry. godot --headless --fixed-fps 60 --path . --script tests/dev/cloth_probe.gd
 const AntModel = preload("res://src/ant_model.gd")
 const CELL := 0.03
 const DEEP := 0.004          # cm inside before it counts
@@ -23,7 +24,7 @@ func _go() -> void:
 	var cloth := []
 	var body := []
 	for mi: MeshInstance3D in pip.find_children("*", "MeshInstance3D", true, false):
-		if mi.skin == null or str(mi.name) != "Body":
+		if mi.skin == null or str(mi.name) not in ["Body", "Cape", "Scarf"]:
 			continue
 		var bind_bone := []
 		for b in mi.skin.get_bind_count():
@@ -53,7 +54,7 @@ func _go() -> void:
 						core += weight
 				if hung > 0.6 and i % 3 == 0:
 					cloth.append([v[i], nrm[i], infl, mi.skin])
-				elif core > 0.85 and i % 2 == 0:
+				elif core > 0.85 and i % 2 == 0 and mi.name == "Body":
 					body.append([v[i], nrm[i], infl, mi.skin])
 	print("bones: ", range(sk.get_bone_count()).map(func(i): return sk.get_bone_name(i)))
 	print("cloth verts ", cloth.size(), " body verts ", body.size())
