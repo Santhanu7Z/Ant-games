@@ -21,7 +21,8 @@ void fragment() {
 	float ao = COLOR.r * COLOR.r;
 	ALBEDO = m.rgb * (0.45 + 0.75 * m.a) * mix(vec3(0.42, 0.52, 0.50), vec3(0.86, 0.90, 0.70), ao);
 	ROUGHNESS = 0.95;
-	SPECULAR = 0.15;
-	RIM = 0.25;
+	SPECULAR = 0.02;
+	// No rim: looking into a low sun it turned every flat cushion near white.
+	RIM = 0.0;
 	RIM_TINT = 0.8;
 }
