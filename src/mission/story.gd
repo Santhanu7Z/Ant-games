@@ -12,9 +12,12 @@ const SCENES := [
 	preload("res://src/mission/scenes_commons.gd").SCENES,
 	preload("res://src/mission/scenes_rivals.gd").SCENES,
 	preload("res://src/mission/scenes_race.gd").SCENES,
+	preload("res://src/mission/scenes_home.gd").SCENES,
 ]
 ## Conversations that happen in front of everyone on the grid.
 const PUBLIC := ["confront", "rematch", "result"]
+## Conversations by lantern light at the bench.
+const EVENINGS := ["evening", "evening_late", "act_one"]
 
 var world
 var dialogue
@@ -42,6 +45,8 @@ func talking() -> bool:
 func scene_for(id: String) -> String:
 	match id:
 		"juniper":
+			if world.quest.started and rebuilding() and not flag("evening_told"):
+				return "evening"
 			return "juniper_parts" if world.quest.started else "juniper_meet"
 		"moss":
 			return "moss_after" if flag("met_moss") else "moss_meet"
@@ -54,6 +59,10 @@ func scene_for(id: String) -> String:
 			return entry.scene
 	return ""
 
+## Between the lost first race and the new cart.
+func rebuilding() -> bool:
+	return flag("rebuild=due")
+
 func grid_scene() -> String:
 	return "rematch" if flag("confronted") else "confront"
 
@@ -64,6 +73,11 @@ func begin(scene: String, with: String = "", values: Dictionary = {}) -> bool:
 		world.encounters.gather(true, true)
 		world.pip.position = Places.GRID_SIDE
 		with = "ember"
+	elif scene in EVENINGS:
+		world.evening.fall(Places.LANTERN)
+		world.encounters.sit(["juniper", "moss", "dock"] if scene == "act_one" else ["juniper"])
+		world._put_pip(Places.EVENING.pip)
+		with = "juniper"
 	other = world.encounters.actor(with) if with != "" else null
 	world.enter_conversation(other)
 	if other != null:
@@ -97,12 +111,12 @@ func query(name: String) -> Variant:
 			for i in range(campaign.journal.size() - 1, -1, -1):
 				if campaign.journal[i].kind == "world":
 					return str(campaign.journal[i].text)
-			return "It's been quiet along the trails. I haven't seen anyone for a while."
+			return "I haven't got any news about the other colonies today."
 		"scent_key": return "RB" if world.gamepad.in_use else "G"
 		"tansy_line":
 			if not campaign.flags.has("first_race"):
-				return "Is it on the cart yet? I want to come and see."
-			return "I could see it from here, all the way round. Thank you." if campaign.flags.get("last_place", 0) == 1 else "I saw it go past. Tell Juniper it didn't bend."
+				return "Is my brother's pole on the cart yet? I'd like to come and see it."
+			return "I saw my brother's pole on your cart when you won. He would have loved that. Thank you, Pip." if campaign.flags.get("carts_won", false) else "I saw my brother's pole on your cart. I'm sorry you lost. Please try again, Pip."
 	return campaign.flags.get(name, "")
 
 func effect(kind: String, value: Variant) -> void:

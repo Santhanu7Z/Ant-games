@@ -36,25 +36,9 @@ Finish one act before starting the next. Quality comes before features, so **Act
 | Losing the last plot ends the game | "Pip is their only hope left" | Keep: this is why the second race matters |
 | After Onyx, nobody leads the carpenters | Sergeant Burl | Burl takes the seat and the talk; whether he also drives is open |
 
-## Questions for the owner
-1. **Fighting before Act III.** Pip is a pacifist who learns to defend himself only in Act III, but today he hits and kills the scorpion, spider and centipede with his staff. Suggestion: he fends them off and they retreat, and nothing dies by his hand until the final choice. Until answered, combat stays as it is.
-2. **Opening script version 5**, below.
+## Owner's answers, 27 December
+- Fighting stays as it is for now: Pip can still kill creatures. It may change later.
+- Script version 5 was rejected as "too rhyming poetic; people should clearly get the picture of what happens".
 
-## Opening script, version 5 (draft, not approved, not recorded)
-Narrator Juniper. Same cues and windows as version 4, so the music and cutting can stay. The pictures under lines 2 to 8 must be restaged.
-
-| n | Window (s) | Line |
-|---|---|---|
-| 1 | 8.4 | My name's Juniper. I'm a leafcutter. We live up in that tree, at the edge of the garden, and there are four other colonies down below us. |
-| 2 | 8.0 | It rained for days, and the fire ants' nest filled up with water. They live underground. Most of them didn't get out. |
-| 3 | 8.6 | The ones who did said they'd never sleep anywhere low again. Our tree's the highest place there is, so they came for that. |
-| 4 | 8.0 | The other colonies got pulled in after that. I was little. I thought everybody's food tasted of smoke. |
-| 5 | 9.6 | Pip's dad was in charge of our front line. He used to stop on his way past and ask me what I was making. |
-| 6 | 9.0 | That's Ember. She leads their soldiers. She got as far as the upper branches, and he went out to stop her. |
-| 7 | 6.8 | She killed him. My dad went and found Pip, and brought him home to live with us. |
-| 8 | 12.6 | Everybody thought he'd grow up and be a soldier too. He won't do it. He's told them so to their faces, and most of them don't talk to him now. The Queen does. |
-| 9 | 8.0 | There's an old ant called Thistle who isn't from any colony. He got all five queens to stop. If you want land now, you race for it. |
-| 10 | 3.9 | It's called the Ant Games. Pip's driving for us. |
-| 11 | 6.2 | That's Onyx, from the carpenters. Vale's a weaver, and Mint's with the trap-jaws. |
-| 12 | 2.4 | And Ember's driving too. |
-| 13 | 6.4 | I told Pip I'd build him something that could keep up with them. I haven't started yet. |
+## Opening script
+Version 6, approved by the owner on 27 December. It is in `docs/NARRATION.md`.

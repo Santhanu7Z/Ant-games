@@ -70,5 +70,25 @@ Sfx: `footstep`, `jump`, `land`, `staff_swing`, `hit`, `hurt`, `pickup`, `craft`
 | 112–134 | Pip, his friends, the rival leaders | Pip's theme, then a hint of each rival |
 | 134–150 | Preparing for the race; hand over to the player | Theme swells, resolves into `explore` |
 
+### Narration cues, script version 6
+Recorded on `agent/audio-composer` (2b353f0). **Merge it together with the re-cut cinematic**; until then the old cues and pictures are in place. The beats above still describe the music. Pictures follow the words: line 6 ends on the climax, line 7 comes after the drop, and the rivals are named at 132-143 s, later than their motifs.
+
+| Line | Start (s) | Length (s) |
+|---|---|---|
+| 1 | 6.0 | 8.12 |
+| 2 | 30.4 | 7.56 |
+| 3 | 42.6 | 6.31 |
+| 4 | 58.4 | 6.86 |
+| 5 | 68.4 | 6.31 |
+| 6 | 77.2 | 6.68 |
+| 7 | 89.6 | 4.45 |
+| 8 | 95.3 | 11.52 |
+| 9 | 107.9 | 7.43 |
+| 10 | 116.4 | 7.34 |
+| 11 | 124.8 | 6.71 |
+| 12 | 132.4 | 6.31 |
+| 13 | 139.6 | 3.25 |
+| 14 | 143.9 | 3.55 |
+
 ## Assets
 Models are built by Blender scripts in `tools/assets/` and the resulting `.glb` files are committed; regenerate rather than hand-edit. Audio comes from `tools/audio/`. Third-party material needs a licence that allows redistribution, recorded in `docs/CREDITS.md`. Keep the repository's added assets under about 150 MB in total.

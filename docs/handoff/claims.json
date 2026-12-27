@@ -13,7 +13,7 @@
   },
   "vehicle-engineer": {
     "holder": "claude",
-    "since": 1798278087
+    "since": 1798369768
   },
   "combat-designer": {
     "holder": "claude",
@@ -29,6 +29,6 @@
   },
   "audio-composer": {
     "holder": "claude",
-    "since": 1798238235
+    "since": 1798369766
   }
 }
