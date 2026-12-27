@@ -94,7 +94,26 @@ func _house_and_trees(far: Node3D) -> void:
 			["tree_gold", -270, 1370, 1.15], ["tree_green", 405, 1350, 1.2], ["tree_red", 1035, 1280, 1.1], ["tree_green", 1370, 540, 1.2], ["tree_gold", 1315, -70, 0.95],
 			["tree_green", 1420, -560, 0.8], ["tree_red", 700, -1560, 1.0], ["tree_green", 1510, -1350, 0.85], ["tree_gold", -800, -1450, 1.1]]:
 		kit.place(far, kit.mesh(&"backdrop", t[0]), kit.at(t[1], t[2], rng.randf() * TAU, t[3]), 0.0, false)
-	for s in [["shrub", -410, -520, 1.0], ["shrub_mauve", -405, -400, 1.1], ["shrub", -412, -190, 0.9], ["shrub_mauve", -410, 190, 1.1], ["shrub", -405, -20, 1.0],
-			["shrub", 410, -60, 0.9], ["shrub_mauve", 408, 90, 1.0], ["shrub", 405, 270, 1.1], ["shrub_mauve", 240, 410, 1.1], ["shrub", 40, 412, 1.0], ["shrub", -230, 408, 1.2],
-			["shrub", -330, -800, 1.0], ["shrub_mauve", -250, -860, 0.9]]:
-		kit.place(far, kit.mesh(&"backdrop", s[0]), kit.at(s[1], s[2], rng.randf() * TAU, s[3]), 0.0, false)
+	for s in [["bush_green", -410, -520, 1.0], ["bush_mauve", -405, -400, 1.1], ["bush_green", -412, -190, 0.9], ["bush_mauve", -410, 190, 1.1], ["bush_green", -405, -20, 1.0],
+			["bush_green", 410, -60, 0.9], ["bush_mauve", 408, 90, 1.0], ["bush_green", 405, 270, 1.1], ["bush_mauve", 240, 410, 1.1], ["bush_green", 40, 412, 1.0], ["bush_green", -230, 408, 1.2],
+			["bush_green", -330, -800, 1.0], ["bush_mauve", -250, -860, 0.9]]:
+		kit.place(far, kit.mesh(&"meadow", s[0]), kit.at(s[1], s[2], rng.randf() * TAU, s[3]), 0.0, false)
+	_neighbours(far)
+
+## Seen from high in the oak: the lawns, hedges and trees of the gardens next door.
+func _neighbours(far: Node3D) -> void:
+	var lawn := PlaneMesh.new()
+	lawn.size = Vector2(9000, 9000)
+	lawn.material = kit.shader("backdrop", {"plain": Color("#7f9a4a"), "lawn": 1.0, "leaves": kit.texture("litter"), "noise_tex": kit.texture("noise")})
+	kit.place(far, lawn, Transform3D(Basis.IDENTITY, Vector3(0, -1.5, 0)), 0.0, false)
+	var hedge := Scatter.new(700.0, 0.0, false)
+	for run: Array in [[Vector2(-880, -900), Vector2(-880, 900)], [Vector2(880, -500), Vector2(880, 900)], [Vector2(-880, 930), Vector2(880, 930)]]:
+		var count := int(run[0].distance_to(run[1]) / 74.0)
+		for i in count:
+			var p: Vector2 = run[0].lerp(run[1], (i + 0.5) / count) + Vector2(rng.randf_range(-9, 9), rng.randf_range(-9, 9))
+			hedge.add(kit.mesh(&"meadow", &"bush_mauve" if rng.randf() < 0.12 else &"bush_green"), kit.at(p.x, p.y, rng.randf() * TAU, rng.randf_range(1.2, 1.6)))
+	for i in 34:
+		var p := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(560, 830)
+		if absf(p.x) > FENCE + 70.0 or p.y > FENCE + 70.0:
+			hedge.add(kit.mesh(&"meadow", &"bush_mauve" if rng.randf() < 0.35 else &"bush_green"), kit.at(p.x, p.y, rng.randf() * TAU, rng.randf_range(0.8, 1.2)))
+	hedge.flush(far)

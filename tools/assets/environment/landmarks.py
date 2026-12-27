@@ -330,22 +330,10 @@ def tree(seed, h, r, cols):
     return m
 
 
-def shrub(seed, h, r, cols, n=900):
-    m = Mesh(seed)
-    g = m.rng
-    blobs = [((0, h * .55, 0), (r * .6, h * .42, r * .6))]
-    for i in range(6):
-        a = i / 6 * TAU + g.uniform(-.3, .3)
-        blobs.append(((math.cos(a) * r * .55, h * g.uniform(.25, .5), math.sin(a) * r * .55), (r * g.uniform(.38, .5), h * g.uniform(.28, .4), r * g.uniform(.38, .5))))
-    crown(m, blobs, cols, r * .075, n // 5)
-    return m
-
-
 if __name__ == "__main__":
     export("landmarks", {"ice_cream": grown(ice_cream(), .82), "soda_can": soda_can(), "pot": pot()})
     H, T = 9.3, 9.0  # house and trees are modelled at a tenth and scaled to centimetres here
     export("backdrop", {"picket_a": picket(2, 93), "picket_b": picket(5, 97), "picket_c": picket(7, 90), "rail": rail(), "house": grown(house(), H),
-                        "tree_green": grown(tree(11, 46, 24, ("#4e7434", "#8fb04a", "#c8c25a")), T), "tree_gold": grown(tree(14, 40, 21, ("#a85a28", "#e0983c", "#f0c258")), T), "tree_red": grown(tree(17, 36, 18, ("#8a3030", "#cc5a38", "#e88a48")), T),
-                        "shrub": grown(shrub(21, 11, 8, ("#3f6a3a", "#7fa548", "#b8c25a")), 7), "shrub_mauve": grown(shrub(23, 9, 7, ("#6a4470", "#b070a0", "#e0a0b8")), 7.5)})
+                        "tree_green": grown(tree(11, 46, 24, ("#4e7434", "#8fb04a", "#c8c25a")), T), "tree_gold": grown(tree(14, 40, 21, ("#a85a28", "#e0983c", "#f0c258")), T), "tree_red": grown(tree(17, 36, 18, ("#8a3030", "#cc5a38", "#e88a48")), T)})
     export("edging", {"paver_a": paver(3, 44.6, 44.6, 9.5, "#c4ad8c", "#93806a"), "paver_b": paver(8, 44.6, 44.6, 9.2, "#cbb290", "#9c8768"), "step": paver(12, 60, 32, 14.5, "#b8a68e", "#857660"),
                       "brick_a": brick(3), "brick_b": brick(4), "brick_c": brick(5)})

@@ -13,6 +13,7 @@ uniform vec3 plain : source_color = vec3(1.0);
 uniform sampler2D leaves : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float leafy = 0.0; // 1 breaks a crown's outline and surface into leaves
+uniform float lawn = 0.0; // mown grass of the gardens next door
 varying vec3 world;
 varying vec3 wn;
 void vertex() {
@@ -35,6 +36,15 @@ void fragment() {
 		base *= (0.74 + 0.42 * tone) * (0.62 + 0.72 * stain);
 		float joint = smoothstep(0.045, 0.018, min(e.x, e.y));
 		base = mix(base, vec3(0.075, 0.085, 0.035), joint * 0.85);
+	}
+	if (lawn > 0.0) {
+		vec3 n0 = texture(noise_tex, world.xz * 0.0011).rgb;
+		vec3 n1 = texture(noise_tex, world.zx * 0.0093).rgb;
+		float blades = texture(leaves, world.xz * 0.013).a;
+		float mown = smoothstep(-0.25, 0.25, sin(world.x * 0.105 + n0.b * 2.0));
+		base *= mix(vec3(0.62, 0.80, 0.70), vec3(1.25, 1.10, 0.72), n0.r) * (0.70 + 0.45 * n1.g) * (0.72 + 0.5 * blades) * mix(0.88, 1.08, mown);
+		// Flower beds and worn earth break the green.
+		base = mix(base, vec3(0.16, 0.10, 0.055), smoothstep(0.66, 0.74, n0.g * 0.75 + n1.r * 0.25) * 0.8);
 	}
 	if (dapple > 0.0) {
 		vec2 q = vec2(world.x + world.z * 0.4 + world.y * 0.5, world.y) * 0.00042;

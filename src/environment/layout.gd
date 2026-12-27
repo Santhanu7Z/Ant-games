@@ -54,10 +54,15 @@ const COURSE_CLEAR := Course.EDGE + Course.BANK_RUN_MAX + 2.0
 const COURSE_CELL := 32.0
 static var _course_cells: Dictionary = {}
 
+## The leafcutters' oak: foot of the trunk (x, z) and the reach of its roots.
+const TREE := Vector3(-220, -265, 54)
+
 ## Conservative sampled clearance, including the road bank and plant crown.
 static func on_course(p: Vector2) -> bool:
-	if p.length_squared() < 100.0 * 100.0:
-		return false
+	return p.length_squared() >= 100.0 * 100.0 and course_distance(p) < COURSE_CLEAR
+
+## Distance to the middle of the road, true up to one cell (32 cm) and no less than that beyond.
+static func course_distance(p: Vector2) -> float:
 	if _course_cells.is_empty():
 		var d := 0.0
 		while d < Course.LENGTH:
@@ -69,12 +74,12 @@ static func on_course(p: Vector2) -> bool:
 			_course_cells[key].append(q)
 			d += 2.0
 	var cell := Vector2i(floori(p.x / COURSE_CELL), floori(p.y / COURSE_CELL))
+	var near := COURSE_CELL * COURSE_CELL
 	for x in range(-1, 2):
 		for z in range(-1, 2):
 			for q: Vector2 in _course_cells.get(cell + Vector2i(x, z), []):
-				if p.distance_squared_to(q) < COURSE_CLEAR * COURSE_CLEAR:
-					return true
-	return false
+				near = minf(near, p.distance_squared_to(q))
+	return sqrt(near)
 
 ## Rain left on the trodden earth: x, z, radius, phase of the outline.
 const PUDDLES = [
