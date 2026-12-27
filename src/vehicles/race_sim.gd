@@ -83,8 +83,11 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			body.step(dt, steering, brake, throttle)
 		else:
 			var lead := body.distance - bodies[0].distance
-			drivers[i].think(bodies, i, elapsed, laps, open, 1.0 - clampf(lead / BAND_GAP, -1.0, 1.0) * BAND)
-			body.step(dt, drivers[i].steering, drivers[i].brake, drivers[i].throttle)
+			var effort := ambush.effort(self, i)
+			drivers[i].think(bodies, i, elapsed, laps, open, (1.0 - clampf(lead / BAND_GAP, -1.0, 1.0) * BAND) * effort)
+			body.step(dt, drivers[i].steering, 1.0 if effort <= 0.0 else drivers[i].brake, drivers[i].throttle if effort > 0.0 else 0.0)
+		ambush.chase(self, i, dt)
+		ambush.hold(self, i)
 		if not body.lost.is_empty():
 			debris.drop(body, body.lost)
 			shed.emit(i, body.lost.duplicate(), body.lost_from)
@@ -101,6 +104,8 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	_apply_gates(crossings)
 	crossings.clear()
 	_contacts(dt)
+	for i in range(bodies.size()):
+		ambush.hold(self, i)
 	for i in range(bodies.size()):
 		if bodies[i].finished_at < 0.0 and bodies[i].distance > pre_contact[i]:
 			_collect_gates(i, pre_contact[i], crossings)

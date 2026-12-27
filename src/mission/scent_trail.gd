@@ -50,7 +50,7 @@ func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var finish := Vector2(to.x, to.z)
 	var points: Array = [start]
 	if start.distance_to(finish) > 6.0 or _walled(start, finish):
-		var walk := Array(_graph.get_point_path(_joins(start), _joins(finish)))
+		var walk := Array(_graph.get_point_path(_enters(start, _joins(finish)), _joins(finish)))
 		# Do not walk back to a junction already passed, or beyond the goal.
 		while walk.size() > 1 and start.distance_to(walk[1]) < walk[0].distance_to(walk[1]) + 1.0 and not _walled(start, walk[1]):
 			walk.pop_front()
@@ -73,6 +73,23 @@ func _joins(at: Vector2) -> int:
 	var best := 0
 	for i in range(Places.NODES.size()):
 		if at.distance_to(Places.NODES[i]) < at.distance_to(Places.NODES[best]) and not _walled(at, Places.NODES[i]) or _walled(at, Places.NODES[best]):
+			best = i
+	return best
+
+## Of the junctions nearby, the one that makes the shortest walk to the goal.
+## The nearest alone would send Pip back and forth between two of them.
+func _enters(at: Vector2, goal: int) -> int:
+	var near := range(Places.NODES.size()).filter(func(i): return not _walled(at, Places.NODES[i]))
+	near.sort_custom(func(a, b): return at.distance_to(Places.NODES[a]) < at.distance_to(Places.NODES[b]))
+	var best := _joins(at)
+	var best_walk := INF
+	for i in near.slice(0, 4):
+		var path := _graph.get_point_path(i, goal)
+		var walk: float = at.distance_to(Places.NODES[i]) * 1.15
+		for k in range(1, path.size()):
+			walk += path[k - 1].distance_to(path[k])
+		if not path.is_empty() and walk < best_walk:
+			best_walk = walk
 			best = i
 	return best
 
