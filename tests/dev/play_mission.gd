@@ -1,10 +1,10 @@
 extends SceneTree
-## Plays the first mission the way a player does, with keys only: walk to the
-## goal the interface names, press E, answer, build, race, talk afterwards.
+## Plays Act I the way a player does, with keys only: walk to the
+## goal the interface names, press E, answer, build, race, lose, rebuild, race again.
 ## Prints what happens and fails if it stalls. Runs in under a minute:
 ## godot --headless --fixed-fps 60 --path . --script tests/dev/play_mission.gd -- --ant-game-test [seed=3] [shots]
 ## `shots` needs a screen (xvfb-run) and saves pictures in build/play/.
-const LIMIT := 1500.0   # seconds of play before giving up
+const LIMIT := 2700.0   # seconds of play before giving up
 
 var world
 var rng := RandomNumberGenerator.new()
@@ -94,7 +94,7 @@ func play() -> void:
 			await build()
 		elif world.state == "race":
 			await race()
-		elif world.story.flag("talked_after"):
+		elif world.story.flag("act_one_told") or world.state == "over":
 			ended = true
 		else:
 			await walk()

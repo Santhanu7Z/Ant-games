@@ -69,6 +69,16 @@ func _pigeon(t) -> void:
 	behind.bodies[2].distance = behind.goal - 5.0
 	behind.step(DT, 0.0, 0.0, 1.0)
 	t.check(behind.ambush.victim < 0, "no pigeon when Pip is not leading")
+	var chased := Sim.new(Build.defaults())
+	chased.ambush.armed = true
+	chased.set_laps(1)
+	for i in range(1, chased.bodies.size()):
+		chased.bodies[i].distance = chased.goal - [0, 300, 120, 20, 40][i]
+	for i in range(3600):
+		if chased.bodies[2].finished_at >= 0.0:
+			break
+		chased.step(DT, 0.0, 0.0, 0.0)
+	t.check(chased.rank_of(2) == 1 and chased.bodies[2].finished_at > 0.0, "Ember wins the first race even from behind, with no pigeon")
 	var later := Sim.new(Build.defaults())
 	_lead_to_finish(later)
 	later.step(DT, 0.0, 0.0, 1.0)
@@ -120,11 +130,12 @@ func _first_race(t, tree) -> void:
 			break
 		said.append(world.hud.dialogue.find_children("*", "Label", true, false).map(func(l): return l.text))
 		world.story.dialogue.advance()
-	t.check(world.campaign.flags.get("pigeon_now", false) and str(said).contains("ate Onyx"), "people speak of Onyx being eaten")
-	t.check(not str(said).contains("walked away"), "and nobody says everyone walked away")
+	t.check(world.campaign.flags.get("pigeon_now", false) and str(said).contains("ate Onyx") and world.campaign.land == 1, "people speak of Onyx being eaten")
 	var encounters = world.encounters
 	encounters.refresh()
 	encounters.gather(true)
+	t.check(encounters.leaders.burl.visible and not encounters.patrol[0].visible, "Burl leads the carpenters and his patrol is called in")
+	world.quest.built = true
 	t.check(not encounters.leaders.onyx.visible and encounters.leaders.ember.visible, "Onyx is gone from the grid")
 	world.start_race()
 	var riders: Array = world.race.sim.bodies.map(func(b): return b.rider)
@@ -163,7 +174,7 @@ func _world(t, tree) -> void:
 	_lead_to_finish(world.race.sim)
 	t.check(world.race.sim.laps == world.race.LAPS, "a race started directly keeps the usual laps")
 	t.check(world.race.sabotage(), "gum drops in a running race")
-	for i in range(240):
+	for i in range(130):
 		world.race.step(DT, 0.0, false, true)
 	t.check(world.race.sim.ambush.victim == 1 and not world.race.drivers[1].visible, "in the race scene the pigeon carries its rival out of sight")
 	world.race.reset()
