@@ -1,6 +1,6 @@
 extends RefCounted
-## Which ground Pip may walk on. The paths to the patio edge and the garage step are shared rights
-## of way; everything else moves with the number of plots the colony holds.
+## Colony ownership still follows plots, but Pip may explore the entire enclosed yard.
+const Boundary = preload("res://src/environment/boundary.gd")
 const NEUTRAL := [
 	[Vector2(0, -37), Vector2(-29, -99)],
 	[Vector2(31, -15), Vector2(42, -15)],
@@ -28,3 +28,7 @@ static func allowed(p: Vector3, land: int) -> bool:
 		if near_path(flat, path[0], path[1]):
 			return true
 	return false
+
+## Physical exploration is independent of plot ownership.
+static func walkable(p: Vector3) -> bool:
+	return absf(p.x) < Boundary.EDGE and absf(p.z) < Boundary.EDGE

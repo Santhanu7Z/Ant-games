@@ -37,6 +37,10 @@ func _ready() -> void:
 	order.position = Vector2(34, 150)
 	speed_frame = Look.picture(self, "bar_frame", 300)
 	speed_frame.position = Vector2(490, 660)
+	# The sign for speed, on a bone button like every other mark.
+	var button := Look.picture(self, "key", 44)
+	button.position = Vector2(452, 657)
+	Look.picture(button, "stat_speed", 26).position = Vector2(9, 8)
 	speed_clip = Control.new()
 	speed_clip.clip_contents = true
 	speed_frame.add_child(speed_clip)
@@ -87,7 +91,7 @@ func _own_reading(race: Node) -> Dictionary:
 	var ranking := range(race.positions.size())
 	ranking.sort_custom(func(a, b): return race.positions[a] > race.positions[b])
 	return {
-		"place": race.rank, "lap": mini(race.LAPS, 1 + int(race.positions[0] / race.LENGTH)), "laps": race.LAPS, "time": race.elapsed,
+		"place": race.rank, "lap": mini(race.laps, 1 + int(race.positions[0] / race.LENGTH)), "laps": race.laps, "time": race.elapsed,
 		"countdown": race.countdown, "message": race.message if race.message_timer > 0.0 else "",
 		"order": ranking.map(func(i): return race.RACER_ROLES[i]),
 	}

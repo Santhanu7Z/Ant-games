@@ -47,9 +47,35 @@ static func load_distance(p: Vector2) -> float:
 
 ## Fallen leaves that lead the eye along the first path: model, x, z, scale.
 const BIG_LEAVES = [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.8], ["leaf_dry_b", -1.9, -2.6, 0.6], ["leaf_dry_a", 1.6, -7.6, 0.7], ["leaf_dry_a", -2.3, 9.0, 0.9]]
-const TRACK_CENTER := Vector2(20,-19.5)
-const TRACK_RADII := Vector2(12,10)
-const TRACK_HALF := 4.6
+const Course = preload("res://src/vehicles/race_course.gd")
+## The cross-country course runs through the outer meadow. Plants there keep
+## this far from its centre line.
+const COURSE_CLEAR := Course.EDGE + Course.BANK_RUN_MAX + 2.0
+const COURSE_CELL := 32.0
+static var _course_cells: Dictionary = {}
+
+## Conservative sampled clearance, including the road bank and plant crown.
+static func on_course(p: Vector2) -> bool:
+	if p.length_squared() < 100.0 * 100.0:
+		return false
+	if _course_cells.is_empty():
+		var d := 0.0
+		while d < Course.LENGTH:
+			var at := Course.flat_point(d, 0.0)
+			var q := Vector2(at.x, at.z)
+			var key := Vector2i(floori(q.x / COURSE_CELL), floori(q.y / COURSE_CELL))
+			if not _course_cells.has(key):
+				_course_cells[key] = PackedVector2Array()
+			_course_cells[key].append(q)
+			d += 2.0
+	var cell := Vector2i(floori(p.x / COURSE_CELL), floori(p.y / COURSE_CELL))
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			for q: Vector2 in _course_cells.get(cell + Vector2i(x, z), []):
+				if p.distance_squared_to(q) < COURSE_CLEAR * COURSE_CLEAR:
+					return true
+	return false
+
 ## Rain left on the trodden earth: x, z, radius, phase of the outline.
 const PUDDLES = [
 	Vector4(1.55,-1.1,0.50,0.4), Vector4(-1.9,-3.4,0.62,2.1), Vector4(0.7,-8.6,0.95,4.0), Vector4(-1.4,-15.4,0.75,1.2), Vector4(6.2,-12.4,0.55,3.3),
@@ -99,16 +125,7 @@ static func _original_trail_distance(p: Vector2) -> float:
 		d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, t[0], t[1])) - float(t[2]))
 	for c: Vector3 in CLEARINGS:
 		d = minf(d, p.distance_to(Vector2(c.x, c.y)) - c.z)
-	return minf(d, track_distance(p))
-
-static func track_distance(p: Vector2) -> float:
-	var q := (p - TRACK_CENTER) / TRACK_RADII
-	var k := q.length()
-	if k < 0.01:
-		return 7.0
-	# First-order distance to an ellipse is plenty for planting.
-	var g := (q / TRACK_RADII).length() / k
-	return absf(k - 1.0) / g - TRACK_HALF - 0.3
+	return d
 
 static func pond_distance(p: Vector2) -> float:
 	var q := (p - POND_CENTER) / POND_RADII
@@ -158,8 +175,6 @@ static func relief(p: Vector2, lump: float, roll: float) -> float:
 		var k := 1.0 - p.distance_to(Vector2(hill.x, hill.y)) / hill.z
 		if k > 0.0:
 			h += hill.w * k * k * (3.0 - 2.0 * k) * smoothstep(0.0, 3.5, room)
-	if ((p - TRACK_CENTER) / TRACK_RADII).length() < 1.0:
-		h *= 0.4
 	h *= smoothstep(0.4, 4.0, pond)
 	var rim := minf(minf(p.x - HERO.position.x, HERO.end.x - p.x), minf(p.y - HERO.position.y, HERO.end.y - p.y))
 	return h * smoothstep(0.0, 5.0, rim)

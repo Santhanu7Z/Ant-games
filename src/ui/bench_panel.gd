@@ -98,7 +98,31 @@ func _draw() -> void:
 		draw_polyline(line, Color(0.12, 0.07, 0.03, 0.55), 6.0, true)
 		draw_polyline(line, Look.GOLD, 3.0, true)
 	for place in places:
-		var r: float = 17.0 if place.aimed else 10.0 + beat * 2.0
-		draw_circle(place.at, r + 3.0, Color(0.1, 0.05, 0.02, 0.4))
-		draw_circle(place.at, r, Color(Look.GOLD, 0.95) if place.aimed else Color(Look.CREAM, 0.30))
-		draw_arc(place.at, r, 0, TAU, 40, Look.CREAM, 2.5, true)
+		var strong: bool = place.aimed or place.near
+		var chalk := Color(Look.CREAM, 0.95 if strong else 0.6)
+		# A place that hangs clear of the cart gets a chalk line back to it.
+		if place.at.distance_to(place.foot) > 34.0:
+			draw_dashed_line(place.at.move_toward(place.foot, 15.0), place.foot, Color(Look.CREAM, chalk.a * 0.7), 2.5, 7.0, true, true)
+		if place.aimed:
+			_thread(place.at, 17.0)
+		else:
+			_chalk(place.at, (13.0 + beat * 2.5) if place.near else 10.5, chalk, 3.4 if place.near else 2.2)
+
+## A ring drawn by hand with a bit of chalk: rough strokes that overshoot.
+func _chalk(at: Vector2, r: float, color: Color, width: float) -> void:
+	draw_arc(at, r + 1.0, 0, TAU, 32, Color(0.1, 0.05, 0.02, 0.35), width + 3.0, true)
+	for stroke in range(3):
+		var line := PackedVector2Array()
+		for i in range(23):
+			var turn := stroke * 2.3 + i * TAU / 20.0
+			line.append(at + Vector2.from_angle(turn) * (r + sin(turn * 3.0 + stroke * 1.9) * 0.9 + stroke * 0.5 - 0.5))
+		draw_polyline(line, Color(color, color.a * (0.75 - stroke * 0.15)), width - stroke * 0.5, true)
+
+## A loop of the yellow thread, twisted, for the place that will be used.
+func _thread(at: Vector2, r: float) -> void:
+	draw_arc(at, r, 0, TAU, 40, Color(0.12, 0.06, 0.02, 0.75), 9.0, true)
+	draw_arc(at, r, 0, TAU, 40, Look.GOLD, 5.5, true)
+	for i in range(20):
+		var out := Vector2.from_angle(i * TAU / 20.0)
+		var along := out.orthogonal()
+		draw_line(at + out * (r - 2.6) - along * 1.6, at + out * (r + 2.6) + along * 1.6, Color(0.42, 0.24, 0.05, 0.9), 1.4, true)

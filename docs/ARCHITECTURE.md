@@ -8,7 +8,7 @@ One Godot 4.3 project (Forward+, GDScript). Each area has one owner. Change anot
 | Environment | `environment-artist` | `src/yard.gd`, `src/environment/`, `shaders/`, `assets/models/environment/`, `assets/textures/`, `tools/assets/environment/`, rendering settings |
 | Vehicles and racing | `vehicle-engineer` | `src/cart.gd`, `src/build_design.gd`, `src/race.gd`, `src/rules.gd`, `src/vehicles/`, `assets/models/vehicles/`, `tools/assets/vehicles/` |
 | Creatures, combat, player | `combat-designer` | `src/player.gd`, `src/hazard.gd`, `src/combat/`, `assets/models/creatures/`, `tools/assets/creatures/` |
-| Mission, story, HUD, saves | `mission-designer` | `src/world.gd`, `src/mission/`, `src/ui/`, `src/progress.gd`, `docs/LORE.md`, `tests/run_tests.gd` |
+| Mission, story, HUD, saves | `mission-designer` | `menu.tscn`, `src/world.gd`, `src/mission/`, `src/ui/`, `src/progress.gd`, `docs/LORE.md`, `tests/run_tests.gd` |
 | Cinematic | `cinematic-director` | `src/cinematic.gd`, `src/cinematic/`, `cinematic.yml` |
 | Audio | `audio-composer` | `src/audio/`, `assets/audio/`, `tools/audio/` |
 | Visual gate | `visual-judge` | reads and renders everything, edits nothing |
@@ -18,15 +18,42 @@ Anyone may add a suite for their own area in `tests/suites/`.
 
 ## Contracts
 - **Scale**: 1 unit = 1 cm for everything (`docs/SCALE.md`). `tools/check_scale.py` must report no problems before an area merges.
-- **AntModel** (`Node3D`): set `role` before adding to the tree. `animate`, `set_locomotion(speed, grounded)`, `play_action(action)`, `set_expression(mood)`, `look_at_point(point_or_null)`. Unknown roles fall back to `worker_leafcutter`. Lists are in the script.
+- **AntModel** (`Node3D`): set `role` before adding to the tree. `animate`, `set_locomotion(speed, grounded)`, `play_action(action)`, `set_expression(mood)`, `look_at_point(point_or_null)`. Unknown roles fall back to `worker_leafcutter`. Lists are in the script. Pip exposes `set_appearance(shell, crest, cape, show_crest, show_cape)` after readiness: defaults are the authored colours; tint and visibility are per-instance. Hair, Cape and Scarf are separately exported on the original skeleton; `appearance_socket(&"crest")` and `appearance_socket(&"cape")` provide stable head/chest bone-space mounts. A replacement flexible cape needs the original cape chain skin. This is an API hook only; save serialization and a customization menu are future work.
 - **Player**: root is the foot position. `can_move`, `yaw`, `pitch`, `pivot`, `pitch_pivot`, `camera`, `visual`, `cart_attached`, `health`, `max_health`, `stamina`, `level`, `abilities`, `attack()`, `dodge()`, `take_damage(amount, from)`, `reset_vitals()`; signals `health_changed`, `stamina_changed`, `defeated`. The player reads its own attack and dodge keys (left mouse / F, Q).
 - **Hazard**: `species` (`scorpion`, `spider`, `centipede`), `origin`, `target`, `strike() -> bool`; signals `caught`, `slain(species)`.
 - **Cart**: `target`, `follow_enabled`, `racing`, `design`, `set_design()`, `add_cargo()`, `clear_cargo()`, static `create_pickup(kind)`.
 - **Build** (`src/build_design.gd`): see `docs/VEHICLES.md`. Assembly from parts on mounts replaces the three slots. `SLOTS`, `STOCK`, `defaults()`, `options(slot)`, `count_part()`, `validate()` and `stats(design)` keep working for old designs until the mission has moved over; `stats` keys `speed`, `acceleration`, `handling`, `weight`, `durability`, `traction`, `stability` stay.
-- **Race**: `start(design)`, `step(dt, steering, braking, throttle)`, `reset()`, `status_text()`, `drivers`, `positions`, `lateral`, `active`; signal `finished(rank, seconds)`.
-- **Yard**: owns ground, sky, lights, foliage and static collision. World coordinates used by gameplay do not move: home (0,1.5), Juniper (2,-5), Moss (-4,-10), workshop (8,-5), race grid (20,-9.5), track ellipse centre (20,-19.5) radii 12×10, pond around (-25,-17), east trail to (42,-15), patio edge (-29,-99), garage step (31,-99). Values are (x,z).
+- **Race**: `start(design)`, `step(dt, steering, braking, throttle)`, `reset()`, `sabotage()`, `pigeon_due` (set before `start`, first race only), `status_text()`, `drivers`, `positions`, `lateral`, `active`; signal `finished(rank, seconds)`.
+- **Yard**: owns ground, sky, lights, foliage and static collision. World coordinates used by gameplay do not move: home (0,1.5), Juniper (2,-5), Moss (-4,-10), workshop (8,-5), race grid (20,-9.5), old oval (20,-19.5) radii 12×10 (ground only), pond around (-25,-17), east trail to (42,-15), patio edge (-29,-99), garage step (31,-99). Values are (x,z).
 - **Cinematic**: `begin()`, `skip()`, `elapsed`, `running`, signal `completed`. After `completed`, control returns to Pip at home with no cut.
+- **Boot**: `menu.tscn` is the main scene. It sets `World.boot` to `new` (opening plays) or `load` (save restored, no opening). `--skip-intro` and test runs pass straight through; movie capture starts a new game.
+- **Territory**: 0..9 plots, starting at 3. At 0, closing the result card shows Game Over. A campaign with no land is never written, so Load Game offers only saves from before it.
+- **Saves** (`src/saves.gd`): the running save plus one taken at the grid before each of the last five races. `World.load_path` is the one chosen.
+- **Laps**: `Race.laps` is set before `start`; 1 for the first race, `Race.LAPS` (now also 1, until the owner decides) after.
+- **Trolley**: `World.toggle_trolley()` (R, left shoulder). Saved as `mission.hitched` and `mission.parked`. Collecting and racing need the trolley hitched or in reach.
+- **Sabotage**: two gum wads per racer (`src/vehicles/race_traps.gd`); F or B button for Pip. **Pigeon**: `src/vehicles/race_ambush.gd` (rules; it always eats Onyx, who stays dead: flag `onyx_dead`, absent from the yard and `Race.absent`) and `race_pigeon.gd` (`assets/models/vehicles/pigeon.glb`, built by `tools/assets/vehicles/pigeon.py`; not judged).
 - **Audio** (`src/audio/audio.gd`, static): `music`, `stop_music`, `current_music`, `ambience`, `sfx`, `loop_on(node, id)`, `voice(id)`, `stop_voice`, `set_bus_volume(bus, 0..1)`, `get_bus_volume(bus)`. Buses: Master, Music, Ambience, SFX, Voice; music ducks under Voice. Saving volumes is the caller's job. `explore` follows `victory` and `defeat` by itself.
+
+## Backyard and course coordinates (DIRECTION 17, 18, 25, 26)
+The walls and yard floor are at 380 and 390 cm (`boundary.gd` is taken from `agent/environment-artist`; the rest of that branch is not merged). `Territory.bounds` still stops at 115, so Pip cannot walk the outer meadow under campaign rules.
+
+**Course** (`src/vehicles/race_course.gd`): a closed 3528 cm Catmull-Rom loop, the same points as `tools/track_plan.py`, road 18 cm wide, centre line 176 to 353 cm out. A place on it is (distance, lane), positive lanes the driver's right; `curvature` is signed, positive turning left. A clean lap takes 138 s at the quickest build found, about 180 s with the starter.
+
+| From cm | Stretch | Surface | Build trait that matters |
+|---|---|---|---|
+| 3199 to 345 | main straight, start line | patio stone | smooth wheels, low drag |
+| 345 | south-east sweeper | packed earth | drive |
+| 492 | S-bends | roots | spring, stability |
+| 800 | east hairpin | gravel, a climb | spring, stability |
+| 1176 | north-east corner | clover | wide ribbed wheels |
+| 1482 | chicane | mud, firmer line through it | wide ribbed wheels |
+| 1900 | north hairpin | leaf litter; bark bridge 2180 to 2300 | spring; smooth on the bridge |
+| 2500 | west chicane and hairpin | sand, a mound | bite, low sink |
+| 2950 | return | packed earth | drive |
+
+Speeds are `CartBody.PACE` times the figures in `Build.stats`; the workshop still shows the unscaled ones. `CartBody.cruise(surface)` gives the level-ground speed of a build. Brake while on the throttle and steering drifts; holding it 0.6 s gives a turbo.
+
+The old yard's ground shader still paints the oval at (20, -19.5); the environment owner should remove or reuse it.
 
 ## Audio ids
 Music: `opening`, `explore`, `workshop`, `race`, `danger`, `victory`, `defeat`. Ambience: `garden`, `pond`, `battle`.

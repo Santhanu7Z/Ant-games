@@ -195,6 +195,7 @@ func take(id: String) -> void:
 	held = {"id": id, "slide": 0, "turn": 0, "riders": [], "before": world.quest.design}
 	_bare = world.quest.design
 	chosen = ""
+	panel.shelf.select(id)
 	_aim_at("")
 	Audio.sfx(&"ui_move")
 
@@ -211,6 +212,7 @@ func lift(key: String) -> void:
 	var entry: Dictionary = design.parts[index]
 	held = {"id": entry.id, "slide": entry.slide, "turn": entry.turn, "riders": riders, "key": key, "before": design}
 	_bare = Assembly.detach(design, key)
+	panel.shelf.select(entry.id)
 	chosen = ""
 	_aim_at(str(entry.mount) if _by_keys else "")
 	Audio.sfx(&"ui_move")
@@ -500,7 +502,9 @@ func _draw_marks() -> void:
 	panel.tether = []
 	if not held.is_empty() and _is_part():
 		for spot in Picker.spots(world.trolley, camera, _bare, held.id):
-			marks.append({"at": spot.at, "aimed": spot.id == aim})
+			marks.append({"at": spot.at, "foot": spot.foot, "aimed": spot.id == aim, "near": false})
+	if aim == "" and not marks.is_empty():
+		marks.reduce(func(a, b): return a if a.at.distance_to(_mouse) < b.at.distance_to(_mouse) else b).near = true
 	panel.places = marks
 	var loose: bool = not held.is_empty() and aim == "" and not _by_keys
 	panel.carry(held.id if loose else "", _mouse)

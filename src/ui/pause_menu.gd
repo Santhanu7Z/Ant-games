@@ -5,6 +5,7 @@ const Audio = preload("res://src/audio/audio.gd")
 const Settings = preload("res://src/ui/settings.gd")
 const CONTROLS := [
 	["Mouse", "Look around"], ["WASD", "Move, steer"], ["Shift", "Run"], ["Space", "Jump"], ["E", "Talk, pick up"],
+	["R", "Trolley on, off"], ["W S A/D", "Race drift"],
 	["G", "Follow the scent"], ["J", "Journal"], ["F", "Strike"], ["Q", "Dodge"],
 ]
 signal resumed
@@ -28,11 +29,11 @@ func _ready() -> void:
 	paper.position = Vector2(230, 46)
 	var heading := Look.label(paper, Look.serif(), 38, Look.INK)
 	heading.text = "Paused"
-	heading.position = Vector2(56, 40)
+	heading.position = Vector2(58, 32)
 	hide()
 
 func build() -> void:
-	var y := 92.0
+	var y := 104.0
 	for row in [["Continue", ""], ["Journal", ""], ["", ""], ["Volume", "Master"], ["Music", "Music"], ["Garden", "Ambience"], ["Effects", "SFX"], ["Voices", "Voice"],
 			["Mouse speed", "sensitivity"], ["Picture quality", "quality"], ["Story subtitles", "subtitles"], ["", ""], ["Save and quit", ""]]:
 		if row[0] == "":
@@ -44,7 +45,7 @@ func build() -> void:
 	side.text = "Controls"
 	side.position = Vector2(536, 50)
 	for i in range(CONTROLS.size()):
-		y = 96.0 + i * 41.0
+		y = 92.0 + i * 37.0
 		var cap := Look.key(paper, CONTROLS[i][0], 32, "explore")
 		cap.position = Vector2(566 - cap.size.x * 0.5, y)
 		var line := Look.label(paper, Look.sans(), 20, Look.INK)
@@ -62,7 +63,7 @@ func _item(text: String, setting: String, y: float) -> void:
 	Look.put(glow, -14, -13, 466, 58)
 	var name_label := Look.label(row, Look.sans(true), 23, Look.INK)
 	name_label.text = text
-	name_label.position = Vector2(8, 3)
+	name_label.position = Vector2(20, 3)
 	var item := {"row": row, "glow": glow, "setting": setting, "text": text}
 	if setting in Settings.BUSES or setting == "sensitivity":
 		var rail := Look.picture(row, "track", 210)

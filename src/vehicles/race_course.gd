@@ -1,117 +1,228 @@
 extends RefCounted
 ## Shape of the course, shared by physics, rivals, visuals and the camera.
 ## A place on it is (distance along the lap, lane): lane 0 is the centre line,
-## positive lanes are the outside of the bend and the driver's right.
-const CENTER := Vector3(20, 0, -19.5)
-const RX := 12.0
-const RZ := 10.0
-const LENGTH := 69.25
-const HALF_WIDTH := 3.6      # driven surface; pebbles and moss beyond
-const WALL := 3.2            # the middle of a cart goes no further: its wheels meet the kerb, 4.6 out
-const TABLE := 720
-## Gates every 9 cm: nectar drops, except each third one which is gum.
-const GATE_SPACING := 9.0
-const GATES := 7
-const BUMP_START := 7.0
-const BUMP_END := 13.0
-const CREST := 34.6
-const CREST_HALF := 5.0
-const CREST_HEIGHT := 0.65
-const BASE := 0.05
+## positive lanes are the driver's right.
+##
+## The line is a closed Catmull-Rom loop through POINTS, the same points as
+## tools/track_plan.py, running round the outer meadow outside the old yard:
+## a long main straight, S-bends, three hairpins that fold inward and a chicane.
 
-## The wind blows one way across the yard, so the course turns through it:
-## behind you past the start, across the first bend, in your face on the back
-## stretch where the hedge takes the worst of it, and across again.
+## (x, z) in cm, driven in this order. Start and finish is the first.
+const POINTS := [
+	Vector2(-60, 325), Vector2(60, 325), Vector2(180, 325), Vector2(285, 322), Vector2(345, 280), Vector2(340, 210), Vector2(312, 160),
+	Vector2(342, 103), Vector2(314, 46), Vector2(342, -10), Vector2(322, -60), Vector2(255, -72), Vector2(185, -75), Vector2(158, -108),
+	Vector2(188, -140), Vector2(260, -148), Vector2(330, -165), Vector2(348, -240), Vector2(335, -320), Vector2(280, -350), Vector2(200, -340),
+	Vector2(150, -300), Vector2(95, -300), Vector2(55, -343), Vector2(0, -345), Vector2(-30, -300), Vector2(-35, -210), Vector2(-62, -165),
+	Vector2(-100, -165), Vector2(-125, -210), Vector2(-130, -300), Vector2(-170, -345), Vector2(-260, -350), Vector2(-335, -315), Vector2(-348, -230),
+	Vector2(-340, -140), Vector2(-300, -95), Vector2(-305, -45), Vector2(-345, -5), Vector2(-345, 40), Vector2(-300, 62), Vector2(-215, 52),
+	Vector2(-178, 80), Vector2(-200, 115), Vector2(-280, 125), Vector2(-340, 160), Vector2(-345, 240), Vector2(-310, 305), Vector2(-220, 325)]
+const LENGTH := 3528.04
+const HALF_WIDTH := 9.0      # driven surface; loose verge beyond
+const WALL := 9.4            # the middle of a cart goes no further than the kerb
+const BANK_RUN_MAX := 12.0
+const EDGE := 11.2           # outermost ground the course covers
+const STEP := 0.5            # cm between samples of the line
+const BASE := 0.05
+const BANK := 0.06
+
+## Gates: nectar drops, except each third one which is gum.
+const GATES := 54
+const GATE_SPACING := LENGTH / (GATES + 1)
+
+## Where each stretch begins, in cm along the lap. The long main straight is
+## patio stone and runs through the start line.
+const MEADOW := 345.0       # south-east sweeper
+const ROOT_RUN := 492.0     # the S-bends
+const GRAVEL_RUN := 800.0   # east hairpin
+const CLOVER := 1176.0      # north-east corner
+const MIRE := 1482.0        # chicane
+const LITTER := 1900.0      # north hairpin
+const BRIDGE := 2180.0
+const BRIDGE_END := 2300.0
+const SAND := 2500.0        # west chicane and hairpin
+const RETURN := 2950.0
+const PATIO := 3199.0
+
+## The wind blows one way across the yard, so the course turns through it.
 const WIND := Vector3(1, 0, 0)
 
-enum Surface { EARTH, MUD, DUST, MOSS }
-const GRIP := [1.0, 0.70, 0.84, 0.72]
-const DRAG := [0.0, 1.3, 0.35, 3.6]
-const SURFACE_NAMES := ["packed earth", "mud", "dust", "moss"]
+enum Surface { EARTH, MUD, DUST, MOSS, GRAVEL, LEAVES, PLANK, STONE, GRASS, ROOTS }
+const SURFACE_NAMES := ["packed earth", "mud", "sand", "moss", "gravel", "leaf litter", "bark bridge", "patio stone", "clover", "roots"]
+## Sideways and driving hold. Above 1 only hard, smooth ground.
+const GRIP := [1.0, 0.68, 0.82, 0.72, 0.84, 0.82, 1.03, 1.08, 0.80, 0.92]
+## Soft ground: worse for narrow, heavy, smooth wheels.
+const DRAG := [0.0, 2.2, 1.5, 2.0, 0.6, 0.7, 0.0, 0.0, 1.6, 0.0]
+## Shaking: worse for stiff, unsteady carts.
+const ROUGH := [0.0, 0.0, 0.0, 0.0, 0.8, 0.9, 0.0, 0.0, 0.0, 1.5]
+## Hard and smooth: easy rolling and clean air, but treads hum.
+const HARD := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8, 1.0, 0.0, 0.0]
 
-static var _angle := PackedFloat32Array()
+static var _pos := PackedVector2Array()
+static var _dir := PackedVector2Array()
+static var _bend := PackedFloat32Array()    # signed, + turning left
 
-## Ellipse angle at a distance, measured in cm along the centre line.
-static func angle(distance: float) -> float:
-	if _angle.is_empty():
-		_measure()
-	var f := fposmod(distance, LENGTH) / LENGTH * TABLE
-	var i := int(f)
-	return lerpf(_angle[i], _angle[i + 1], f - i)
+static func spline(i: int, t: float) -> Vector2:
+	var n := POINTS.size()
+	var a: Vector2 = POINTS[posmod(i - 1, n)]
+	var b: Vector2 = POINTS[posmod(i, n)]
+	var c: Vector2 = POINTS[posmod(i + 1, n)]
+	var d: Vector2 = POINTS[posmod(i + 2, n)]
+	return 0.5 * (2.0 * b + (c - a) * t + (2.0 * a - 5.0 * b + 4.0 * c - d) * t * t + (3.0 * b - a - 3.0 * c + d) * t * t * t)
 
 static func _measure() -> void:
-	const FINE := 7200
-	var sums := PackedFloat32Array([0.0])
-	var before := Vector2(0, RZ)
-	for i in range(1, FINE + 1):
-		var a := TAU * i / FINE
-		var here := Vector2(RX * sin(a), RZ * cos(a))
-		sums.append(sums[i - 1] + here.distance_to(before))
-		before = here
+	const FINE := 600
+	var line := PackedVector2Array([spline(0, 0.0)])
+	var sums := PackedFloat64Array([0.0])
+	for i in range(POINTS.size()):
+		for s in range(1, FINE + 1):
+			var p := spline(i, float(s) / FINE)
+			sums.append(sums[-1] + p.distance_to(line[-1]))
+			line.append(p)
+	var count := int(round(LENGTH / STEP))
 	var j := 0
-	for i in range(TABLE + 1):
-		var want := sums[FINE] * i / TABLE
-		while j < FINE - 1 and sums[j + 1] < want:
+	for i in range(count):
+		var want: float = sums[-1] * i / count
+		while sums[j + 1] < want:
 			j += 1
-		var span := maxf(sums[j + 1] - sums[j], 0.000001)
-		_angle.append(TAU * (j + clampf((want - sums[j]) / span, 0.0, 1.0)) / FINE)
+		_pos.append(line[j].lerp(line[j + 1], (want - sums[j]) / maxf(sums[j + 1] - sums[j], 0.000001)))
+	for i in range(count):
+		_dir.append((_pos[(i + 1) % count] - _pos[posmod(i - 1, count)]).normalized())
+	const SPAN := 12
+	for i in range(count):
+		# x right and z down: a left turn swings the heading negative.
+		var turned := _dir[posmod(i - SPAN, count)].angle_to(_dir[(i + SPAN) % count])
+		_bend.append(-turned / (2.0 * SPAN * sums[-1] / count))
 
-static func normal(distance: float) -> Vector3:
-	var a := angle(distance)
-	return Vector3(RZ * sin(a), 0.0, RX * cos(a)).normalized()
+## Index and blend for a distance round the lap.
+static func _at(distance: float) -> Vector2:
+	if _pos.is_empty():
+		_measure()
+	var f := fposmod(distance, LENGTH) / LENGTH * _pos.size()
+	return Vector2(int(f) % _pos.size(), f - floorf(f))
 
 static func tangent(distance: float) -> Vector3:
-	var a := angle(distance)
-	return Vector3(RX * cos(a), 0.0, -RZ * sin(a)).normalized()
+	var at := _at(distance)
+	var i := int(at.x)
+	var d := _dir[i].lerp(_dir[(i + 1) % _dir.size()], at.y).normalized()
+	return Vector3(d.x, 0.0, d.y)
+
+## The driver's right.
+static func normal(distance: float) -> Vector3:
+	var t := tangent(distance)
+	return Vector3(-t.z, 0.0, t.x)
 
 static func flat_point(distance: float, lane: float) -> Vector3:
-	var a := angle(distance)
-	return CENTER + Vector3(RX * sin(a), 0.0, RZ * cos(a)) + normal(distance) * lane
+	var at := _at(distance)
+	var i := int(at.x)
+	var p := _pos[i].lerp(_pos[(i + 1) % _pos.size()], at.y)
+	return Vector3(p.x, 0.0, p.y) + normal(distance) * lane
 
 static func point(distance: float, lane: float = 0.0) -> Vector3:
 	var p := flat_point(distance, lane)
 	p.y = height(distance, lane)
 	return p
 
+## Signed: positive where the road turns left.
 static func curvature(distance: float) -> float:
-	var a := angle(distance)
-	var c := cos(a)
-	var s := sin(a)
-	return RX * RZ / pow(RX * RX * c * c + RZ * RZ * s * s, 1.5)
+	var at := _at(distance)
+	var i := int(at.x)
+	return lerpf(_bend[i], _bend[(i + 1) % _bend.size()], at.y)
 
-## 1 in the middle of the two tight bends, 0 on the straighter halves.
+## 1 in a tight bend, 0 on a straight.
 static func bend(distance: float) -> float:
-	var s := sin(angle(distance))
-	return s * s
+	return clampf(absf(curvature(distance)) * 40.0, 0.0, 1.0)
 
 static func _window(d: float, start: float, end: float, soft: float) -> float:
 	return smoothstep(start - soft, start + soft, d) * (1.0 - smoothstep(end - soft, end + soft, d))
 
 static func bank_slope(distance: float) -> float:
-	return 0.115 * smoothstep(0.45, 0.95, bend(distance))
+	return BANK * clampf(curvature(distance) * 40.0, -1.0, 1.0)
+
+## The big shape of the land along the lap, in cm: (distance, height).
+const HILLS := [
+	Vector2(0, 0.0), Vector2(345, 0.0), Vector2(420, 3.5), Vector2(495, 0.8), Vector2(800, 0.8), Vector2(930, 9.0), Vector2(1000, 9.0),
+	Vector2(1110, 2.0), Vector2(1220, 5.0), Vector2(1350, 1.0), Vector2(1480, 0.0), Vector2(1900, 0.0), Vector2(2010, 3.0), Vector2(2110, 2.0),
+	Vector2(2350, 2.0), Vector2(2500, 0.5), Vector2(2620, 0.5), Vector2(2700, 6.0), Vector2(2790, 1.0), Vector2(2950, 3.5), Vector2(3100, 0.5), Vector2(3200, 0.0)]
+
+## Height of the land without ripples: what gravity pulls along.
+static func land(distance: float) -> float:
+	var d := fposmod(distance, LENGTH)
+	var y := 0.0
+	for i in range(HILLS.size()):
+		var a: Vector2 = HILLS[i]
+		var b: Vector2 = HILLS[i + 1] if i + 1 < HILLS.size() else Vector2(LENGTH, HILLS[0].y)
+		if d >= a.x and d < b.x:
+			y = lerpf(a.y, b.y, smoothstep(a.x, b.x, d))
+			break
+	# The bark bridge: a ramp up, a flat deck, a ramp down.
+	return y + 2.5 * smoothstep(BRIDGE, BRIDGE + 16.0, d) * (1.0 - smoothstep(BRIDGE_END - 16.0, BRIDGE_END, d))
+
+## Rise per cm along the road.
+static func grade(distance: float) -> float:
+	return land(distance + 0.5) - land(distance - 0.5)
 
 static func height(distance: float, lane: float) -> float:
 	var d := fposmod(distance, LENGTH)
-	var y := BASE + bank_slope(d) * clampf(lane + 0.6, 0.0, 4.7)
-	# A molehill across the back stretch.
-	var c := absf(d - CREST)
-	if c < CREST_HALF:
-		y += CREST_HEIGHT * (0.5 + 0.5 * cos(c / CREST_HALF * PI))
-	# Roots under the first stretch: three low ripples, staggered by lane.
-	var w := _window(d, BUMP_START, BUMP_END, 0.6)
+	var slope := bank_slope(d)
+	var y := BASE + land(d) + slope * lane + absf(slope) * EDGE
+	var w := _window(d, ROOT_RUN + 20.0, GRAVEL_RUN - 30.0, 6.0)
 	if w > 0.0:
-		y += w * 0.075 * (0.5 + 0.5 * sin((d + lane * 0.22) * 3.1))
+		# Root ridges, lying a little askew.
+		y += w * 0.16 * pow(0.5 + 0.5 * sin((d + lane * 0.3) * TAU / 7.0), 3.0)
+	w = _window(d, LITTER + 10.0, BRIDGE - 10.0, 6.0) + _window(d, BRIDGE_END + 10.0, SAND - 10.0, 6.0)
+	if w > 0.0:
+		y += w * 0.07 * (1.0 + sin(d * 0.9 + lane * 0.7) * sin(d * 0.37 - lane * 0.45))
 	return y
+
+## Bank apron: keep the slope walkable and prevent inside offsets folding over tight turns.
+static func bank_foot(distance: float, side: float) -> float:
+	var h := height(distance, side * EDGE)
+	var run := clampf(h * 1.55 + 0.22, 0.6, BANK_RUN_MAX)
+	var bend_here := curvature(distance)
+	if side * bend_here < 0.0:
+		run = minf(run, maxf(0.6, 1.0 / absf(bend_here) - EDGE - 0.6))
+	return EDGE + run
+
+## Surface above the flat lawn at a lane outside the driven road.
+static func bank_height(distance: float, lane: float) -> float:
+	if absf(lane) <= EDGE:
+		return height(distance, lane)
+	var side := signf(lane)
+	var t := clampf((absf(lane) - EDGE) / (bank_foot(distance, side) - EDGE), 0.0, 1.0)
+	return maxf(0.0, lerpf(height(distance, side * EDGE), -0.1, t))
+
+## Which stretch a distance is on, before patches and verges.
+static func stretch(distance: float) -> int:
+	var d := fposmod(distance, LENGTH)
+	if d < MEADOW or d >= PATIO:
+		return Surface.STONE
+	if d < ROOT_RUN:
+		return Surface.EARTH
+	if d < GRAVEL_RUN:
+		return Surface.ROOTS
+	if d < CLOVER:
+		return Surface.GRAVEL
+	if d < MIRE:
+		return Surface.GRASS
+	if d < LITTER:
+		return Surface.MUD
+	if d >= BRIDGE and d < BRIDGE_END:
+		return Surface.PLANK
+	if d < SAND:
+		return Surface.LEAVES
+	if d < RETURN:
+		return Surface.DUST
+	return Surface.EARTH
 
 static func surface(distance: float, lane: float) -> int:
 	if absf(lane) > HALF_WIDTH - 0.15:
 		return Surface.MOSS
 	var d := fposmod(distance, LENGTH)
-	if d > 43.0 and d < 49.0 and lane > 0.15 + 0.5 * sin(d * 1.7):
-		return Surface.MUD
-	if d > 20.5 and d < 28.0 and lane < -0.9 + 0.35 * sin(d * 1.3):
-		return Surface.DUST
-	return Surface.EARTH
+	var on := stretch(d)
+	# A firmer line wanders through the mire: worth finding on narrow wheels.
+	if on == Surface.MUD and absf(lane - 4.5 * sin(d * TAU / 190.0)) < 2.2:
+		return Surface.EARTH
+	return on
 
 ## Signed separation along the track, including traffic a lap ahead or behind.
 static func separation(start: float, other: float) -> float:
@@ -122,7 +233,7 @@ static func gate_distance(gate: int) -> float:
 	return gate * GATE_SPACING
 
 static func gate_lane(gate: int) -> float:
-	return sin(gate * 2.31) * 2.1
+	return sin(gate * 2.31) * 6.0
 
 static func gate_is_gum(gate: int) -> bool:
 	return gate % 3 == 0
@@ -130,11 +241,11 @@ static func gate_is_gum(gate: int) -> bool:
 ## Wind over the course in world space. Gusts come round every few seconds.
 static func wind(distance: float, clock: float) -> Vector3:
 	var along := fposmod(distance, LENGTH) / LENGTH * TAU
-	var exposed := 0.5 + 0.5 * cos(along)          # 1 at the start line, 0 behind the hedge
+	var exposed := 0.5 + 0.5 * cos(along)          # 1 on the home straight
 	var strength := lerpf(5.0, 14.0, pow(exposed, 0.8))
 	return WIND * strength * (1.0 + 0.14 * sin(clock * 1.3) + 0.07 * sin(clock * 3.1 + distance * 0.2))
 
-## The same wind as the driver feels it: (from behind, towards the outside).
+## The same wind as the driver feels it: (from behind, towards the right).
 static func wind_felt(distance: float, clock: float) -> Vector2:
 	var w := wind(distance, clock)
 	return Vector2(w.dot(tangent(distance)), w.dot(normal(distance)))

@@ -20,6 +20,7 @@ func run(t, tree: SceneTree) -> void:
 
 	_check_riding(t, tree)
 	_check_tuft(t, tree)
+	_check_appearance(t, tree)
 	var pip = _spawn(tree, "pip")
 	await tree.process_frame
 	for action in AntModel.ACTIONS:
@@ -141,3 +142,25 @@ func _check_hair_motion(t, pip: AntModel, verts: PackedVector3Array) -> void:
 				for v in verts:
 					gap = minf(gap, v.distance_to(Geometry3D.get_closest_point_to_segment(v, a, b)))
 		t.check(gap >= 0.012, "hair clears both antenna stems during %s (%.4f cm)" % [clip, gap])
+
+func _check_appearance(t, tree: SceneTree) -> void:
+	var a := _spawn(tree, "pip") as AntModel
+	var b := _spawn(tree, "pip") as AntModel
+	var cape := a.find_child("Cape", true, false) as MeshInstance3D
+	var crest := a.find_child("Hair", true, false) as MeshInstance3D
+	var body := a.find_child("Body", true, false) as MeshInstance3D
+	t.check(cape != null and cape.skin != null, "Pip's cape is a separate skinned mesh")
+	var scarf := a.find_child("Scarf", true, false) as MeshInstance3D
+	t.check(scarf != null and scarf.skin != null and scarf.skeleton == body.skeleton, "separate scarf still follows the original rig")
+	if cape and crest:
+		a.set_appearance(Color(0.7, 0.4, 0.3), Color.SANDY_BROWN, Color.OLIVE, false, false)
+		t.check(not cape.visible and not crest.visible and b.find_child("Cape", true, false).visible and b.find_child("Hair", true, false).visible, "cape and crest toggle per Pip instance")
+		t.check(body.get_instance_shader_parameter(&"shell_tint") == Color(0.7, 0.4, 0.3), "shell tint is an instance parameter")
+		a.set_appearance()
+		t.check(cape.visible and crest.visible, "authored appearance can be restored")
+	var head := a.appearance_socket(&"crest")
+	var shoulder := a.appearance_socket(&"cape")
+	t.check(head != null and head.bone_name == &"head" and shoulder != null and shoulder.bone_name == &"chest" and a.appearance_socket(&"crest") == head, "stable bone attachment slots for crest and cape")
+	t.check(a.appearance_socket(&"invalid") == null, "unknown appearance slots are rejected")
+	a.free()
+	b.free()

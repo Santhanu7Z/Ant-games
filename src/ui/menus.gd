@@ -28,7 +28,7 @@ func open_journal() -> void:
 	world._capture_mouse(false)
 
 func on_key(key: int) -> void:
-	if world.state == "intro" or world.mishaps.down:
+	if world.state in ["intro", "over"] or world.mishaps.down:
 		return
 	if world.hud.pause.visible:
 		world.hud.pause.handle_key(key)
@@ -43,13 +43,18 @@ func on_key(key: int) -> void:
 	elif world.hud.result.visible:
 		if key in [KEY_E, KEY_ENTER, KEY_SPACE, KEY_ESCAPE]:
 			world.hud.result.hide()
-			world._resume()
+			if world.campaign.land <= 0:
+				world.game_over()
+			else:
+				world._resume()
 	elif world.state == "build":
 		world.workshop.on_key(key)
 	elif key == KEY_ESCAPE:
 		set_paused(true)
 	elif world.state == "explore" and key == KEY_E:
 		world._interact()
+	elif world.state == "explore" and key == KEY_R:
+		world.toggle_trolley()
 	elif world.state == "explore" and key == KEY_G:
 		world.guide.breathe()
 	elif world.state == "explore" and key == KEY_J:
