@@ -1,12 +1,46 @@
 # Lead
 
-## Items 17–21 · Gum and course follow-up from cd186f4
+## Items 17–21 · Independent 3D review at `bab6311`
 
-**DONE** — Pushed the v5 fast-forward, then 61e880d (gum) and f42165e (course) on `claude/items-17-21`. Gum now has two roughness levels, warm transmission and broken soil patches. The course uses shallow shader relief along the wheel paths, scattered verge litter, ferns and a dandelion landmark. Collision and raycast logic are unchanged.
+**DONE** — On `claude/items-17-21`, `298ccd0` rebuilt Pip’s scarf with continuous yarn ribs and frayed ends, adjusted his stride and constrained both tails behind him. `bab6311` rounded the pigeon’s flight feathers, added camber and banked the dive so the sun casts the bird’s shadow across the carts. Both build on the gum (`61e880d`) and course (`f42165e`) changes.
 
-**IN PROGRESS** — No edits outstanding. Godot 4.3 Forward+ at yard quality 2 saved all three fixtures successfully. The hill has a clear cross-road shadow and foreground foliage. Wheel channels are subtler in the mid view. The full 4.3 suite reported 0 failures and scale passed for 185 models with 0 unlisted. The earlier 4.7.2 run hit four mission reload failures that passed on CI’s 4.3.
+Godot 4.3 reported 478 passes and 0 failures. The headless log includes the known dummy-renderer mesh cleanup diagnostic. Scale checked 185 models with 0 violations and 0 unlisted. The cloth probe sampled 0.00% penetration for idle, walk, run, stop and turn. Both pigeon views kept the beak, eyes and crown inside the 24-pixel margin. The full view held all 16 wing bounds corners. The swoop held 15 of 16, with both actual wing tips visible.
 
-**NEXT STEP** — Independently rejudge `dropped_gum`, `course_mid` and `course_hill`, especially rut visibility against gravel. The scores below predate these changes.
+**IN PROGRESS** — The independent reviewer failed all seven frames. The scarf still sparkles, the flight feathers repeat too regularly, and the gravel hides the ruts. Menu and game over were excluded from this pass.
+
+**NEXT STEP** — Start with yarn shading and idle drape. Separate the running tails and arms, then vary the flight feather shapes and review the dive from cart height. Recheck gum contact and road wear in the same light before another independent review.
+
+### Current scores
+
+The reviewer saw the seven 960×540 Forward+ captures at yard quality 2 with the approved Pip reference and written guides. This was a still-frame review without motion, extra angles or the lead silhouette lineup. Pip design scores are provisional. The course views were judged as gameplay and the pigeon views as cinematic. The older table below uses different applicability for criterion 9.
+
+Scores follow `.claude/agents/visual-judge.md`. Each applicable score must reach 8, with 9 for Pip’s design. A dash indicates an inapplicable or unjudgeable criterion.
+
+| Frame | Result | 1 Light | 2 Colour | 3 Materials | 4 Form | 5 Composition | 6 Density | 7 Cleanliness | 8 Appeal | 9 Wow | 10 Identity | 11 Design | 12 Craft |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pip_cloth_idle | FAIL | 7 | 6 | 6 | 7 | 7 | 8 | 5 | 6 | — | 8 | 7 | 7 |
+| pip_cloth_run | FAIL | 7 | 6 | 6 | 7 | 8 | 8 | 5 | 7 | — | 8 | 7 | 7 |
+| pigeon_swoop | FAIL | 6 | 6 | 5 | 5 | 6 | 5 | 5 | 6 | 5 | 5 | — | 5 |
+| pigeon_full | FAIL | 6 | 6 | 5 | 5 | 7 | 5 | 5 | 6 | 6 | 5 | — | 5 |
+| course_mid | FAIL | 6 | 6 | 5 | 5 | 6 | 5 | 5 | — | — | 7 | — | 7 |
+| course_hill | FAIL | 6 | 5 | 5 | 5 | 5 | 5 | 5 | — | — | 4 | — | 5 |
+| dropped_gum | FAIL | 6 | 5 | 4 | 5 | 7 | 6 | 6 | — | — | 6 | — | 5 |
+
+| Frame | First priority | Second | Third |
+| --- | --- | --- | --- |
+| pip_cloth_idle | Reduce orange-white glare on the wool and ankle wraps. Preserve shadows between plies. | Let the tails hang at different heights around the leaf. | Clear the bunting from the antennae and staff. Leave space below the feet. |
+| pip_cloth_run | Filter sparkling fibres and soften highlights. | Separate the trailing arcs and torn tips. | Open the four-arm silhouette and move the staff clear of the jaw. |
+| pigeon_swoop | Break up grass spikes and hedge clumps. Ground the loose foliage. | Lower the view toward the carts and frame the threatened racer fully. | Taper flight feathers, soften breast plumage and remove wing stippling. |
+| pigeon_full | Vary shaft curvature, vane widths and overlap. Add fine edge barbs. | Turn the head toward a racer and separate the beak from the road. | Break up the lawn and paving with clover, worn joints and foliage shadows. |
+| course_mid | Make wheel wear legible against darker compacted earth. | Curl the fern leaflets and vary kerb spacing. | Separate the sail from the house and add seams and a clearer emblem. |
+| course_hill | Give the bend a stronger focal point with a lashed marker and pennants. | Deepen the visible grooves while retaining the long flower shadow. | Vary the fence boards and soften the stiff right-hand foliage. |
+| dropped_gum | Add fine pull strands, shallow impressions and local wet highlights. | Taper the thick perimeter into embedded grit with a soft contact shadow. | Shift toward pink with sharply defined trapped debris and warm thin edges. |
+
+### Capture settings
+
+Run `godot --path . --fixed-fps 60 --script tests/dev/items_judge.gd -- --yard-quality=2 only=pip_cloth_idle,pip_cloth_run` with Godot 4.3. Repeat with `only=pigeon_swoop,pigeon_full` and `only=dropped_gum,course_mid,course_hill`. Fixed timing keeps the run at the same gait phase. Captures stay local.
+
+---
 
 ## 27 December · Claude · Judge items, steps 1-4 (bundle v5, from b18f162)
 
