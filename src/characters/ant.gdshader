@@ -61,7 +61,20 @@ vec2 view_dir_flat(vec3 v) {
 	return v.xy / max(v.z, 0.3);
 }
 
+// Explicit isotropic mip choice for the fine carved joints and rolled cords.
+// Some software drivers return non-finite anisotropic samples at collapsed UVs.
+float detail_lod(vec2 uv, ivec2 size) {
+	vec2 footprint = fwidth(uv) * vec2(size);
+	return log2(max(1.0, length(footprint)));
+}
+
 vec4 pick(int kind, vec2 uv) {
+	if (juniper) {
+		if (kind == 2) {
+			return textureLod(bark_map, uv, detail_lod(uv, textureSize(bark_map, 0)));
+		}
+		return textureLod(skin_map, uv, detail_lod(uv, textureSize(skin_map, 0)));
+	}
 	// A felted surface has tangled fibres, unlike the plied cord on a scarf.
 	// Cross the plies at different densities in the bind pose to break up the twist.
 	if (felt && kind == 0) {
@@ -86,8 +99,8 @@ void fragment() {
 	if (kind == 1 || kind == 6) {
 		vec2 uv = surf * s;
 		// Sculpted knots have no sheet UVs. Zero anisotropic gradients can produce NaNs.
-		if (juniper && kind == 1 && all(equal(uv, vec2(0.0)))) {
-			d = vec4(0.5);
+		if (juniper && kind == 1) {
+			d = all(equal(uv, vec2(0.0))) ? vec4(0.5) : textureLod(weave_map, uv, detail_lod(uv, textureSize(weave_map, 0)));
 		} else {
 			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv);
 		}
@@ -98,7 +111,7 @@ void fragment() {
 		vec2 n = d.xy * 2.0 - 1.0;
 		bend = (T * n.x - B * n.y) * m;
 		near = clamp(1.5 - length(fwidth(uv)) * 2.0, 0.0, 1.0);
-	} else if (kind != 9) {
+	} else if (kind != 9 && !(juniper && kind == 8)) {
 		// Triplanar in the rest pose; the slope is carried into view space by the surface's own motion.
 		vec3 n = normalize(rest_n);
 		vec3 w = pow(abs(n), vec3(5.0));
@@ -264,8 +277,8 @@ void fragment() {
 		}
 		if (kind == 0) {
 			// A cool sky bounce keeps the shaded side of the carved joints legible.
-			col *= vec3(0.84, 0.96, 1.06);
-			EMISSION += col * vec3(0.23, 0.31, 0.40) * ao;
+			col *= vec3(0.77, 0.91, 1.0);
+			EMISSION += col * vec3(0.41, 0.50, 0.61) * ao;
 			SPECULAR *= 0.42;
 			ROUGHNESS = max(ROUGHNESS, 0.62 + d.b * 0.14);
 		}

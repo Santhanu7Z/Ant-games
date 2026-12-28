@@ -105,6 +105,19 @@ class Clips:
             p["jaw"] = 10 * tw * abs(snap)
         p["ant_r"] = (4 * np.sin(u * TAU * 2) + tw * 10 * np.sin(u * TAU * 5), 3 * slow)
         p["ant_l"] = (4 * np.sin(u * TAU * 2 + 1.3) + tw * 10 * np.sin(u * TAU * 5 + 2), 3 * b)
+        if self.prop and "tool_reach" in y:
+            # Inspect the drill, roll it in the grip, then flick the antennae.
+            lift = ease((u-0.32)/0.16) * ease((0.91-u)/0.15)
+            roll = lift * np.sin((u-0.48)*TAU*2.5)
+            listen = ease((u-0.56)/0.09) * ease((0.81-u)/0.11)
+            add(p, "arm_r", (-0.31*lift, 0.47*lift, -0.31*lift))
+            add(p, "arm_r_f", (-0.22*lift, 0.34*roll, 0))
+            add(p, "arm_r_n", (0, 0.34*lift, 0.26*roll))
+            add(p, "low_r", (-0.12*lift, 0.46*lift, -0.15*lift))
+            add(p, "chest", (-4*lift, -9*lift, 4*lift))
+            add(p, "head", (-13*lift+6*listen, -18*lift, -11*lift+7*roll))
+            add(p, "ant_r", (-22*lift+34*listen, 13*roll))
+            add(p, "ant_l", (-10*lift+27*listen, -8*roll))
         return p
 
     def _gait(self, u, L, duty, bob, lift, lean, swing, run):
@@ -171,11 +184,23 @@ class Clips:
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.1, -0.7, -0.6), (-1, 0, 0), (0.8, -0.1, 0.9)
         if "tool_reach" in y:
             # Keep the free upper hand outside the pair of shorter arms.
-            p["arm_l"] = (0.59, -0.17 + 0.23 * c, -0.40 + 0.30 * c)
-            p["arm_l_f"] = (0.11, -0.21, -0.96)
-            p["grip_l"] = 0.43
+            p["arm_l"] = (0.51, -0.45 + 0.17 * c, -0.20 + 0.46 * c)
+            p["arm_l_f"] = (0.18, -0.73, -0.63)
+            p["grip_l"] = 0.18
             p["low_r"] = (0.17, -0.55, -0.42 + 0.19 * c)
             p["low_l"] = (0.28, -0.65, -0.29 - 0.23 * c)
+            if not run:
+                # Load the planted foot and counter-rotate the tool shoulder.
+                add(p, "hips", (0.012*s1, 0.006*ph, 0))
+                add(p, "hips_r", (0, 3*c, 2*s1))
+                add(p, "chest", (2*ph, -15*c, -5*s1))
+                add(p, "head", (0, 8*c, 1.5*s1))
+                if held:
+                    p["arm_r"] = (0.88, -0.16 + 0.13*s1, -0.17 + 0.14*c)
+                    p["arm_r_c"] = 0.35
+                    p["low_l"] = (0.29, -0.46+0.12*ph, -0.05-0.10*c)
+                    p["low_l_f"] = (-0.42, -0.79, -0.17)
+                    p["low_r"] = (0.26, -0.32+0.25*c, -0.42-0.18*c)
         q = np.sin((u - 0.12) * 2 * TAU)
         p["ant_r"] = (9 * (1 + run) * q + 14 * run, 4 * s1)
         p["ant_l"] = (9 * (1 + run) * np.sin((u - 0.16) * 2 * TAU) + 14 * run, -4 * s1)

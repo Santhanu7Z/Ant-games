@@ -763,12 +763,12 @@
      "sash1_2",
      "sash1_3"
     ],
-    "drag": 4.0,
+    "drag": 5.0,
     "flutter": 2.0,
     "solid": true,
-    "stiff": 12.0,
+    "stiff": 17.0,
     "tip": [
-     0.0205,
+     0.0231,
      -0.3526,
      0.1265
     ],
@@ -780,12 +780,12 @@
      "sash2_2",
      "sash2_3"
     ],
-    "drag": 4.0,
+    "drag": 5.0,
     "flutter": 2.0,
     "solid": true,
-    "stiff": 12.0,
+    "stiff": 17.0,
     "tip": [
-     0.0677,
+     0.0824,
      -0.2178,
      -0.0265
     ],
@@ -794,8 +794,8 @@
   ],
   "cock": 0.012,
   "eye": {
-   "dn": -0.3178,
-   "lower_arc": 0.17,
+   "dn": -0.3509,
+   "lower_arc": 0.32,
    "r": 0.128,
    "side": 0.5786,
    "slant": 0.08,
@@ -808,7 +808,7 @@
   "hold": "tool",
   "iris": 0.043,
   "lid": 0.02,
-  "lid_travel": 0.712,
+  "lid_travel": 0.7451,
   "rank": false,
   "seat": {
    "behind": 0.591,
@@ -836,7 +836,7 @@
    3.4308
   ],
   "tempo": 1.1,
-  "tris": 113854
+  "tris": 112710
  },
  "mint": {
   "balls": [

@@ -21,12 +21,12 @@ class Juniper(Body):
     skin = "juniper"
     style = dict(hold="tool", tool_reach=0.82, left="hip", low="hips", idle_len=2.9, lean=8, energy=1.25, stride=0.96, tempo=1.1, width=0.032, sway=1.2,
                  stand={"+hips": (0.022, -0.012, 0.0), "+hips_r": (0, 6, -5), "+chest": (0, -6, 6), "+neck": (0, 2, -2), "+head": (2, 0, 5),
-                        "arm_l": (0.71, -0.10, -0.32), "arm_l_f": (0.67, 0.70, -0.21), "arm_l_n": (-0.36, 0.61, -0.79), "grip_l": 0.19, "arm_l_p": (0.30, -1, 0.12), "low_r": (0.28, -0.65, -0.46), "low_r_f": (-0.9, 0.0, -0.4), "low_r_n": (-0.1, 1, 0.1), "low_r_p": (1, -0.4, 0.2),
-                        "low_l": (0.41, -0.58, -0.37), "low_l_f": (-0.9, -0.4, 0.1), "low_l_n": (0.1, 0, 1), "low_l_p": (1, 0, 0.6),
+                        "arm_l": (0.37, -0.56, -0.04), "arm_l_f": (-0.77, -0.52, -0.27), "arm_l_n": (-0.32, 0.04, 0.98), "grip_l": 0.15, "arm_l_p": (1.0, 0.28, 0.43), "low_r": (0.45, -0.28, -0.58), "low_r_f": (-0.9, 0.0, -0.4), "low_r_n": (-0.1, 1, 0.1), "low_r_p": (1, -0.4, 0.2),
+                        "low_l": (0.16, -0.18, -0.78), "low_l_f": (-0.9, -0.4, 0.1), "low_l_n": (0.1, 0, 1), "low_l_p": (1, 0, 0.6),
                         "foot_r": (0.020, 0, 0.0), "foot_r_a": (0, -8), "foot_l": (0.075, 0, -0.075), "foot_l_a": (0, -30)})
 
     def __init__(self):
-        super().__init__(spec(scale=1.345, detail=0.62, head_tris=22500, head_paint=self._cheek_stain,
+        super().__init__(spec(scale=1.345, detail=0.62, head_tris=20900, head_paint=self._cheek_stain,
             head_y=1.315, head_r=(0.180, 0.158, 0.172), muzzle=(0.0, -0.085, -0.050, 0.092, 0.100, 0.118),
             thorax_y=0.965, thorax_r=(0.108, 0.150, 0.088), waist=0.030, shoulder=(0.106, 1.040, 0.004), shoulder2=(0.086, 0.930, -0.004),
             gaster_c=(0.0, 0.712, 0.130), gaster_r=(0.108, 0.112, 0.240), gaster_tilt=-0.12,
@@ -39,14 +39,14 @@ class Juniper(Body):
                         leg2=((0, 0.0195), (0.07, 0.0240), (0.24, 0.0290), (0.52, 0.0195), (0.80, 0.0150), (1, 0.0160))),
             limbs=dict(arm1=(0.0190, 0.0200, 0.0180, 0.0175, 0.0190), arm2=(0.0190, 0.0215, 0.0190, 0.0155, 0.0150),
                        leg1=(0.0250, 0.0310, 0.0290, 0.0225, 0.0225), leg2=(0.0215, 0.0265, 0.0225, 0.0165, 0.0165)),
-            eye=dict(x=0.082, y=0.004, r=0.128, a=0.070, up=0.055, dn=0.040, lower_arc=0.17, slant=0.08, iris="#399a68", iris_size=0.043, lid=0.02, scowl=0.0, cock=0.012, socket="#774834", rim_shade=0.78),
+            eye=dict(x=0.082, y=0.004, r=0.128, a=0.070, up=0.055, dn=0.044, lower_arc=0.32, slant=0.08, iris="#399a68", iris_size=0.043, lid=0.02, scowl=0.0, cock=0.012, socket="#774834", rim_shade=0.78),
             brow=dict(r=0.0070, len=0.054, y=0.078, drop=0.018, tilt=-0.009, col="#462218"),
-            mouth=dict(y=-0.098, w=0.046, curve=0.016, smirk=0.004, lip=0.0024, lip_col="#7f4937"),
+            mouth=dict(y=-0.098, w=0.046, curve=0.016, smirk=0.004, lip=0.0018, lip_col="#7f4937"),
             antenna=(0.130, 0.165, 0.150), ant_dir=((0.18, 1, 0.25), (0.62, 1.0, 0.42), (1.0, 0.15, -0.10)), ant_r=0.92,
             shell="#78503d", face="#916043", dark="#2a130a", accent="#137f86"))
         # Sink the painted tongue toward the lower lip of the smile.
         uv = self.mouth[0].uv
-        uv[:, 1] += 0.36 * (1 - uv[:, 1]**2)
+        uv[:, 1] += 0.18 * (1 - uv[:, 1]**2)
         self._pegs()
         self._wrap_top()
         self.lenses = []
@@ -82,10 +82,10 @@ class Juniper(Body):
         # through each other. UVs follow the flow from the crown to each tip.
         def nape(u, v):
             x = 2 * u - 1
-            wave = np.sin(23*x + 1.6*np.sin(6*x) + 0.7*v)
-            h = 0.004 * wave + 0.002 * np.cos(49*x)
+            wave = np.sin(19*x + 1.3*np.sin(7*x) + 0.7*v)
+            h = 0.0015 * wave
             z = 0.237 - 0.086*x*x + h
-            end = -0.246 + 0.057*x*x + 0.008*wave + 0.002*np.sin(61*x)
+            end = -0.246 + 0.057*x*x + 0.008*np.sin(11*x) + 0.003*wave
             guides = np.array([
                 (0.108*x, 0.122-0.026*x*x, -0.071+0*x),
                 (0.141*x, 0.215+h-0.057*x*x, -0.009+0*x),
@@ -104,18 +104,49 @@ class Juniper(Body):
 
         def tones(uv):
             x = 2*uv[:, 0]-1
-            tone = 0.97 + 0.19*np.sin(23*x+1.6*np.sin(6*x)) + 0.09*np.sin(59*x)
+            tone = 0.97 + 0.10*np.sin(15*x+1.3*np.sin(7*x))
             return srgb("#743821") * tone[:, None]
 
-        back = sheet(nape, 87, 27, 0.009, tones, HUSK, "head")
+        back = sheet(nape, 59, 21, 0.009, tones, HUSK, "head")
         back.suv /= back.suv.max(axis=0)
         self.body.append(back)
-        for u in np.linspace(0.03, 0.97, 18):
+        # Shingled locks emerge from the continuous undercoat. Each has its
+        # own sweep, crown height and staggered point at the nape.
+        groups = [(0.073, 0.081, 0.033, 0.018), (0.195, 0.097, -0.038, 0.036),
+                  (0.312, 0.084, 0.043, 0.007), (0.417, 0.110, 0.064, 0.049),
+                  (0.554, 0.104, -0.047, 0.026), (0.672, 0.087, -0.071, 0.046),
+                  (0.798, 0.110, -0.020, 0.014), (0.922, 0.082, -0.042, 0.031)]
+        for index, (centre, width, drift, drop) in enumerate(groups):
+            def comb(u, v):
+                across = 2*u-1
+                root = 0.08 + 0.055 * np.sin(2.4*index)
+                sweep_u = centre + drift * np.sin(4.3*v-0.40+index*0.42) * v
+                sweep_u += 0.035 * np.sin(5*v+0.41*index) * (1-v)
+                taper = 1 - 0.94*smooth(0.54+0.13*np.cos(index*2), 1.04, v)
+                track = np.clip(sweep_u + across*width*taper, 0.004, 0.996)
+                along = root + (1-root)*v
+                strand = nape(track, along)
+                arch = (1-across**2) * (0.013 + 0.003*(index % 3))
+                lift = smooth(0.06, 0.35, v)
+                strand[:, 2] += (0.006 + arch) * lift - 0.021*(1-lift)
+                strand[:, 1] -= drop * smooth(0.72, 1, v) + 0.019*(1-lift)
+                return strand
+
+            def tint(uv):
+                across, along = uv.T
+                body = 0.59 + 0.38*np.sin(across*np.pi) + 0.12*np.cos(3.7*index)
+                return srgb("#773a26") * (body + 0.16*along)[:, None]
+
+            layer = sheet(comb, 7, 16, 0.004, tint, HUSK, "head")
+            layer.suv[:, 0] += centre
+            self.body.append(layer)
+
+        for u in np.linspace(0.04, 0.96, 12):
             v = np.linspace(0.75, 1, 7)
             path = nape(np.full_like(v, u), v)
             path[:, 2] += np.linspace(-0.008, 0.012, 7)
             path[:, 1] -= rng.uniform(0.012, 0.038) * ((v-0.75)*4)**2
-            self.body.append(sweep(path, np.linspace(0.005, 0.0003, 7), srgb("#773820"), HUSK, "head", sides=5, caps=False))
+            self.body.append(sweep(path, np.linspace(0.006, 0.001, 7), srgb("#773820"), HUSK, "head", sides=5, caps=False))
 
         for side in (-1, 1):
             # Side locks arc under the strap, then turn inward along the cheek.
@@ -127,7 +158,7 @@ class Juniper(Body):
                       (side*(0.180+v), 0.081, -0.080+0.185*u),
                       (side*(0.206+v), -0.038, -0.076+0.218*u),
                       (side*(0.198+v), -0.153, -0.015+0.192*u),
-                      (side*(0.142+0.032*u), -0.21-0.058*u+2*v, 0.056+0.104*u)], 0.012, 0.93+25*v)
+                      (side*(0.142+0.032*u), -0.21-0.058*u+2*v, 0.056+0.104*u)], 0.011, 0.93+25*v)
             # Short swept wisps break up the straight strap above the brows.
             for j in range(9):
                 u = j / 8
@@ -218,7 +249,7 @@ class Juniper(Body):
             x, y, z = p.T
             figure = x + 0.033 * np.sin(y * 18 + z * 11) + 0.015 * np.sin(z * 27 - y * 9)
             grain = np.sin(figure * 136 + 0.8 * np.sin(figure * 52)) + 0.45 * np.sin(figure * 260)
-            col = g(p, n) * (1 + 0.095 * grain[:, None])
+            col = g(p, n) * (1 + 0.079 * grain[:, None])
             return col
         return f
 
@@ -254,24 +285,39 @@ class Juniper(Body):
                 self.both(sweep([o, o + vec(0.001, 0.006, -0.001)], [0.0021, 0.001], PALE, WOOD, bone, sides=4))
 
     def _hand(self, w, bone, k):
-        # Fan only the free hand. The right fingers stay fitted to the drill.
+        # Keep the fitted drill grip. Sculpt a continuous free palm and webbing
+        # so the thumb and three fingers can flex without detached knuckles.
         first = len(self.body)
         super()._hand(w, bone, k)
         if bone != "hand":
             return
-        for part in self.body[first:]:
-            joint = part.weights[0][0]
-            if joint not in ("fing1_l", "fing2_l", "thumb_l"):
-                continue
-            offset = part.v - w * [-1, 1, 1]
-            spread = smooth(0.065, 0.158, -offset[:, 1] / k)
-            if joint == "thumb_l":
-                part.v[:, 2] -= 0.023 * k * smooth(0.026, 0.090, -offset[:, 1] / k)
-            else:
-                part.v[:, 2] += spread * offset[:, 2] * 0.55
-                part.v[:, 0] += spread * (offset[:, 2] + 0.036*k) * 0.29
-            part.n = grid_normals(part.v, part.f)
-            part.rest, part.rest_n = part.v.copy(), part.n.copy()
+        self.body[first:] = [p for p in self.body[first:] if p.weights[0][0].endswith("_r")]
+        root = self.pos("hand_l")
+
+        def form(p):
+            q = (p - root) / k
+            d = ellipsoid(q, vec(0, -0.044, 0), vec(0.029, 0.050, 0.052))
+            d = union(d, capsule(q, vec(0, 0, 0), vec(0, -0.038, 0), 0.017, 0.024), 0.01)
+            for i in (-1, 0, 1):
+                a = vec(0, -0.067, i*0.032)
+                b = vec(0.003, -0.115, i*0.039)
+                c = vec(0.014 + 0.006*i, -0.158 + 0.011*i*i + 0.004*i, i*0.045)
+                digit = union(capsule(q, a, b, 0.0185, 0.016), capsule(q, b, c, 0.016, 0.0145), 0.004)
+                d = union(d, digit, 0.009)
+            a, b, c = vec(0.005, -0.026, -0.029), vec(0.023, -0.055, -0.067), vec(0.037, -0.086, -0.078)
+            thumb = union(capsule(q, a, b, 0.022, 0.017), capsule(q, b, c, 0.017, 0.015), 0.006)
+            return k * union(d, thumb, 0.012)
+
+        def joints(p):
+            x, y, z = ((p-root)/k).T
+            thumb = smooth(0.045, 0.066, -z + 0.34*x) * smooth(0.022, 0.052, -y)
+            curl = (1-thumb) * smooth(0.063, 0.092, -y)
+            tip = smooth(0.110, 0.132, -y)
+            return [("hand_l", 1-thumb-curl), ("thumb_l", thumb),
+                    ("fing1_l", curl*(1-tip)), ("fing2_l", curl*tip)]
+
+        self.body.append(sculpt(form, root - [0.06, 0.19, 0.11], root + [0.08, 0.03, 0.08],
+                                0.004, 2000, self.paint(self.shell), self.kind, joints, ao=0.022))
 
     def _pegs(self):
         """Pale dowels through every hinge, cut flush but never quite."""
@@ -344,7 +390,7 @@ class Juniper(Body):
             self.body.append(sweep(p, [0.0135] * 44, TEAL_D, CLOTH, "chest" if i == 0 else "hips", sides=8, caps=False, squash=(0.55, 1.15) if False else None))
         knot = vec(0.0, 0.862, 0.098)
         self.body.append(sculpt(lambda p: ellipsoid(p, knot, vec(0.030, 0.024, 0.022)) + 0.003 * np.sin((p[:, 0] + p[:, 1]) * 150), knot - 0.05, knot + 0.05, 0.0055, 500, TEAL_D, CLOTH, "chest", ao=0.02))
-        for k, (dx, ln, seed) in enumerate(((-0.163, 0.40, 1), (0.151, 0.245, 2))):
+        for k, (dx, ln, seed) in enumerate(((-0.184, 0.40, 1), (0.184, 0.245, 2))):
             pts = [knot, knot + vec(dx * 0.52, 0.065, 0.115), knot + vec(dx, 0.018, 0.184), knot + vec(dx * 1.25, -ln * 0.40, 0.224), knot + vec(dx * (1.55 if k else 1.10), -ln, 0.195 if k else 0.315)]
             t = np.linspace(0, 1, 5)
             tt = np.linspace(0, 1, 22)
@@ -355,7 +401,7 @@ class Juniper(Body):
             at = (0.25, 0.50, 0.75)
             for i in range(3):
                 self.bone(names[i], names[i - 1] if i else "chest", path[int(at[i] * 21)])
-            self.spring(names, path[-1], stiff=12.0, drag=4.0, weight=3.0, flutter=2.0)
+            self.spring(names, path[-1], stiff=17.0, drag=5.0, weight=3.0, flutter=2.0)
 
             def place(u, v, path=path, seed=seed):
                 i = v * 21
@@ -377,12 +423,27 @@ class Juniper(Body):
                     out.append((names[i], w))
                     rest = rest - w
                 return out + [("chest", rest)]
-            self.body.append(sheet(place, 15, 30, 0.007, lambda uv: mix(np.tile(TEAL, (len(uv), 1)), CREAM, smooth(0.84, 0.85, uv[:, 1]) * smooth(0.90, 0.89, uv[:, 1])), CLOTH, weigh))
+            def hem(uv):
+                edge = np.abs(uv[:, 0] - 0.5)
+                return mix(np.tile(TEAL, (len(uv), 1)), TEAL_D, smooth(0.37, 0.48, edge))
+
+            self.body.append(sheet(place, 15, 30, 0.010, hem, CLOTH, weigh))
+            # Individual linen stitches ride the same spring blend as the cloth.
+            for edge in (0.07, 0.93):
+                for mid in np.linspace(0.46, 0.965, 12):
+                    along = mid + np.array([-0.015, 0, 0.015])
+                    face = place(np.full(3, edge), along)
+                    angle = (0.78 if seed == 1 else -1.13) * along**1.6
+                    out = np.stack([-np.sin(angle), np.zeros(3), np.cos(angle)], 1)
+                    face += out * np.array([0.001, 0.007, 0.001])[:, None]
+                    stitch = sweep(face, [0.0021, 0.0029, 0.0021], CREAM, CLOTH, names[-1], sides=4, caps=False)
+                    stitch.weights = weigh(np.stack([np.full(15, edge), np.repeat(along, 5)], 1), stitch.v)
+                    self.body.append(stitch)
             # Strands start inside the hem and share the last spring joint.
-            for j, u in enumerate(np.linspace(0.04, 0.96, 17)):
+            for j, u in enumerate(np.linspace(0.05, 0.95, 10)):
                 h = place(np.full(2, u), np.array([0.974, 1.0]))
-                end = h[1] + vec(0.005 * np.sin(j), -0.026 - 0.010 * np.cos(j * 4), 0.008 * np.cos(j))
-                self.body.append(sweep([*h, end], [0.0024, 0.0022, 0.0007], CREAM if j % 4 == 0 else TEAL, CLOTH, names[-1], sides=5))
+                end = h[1] + vec(0.005 * np.sin(j), -0.022 - 0.007 * np.cos(j * 4), 0.008 * np.cos(j))
+                self.body.append(sweep([*h, end], [0.0042, 0.0037, 0.0013], CREAM if j % 4 == 0 else TEAL, CLOTH, names[-1], sides=5))
         # Bound ankles.
         for side in ("_r", "_l"):
             a, b = self.pos("leg2" + side), self.pos("foot" + side)

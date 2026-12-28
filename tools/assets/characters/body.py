@@ -338,7 +338,7 @@ class Body:
         s, e = self.s, self.s["eye"]
         R = e["r"]
         # Eyeball cap. UV holds angles in units of the eye radius so the shader can draw the iris.
-        nr, ns = 9, 20
+        nr, ns = (12, 34) if "lower_arc" in e else (9, 20)
         th = np.linspace(0, 0.98, nr)
         v, uv = [], []
         for t in th:
@@ -409,7 +409,7 @@ class Body:
     def _mouth(self):
         m, c = self.s["mouth"], self.head_c
         f0 = self.head_sdf(False)
-        nu, nv = 25, 7
+        nu, nv = (39, 9) if "lower_arc" in self.s["eye"] else (25, 7)
         S, T = [a.ravel() for a in np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv), indexing="ij")]
 
         def shape(w=1.0, curve=1.0, up=0.0, dn=0.0, dy=0.0, skew=0.0, s=S, t=T, off=0.0022, grow=0.0):
