@@ -75,18 +75,21 @@ def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb
     if na > 20:
         na, nr = 53, 16
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
-    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.016 * L + .010, *((16, 34) if na > 20 else (10, 14) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
+    spine = [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top]
+    r0, r1 = .03 * L + .018, .016 * L + .010
+    stem(m, spine, r0, r1, *((16, 34) if na > 20 else (10, 14) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
     if na > 20:  # fine hairs that catch the light on the big foreground stems
         g2 = np.random.default_rng(seed + 900)
-        path = curve([v3(0, -.05, 0), v3(-lean * h * .12, h * .45, 0), top], 40)
+        path = curve(spine, 34)
         for i in range(150):
-            t = g2.integers(2, 39)
+            t = g2.integers(2, 33)
             a = g2.uniform(0, TAU)
             d = v3(math.cos(a), g2.uniform(-.1, .5), math.sin(a))
-            p = path[t] + d * (.03 * L * (1 - t / 40 * .3) + .012)
+            # Embed the root in the actual tapered, bent stem.
+            p = path[t] + d * (.82 * (r0 + (r1 - r0) * t / 33))
             b = len(m.v)
             sd = np.cross(d, UP) * .004
-            m.v += [p - sd, p + sd, p + d * g2.uniform(.05, .11)]
+            m.v += [p - sd, p + sd, p + d * g2.uniform(.025, .062)]
             m.c += [np.append(rgb("#b9cf7a"), .75)] * 3
             m.f.append((b, b + 1, b + 2)); m.uv.append([NEUTRAL] * 3); m.m.append("plant"); m.s.append(False)
     y0, age, sag = g.uniform(0, TAU), g.random(), g.uniform(-.15, .35)
