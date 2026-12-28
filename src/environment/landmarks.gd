@@ -17,3 +17,18 @@ func _ready() -> void:
 			["daisy_a", -0.6, -1.6, 1.0], ["daisy_b", 2.2, -4.4, 0.9], ["grass_a", -3.2, 4.6, 1.0], ["grass_a", 5.6, 1.8, 0.9], ["fern", -5.4, 2.0, 0.7]]:
 		kit.place(self, kit.mesh(&"foliage", g[0]), kit.at(-39 + g[1], 10 + g[2], g[1] * 2.3, g[3], 12.0))
 	kit.pillar(self, -39, 10, 9.2, 13.0)
+	_potting_mix()
+
+func _potting_mix() -> void:
+	# Match the crowned lathe in landmarks.py. Bury the undersides of the clods.
+	var mix := preload("res://src/environment/scatter.gd").new(18.0, 70.0, false)
+	var random := RandomNumberGenerator.new()
+	random.seed = 341
+	for i in 580:
+		var r := 8.45 * sqrt((i + 0.5) / 580.0)
+		var angle := i * 2.39996
+		var y := 12.35 - 0.038 * r - 0.004 * r * r
+		var pose: Transform3D = kit.at(-39 + r * cos(angle), 10 + r * sin(angle), angle, random.randf_range(0.85, 1.25), y)
+		var shade := random.randf_range(0.65, 1.02)
+		mix.add(kit.mesh(&"rocks", &"crumbs_c"), pose, Color(shade, shade * 0.91, shade * 0.84))
+	mix.flush(self)

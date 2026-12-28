@@ -99,3 +99,29 @@ Astra expanded the perimeter from 112 to 380 cm on each side of the origin and m
 Extended chunked grass and clover planting into all four outer quadrants, leaving a winding mown walk through the outer meadow. The planting script passed the Godot 4.3 parser.
 
 Astra verified the enlarged outer lawn with a 50 cm physics sampling grid and added two-sided collision for all nine tall clovers in the Commons, sharing shapes between repeated meshes. The Godot 4.3 low-quality environment suite reports 28 passing checks and zero failures. Pip-sized capsule sweeps hit every matchstick fence and lamp upright, rays hit the salvage rack and both sides of each hero leaf and clover, and the existing mission pickup and trail clearance checks still pass. This physics pass carries no visual score.
+
+## Round 4 — oak and meadow rescue
+
+Fast-forwarded from 5f138b7 through the four autosaves ending at b6111e2. The oak keeps its crown and hut layout. Its shelf fungi now vary in depth, count and colour. The near meadow uses sculpted clover. The patio has aggregate, the outer lawn has colour variation and the pot has raised soil clusters.
+
+For cinematic-director, the candidate `wide` in `tests/yard_views.gd` uses eye `(4, 8.1, 16)`, look-at `(-203, 185, -265)`, vertical FOV `73°` at 16:9, far plane 600. It frames the oak from root to crown with the pot on the left. Keep the 1 cm cinematic camera minimum pending visual approval.
+
+The 3 cm trail band uses overlapping earth plates and moss cushions. Planting excludes all 22 loads and the outer bend at (33.5, -11). Terrain accounts for interpolation across the clearing boundaries. Hill plants have curved blades, fluted petals and smoother clover. The bench now carries a half-bound axle under veined leaves. Moving the post exposes the chased thimble and worn button. Reversed bunting spans now hang vertically.
+
+Godot 4.3 environment, wake, dandelion_hill, pond_mirror and shared_materials ran 54 checks with zero failures or script errors. Headless dummy mesh warnings persist, and the importer skipped a non-finite LOD face. Scale checked 205 models with zero problems. A separate height probe sampled 100 points per 1.6 cm load perimeter, the flagged edge and the course centreline at 1 cm intervals. All were flat within 0.001 cm.
+
+### Escalation to lead after three failed blind reviews
+
+**HOLD.** No approved wide camera yet. S1 and S2 did not clear re-review. Preserve the comb, roofs, lighting direction and six heads. The third review used 960×540 Forward+ quality 2 with 1.55× supersampling, the written targets and approved Pip. The external It Takes Two frames were unavailable. No character criteria applied. All rows failed the minimum of 8.
+
+| View | Light | Colour | Material | Form | Depth | Density | Clean | Wow | Identity | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| wide | 6 | 7 | 7 | 7 | 8 | 8 | 7 | 6 | 7 | 6 |
+| ground | 7 | 7 | 6 | 6 | 7 | 7 | 7 | — | 8 | 7 |
+| hill | 8 | 8 | 6 | 6 | 7 | 8 | 6 | 7 | 6 | — |
+| workshop | 7 | 8 | 7 | 7 | 8 | 8 | 7 | 7 | 9 | 7 |
+| home | 7 | 7 | 6 | 7 | 8 | 8 | 7 | 7 | 8 | 7 |
+| nest | 7 | 7 | 6 | 6 | 7 | 7 | 6 | 6 | 8 | 6 |
+| right (judge) | 6 | 7 | 7 | 7 | 6 | 7 | 6 | — | 8 | 8 |
+
+The oak's thicker ropes and bridge runners now resolve against sky, but at full-tree distance the village still reads too small. Next, stage a cluster of joined platforms in a gap between branches and shape a local shaft of warm light on the trunk. Ground and home need graded grit between cushions and plates, worn wheel tracks and sculpted mushroom lips. Hill needs thicker rolled leaf edges and less overlap with daisies. Workshop needs chipped bench ends and tapered shavings against a darker tool wall. The judge wants a passage through the rear fungus mass in S2. That conflicts with preserving the approved comb, so retain it pending direction and try lighting the recess around it. The independent right turn needs a clear sightline to the hut.

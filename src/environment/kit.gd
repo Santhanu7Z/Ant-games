@@ -60,7 +60,9 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 				if file == &"meadow" and node.name.begins_with("bush"):
 					label = "shrub"
 				if file == &"great_tree":
-					label = {"bark": "tree_bark", "wood": "tree_wood", "thread": "tree_wood", "leafcloth": "tree_cloth", "glow": "tree_glow", "ember": "tree_ember", "plant": "shrub", "cap": "tree_cloth"}.get(label, "tree_wood")
+					label = {"bark": "tree_bark", "wood": "tree_wood", "thread": "tree_wood", "leafcloth": "tree_cloth", "glow": "tree_glow", "ember": "tree_ember", "plant": "shrub", "cap": "tree_fungus"}.get(label, "tree_wood")
+				if file == &"landmarks" and node.name == &"pot" and label == "soil":
+					label = "soil_plain"
 				if file == &"backdrop":
 					label = "far_lit" if label in ["window", "glow"] else ("far_leaf" if label == "plant" else "far")
 				m.surface_set_material(i, material(label))
@@ -93,6 +95,9 @@ func _create(name: String) -> Material:
 			return shader("foliage", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise")})
 		"tree_bark":
 			return shader("tree", {"grain": texture("bark"), "grain_n": texture("bark_n"), "moss_tex": texture("moss"), "noise_tex": texture("noise"), "sculpt": 1.0, "moss_amount": 0.10})
+		"tree_fungus":
+			# Opaque bracket fungus has a porous underside, unlike the translucent leaf awnings.
+			return shader("tree", {"grain": texture("pellets"), "grain_n": texture("pellets_n"), "noise_tex": texture("noise"), "moss_tex": texture("moss"), "uv_scale": 0.32, "normal_strength": 0.58, "sculpt": 0.65})
 		"tree_wood":
 			return shader("tree", {"grain": texture("wood"), "grain_n": texture("wood_n"), "moss_tex": texture("moss"), "noise_tex": texture("noise"), "uv_scale": 0.4, "normal_strength": 0.5})
 		"tree_cloth":
@@ -126,15 +131,15 @@ func _create(name: String) -> Material:
 			p.merge({"roughness": 0.92, "normal_strength": 1.3, "contrast": 0.7, "sculpt": 1.0, "moss_amount": 0.33})
 		"wood":
 			grain = "wood"
-			p.merge({"roughness": 0.82, "normal_strength": 0.8})
+			p.merge({"roughness": 0.82, "normal_strength": 0.8, "end_grain": true})
 		"wood_far":
 			grain = "wood"
 			p.merge({"roughness": 0.9, "normal_strength": 0.7, "uv_scale": 0.35, "moss_amount": 0.1})
 		"thread":
 			grain = "thread"
-			p.merge({"roughness": 0.78, "normal_strength": 0.9, "contrast": 1.15, "uv_scale": 2.0, "subsurface": 0.15})
+			p.merge({"roughness": 0.95, "normal_strength": 0.9, "contrast": 1.15, "uv_scale": 2.0, "subsurface": 0.15})
 		"cap":
-			p.merge({"roughness": 0.52, "normal_strength": 0.35, "triplanar": true, "uv_scale": 1.3, "contrast": 0.55, "subsurface": 0.05})
+			p.merge({"roughness": 0.52, "normal_strength": 0.35, "triplanar": true, "uv_scale": 1.3, "contrast": 0.93, "subsurface": 0.32})
 		"comb":
 			grain = "pellets"
 			p.merge({"roughness": 0.9, "normal_strength": 1.2, "triplanar": true, "uv_scale": 1.7, "contrast": 0.6, "sculpt": 0.75, "subsurface": 0.18})
@@ -149,9 +154,9 @@ func _create(name: String) -> Material:
 		"stone":
 			p.merge({"roughness": 0.85, "normal_strength": 0.7, "triplanar": true, "uv_scale": 0.5, "moss_amount": 0.42})
 		"paving":
-			p.merge({"roughness": 0.9, "normal_strength": 0.6, "triplanar": true, "uv_scale": 0.14, "contrast": 0.8, "moss_amount": -0.05})
+			p.merge({"roughness": 0.9, "normal_strength": 0.95, "triplanar": true, "uv_scale": 0.52, "contrast": 0.65, "aggregate": true, "moss_amount": -0.05})
 		"clay":
-			p.merge({"roughness": 0.8, "normal_strength": 0.35, "triplanar": true, "uv_scale": 0.16, "contrast": 0.7, "moss_amount": 0.12})
+			p.merge({"terracotta": true, "roughness": 0.8, "normal_strength": 0.35, "triplanar": true, "uv_scale": 0.16, "contrast": 0.7, "moss_amount": 0.12})
 		"cream":
 			p.merge({"roughness": 0.42, "normal_strength": 0.2, "triplanar": true, "uv_scale": 0.4, "contrast": 0.22, "subsurface": 0.35})
 		"wafer":
@@ -161,9 +166,9 @@ func _create(name: String) -> Material:
 		"metal":
 			p.merge({"roughness": 0.34, "metallic": 0.85, "normal_strength": 0.1, "triplanar": true, "uv_scale": 0.3, "contrast": 0.4})
 		"steel":
-			p.merge({"roughness": 0.30, "metallic": 0.92, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 1.0})
+			p.merge({"roughness": 0.22, "metallic": 0.88, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 1.25})
 		"button":
-			p.merge({"roughness": 0.34, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.5, "contrast": 0.35, "scratched": 0.7})
+			p.merge({"roughness": 0.34, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.5, "contrast": 0.35, "scratched": 0.94})
 		"plaster":
 			p.merge({"roughness": 0.9, "normal_strength": 0.4, "triplanar": true, "uv_scale": 0.12, "contrast": 0.5})
 		"silk":

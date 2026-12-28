@@ -45,6 +45,9 @@ func _ready() -> void:
 	name = "Settlement"
 	for p in PIECES:
 		var piece: MeshInstance3D = kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
+		if p[0] == "workshop":
+			# Retain the chased steel and moulded grooves at the approach distance.
+			piece.lod_bias = 8.0
 		if p[0] in ["fence", "lamp", "rack"]:
 			piece.create_trimesh_collision()
 			piece.get_child(0).add_to_group(StringName("settlement_" + str(p[0])))
@@ -53,13 +56,16 @@ func _ready() -> void:
 			_light(Vector3(p[1], 0, p[2]) + b * Vector3(0.68, 1.5, 0.05) * p[4], Color("#ff9d3c"), 1.3, 4.0)
 	for l in LINES:
 		var along: Vector3 = l[1] - l[0]
-		var b := Basis(Quaternion(Vector3.RIGHT, along.normalized()))
+		# Keep gravity down even for spans strung from right to left.
+		var x := along.normalized()
+		var z := x.cross(Vector3.UP).normalized()
+		var b := Basis(x, z.cross(x), z)
 		kit.place(self, kit.mesh(&"settlement", &"bunting"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 7.5, 1, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
 	var clover_shapes := {}
 	for c in CANOPY:
 		var mesh: Mesh = kit.mesh(&"foliage", c[0])
 		var pose: Transform3D = kit.at(c[1], c[2], c[3], c[4], kit.height(c[1], c[2]))
-		kit.place(self, mesh, pose, 160.0)
+		kit.place(self, mesh, pose, 160.0).lod_bias = 8.0
 		if not clover_shapes.has(c[0]):
 			var shape := mesh.create_trimesh_shape()
 			shape.backface_collision = true

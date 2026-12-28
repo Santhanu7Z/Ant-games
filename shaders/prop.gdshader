@@ -8,6 +8,9 @@ uniform bool triplanar = false;
 uniform float uv_scale = 1.0;
 uniform float contrast = 1.0;
 uniform float roughness = 0.85;
+uniform bool end_grain = false;
+uniform bool aggregate = false;
+uniform bool terracotta = false;
 uniform float metallic = 0.0;
 uniform float normal_strength = 0.6;
 uniform float moss_amount = 0.0;
@@ -51,12 +54,29 @@ void fragment() {
 		float li = smoothstep(0.69, 0.80, texture(noise_tex, UV * 0.21 + world.xz * 0.08).g * 0.62 + texture(noise_tex, UV * 1.7).r * 0.22 + gr.r * 0.22) * float(!triplanar);
 		base = mix(base, vec3(0.27, 0.29, 0.15) * (0.4 + 0.8 * gr.r) * gr.g, li * 0.6);
 	}
+	if (end_grain && abs(ln.x) > 0.95) {
+		// Saw cuts have no longitudinal UV span. Expose curved growth rings.
+		vec2 cut = local.zy;
+		float fibres = texture(noise_tex, cut * 0.83).r;
+		float ring = length(cut + vec2(0.24, 0.4)) * 156.0 + fibres * 2.4;
+		float grain_line = smoothstep(0.15, 0.92, cos(ring));
+		base *= 0.82 + fibres * 0.52 - grain_line * 0.29;
+	}
+	if (aggregate) {
+		// Cool cement with dark basalt flecks and pale quartz inclusions.
+		vec3 flecks = texture(noise_tex, (local.xz + local.y * vec2(0.6, 0.8)) * 0.13).rgb;
+		base = mix(base, vec3(dot(base, vec3(0.26, 0.62, 0.12))), 0.74);
+		base *= 0.94 - 0.55 * smoothstep(0.62, 0.75, flecks.r);
+		base += vec3(0.14, 0.13, 0.11) * smoothstep(0.69, 0.77, flecks.g);
+	}
 	float mark = 0.0;
 	if (scratched > 0.0) {
 		vec2 q = vec2(atan(local.z, local.x) * 0.5 + local.x * 0.2, local.y + local.z * 0.3);
+		// Crossing hairline scuffs on the polished lips.
+		float score = texture(noise_tex, vec2(q.x + q.y * 0.7, q.y * 0.05)).b;
 		float s1 = texture(noise_tex, vec2(q.x * 0.5 + q.y * 0.35, q.y * 5.0)).g;
 		float s2 = texture(noise_tex, vec2(q.x * 4.0 - q.y * 3.0, q.y * 0.4 + q.x * 0.5) + 0.37).r;
-		mark = (smoothstep(0.62, 0.72, s1) * 0.7 + smoothstep(0.64, 0.74, s2)) * scratched;
+		mark = (0.52 * smoothstep(0.70, 0.78, score) + smoothstep(0.62, 0.72, s1) * 0.7 + smoothstep(0.64, 0.74, s2)) * scratched;
 		// A cut catches the key on one lip and breaks up the reflection on the other.
 		vec3 dpdx = dFdx(VERTEX);
 		vec3 dpdy = dFdy(VERTEX);
@@ -73,6 +93,12 @@ void fragment() {
 		cover = smoothstep(0.62, 0.78, normalize(wn).y * 0.45 + nz.g * 0.42 + moss_amount * 0.45 - g * 0.12);
 		vec4 m = texture(moss_tex, world.xz * 0.45 + world.y * 0.2);
 		base = mix(base, m.rgb * (0.5 + 0.7 * m.a) * mix(0.5, 1.0, COLOR.g), cover);
+	}
+	if (terracotta) {
+		// Kiln-darkened clay and pale salt deposits below the lip.
+		float deposit = texture(noise_tex, local.xz * 0.51 + local.y * 0.08).r;
+		base *= vec3(0.53, 0.60, 0.67);
+		base += vec3(0.12, 0.085, 0.047) * smoothstep(0.57, 0.77, deposit) * smoothstep(10.0, 12.4, local.y);
 	}
 	ALBEDO = base;
 	ROUGHNESS = mix(clamp(roughness + (0.5 - g) * 0.2 + mark * 0.16, 0.05, 1.0), 0.95, cover);

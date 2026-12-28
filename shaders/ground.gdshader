@@ -107,6 +107,11 @@ void fragment() {
 			w = mix(w, (kind == 3) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), k);
 		}
 	}
+	// Broad swathes of dry thatch between greener stands outside the settlement.
+	float meadow = smoothstep(82.0, 128.0, length(p));
+	vec3 field = texture(noise_tex, p * 0.0027).rgb;
+	float straw = smoothstep(0.38, 0.71, field.r * 0.75 + broad.b * 0.25);
+	col *= mix(vec3(1.0), mix(vec3(0.65, 0.82, 0.82), vec3(1.56, 1.14, 0.72), straw), meadow);
 	float e = length((p - pond_center) / pond_radii) + (near.g - 0.5) * 0.12;
 	float wet = smoothstep(1.16, 0.98, e);
 	vec3 mud = a.rgb * mix(vec3(0.55, 0.50, 0.42), vec3(0.16, 0.20, 0.15), smoothstep(1.0, 0.7, e));

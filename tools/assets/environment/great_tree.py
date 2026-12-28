@@ -249,7 +249,7 @@ def purse(m, at, h, r, seed, hang, face):
             seam = [pt(.03, w) + unit(pt(.03, w) - at - UP * h * .5) * .03 for w in np.linspace(.1, .9, 6)]
             m.tube(seam, .022, "thread", "#a8874e", None, 4, 6, caps=False)
     top = at + UP * h
-    m.tube([top - UP * .1, top + UP * .25, (top + hang) * .5, hang], [.16, .07, .06, .08], "thread", "#a3834c", None, 5, 12)
+    m.tube([top - UP * .1, top + UP * .25, (top + hang) * .5, hang], [.32, .26, .22, .30], "thread", "#a3834c", None, 5, 12)
     for a, y in ((face, .42), (face + 1.0, .56), (face - 1.1, .50), (face + 2.6, .48)):
         d = v3(math.cos(a), 0, -math.sin(a))
         pane(m, at + d * (profile(y) + .10) + UP * h * y, d, .20)
@@ -269,8 +269,10 @@ def rope_walk(m, a, b, sag=2.2):
     s = unit(np.cross(b - a, UP))
     for p in pts:
         m.plank(p - s * .62, p + s * .62, .38, .07, col="#8a6a46" if G.random() < .7 else "#6d5238", segs=2)
+    # Paired woven runners carry the slats across the longer gaps.
     for k in (-1, 1):
-        for h, t in ((0, .045), (1.2, .035)):
+        m.tube([p + s * k * .36 - UP * .22 for p in pts], .24, "bark", "#704328", "#956744", 8, n)
+        for h, t in ((0, .085), (1.2, .065)):
             m.tube([p + s * k * .6 + UP * h for p in pts], t, "thread", "#b8924c", None, 4, n, caps=False)
         for p in pts[::4]:
             m.tube([p + s * k * .6, p + s * k * .6 + UP * 1.2], .025, "thread", "#b8924c", None, 4, 2, caps=False)
@@ -311,10 +313,10 @@ def town(m, wood):
         R = G.uniform(5.0, 8.0)
         c, d = on_bark(a, y, R * .35)
         side = np.cross(UP, d)
-        for s in range(3):
+        for s in range(1 + k % 3):
             rr = R * (1 - .17 * s)
             prof = [(.01, -.9), (rr * .55, -.75), (rr * .92, -.30), (rr, .12), (rr * .93, .34), (rr * .5, .30), (.01, .30)]
-            m.lathe([(q, h) for q, h in prof], "cap", "#b98a58", 40, c - UP * (s * 1.9) - d * s * .5, col_fn=lambda q, h, r0, z: mix(mix("#7d5030", "#c89a62", min(1, r0 / rr * 1.1)), "#ecd6ac", max(0, r0 / rr - .82) * 4),
+            m.lathe([(q, h) for q, h in prof], "cap", "#b98a58", 40, c - UP * (s * .92) - d * s * 1.35 + side * (s * math.sin(k)), col_fn=lambda q, h, r0, z: mix(mix("#7d5030", "#9f754e", min(1, r0 / rr * 1.1)), "#d7ba87", max(0, r0 / rr - .82) * 4),
                     wave=lambda q, h: .07 * math.sin(q * 3 + k) + .04 * math.sin(q * 7 + k * 2))
         edge = [c + UP * .32 + (d * math.cos(q) + side * math.sin(q)) * (R * .93) for q in np.linspace(-1.75, 1.75, 22)]
         rail(m, edge, every=3)
@@ -396,9 +398,8 @@ def knothole(m, huts):
         m.sheet(lambda u, v: c + v3(x + (u - .5) * 1.0 * (1 - v ** 2), y - v * 1.9, 34.5 + .12 * math.sin(v * 4 + i)), 3, 6, "leafcloth", lambda u, v: np.append(rgb(("#5f7038", "#8a6a38", "#7a4a30")[i % 3]), 1), lambda u, v: (.5 + u * .4, v))
 
 
-def shade_of(points):
+def shade_of(points, P):
     """How much sun gets through the crown to each point: soft occlusion by the leaf clusters."""
-    P = np.array([s[0] for s in sprigs])
     out = []
     for p in points:
         v = P - p
@@ -417,10 +418,13 @@ if __name__ == "__main__":
     print("sprigs", len(sprigs))
     homes = Mesh(2)
     spots = town(homes, wood)
-    sh = shade_of(wood.v[::1]) if len(wood.v) < 60000 else np.concatenate([np.repeat(shade_of(wood.v[i:i + 1]), 6) for i in range(0, len(wood.v), 6)])[:len(wood.v)]
+    # Reuse the same canopy coordinates for all samples.
+    canopy = np.array([s[0] for s in sprigs])
+    step = 1 if len(wood.v) < 60000 else 6
+    sh = np.repeat(shade_of(wood.v[::step], canopy), step)[:len(wood.v)]
     for i, k in enumerate(sh):
         wood.c[i][3] = k
     export("great_tree", {"wood": wood, "homes": homes, "hut_a": hut(12, 1.25, 2.0, True), "hut_b": hut(17, 1.0, 1.7, False), "sprig_a": sprig(5), "sprig_b": sprig(8), "sprig_c": sprig(13)})
-    lit = shade_of([s[0] for s in sprigs])
+    lit = shade_of(canopy, canopy)
     rows = [[round(float(x), 2) for x in (*p, *d, s, k)] for (p, d, s), k in zip(sprigs, lit)]
     json.dump({"sprigs": rows, **spots}, open(f"{OUT}/great_tree_leaves.json", "w"), separators=(",", ":"))

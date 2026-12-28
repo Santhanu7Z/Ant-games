@@ -17,7 +17,7 @@ func _ready() -> void:
 	rotation.y = atan2(-foot.x, -foot.y)
 	var wood: MeshInstance3D = kit.place(self, kit.mesh(&"great_tree", &"wood"), Transform3D.IDENTITY)
 	wood.create_trimesh_collision()
-	kit.place(self, kit.mesh(&"great_tree", &"homes"), Transform3D.IDENTITY)
+	kit.place(self, kit.mesh(&"great_tree", &"homes"), Transform3D.IDENTITY).lod_bias = 12.0
 	var grown: Dictionary = load(LEAVES).data
 	_leaves(grown.sprigs)
 	_houses(grown.huts)
@@ -56,10 +56,10 @@ func _moss(spots: Array) -> void:
 ## One sprig of oak leaves at each twig tip; darker the deeper it hangs in the crown.
 func _leaves(sprigs: Array) -> void:
 	var crown := Scatter.new(90.0, 0.0, true)
-	crown.detail = 3.0
+	crown.detail = 5.0
 	# A third of the sprigs throw shadows, so the ground and the branches below get dapples, not dusk.
 	var quiet := Scatter.new(90.0, 0.0, false)
-	quiet.detail = 3.0
+	quiet.detail = 5.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1204
 	for row: Array in sprigs:

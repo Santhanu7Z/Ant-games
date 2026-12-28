@@ -22,7 +22,7 @@ void vertex() {
 void fragment() {
 	vec3 to = world - CAMERA_POSITION_WORLD;
 	float far = length(to);
-	float air = 1.0 - exp(-far * thickness * (1.0 + 1.9 * exp(-max(world.y, 0.0) / 75.0)));
+	float air = 1.0 - exp(-far * 1.18 * thickness * (1.0 + 1.9 * exp(-max(world.y, 0.0) / 75.0)));
 	float toward = pow(max(dot(normalize(to), normalize(sun_dir)), 0.0), 5.0);
 	vec3 base = pow(COLOR.rgb, vec3(2.2)) * plain;
 	if (paved > 0.0) {

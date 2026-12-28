@@ -76,7 +76,7 @@ func _drifts() -> void:
 		if kind > 0.16:
 			# Clover drift, in flower at its heart.
 			var at := _stand(p, y, rng.randf_range(0.75, 1.25) * lerpf(0.7, 1.15, rise))
-			near.add(_m(["clover_mid_a", "clover_mid_b", "clover_far"][rng.randi() % 3]), at, _hue(p))
+			near.add(_m(["clover_mid_a", "clover_mid_b", "clover_a"][rng.randi() % 3]), at, _hue(p))
 			far.add(_m("clover_far"), at, _hue(p))
 			if rng.randf() < 0.10 + 0.22 * rise:
 				blooms.add(_m("bloom_red" if drifts.get_noise_2d(p.x + 700.0, p.y) > 0.12 else "bloom_white"), _stand(p, y, rng.randf_range(0.85, 1.2)))

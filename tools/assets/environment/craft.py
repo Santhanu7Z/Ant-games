@@ -56,16 +56,16 @@ def root_limb(m, pts, radii, seed, sides=30, segs=70, col="#8b5b44", col2="#4a2d
     return path
 
 
-def post(m, a, b, r, wraps=(), col=BARK, col2=BARK2, sides=12):
+def post(m, a, b, r, wraps=(), col=BARK, col2=BARK2, sides=12, ply=False):
     """Barked twig post with peeled ends and thread bindings."""
     p = m.twig(a, b, r, col, sides, 12, .035, 2, col2=col2, ends="#d6ab70", rough=.26)
     for w in wraps:
         k = int(w * 11)
-        m.wrap(p[k], p[min(k + 1, 11)] - p[max(k - 1, 0)], r * 1.06, 5, max(.018, r * .20))
+        m.wrap(p[k], p[min(k + 1, 11)] - p[max(k - 1, 0)], r * 1.06, 5, max(.018, r * .20), ply=ply)
     return p
 
 
-def leaf_panel(m, a, b, c, d, col="#7fae3d", col2="#c3d566", sag=.18, seed=0):
+def leaf_panel(m, a, b, c, d, col="#7fae3d", col2="#c3d566", sag=.18, seed=0, veins=False):
     """Whole leaf stretched as a pane: a-b front edge, d-c back edge."""
     a, b, c, d = (np.asarray(p, float) for p in (a, b, c, d))
     mid = (a + b + c + d) / 4
@@ -74,6 +74,11 @@ def leaf_panel(m, a, b, c, d, col="#7fae3d", col2="#c3d566", sag=.18, seed=0):
         p = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v
         p = mid + (p - mid) * (1 + .05 * math.sin(v * 17 + seed) * (u < .02 or u > .98))
         return p - UP * sag * math.sin(math.pi * u) * math.sin(math.pi * v) + UP * .05 * abs(u - .5) * math.sin(v * 20 + seed)
+    if veins:
+        m.tube([pt(.5, v) - UP * .012 for v in np.linspace(0, 1, 28)], [.034, .009], "plant", col, col2, 7, 30)
+        for v in np.linspace(.07, .79, 6):
+            for side in (-1, 1):
+                m.tube([pt(.5 + side * .46 * t, v + .17 * t * t) - UP * .008 for t in np.linspace(0, 1, 10)], [.014, .003], "plant", col, col2, 5, 12)
     m.sheet(pt, 15, 19, "plant", lambda u, v: np.append(mix(col, col2, .5 + .5 * math.sin(v * 3 + u * 2 + seed)) * (1 - .25 * (abs(u - .5) > .47)), 1.0),
             lambda u, v: (.5 + (.04 + u * .92) * .5, .02 + v * .96))
 

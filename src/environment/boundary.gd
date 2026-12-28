@@ -50,7 +50,7 @@ func _patio() -> void:
 	# Keep those physical destinations while the lawn continues around them.
 	var paver: Mesh = kit.mesh(&"edging", &"paver_a")
 	var step: Mesh = kit.mesh(&"edging", &"step")
-	kit.place(self, paver, kit.at(-29, -106)).create_trimesh_collision()
+	kit.place(self, paver, kit.at(-29, -104)).create_trimesh_collision()
 	kit.place(self, step, kit.at(31, -108)).create_trimesh_collision()
 	var front := -EDGE + 7.0
 	for row in 2:

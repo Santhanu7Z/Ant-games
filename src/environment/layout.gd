@@ -39,6 +39,23 @@ const LOADS := [
 	Vector2(22, -36), Vector2(8.4, -31.6), Vector2(-6.4, 2.6), Vector2(25.4, -4.9)
 ]
 
+# Remaining pickups already have terrain clearings or sit on a trail. Apply
+# these only to plant footprints, without duplicating ground shader slots.
+const TRAIL_LOADS := [
+	Vector2(-9,-14), Vector2(-3,-26), Vector2(-1.2,-32.6), Vector2(1.4,-29.6),
+	Vector2(-15,-26), Vector2(-2.4,-42), Vector2(30,8), Vector2(28.4,9.6),
+	Vector2(-13.4,6.2), Vector2(-20,6.6), Vector2(37.4,-15.2), Vector2(42,-15)
+]
+const TRACK_EDGE := Vector2(33.5, -11)
+
+static func plant_clear(p: Vector2) -> bool:
+	if p.distance_squared_to(TRACK_EDGE) < 2.25 or load_distance(p) <= 0.0:
+		return false
+	for spot: Vector2 in TRAIL_LOADS:
+		if p.distance_squared_to(spot) <= LOAD_RADIUS * LOAD_RADIUS:
+			return false
+	return true
+
 static func load_distance(p: Vector2) -> float:
 	var d := INF
 	for load_at: Vector2 in LOADS:
@@ -166,7 +183,8 @@ static func relief(p: Vector2, lump: float, roll: float) -> float:
 	var pond := pond_distance(p)
 	if pond < 0.4:
 		return -1.25 * smoothstep(0.1, -2.6, pond)
-	if d <= 0.15:
+	# A triangle touching a clearing can sample a vertex one grid diagonal away.
+	if d <= 0.71 or p.distance_squared_to(TRACK_EDGE) < 2.25:
 		return 0.0
 	var room := d
 	for s: Vector3 in SOLIDS:
@@ -182,7 +200,7 @@ static func relief(p: Vector2, lump: float, roll: float) -> float:
 			h += hill.w * k * k * (3.0 - 2.0 * k) * smoothstep(0.0, 3.5, room)
 	h *= smoothstep(0.4, 4.0, pond)
 	var rim := minf(minf(p.x - HERO.position.x, HERO.end.x - p.x), minf(p.y - HERO.position.y, HERO.end.y - p.y))
-	return h * smoothstep(0.0, 5.0, rim)
+	return h * smoothstep(0.0, 5.0, rim) * smoothstep(0.71, 1.4, d)
 
 ## Hand-placed plants: model, x, z, size, optional yaw in radians.
 const SPECIMENS = [
@@ -193,10 +211,10 @@ const SPECIMENS = [
 	["daisy_a", -9.6, 5.4, 1.0], ["daisy_b", -12.0, 7.0, 1.0], ["daisy_b", 10.8, 4.3, 0.95], ["daisy_a", 30.5, -31.0, 1.0],
 	["daisy_b", -7.5, -32.0, 1.0], ["daisy_a", 38, 3, 1.2], ["daisy_a", -33, -6, 1.2], ["daisy_b", 19.0, -22.0, 0.62],
 	["dandelion", 22.5, 2.0, 1.0], ["dandelion", -13.5, 12.0, 1.0], ["dandelion", 6.6, -34.4, 0.9], ["dandelion", 21.4, -17.0, 0.45],
-	["daisy_b", 13.6, 11.8, 0.5], ["daisy_b", 15.6, 11.4, 0.6], ["daisy_a", 18.8, 12.0, 0.55], ["daisy_b", 12.2, 9.4, 0.55], ["violet", 11.6, 13.2, 1.0], ["violet", 12.5, 12.5, 0.9], ["violet", 14.6, 12.6, 1.0], ["violet", 16.8, 12.2, 1.0], ["violet", 13.2, 10.6, 0.9],
+	["daisy_b", 13.6, 11.8, 0.5], ["daisy_b", 15.6, 11.4, 0.6], ["daisy_a", 18.8, 12.0, 0.47], ["daisy_b", 12.2, 9.4, 0.48], ["violet", 11.6, 13.2, 1.0], ["violet", 12.5, 12.5, 0.61], ["violet", 14.6, 12.6, 0.65], ["violet", 16.8, 12.2, 1.0], ["violet", 13.2, 10.6, 0.68],
 	# Fixed yaw on the hill keeps seed heads clear of their neighbours as they sway.
-	["dandelion_puff", 17.5, 7.0, 1.07, 0.0], ["dandelion_puff", 19.0, 4.2, 1.12, 2.0],
-	["dandelion_puff", 11.6, 6.1, 0.95, 2.2], ["dandelion_puff", 21.0, 9.6, 1.12, 0.0],
+	["dandelion_puff", 17.5, 7.0, 1.07, 0.0], ["dandelion_puff", 19.0, 4.2, 1.07, 2.0],
+	["dandelion_puff", 11.4, 6.55, 0.99, 2.2], ["dandelion_puff", 21.0, 9.6, 1.04, 0.0],
 	["dandelion_puff", 12.6, 8.6, 0.8, 2.0], ["dandelion_puff", 23.6, 11.6, 1.23, 0.0],
 	["dandelion", 16.0, 4.4, 0.9], ["dandelion", 13.0, 6.0, 0.8],
 	["dandelion_puff", -20.0, -3.4, 1.0], ["dandelion_puff", 24.5, -34.5, 1.0], ["dandelion_puff", 34.5, -5.6, 1.0],

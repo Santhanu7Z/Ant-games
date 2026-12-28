@@ -9,7 +9,7 @@ const Meadow = preload("res://src/environment/meadow.gd")
 class PlantScatter extends Scatter:
 	func add(shape: Mesh, at: Transform3D, tint: Color = Color.WHITE) -> void:
 		var p := Vector2(at.origin.x, at.origin.z)
-		if Layout.load_distance(p) > 0.0 and not (p.length_squared() > 10000.0 and Layout.on_course(p)):
+		if not Layout.on_course(p) and (p.length_squared() > 3600.0 or Layout.plant_clear(p)):
 			super.add(shape, at, tint)
 
 const SEED := 17345
@@ -88,9 +88,9 @@ func _carpet() -> void:
 
 func _borders() -> void:
 	var mid := PlantScatter.new(20.0, 55.0, true)
-	mid.detail = 4.0
+	mid.detail = 6.0
 	var tall := PlantScatter.new(24.0, 130.0, true)
-	tall.detail = 4.0
+	tall.detail = 7.0
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
@@ -132,7 +132,7 @@ func _borders() -> void:
 func _specimens() -> void:
 	var feature := PlantScatter.new(48.0, 0.0, true)
 	# Keep the notched rims, overlapping petals and individual seed filaments.
-	feature.detail = 8.0
+	feature.detail = 12.0
 	for f in Layout.SPECIMENS:
 		# Keep the same random draws even when a specimen has an authored orientation.
 		var pose := _pose(Vector2(f[1], f[2]), f[3], 0.05)
@@ -227,31 +227,31 @@ func _near_ground() -> void:
 	var size := image.get_width()
 	var paint := func(p: Vector2, scale: float) -> Color:
 		return image.get_pixel(posmod(int(p.x * scale * size), size), posmod(int(p.y * scale * size), size))
-	var mats := Scatter.new(6.0, 18.0, false)
+	var mats := PlantScatter.new(4.0, 11.0, false)
 	mats.detail = 5.0
-	var earth := Scatter.new(6.0, 11.0, false)
+	var earth := Scatter.new(3.5, 8.0, false)
 	earth.detail = 6.0
-	var gap := 0.62 / sqrt(density)
+	var gap := 0.44 / sqrt(density)
 	var cells := Vector2i(Layout.HERO.size / gap)
 	for j in cells.y:
 		for i in cells.x:
 			var p := Layout.HERO.position + Vector2(i + (j % 2) * 0.5 + rng.randf_range(-0.2, 0.2), j + rng.randf_range(-0.2, 0.2)) * gap
-			var bare := Layout.planting_distance(p)
-			if bare > 2.4 or Layout.pond_distance(p) < 0.4 or Layout.in_puddle(p, 0.5) or Layout.in_soil(p):
+			var bare := Layout.trail_distance(p)
+			if bare > 3.0 or Layout.pond_distance(p) < 0.4 or Layout.in_puddle(p, 0.31):
 				continue
 			var near: Color = paint.call(p, 0.17)
 			var broad: Color = paint.call(p, 0.031)
-			var d := Layout.planting_distance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
+			var d := Layout.trail_distance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
 			var islands := smoothstep(0.53, 0.70, broad.g * 0.6 + near.r * 0.5) * smoothstep(-3.8, -0.9, d) * 0.95
 			var cover := maxf(smoothstep(-0.9, 0.7, d + (near.g - 0.5) * 2.2 + (broad.r - 0.5) * 1.3), islands)
-			if cover > 0.5:
+			if cover > 0.42 and not Layout.in_soil(p):
 				mats.add(_m("moss_mat_a" if rng.randf() < 0.6 else "moss_mat_b"), _pose(p, rng.randf_range(0.85, 1.25), 0.25, 0.03, 1.0), _tint(0.9))
 			else:
 				# Trodden earth lies flat in the middle and breaks up toward the sides.
 				var press := smoothstep(-2.6, -0.4, d)
 				var pose := _pose(p, rng.randf_range(0.9, 1.15), 0.0, 0.02, 1.0)
-				pose.basis.y *= lerpf(0.45, 1.0, press)
-				pose.origin.y -= lerpf(0.013, 0.012, press)
+				pose.basis.y *= lerpf(0.52, 1.0, press)
+				pose.origin.y -= lerpf(0.005, 0.009, press)
 				var v := rng.randf_range(0.84, 1.10) * lerpf(1.02, 0.88, press)
 				earth.add(kit.mesh(&"rocks", "plates_a" if rng.randf() < 0.5 else "plates_b"), pose, Color(v, v, v))
 	instances += mats.flush(self) + earth.flush(self)

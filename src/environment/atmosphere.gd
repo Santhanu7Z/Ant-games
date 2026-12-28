@@ -36,7 +36,7 @@ func _smooth_edges(q: int) -> void:
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	view.mesh_lod_threshold = [4.0, 3.0, 2.0][q]
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	view.scaling_3d_scale = [0.85, 1.0, 1.3][q]
+	view.scaling_3d_scale = [0.85, 1.0, 1.55][q]
 
 func _make_sun(q: int) -> void:
 	sun = DirectionalLight3D.new()

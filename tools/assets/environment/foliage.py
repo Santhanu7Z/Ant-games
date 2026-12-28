@@ -108,7 +108,7 @@ def blade(m, origin, yaw, h, w, bend, col0="#4b6b20", col1="#a6c650", segs=6, tw
         x = (u - .5) * wd * 2
         lift = abs(u - .5) * wd * 1.1
         y, z = y + lift * math.sin(th), z - lift * math.cos(th)
-        tw = twist * v
+        tw = twist * v * (1.6 + .4 * math.sin(yaw)) + .13 * math.sin(v * 7 + yaw)
         x, z = x * math.cos(tw) + lift * math.sin(tw), z + x * math.sin(tw)
         return origin + v3(x * cy + z * sy, y, -x * sy + z * cy)
 
@@ -116,7 +116,7 @@ def blade(m, origin, yaw, h, w, bend, col0="#4b6b20", col1="#a6c650", segs=6, tw
         c = mix(col0, col1, v ** .8) * (1.10 if u == .5 else .96)
         c = c * (0.5 + 0.5 * min(1, v * 3)) if v < .34 else c
         return np.append(mix(c, "#c9a95a", dry * max(0, v - .6) * 2.2), 0.75)
-    m.sheet(pt, 3, segs, mat, col, lambda u, v: (0.5 + (0.12 + u * .76) * 0.5, v * .98 + .01))
+    m.sheet(pt, 5, max(9, segs), mat, col, lambda u, v: (0.5 + (0.12 + u * .76) * 0.5, v * .98 + .01))
 
 
 def rosette(seed, n, L, w, cols, rise=(.5, 1.1), ruffle=.03):
@@ -147,7 +147,7 @@ def rosette(seed, n, L, w, cols, rise=(.5, 1.1), ruffle=.03):
             c = mix(cols[0], cols[1], min(1, .15 + .75 * v + .2 * k))
             c = mix(c, cols[2], .75 * (e < .05) + .30 * (e > .96))
             return np.append(c * (.55 + .45 * min(1, v * 2.5)), .85)
-        m.sheet(pt, 9, 9, "plant", col, lambda u, v: (.5 + (.03 + u * .94) * .5, v * .96 + .02))
+        m.sheet(pt, 15, 21, "plant", col, lambda u, v: (.5 + (.03 + u * .94) * .5, v * .96 + .02))
     return m
 
 
@@ -187,6 +187,20 @@ def moss_tufts(m, place, n, h, col=("#4c661f", "#93aa48"), wide=.17, alpha=.8):
         tip = p + (nrm + lean) * hh
         mid = p + (nrm + lean * .4) * hh * .55
         b = len(m.v)
+        if alpha == .72:
+            # A cupped moss leaflet with a convex midrib and a rounded lip.
+            # Each cushion has a short nap so the underlying lobes read in silhouette.
+            bulge = np.cross(nrm, s) * w
+            shoulder = mid * .34 + tip * .66
+            m.v += [p - s*w*.45, p + s*w*.45, mid + s*w, shoulder + s*w*.73,
+                    tip, shoulder - s*w*.73, mid - s*w, mid + bulge*.75]
+            root = mix(col[0], "#394825", k)
+            edge = mix(col[1], "#c2c55d", k)
+            m.c += [np.append(mix(root, edge, f), alpha) for f in (0, 0, .5, .83, 1, .83, .5, .32)]
+            for j in range(7):
+                m.f.append((b+j, b+(j+1)%7, b+7))
+                m.uv.append([NEUTRAL]*3); m.m.append("plant"); m.s.append(True)
+            continue
         m.v += [p - s * w * .7, p + s * w * .7, mid + s * w, mid - s * w, tip]
         c0, c1 = mix(col[0], "#3f5718", k), mix(col[1], "#c3cf66", k)
         m.c += [np.append(c, alpha) for c in (c0, c0, mix(c0, c1, .6), mix(c0, c1, .6), c1)]
@@ -232,14 +246,14 @@ def moss_cushion(seed, radius, hairs):
         hollow = (high(p[0] + d, p[2]) + high(p[0] - d, p[2]) + high(p[0], p[2] + d) + high(p[0], p[2] - d)) / 4 - p[1]
         k = min(1, max(.30, .86 - hollow * 26 + (p[1] - .05) * 1.2))
         return np.array([k, k, k, 1.0])
-    m.sheet(pt, 33, 11, "moss", tint)
+    m.sheet(pt, 53, 19, "moss", tint)
 
     def place():
         a, r = g.uniform(0, TAU), radius * .97 * math.sqrt(g.random())
         x, z, e = r * math.cos(a), r * math.sin(a), .02
         n = unit(v3(high(x - e, z) - high(x + e, z), 2 * e, high(x, z - e) - high(x, z + e)))
         return v3(x, high(x, z) - .004, z), unit(n + UP * .3)
-    moss_tufts(m, place, hairs, .019, ("#6f8c2a", "#aebf4c"), .30, .72)
+    moss_tufts(m, place, hairs, .012, ("#607b2d", "#a3af47"), .16, .72)
     return m
 
 
@@ -304,10 +318,15 @@ def ray_petals(m, n, L, w, tilt, col0, col1, lift):
             q = (u - .5) * 2
             half = w * (.42 + .58 * math.sin(min(1, v * 1.25) * math.pi / 2)) * (1 - max(0, (v - .74) / .26) ** 2.6 * .82)
             x, z = q * half, l * v * (1 - .035 * (v > .97) * (abs(q) < .3))
-            y = .24 * half * q * q + roll * x + l * (.30 * math.sin(v * math.pi * .55) - bow * v ** 2.4) + lift
+            y = .32 * half * q * q + .009 * math.cos(u * 6 * TAU) * v + roll * x + l * (.30 * math.sin(v * math.pi * .55) - bow * v ** 2.4) + lift
             y, z = y * math.cos(t) + z * math.sin(t), z * math.cos(t) - y * math.sin(t)
             return v3(x * cy + z * sy, y, -x * sy + z * cy)
-        m.sheet(pt, 5, 9, "plant", lambda u, v: np.append(mix(col0, col1, v ** .6) * (1 - .13 * (abs(u - .5) in (.25,)) - .05 * abs(u - .5)), .95), flat_uv)
+        # A fluted ray with fine longitudinal ribs and warmer pollen near its root.
+        def tint(u, v):
+            rib = math.cos((u * 6 + v * .18) * TAU)
+            c = mix("#da9d47", mix(col0, col1, v ** .6), min(1, v * 2.7))
+            return np.append(c * (.94 + .055 * rib - .09 * abs(u - .5)), .95)
+        m.sheet(pt, 17, 19, "plant", tint, flat_uv)
 
 
 def daisy(seed, h):
@@ -443,17 +462,20 @@ def violet(seed):
 
             def pt(u, v):
                 q = (u - .5) * 2
-                half = w * math.sin(min(1, v * .80 + .06) * math.pi) ** .62 * (.55 + .45 * v)
-                x, r = q * half, L * v * (1 - .07 * (1 - abs(q)) ** 2 * (v > .9))
+                half = w * math.sin(min(1, v * .80 + .06) * math.pi) ** .62 * (.72 + .28 * v)
+                x, r = q * half, L * v * (1 - (.13 * q ** 4 + .05 * math.exp(-q*q*20)) * v ** 5)
                 z = .10 * v - back * v * v * L * 1.8 + .30 * half * q * q + .012 * math.sin(q * 5 + wave) * v
                 return v3(x * ca + r * sa, r * ca - x * sa, z)
 
             def tint(u, v):
                 c = mix("#f4e2f0", mix("#ce9de7", "#aa7bd8", v), min(1, max(0, (v - .10) * 3.6)))
-                return np.append(mix(c, "#48286e", .55 * (abs(u - .5) < .3) * math.exp(-((v - .34) / .16) ** 2)), .95)
-            head.sheet(pt, 11, 14, "plant", tint, flat_uv)
-        head.blob((0, 0, .05), (.034, .038, .05), "plant", "#f2b63c", None, 7, 5, 0)
-        head.blob((0, .02, -.04), (.06, .07, .10), "plant", "#6f9438", None, 8, 5, .1, alpha=.3)
+                # Nectar guides fork outward over a pale throat.
+                veins = max(0, math.cos((u - .5) * (19 + 8 * v))) ** 5
+                guide = math.exp(-((v - .36) / .25) ** 2)
+                return np.append(mix(c, "#432068", .82 * veins * guide), .95)
+            head.sheet(pt, 21, 19, "plant", tint, flat_uv)
+        head.blob((0, 0, .05), (.048, .045, .05), "plant", "#ffce48", None, 16, 9, .08, alpha=.95)
+        head.blob((0, .02, -.04), (.06, .07, .10), "plant", "#6f9438", None, 16, 9, .1, alpha=.3)
         # The face looks outward and a little up.
         lift = head.rng.uniform(.25, .85)
         f = unit(d * math.cos(lift) + UP * math.sin(lift))
@@ -621,7 +643,7 @@ def far_grass(seed, n, h, spread):
 
 if __name__ == "__main__":
     out = {
-        "clover_a": clover(1, 3.4, 1.25, .28, 19, 6), "clover_b": clover(2, 2.4, .95, .4, 19, 6), "clover_c": clover(3, 4.4, 1.5, .16, 21, 7, 4),
+        "clover_a": clover(1, 3.4, 1.25, .28, 33, 10), "clover_b": clover(2, 2.4, .95, .4, 33, 10), "clover_c": clover(3, 4.4, 1.5, .16, 35, 11, 4),
         "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9, 10, 4), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1, 10, 3),
         "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 6, 3, ("#41672b", "#7a9c44")), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 6, 3, ("#41672b", "#7a9c44")),
         "clover_far": clover_patch(8, 9, 1.4, 3.6, .95, 2.2, 4, 2),
@@ -632,7 +654,7 @@ if __name__ == "__main__":
         "plum_a": rosette(73, 8, 1.9, .22, ("#4a2f4c", "#96567a", "#e2a0a8"), (.6, 1.2), .05), "plum_b": rosette(74, 7, 1.1, .26, ("#52344e", "#a8627c", "#f0b4a8"), (.5, 1.0), .05),
         "shrooms_a": mushroom_ring(75, 6, 1.1, "#a8482a", "#e08a4c", .6, 2.3), "shrooms_b": mushroom_ring(80, 8, .8, "#b07a3a", "#ecc67c", .3, 1.2),
         "grass_far": far_grass(14, 16, 5.0, 1.9),
-        "moss_mat_a": moss_cushion(26, .50, 2200), "moss_mat_b": moss_cushion(27, .42, 1500), "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),
+        "moss_mat_a": moss_cushion(26, .50, 1780), "moss_mat_b": moss_cushion(27, .42, 1330), "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),
         "mound_a": moss_mound(23, 1.5, 1.5, 1500), "mound_b": moss_mound(24, 2.3, 2.4, 2300), "mound_c": moss_mound(25, .8, .6, 700),
         "daisy_a": daisy(31, 6.5), "daisy_b": daisy(32, 4.6), "dandelion": dandelion(33, 5.6, False), "dandelion_puff": dandelion(34, 6.4, True),
         "violet": violet(35), "parachute": parachute(37), "fern": fern(36, 8, 4.2),

@@ -162,10 +162,18 @@ def workshop():
         m.twig((x * 1.05, .24, -.72), (x * 1.05, .26, .72), .065, BARK, 10, 9, .04, 0, col2=BARK2)
 
     # Leaning posts carry lashed beams with leaves stretched between the rafters.
-    P = {"bl": v3(-2.7, 0, -2.0), "br": v3(2.5, 0, -2.25), "fl": v3(-2.9, 0, 1.75), "fr": v3(3.35, 0, 1.2)}
-    T = {"bl": v3(-2.9, 2.95, -2.2), "br": v3(2.8, 3.25, -2.45), "fl": v3(-3.15, 3.55, 1.95), "fr": v3(3.5, 3.85, 1.35)}
+    P = {"bl": v3(-2.7, 0, -2.0), "br": v3(2.5, 0, -2.25), "fl": v3(-2.9, 0, 1.75), "fr": v3(3.86, 0, 1.2)}
+    T = {"bl": v3(-2.9, 2.95, -2.2), "br": v3(2.8, 3.25, -2.45), "fl": v3(-3.15, 3.55, 1.95), "fr": v3(3.91, 3.85, 1.35)}
     for k in P:
-        post(m, P[k] - UP * .1, T[k] + (T[k] - P[k]) * .10, .15, wraps=(.86, .3))
+        path = post(m, P[k] - UP * .1, T[k] + (T[k] - P[k]) * .10, .15, wraps=(.86, .3), ply=True)
+        for j in (3, 9):
+            knot = path[j] + v3(0, 0, .17)
+            m.blob(knot, (.05, .04, .045), "thread", YELLOW, YELLOW2, 12, 6, .15)
+            for side in (-1, 1):
+                tip = knot + v3(.06 * side, -.12 + .05 * side, .06)
+                m.tube([knot, knot + v3(.09 * side, -.01, .04), tip], [.02, .016], "thread", YELLOW, YELLOW2, 7, 10)
+                for f in range(-2, 3):
+                    m.tube([tip, tip + v3(.012 * f, -.04, .008 * f * f)], [.006, .002], "thread", YELLOW, None, 4, 3)
     m.twig(T["fl"] - UP * .3, T["fl"] + v3(-.55, .85, .3), .08, BARK, 10, 8, .05, 1, col2=BARK2)
     m.twig(T["br"] - UP * .3, T["br"] + v3(.65, .7, -.2), .08, BARK, 10, 8, .05, 1, col2=BARK2)
     for a, b in (("bl", "br"), ("fl", "fr"), ("bl", "fl"), ("br", "fr")):
@@ -184,7 +192,7 @@ def workshop():
         A, B, C, D = eave("f", t0), eave("f", t1), eave("b", t1), eave("b", t0)
         out = unit(A - D) * (.45 + .2 * g.random())
         up = UP * (.22 + .05 * (i % 2))
-        leaf_panel(m, A + out + up, B + out + up, C - out * .5 + up, D - out * .5 + up, *cols[i], sag=.20, seed=i)
+        leaf_panel(m, A + out + up, B + out + up, C - out * .5 + up, D - out * .5 + up, *cols[i], sag=.20, seed=i, veins=True)
 
     # Woven back wall with hanging tools.
     for i in range(7):
@@ -211,8 +219,9 @@ def workshop():
     for i in range(3):
         button(m, (-.12 + .10 * i, .14 + .11 * i, -.03 + .06 * i), .46, rot("z", 5 * i - 4), ("#e6d6b4", "#4f86a8", "#e0a42c")[i])
     for i in range(5):  # washers strung along the front beam
+        radius = (.071, .096, .061, .079, .101)[i]
         c = v3(-1.5 + .19 * i, 2.98 + .035 * i, 1.78)
-        m.tube([c + v3(math.cos(k / 14 * TAU) * .085, math.sin(k / 14 * TAU) * .085 - .30 - .03 * (i % 2), .01 * i) for k in range(15)], .022, "metal", "#cfc6b4", "#9a9080", 6, 26, flat=.6, caps=False)
+        m.tube([c + v3(math.cos(k / 14 * TAU) * radius, math.sin(k / 14 * TAU) * radius - .30 - .03 * (i % 2), .01 * i) for k in range(15)], .022, "metal", "#cfc6b4", "#9a9080", 6, 26, flat=.6, caps=False)
         m.tube([c + UP * .1, c - UP * (.22 + .03 * (i % 2))], .009, "thread", YELLOW, None, 5, 3)
     spool(m, (-2.35, 0, .25), .72, YELLOW)
     button(m, (2.95, .50, -.42), .52, rot("y", 24) @ rot("x", 70), "#3f7f9c")
@@ -223,6 +232,14 @@ def workshop():
         m.twig((-2.75 + .13 * (i % 3), .12 + .16 * (i // 3), -1.6), (-2.6 + .13 * (i % 3), .12 + .16 * (i // 3), .1 - .1 * i), .075, PEEL if i % 2 else BARK, 9, 9, .03, 1, col2=BARK2)
     lantern(m, (-1.75, 2.35, -.4), 1.2)
     lantern(m, (1.65, 2.62, -.9), 1.0)
+    # A half-bound axle and its loose matching wheel.
+    axle = v3(-.42, top + .36, .03)
+    button(m, axle, .36, rot("y", 66) @ rot("x", 90), "#ba4430")
+    end = axle + v3(.95, -.312, .42)
+    m.twig(axle, end, .052, PEEL, 10, 8, .01, 0, col2=PEEL2)
+    m.wrap(axle * .84 + end * .16, end - axle, .057)
+    button(m, (.92, top + .046, -.22), .36, rot("x", 0), "#ba4430")
+    spool(m, (-1.02, top, -.27), .39, "#39938b")
     m.bake_ao(.8, 1.3, 20)
     for i in range(46):
         shaving(m, g)
@@ -238,8 +255,8 @@ def shaving(m, g):
 
     def pt(u, v):
         k = s * (1.15 - .6 * v)
-        return c + d * (k * math.sin(v * turns)) + UP * (s - k * math.cos(v * turns)) + e * ((u - .5) * w * 2 + v * .07)
-    m.sheet(pt, 2, 16, "plant", lambda u, v: np.append(mix("#e0b478", "#f6dcaa", v), .5), lambda u, v: (.985, .02))
+        return c + d * (k * math.sin(v * turns)) + UP * (s - k * math.cos(v * turns)) + e * ((u - .5) * w * 2 + v * .07) + UP * .008 * (2 * u - 1)**2
+    m.sheet(pt, 5, 26, "plant", lambda u, v: np.append(mix("#bf8141", "#f6dcaa", .55 * v + .45 * math.sin(math.pi * u)), .63), lambda u, v: (.985, .02))
 
 
 def tools(m, z):
