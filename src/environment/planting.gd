@@ -193,6 +193,16 @@ func _stones() -> void:
 	for l in Layout.BIG_LEAVES:
 		var shape: Mesh = kit.mesh(&"rocks", l[0])
 		var pose := _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0)
+		# Seat the curled underside against the terrain after applying its tilt.
+		# Use the same pose for the visible leaf and the walkable surface.
+		var clearance := INF
+		for surface in shape.get_surface_count():
+			var vertices: PackedVector3Array = shape.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			for vertex in vertices:
+				var point := pose * vertex
+				clearance = minf(clearance, point.y - kit.height(point.x, point.z))
+		if is_finite(clearance):
+			pose.origin.y -= clearance + 0.012
 		rock.add(shape, pose, Color.WHITE)
 		var leaf := shape.create_trimesh_shape()
 		leaf.backface_collision = true

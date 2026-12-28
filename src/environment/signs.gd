@@ -23,6 +23,8 @@ func _ready() -> void:
 	var ink: ShaderMaterial = kit.shader("sign_paint", {"wood": kit.texture("wood"), "noise_tex": kit.texture("noise")})
 	for s in SIGNS:
 		var node: MeshInstance3D = kit.place(self, kit.mesh(&"colonies", s[0]), kit.at(s[1], s[2], s[3], 1.0, kit.height(s[1], s[2])), 90.0)
+		# Keep the three strands of the board ties separate at trail distance.
+		node.lod_bias = 4.0
 		var wide: bool = s[0] == "sign_a"
 		var lines: PackedStringArray = s[4].split("\n")
 		for i in lines.size():
