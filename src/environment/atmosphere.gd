@@ -40,8 +40,10 @@ func _process(_delta: float) -> void:
 		# out of focus while keeping the seed heads against the sky.
 		var hill := Vector3(17.0, 6.0, 7.0) - cam.global_position
 		var flowers := smoothstep(0.84, 0.96, -cam.global_basis.z.dot(hill.normalized())) * (1.0 - smoothstep(13.0, 18.0, hill.length())) * smoothstep(0.11, 0.30, -cam.global_basis.z.y)
-		focus.dof_blur_near_enabled = maxf(close, flowers) > 0.01
-		focus.dof_blur_near_distance = maxf(maxf(0.1, distance - 1.75) * close, flowers * 3.85)
+		# At soil level keep the path in focus beyond the nearest moss lip.
+		var macro := 1.0 - smoothstep(0.38, 0.85, cam.global_position.y)
+		focus.dof_blur_near_enabled = maxf(macro, maxf(close, flowers)) > 0.01
+		focus.dof_blur_near_distance = maxf(maxf(0.1, distance - 1.75) * close, maxf(flowers * 3.85, macro * 1.35))
 		focus.dof_blur_near_transition = lerpf(1.45, 2.6, flowers)
 		focus.dof_blur_far_distance = lerpf(19.0, distance + lerpf(0.32, 1.04, smoothstep(3.5, 5.3, distance)), close)
 		focus.dof_blur_far_transition = lerpf(36.0, 2.9, close)

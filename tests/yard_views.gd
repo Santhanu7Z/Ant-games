@@ -39,7 +39,7 @@ const VIEWS = {
 	"meadow": [Vector3(-150,3.4,-40), Vector3(-230,7,-60), 62.0],
 	"meadow_b": [Vector3(150,16,180), Vector3(250,5,260), 60.0],
 	"race": [Vector3(28,1.1,-8.4), Vector3(16,1.2,-11), 55.0],
-	"ground": [Vector3(2.72,0.35,-0.25), Vector3(1.31,0.67,-5.25), 47.0],
+	"ground": [Vector3(2.54,0.39,-0.70), Vector3(1.16,0.89,-5.55), 46.0],
 	"mouth": [Vector3(-5,1,-2.8), Vector3(-9.5,1.3,-4.5), 50.0],
 	"right": [Vector3(0,1.9,1.5), Vector3(10,1.4,1), 68.0],
 	"left": [Vector3(0,1.9,1.5), Vector3(-10,1.6,2), 68.0],

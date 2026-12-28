@@ -524,19 +524,19 @@ def dandelion(seed, h, puff, harvest=False):
             for axis in (s, t):
                 b = len(m.v)
                 foot = top + d * .14
-                m.v += [foot-axis*.016, foot+axis*.016, p+axis*.009, p-axis*.009]
+                m.v += [foot-axis*.010, foot+axis*.010, p+axis*.006, p-axis*.006]
                 m.c += [np.append(rgb(c), .95) for c in ("#aa9462", "#aa9462", "#eee2ca", "#eee2ca")]
                 m.f.append((b,b+1,b+2,b+3))
                 m.uv.append([NEUTRAL]*4)
                 m.m.append("plant")
                 m.s.append(False)
-            for k in range(10):
-                q = k / 10 * TAU
+            for k in range(17):
+                q = k / 17 * TAU + i * 1.37
                 e = s * math.cos(q) + t * math.sin(q)
-                sd = np.cross(d, e) * .020
+                sd = np.cross(d, e) * .011
                 b = len(m.v)
-                mid = p + e*.095 + d*R*.113
-                tip = p + e*.20 + d*R*.17
+                mid = p + e*.079 + d*R*.124
+                tip = p + e*(.20 + .035 * math.sin(k * 5 + i)) + d*R*.17
                 m.v += [p-sd, p+sd, mid+sd*.75, mid-sd*.75, tip]
                 m.c += [np.append(rgb(col), .95) for col in
                         ("#dbc998","#dbc998","#fff8db","#fff8db","#fffdf3")]
