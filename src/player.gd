@@ -21,6 +21,10 @@ const JUMP_BUFFER := 0.13
 const REST_BEFORE_HEALING := 6.0
 const HEAL_RATE := 2.2
 const HEAL_RATE_HOME := 14.0
+const LOCK_RANGE := 9.0
+## Longer freezes make the physics lurch.
+const MAX_HIT_STOP := 0.065
+const SOFT_RANGE := 5.0
 
 @export var speed: float = 3.6
 @export var sprint_speed: float = 5.6
@@ -66,6 +70,7 @@ var _winded := false
 var _watching: Node3D
 var _squash := 0.0
 var _model_size := Vector3.ZERO
+var _lock: Node3D            # the creature locked on to, if any
 
 func _ready() -> void:
 	Controls.register()
@@ -112,6 +117,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		attack()
 	elif event.is_action_pressed(&"dodge"):
 		dodge()
+	elif event.is_action_pressed(&"lock_on"):
+		toggle_lock()
 	elif event.is_action_pressed(&"jump"):
 		_buffered = JUMP_BUFFER
 
@@ -135,11 +142,45 @@ func face(direction: Vector3) -> void:
 
 ## Play a clip the character has, or the plainer one every character has.
 func act_out(clip: StringName, fallback: StringName) -> void:
-	var known: Array = visual.get_script().get_script_constant_map().get("ACTIONS", [])
-	if clip in known:
+	if visual.has_clip(clip):
 		visual.play_action(clip)
 	elif fallback != &"":
 		visual.play_action(fallback)
+	else:
+		visual.play_action(&"idle")
+
+# --- target focus ---
+func locked_on() -> bool:
+	return is_instance_valid(_lock) and _lock.can_be_hit() and _lock.global_position.distance_to(global_position) < LOCK_RANGE
+
+## Lock on to the nearest creature, or let go.
+func toggle_lock() -> bool:
+	if locked_on():
+		_lock = null
+		return false
+	_lock = _nearest(LOCK_RANGE, false)
+	return _lock != null
+
+## The creature combat turns toward: the locked one, else the nearest hunter close by.
+func focus_target() -> Node3D:
+	return _lock if locked_on() else _nearest(SOFT_RANGE, true)
+
+func threat_direction() -> Vector3:
+	var creature := focus_target()
+	if creature == null:
+		return Vector3.ZERO
+	var gap := creature.global_position - global_position
+	gap.y = 0.0
+	return gap.normalized()
+
+func _nearest(within: float, hunting: bool) -> Node3D:
+	var best: Node3D = null
+	for creature in get_tree().get_nodes_in_group(&"creatures"):
+		var gap: float = creature.global_position.distance_to(global_position)
+		if creature.can_be_hit() and gap < within and (not hunting or creature.is_hunting()):
+			within = gap
+			best = creature
+	return best
 
 func push(impulse: Vector3) -> void:
 	_push = impulse
@@ -223,22 +264,27 @@ func _animate(delta: float) -> void:
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var pace := flat.length()
 	var wish := wish_direction()
-	if wish.length_squared() > 0.01 and staff.mobility() >= 1.0:
-		var goal := atan2(-wish.x, -wish.z)
+	var turn_to := wish
+	if locked_on() and staff.act in [Staff.Act.FREE, Staff.Act.CHARGE] and not sprinting:
+		turn_to = threat_direction()  # strafing: keep the foe in front
+	if turn_to.length_squared() > 0.01 and staff.mobility() > 0.3:
+		var goal := atan2(-turn_to.x, -turn_to.z)
 		var before: float = visual.rotation.y
 		visual.rotation.y = lerp_angle(before, goal, 1.0 - exp(-delta * 14.0))
 		_lean.x = lerpf(_lean.x, clampf(angle_difference(before, goal), -1.0, 1.0) * pace * 0.022, 1.0 - exp(-delta * 8.0))
 	else:
 		_lean.x = lerpf(_lean.x, 0.0, 1.0 - exp(-delta * 10.0))
 	_crouch = lerpf(_crouch, 1.0 if sneaking else 0.0, 1.0 - exp(-delta * 10.0))
-	var tuck := 0.0
+	# The baked roll clips turn the body themselves; without them, tumble by hand.
 	if staff.act == Staff.Act.DODGE:
-		tuck = sin(PI * clampf(staff.clock / Staff.DODGE_TIME, 0.0, 1.0))
-	var ahead: Vector3 = Basis(Vector3.UP, -visual.rotation.y) * staff.direction
+		var baked: bool = visual.has_clip(staff.roll().clip)
+		visual.set_roll(staff.roll_progress(), staff.rolling_back, not baked)
+	else:
+		visual.set_roll(-1.0)
 	_squash = move_toward(_squash, 0.0, delta * 6.0)
 	_lean.y = lerpf(_lean.y, -_crouch * 0.16 - (0.07 if sprinting else 0.0), 1.0 - exp(-delta * 10.0))
-	visual.rotation.x = _lean.y + ahead.z * tuck * 0.5
-	visual.rotation.z = _lean.x - ahead.x * tuck * 0.5
+	visual.rotation.x = _lean.y
+	visual.rotation.z = _lean.x
 	visual.scale = _base_scale() * Vector3(1.0, 1.0 - _squash * 0.10, 1.0)  # scale-ok: landing squash
 	visual.set_locomotion(pace, is_on_floor() or _coyote > 0.05)
 	if is_on_floor() and pace > 0.4 and not staff.busy():
@@ -301,8 +347,20 @@ func spend_stamina(amount: float) -> void:
 func attack() -> bool:
 	return can_move and staff.press()
 
-func dodge() -> bool:
-	return can_move and is_on_floor() and staff.dodge()
+func dodge(steer: Variant = null) -> bool:
+	return can_move and is_on_floor() and staff.dodge(steer)
+
+func restore_stamina(amount: float) -> void:
+	stamina = minf(max_stamina, stamina + amount)
+	_winded = _winded and stamina < max_stamina * 0.3
+	stamina_changed.emit(stamina, max_stamina)
+
+## A brief pale flash on Pip: the roll went clean through a strike.
+func flash_cue() -> void:
+	visual.set_flash(0.7, Color(0.75, 0.93, 1.0))
+	get_tree().create_timer(0.16, true, false, true).timeout.connect(func() -> void:
+		if is_instance_valid(visual):
+			visual.set_flash(0.0))
 
 func is_invulnerable() -> bool:
 	return staff.is_invulnerable()
@@ -342,11 +400,14 @@ func take_damage(amount: float, from: Vector3 = Vector3.ZERO) -> void:
 		defeated.emit()
 
 func hit_stop(seconds: float) -> void:
-	_hold = maxf(_hold, seconds)
+	_hold = maxf(_hold, minf(seconds, MAX_HIT_STOP))
 	visual.process_mode = Node.PROCESS_MODE_DISABLED
 
 func shake(amount: float) -> void:
 	pivot.shake(amount)
+
+func punch(amount: float) -> void:
+	pivot.punch(amount)
 
 func reset_vitals() -> void:
 	health = max_health

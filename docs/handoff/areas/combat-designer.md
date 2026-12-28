@@ -1,5 +1,15 @@
 # combat-designer
 
+## Claude · rolls and combat feel (`claude/combat-feel-rolls`, from 488bbb8)
+- **Rolls** (`staff.gd` `ROLLS`): forward 0.50 s, safe 0.04-0.34; backward 0.46 s, safe 0.02-0.28. Holding away from the threat (or from Pip's facing) rolls back and keeps facing it; anything else, including no input, rolls forward. **A neutral dodge used to step back; it now rolls forward.**
+- **Counter:** attack during a roll fires from 64% of it (cost 5, power 1.35, lunge).
+- **Perfect dodge:** a strike landing inside the safe window on a creature that had Pip in reach refunds 16 stamina, gives 0.14 s of slow motion, a pale flash, and x1.6 on the next attack within 1.4 s.
+- **Impact:** hit-stop 40 / 55 / 65 ms (light, finisher, heavy), clamped at 65; micro push-in; a charged blow shoves a living creature and breaks its wind-up.
+- **Focus:** Tab or right-stick click locks on (9 cm). Unlocked, a hunter within 5 cm sets which way counts as "back".
+- **Clips:** `roll_forward`, `roll_back` in `tools/assets/characters/clips.py`. **Not baked into the GLBs**; until then `ant_life.gd` `apply_tumble` poses the roll. Baked in a scratch copy of Pip: combat suite passes, joints within 6 mm of the floor. `ROLL_LIFT` was measured on Pip only.
+- `_stagger` uses `hazard.gd`'s private `_push` and `_enter`; give it a public method when that file is next open.
+- **Tests:** 460 checks, 0 failures; scale 180 models, 0 problems. Headless only: slow motion, shake, flash and lock-on have not been played by hand.
+
 ## State
 - Astra, 26 December: a successful dodge now discards the previous swing's remaining forward impulse. Both light and heavy cancellations previously pulled Pip back into reach after the dodge. Seven regression checks cover movement, unlock level and rejected cancellation in `tests/suites/combat.gd`.
 - Recovered Claude's round-two scorpion textures, shader changes and creature generator edits from autosave `05dbdb8`. Round two still needs visual review.

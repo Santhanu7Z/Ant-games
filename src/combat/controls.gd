@@ -5,13 +5,13 @@ const KEYS := {
 	&"move_left": [KEY_A, KEY_LEFT], &"move_right": [KEY_D, KEY_RIGHT],
 	&"move_forward": [KEY_W, KEY_UP], &"move_back": [KEY_S, KEY_DOWN],
 	&"sprint": [KEY_SHIFT], &"jump": [KEY_SPACE], &"sneak": [KEY_CTRL, KEY_C],
-	&"attack": [KEY_F], &"dodge": [KEY_Q], &"interact": [KEY_E],
+	&"attack": [KEY_F], &"dodge": [KEY_Q], &"interact": [KEY_E], &"lock_on": [KEY_TAB],
 	&"look_left": [], &"look_right": [], &"look_up": [], &"look_down": [],
 }
 const MOUSE := {&"attack": MOUSE_BUTTON_LEFT}
 const PAD := {
 	&"jump": JOY_BUTTON_A, &"dodge": JOY_BUTTON_B, &"attack": JOY_BUTTON_X, &"interact": JOY_BUTTON_Y,
-	&"sprint": JOY_BUTTON_LEFT_STICK, &"sneak": JOY_BUTTON_LEFT_SHOULDER,
+	&"sprint": JOY_BUTTON_LEFT_STICK, &"sneak": JOY_BUTTON_LEFT_SHOULDER, &"lock_on": JOY_BUTTON_RIGHT_STICK,
 }
 const AXES := {
 	&"move_left": [JOY_AXIS_LEFT_X, -1.0], &"move_right": [JOY_AXIS_LEFT_X, 1.0],

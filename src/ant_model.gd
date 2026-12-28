@@ -16,6 +16,7 @@ const ROLES: Array[String] = ["pip", "juniper", "moss", "elder", "ember", "onyx"
 ## The last three are extras beyond the contract: a second strike, an evade, and leaning into a cart rope.
 const ACTIONS: Array[StringName] = [&"idle", &"talk", &"wave", &"point", &"cheer", &"attack", &"hurt", &"fall",
 	&"carry", &"sit", &"mourn", &"celebrate", &"drive", &"attack2", &"dodge", &"pull"]
+## roll_forward and roll_back play too, on models exported with them: see has_clip.
 const EXPRESSIONS: Array[StringName] = [&"neutral", &"happy", &"sad", &"angry", &"determined", &"surprised", &"afraid"]
 
 @export var role: String = "pip"
@@ -100,7 +101,7 @@ func _process(delta: float) -> void:
 	if animate and _blend:
 		_blend.update(delta)
 		_life.step += delta
-		_life.focused = _blend.action in [&"attack", &"attack2", &"dodge"]
+		_life.focused = _blend.action in [&"attack", &"attack2", &"dodge", &"roll_forward", &"roll_back"]
 	for i in _press.size():
 		var foot := global_transform.affine_inverse() * (skeleton.global_transform * skeleton.get_bone_global_pose(_feet[i]).origin)
 		var lift := maxf(0.0, foot.y - _ankle) / height
@@ -125,6 +126,19 @@ func play_action(action: StringName) -> void:
 	_blend.play(action)
 	_life.talking = action == &"talk"
 	_life.resting = 1.0 if action == &"fall" else 0.0
+
+## Whether this model was exported with the clip (the rolls may be missing).
+func has_clip(action: StringName) -> bool:
+	return _blend != null and _blend.has_action(action)
+
+## Drive the dodge roll. progress: 0..1, or -1 when not rolling. tumble: pose it
+## by hand because the model has no baked roll.
+func set_roll(progress: float, backward: bool = false, tumble: bool = false) -> void:
+	if _life == null:
+		return
+	_life.rolling = progress >= 0.0
+	_life.tumble = progress if tumble else -1.0
+	_life.tumble_back = backward
 
 func current_action() -> StringName:
 	return _blend.action if _blend else &"idle"

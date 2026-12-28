@@ -16,6 +16,7 @@ var _anchor := Vector3.INF
 var _length := NEAR
 var _trauma := 0.0
 var _clock := 0.0
+var _punch := 0.0
 
 func setup(body: CollisionObject3D) -> void:
 	name = "LookYaw"
@@ -50,6 +51,10 @@ func aim() -> void:
 func shake(amount: float) -> void:
 	_trauma = clampf(_trauma + amount, 0.0, 0.8)
 
+## A micro push-in on a heavy blow.
+func punch(amount: float) -> void:
+	_punch = clampf(maxf(_punch, amount), 0.0, 1.0)
+
 func follow(delta: float, speed: float, sprinting: bool) -> void:
 	aim()
 	var body := get_parent() as Node3D
@@ -73,4 +78,6 @@ func follow(delta: float, speed: float, sprinting: bool) -> void:
 	var force := _trauma * _trauma
 	camera.h_offset = force * 0.22 * sin(_clock * 71.0)
 	camera.v_offset = force * 0.18 * sin(_clock * 83.0 + 1.3)
+	_punch = maxf(0.0, _punch - delta * 7.0)
+	camera.position.z = -0.14 * _punch * _punch
 	camera.rotation.z = force * 0.05 * sin(_clock * 57.0 + 0.7)
