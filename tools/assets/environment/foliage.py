@@ -460,6 +460,12 @@ def seed_ladder(m, h):
         for sign in (-1, 1):
             strand([p + sign * side * .32 + front * .056 * math.cos(a) + UP * .056 * math.sin(a)
                     + side * (a - TAU) * .007 for a in np.linspace(0, TAU * 2, 24)], .019, pale)
+            # Two loose fibres trail away from each hitch.
+            for ply in (-1, 1):
+                knot = p + sign*side*.32 + front*.068
+                strand([knot + side*(sign*t*.09 + ply*.018*math.sin(t*4))
+                        + front*.018*t - UP*(t*.093 + ply*.020*t*t)
+                        for t in np.linspace(0, 1, 8)], .008, flax)
         if i % 4 == 0:
             strand([p + side * (.36 * math.cos(a)) + front * (.16 * math.sin(a) - .115) + UP * (.011 * a)
                     for a in np.linspace(0, 2 * TAU, 38)], .032, pale)
@@ -518,7 +524,7 @@ def seed_ladder(m, h):
 def dandelion(seed, h, puff, harvest=False):
     m = Mesh(seed)
     top = v3(.08 * h, h, .05 * h)
-    stem(m, [v3(0, 0, 0), v3(-.06 * h, h * .5, 0), top], .105, .075, 14, 49, "#a9b45a", "#8a7a45")
+    stem(m, [v3(0, 0, 0), v3(-.06 * h, h * .5, 0), top], .105, .075, 20, 85, "#a9b45a", "#8a7a45")
     if puff:
         m.blob(top, .19, "plant", "#c9b68a", "#8f7a50", 10, 7, .1)
         n = 150
@@ -594,7 +600,7 @@ def violet(seed):
         o = d * .30
         top = d * (.42 + .24 * h) + UP * h
         neck = top - d * .05 + UP * .09
-        stem(m, [o * .4, o + UP * h * .6, neck, top + d * .03], .034, .020, 6, 12)
+        stem(m, [o * .4, o + UP * h * .6, neck, top + d * .03], .034, .020, 12, 24)
         head = Mesh(seed * 9 + i)
         # Petal: angle round the face, length, half width.
         for ang, L, w in ((.50, .29, .095), (-.50, .29, .095), (1.72, .27, .085), (-1.72, .27, .085), (math.pi, .32, .125)):
@@ -630,7 +636,7 @@ def violet(seed):
         m.add(head, top + d * .05, basis=np.stack([sx, np.cross(f, sx), f], axis=1))
     fix_neutral(m)
     for i in range(6):
-        k = clover(seed + i, m.rng.uniform(.3, .7), .5, .3, 7, 3, 1, ("#40662a", "#76a045"))
+        k = clover(seed + i, m.rng.uniform(.3, .7), .5, .3, 23, 10, 1, ("#40662a", "#76a045"))
         m.add(k, (0, 0, 0), i * 1.05)
     return m
 
