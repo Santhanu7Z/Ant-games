@@ -1,5 +1,24 @@
 # character-artist
 
+## Vale · yard review
+
+**DONE** — Vale is a woman per the owner. The final independent reviewer recognized her immediately in portrait and full body and read the watchful strategist in her expression, posture and working hands. Added tapered pincers, curved brows, moving lashes, amber shell shading, an emerald leaf collar and a fitted silk sash with layered asymmetric panels. The garden map connects the posed hands with silk, loops and beads during idle, talk and walking. The train rises over the abdomen. Ember remains owner-approved at 1fa2b0d.
+
+Final blind review of the Godot 4.3 Forward+ build at 1440×810, yard quality 2. The preceding reviewer passed both portraits, sun and walk before the rear drape revision. Scores below are the fresh review of the complete final set.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 8 | 7 | 6 | 8 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 6 |
+| Happy | 8 | 7 | 6 | 8 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 6 |
+| Sun | 8 | 8 | 7 | 8 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
+| Walk | 8 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | — | 8 | 8 | 7 |
+| Follow | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | — | 8 | 8 | 7 |
+| Independent rear quarter | 8 | 8 | 7 | 7 | 8 | 8 | 7 | 7 | — | 8 | 8 | 7 |
+
+**IN PROGRESS** — FAIL at the three-round rear-view limit after baseline. Silhouette scored 9 and motion scored 8 for appeal and design. The robe probe improved from 0.79% overall penetration to zero intersections over 5,798 sampled cloth vertices in idle, walk, run, stop and turn. All 228 models passed scale with none unlisted. Godot character tests passed 89 with the seven unchanged Moss and Elder failures. Vale has 101,221 triangles. Only Vale changed in the manifest. Seating and all 36 drive channels match 3a53666. The thread transforms stayed finite through idle, walk, run, drive and idle, with the map hidden during run and drive.
+
+**NEXT STEP** — Split the train below the hips so heel plants remain visible. Gather silk around the waist. Give thread plies and beads more relief, and add depth and parallax to the embedded seed. Recheck the full gate. Resolve inconsistent older pronouns in docs/LORE.md with the narrative owner.
+
 ## Ember · yard review
 
 **DONE** — Three additional blind rounds in Godot 4.3 Forward+ at 1440×810, yard quality 2. Added a raised flame and rivets to the dented copper breastplate, darkened and fluted the iron guards, split the match base and wound two distinct bands around the shaft. Set the dark barb in a flared socket, differentiated trophy edges, rounded the rear head plates and broke up the regular glow on the limb joints.

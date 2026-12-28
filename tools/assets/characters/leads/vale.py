@@ -5,21 +5,21 @@ from body import Body, spec
 from craft import *
 from leads.pip import chain_weights
 
-SILK, SILK_D, JADE = srgb("#cdbb95"), srgb("#8d7b58"), srgb("#3d6a55")
-LEAF_G, THREAD, WOOD_D = srgb("#4f7a35"), srgb("#e4d8b8"), srgb("#4c3018")
+SILK, SILK_D, JADE = srgb("#d9d6c6"), srgb("#938897"), srgb("#176353")
+LEAF_G, THREAD, WOOD_D = srgb("#18805b"), srgb("#e4d8b8"), srgb("#4c3018")
 
 
 class Vale(Body):
     skin = "amber"
-    style = dict(low="folded", left="relaxed", idle_len=6.4, lean=1, energy=0.25, stride=0.96, tempo=0.82, sway=1.3, bob=0.3, swing=0.35, width=0.012, toe=4,
+    style = dict(weaver=True, low="folded", left="relaxed", idle_len=6.4, lean=1, energy=0.25, stride=0.96, tempo=0.82, sway=1.3, bob=0.3, swing=0.35, width=0.012, toe=4,
                  stand={"+hips": (0.014, 0, 0), "+hips_r": (0, -5, 0), "+chest": (2, 7, 3), "+head": (3, -4, -3),
                         "arm_r": (0.10, -0.24, -0.62), "arm_r_f": (-0.55, 0.50, -0.65), "arm_r_n": (-0.5, 0.35, 0.8), "arm_r_p": (1, -0.7, 0.2), "grip_r": 0.22,
                         "arm_l": (0.10, -0.32, -0.60), "arm_l_f": (-0.60, 0.30, -0.70), "arm_l_n": (-0.4, 0.6, 0.7), "arm_l_p": (1, -0.7, 0.2), "grip_l": 0.28,
                         "foot_l": (0.030, 0, -0.050), "foot_r": (0.030, 0, 0.045), "foot_r_a": (0, -16)})
 
     def __init__(self):
-        super().__init__(spec(scale=1.625, detail=0.70, torso_tris=9000, head_tris=12000, head_pad=0.08, nose=False,
-            head_y=1.425, head_r=(0.124, 0.175, 0.150), muzzle=(0.0, -0.110, -0.036, 0.070, 0.105, 0.106),
+        super().__init__(spec(scale=1.625, detail=0.91, torso_tris=9000, head_tris=21000, head_pad=0.08, nose=False,
+            head_y=1.425, head_r=(0.124, 0.175, 0.150), muzzle=(0.0, -0.105, -0.036, 0.073, 0.092, 0.106),
             thorax_y=1.060, thorax_r=(0.096, 0.150, 0.080), waist=0.026, shoulder=(0.098, 1.130, 0.004), shoulder2=(0.080, 1.020, -0.004),
             gaster_c=(0.0, 0.830, 0.110), gaster_r=(0.094, 0.098, 0.230), gaster_tilt=-0.30,
             hip=(0.056, 0.850, -0.006), leg=(0.402, 0.386), arm=(0.224, 0.220), arm2=(0.180, 0.176), hand=0.96, foot=0.92, toe=(0.030, 0.124),
@@ -28,11 +28,12 @@ class Vale(Body):
                         arm2=((0, 0.0140), (0.08, 0.0165), (0.28, 0.0180), (0.62, 0.0135), (1, 0.0125)),
                         leg1=((0, 0.0195), (0.10, 0.0255), (0.34, 0.0300), (0.68, 0.0195), (0.84, 0.0155), (0.92, 0.0225), (1, 0.0185)),
                         leg2=((0, 0.0165), (0.07, 0.0205), (0.22, 0.0230), (0.52, 0.0165), (0.82, 0.0135), (1, 0.0140))),
-            eye=dict(x=0.061, y=0.030, r=0.120, a=0.062, up=0.036, dn=0.031, slant=0.46, iris="#3a2412", white="#d9b878", lid=0.10, scowl=0.02, iris_size=0.050, socket="#7a430f", rim_shade=0.50),
-            brow=dict(r=0.0058, len=0.044, y=0.070, drop=0.012, tilt=-0.020, col="#6b3a0c"),
-            mouth=dict(y=-0.124, w=0.030, curve=0.004, smirk=0.003, lip=0.0042, lip_col="#8f4d14"),
+            eye=dict(x=0.069, y=0.029, r=0.099, a=0.058, up=0.039, dn=0.033, slant=0.32, lower_arc=0.29, iris="#23463b", white="#d9b878", lid=0.10, scowl=-0.032, cock=0.004, iris_size=0.044, socket="#7a430f", rim_shade=0.50),
+            brow=dict(r=0.0048, len=0.046, y=0.068, drop=0.022, tilt=-0.012, col="#6b3a0c"),
+            mouth=dict(y=-0.105, w=0.037, curve=0.010, smirk=0.003, lip=0.0051, lip_col="#a23e20"),
             antenna=(0.180, 0.230, 0.200), ant_dir=((0.22, 1, 0.20), (0.50, 0.95, 0.60), (0.60, 0.10, 0.90)), ant_r=0.82,
-            shell="#7c420c", face="#8f5012", dark="#4a2608", accent="#3d6a55"))
+            shell="#b36a16", face="#c88024", dark="#4a2608", accent="#176353"))
+        self._pincers()
         self._seed()
         self._robe()
         self._collar()
@@ -45,9 +46,9 @@ class Vale(Body):
         def f(p):
             q = p.copy()
             q[:, 0] = np.abs(q[:, 0])
-            d = ellipsoid(q, vec(0, 1.105, 0.002), vec(0.098, 0.080, 0.074) + grow)
+            d = ellipsoid(q, vec(0, 1.105, 0.002), vec(0.103, 0.085, 0.083) + grow)
             d = union(d, ellipsoid(q, vec(0.084, 1.132, 0.004), vec(0.032, 0.030, 0.036) + grow), 0.022)
-            d = union(d, ellipsoid(q, vec(0, 0.980, 0.004), vec(0.052, 0.120, 0.050) + grow), 0.036)
+            d = union(d, ellipsoid(q, vec(0, 0.980, 0.004), vec(0.049, 0.120, 0.046) + grow), 0.036)
             return union(d, capsule(p, vec(0, ny - 0.05, 0), head + [0, 0.02, 0], 0.030 + grow, 0.028 + grow), 0.028)
         return f
 
@@ -76,8 +77,8 @@ class Vale(Body):
             d = base(p)
             # A mask: tall smooth brow, long flat cheeks, a narrow chin; the skull is drawn back into a teardrop.
             d = union(d, capsule(q, vec(0, 0.060, 0.010), vec(0, 0.120, 0.170), 0.120, 0.034), 0.05)
-            d = union(d, ellipsoid(a, vec(0.066, -0.052, -0.080), vec(0.036, 0.026, 0.040)), 0.040)
-            d = union(d, ellipsoid(a, vec(0, -0.196, -0.082), vec(0.026, 0.030, 0.030)), 0.040)
+            d = union(d, ellipsoid(a, vec(0.063, -0.047, -0.086), vec(0.042, 0.036, 0.043)), 0.040)
+            d = union(d, ellipsoid(a, vec(0, -0.162, -0.082), vec(0.034, 0.026, 0.030)), 0.040)
             # One clean ridge from brow to mouth; edge of the mask runs behind the cheek.
             d = union(d, capsule(q, vec(0, 0.110, -0.128), vec(0, -0.050, -0.158), 0.007, 0.010), 0.030)
             edge = q[:, 2] + 0.012 - 0.22 * q[:, 1]
@@ -103,14 +104,76 @@ class Vale(Body):
             col = g(p, n)
             # Poured in swirls: honey against dark syrup.
             swirl = np.sin((p[:, 1] * 9 + p[:, 0] * 4 + 1.6 * noise(p, 5, 3)) * 2.2)
-            col = mix(col, srgb("#4a2206"), smooth(0.35, 0.95, swirl) * 0.50)
-            col = mix(col, srgb("#b87a22"), smooth(-0.5, -0.95, swirl) * 0.45)
+            col = mix(col, srgb("#854407"), smooth(0.35, 0.95, swirl) * 0.50)
+            col = mix(col, srgb("#e9a52d"), smooth(-0.5, -0.95, swirl) * 0.45)
             # Weaver's marks: three fine pale lines drawn down from each eye.
             q = np.abs((p - c) * [1, 0, 0]) + (p - c) * [0, 1, 1]
             for u, v in MARKS:
                 col = mix(col, srgb("#dcc48a"), np.exp(-(capsule(q, u, v, 0.0) / 0.0036) ** 2) * 0.9)
+            # Follow the curved face in projection, independent of cheek depth.
+            front = smooth(-0.05, -0.10, q[:, 2])
+            for i in range(3):
+                v = (-q[:, 1] - 0.022 + 0.004*i) / (0.066 - 0.011*i)
+                x = 0.046 + 0.015*i - 0.014*v
+                mark = np.exp(-((q[:, 0]-x)/0.003)**2) * smooth(0, 0.14, v) * smooth(1, 0.7, v)
+                col = mix(col, srgb("#ffe5a2"), front * mark)
+            # The seed and its tuft sit behind the curved rear surface.
+            back = smooth(0.055, 0.115, q[:, 2])
+            tuft = np.exp(-((q[:, 0]/0.008)**2 + ((q[:, 1]-0.052)/0.019)**2))
+            col = mix(col, srgb("#522912"), tuft*back)
+            for angle in np.linspace(0, 1.1, 5):
+                stem = capsule(q, vec(0, 0.060, 0), vec(0.050*np.sin(angle), 0.060+0.056*np.cos(angle), 0), 0)
+                # Project onto the curved mask, independent of the shell thickness.
+                strand = np.sqrt(np.maximum(0, stem*stem - q[:, 2]**2))
+                col = mix(col, srgb("#ffe6a7"), np.exp(-(strand/0.003)**2)*back*0.85)
             return col
         return f
+
+    def _hand(self, w, bone, k):
+        start = len(self.body)
+        super()._hand(w, bone, k)
+        # Slim the phalanges around their own centres without moving the joints.
+        for part in self.body[start+2:]:
+            rings = part.v.reshape(-1, 9, 3)
+            axis = rings[:, :8].mean(axis=1, keepdims=True)
+            along = np.linspace(0, 1, len(rings))[:, None, None]
+            rings[:] = axis + (rings - axis) * (0.80 - 0.24 * along)
+            # Turn the distal pad into the thread, leaving the knuckle seated.
+            if part.weights[0][0].startswith("fing2"):
+                side = 1 if part.weights[0][0].endswith("_r") else -1
+                rings[:, :, 0] -= side * 0.012 * along[:, :, 0]**2
+            part.n[:] = grid_normals(part.v, part.f)
+            part.rest, part.rest_n = part.v.copy(), part.n.copy()
+
+    def _eye_parts(self):
+        super()._eye_parts()
+        # Follow the lid curvature all the way out to the raised shell rim.
+        e = self.s["eye"]
+        t = np.linspace(0.11, 2.84, 30)
+        x = e["a"] * np.sign(np.cos(t)) * np.abs(np.cos(t))**0.90
+        y = e["up"] * np.sin(t)**0.9 + e["slant"]*x
+        z = -np.sqrt((e["r"]+0.006)**2 - x*x - y*y)
+        edge = self.eye_c + np.stack([x, y, z], 1) @ self.eye_rot.T
+        skin, _ = self.on_head(edge[:, 0], edge[:, 1] - self.head_c[1], 0.003)
+        edge[:, 2] = np.minimum(skin[:, 2], edge[:, 2]) - 0.004
+        ink = srgb("#301918")
+        lid = sweep(edge, np.linspace(0.0055, 0.001, len(t)), ink, HUSK, "lid_u_r", sides=7)
+        self.both(lid)
+        for i in range(3):
+            root = edge[3 + 3*i]
+            self.both(sweep([root, root + [0.011, 0.003, -0.012],
+                             root + [0.025 - 0.004*i, 0.016 + 0.003*i, -0.024]],
+                            [0.0042, 0.0028, 0.0004], ink, HUSK, "lid_u_r", sides=8))
+
+    def _pincers(self):
+        # Dark inner cutting edges on translucent honey tips.
+        root, _ = self.on_head(np.array([0.057]), np.array([-0.106]), 0.0)
+        t = np.linspace(0, 1, 15)
+        path = root + np.stack([0.011*t - 0.025*t**3, -0.041*t**1.6, 0.008 - 0.065*t + 0.021*t*t], 1)
+        r = np.interp(t, [0, 0.24, 0.63, 1], [0.009, 0.012, 0.008, 0.0005])
+        jaw = sweep(path, r, srgb("#893c0e"), GLOSS, "head", sides=16, up=(1, 0, 0))
+        jaw.c[:, :3] = mix(jaw.c[:, :3], srgb("#ffbc42"), smooth(0.006, 0.043, root[0, 1] - jaw.v[:, 1]))
+        self.both(jaw)
 
     def _seed(self):
         """A dandelion seed caught in her throat when she was cast, seen through the amber as a dark star."""
@@ -132,14 +195,14 @@ class Vale(Body):
         def bodice(p):
             # Wound from right shoulder to left hip, bare at her left shoulder; folds follow the winding.
             line = p[:, 1] - 1.0 - 0.62 * p[:, 0]
-            fold = np.sin(line * 2 * np.pi / 0.034 + 1.2 * noise(p, 9, 4))
-            d = chest(p) - 0.0125 - 0.0032 * fold
+            fold = np.sin(line * 2 * np.pi / 0.091 + 0.72 * noise(p, 9, 4))
+            d = chest(p) - 0.0175 - 0.0048 * fold
             top = p[:, 1] - 1.118 - 0.55 * p[:, 0]
             return np.maximum.reduce([d, top, 0.905 - p[:, 1], -(chest(p) - 0.002)]) * 0.9
 
         def dye(p, n):
             line = p[:, 1] - 1.0 - 0.62 * p[:, 0]
-            k = 0.5 + 0.5 * np.sin(line * 2 * np.pi / 0.034 + 1.2 * noise(p, 9, 4))
+            k = 0.5 + 0.5 * np.sin(line * 2 * np.pi / 0.091 + 0.72 * noise(p, 9, 4))
             return mix(np.tile(SILK, (len(p), 1)), SILK_D, (1 - k) * 0.6)
 
         def weights(v):
@@ -151,18 +214,32 @@ class Vale(Body):
         phi = np.linspace(0, 2 * np.pi, 46)
         q, _ = self.around(phi, np.full(46, 0.930) + 0.010 * np.sin(phi), 0.020)
         self.body.append(sweep(q, [0.0150] * 46, JADE, CLOTH, "chest", sides=9, caps=False, up=(0, 1, 0), squash=(0.55, 1.4)))
+        # A fitted leaf-green sash crosses the silk, edged with spun gold.
+        for y, r, color in ((0.952, 0.016, JADE), (0.969, 0.0034, THREAD), (0.913, 0.0034, THREAD)):
+            band, _ = self.around(phi, y + 0.010*np.sin(phi), 0.024)
+            self.body.append(sweep(band, [r]*len(band), color, CLOTH, "chest", sides=8,
+                                   caps=False, up=(0, 1, 0), squash=(0.64, 1.15)))
         self.cape = []
         # Three long panels of different length fall from the sash: a full one on her right, a slip on her left, a train behind.
-        for k, (a0, wide, ln, flare, seed) in enumerate(((1.20, 1.60, 0.640, 0.095, 1), (-0.72, 0.70, 0.420, 0.060, 2), (np.pi, 2.50, 0.820, 0.170, 3))):
+        for k, (a0, wide, ln, flare, seed) in enumerate(((1.50, 1.12, 0.640, 0.136, 1), (-1.40, 0.88, 0.420, 0.112, 2), (np.pi, 2.20, 0.735, 0.165, 3))):
             rear = k == 2
 
             def place(s, v, a0=a0, wide=wide, ln=ln, flare=flare, seed=seed, rear=rear):
                 az = a0 + s * wide * 0.5 * (1 + 0.12 * v)
                 r = 0.086 + 0.040 * smooth(0, 0.2, v) + flare * v ** 1.1
+                if not rear:
+                    # Open the walking slit over each thigh before the knee rises.
+                    r += 0.060 * smooth(0.012, 0.21, v)
+                pleat = 0.033 * np.sin(s * 9 + seed + 1.5 * v) * smooth(0.04, 0.5, v)
+                y = 0.925 - ln * v + 0.060 * s * v
                 if rear:
-                    r = r + 0.235 * smooth(0.0, 0.30, v) * np.exp(-(s * 1.15) ** 2)      # over the abdomen
-                pleat = 0.013 * np.sin(s * 9 + seed + 1.5 * v) * smooth(0.04, 0.5, v)
-                y = 0.925 - ln * v + 0.060 * s * v * (1 if k < 2 else 0.4) + (0.050 * np.sin(np.pi * np.clip(v / 0.40, 0, 1)) * np.exp(-(s * 1.6) ** 2) if rear else 0)
+                    # Rise from the sash over the tip of the upturned abdomen.
+                    # Keep the peak above it before the first swinging joint.
+                    hood = np.exp(-(s * 1.32)**2)
+                    r += (0.255 * smooth(0.0, 0.18, v) + 0.052 * np.exp(-((v-0.19)/0.15)**2)) * hood
+                    y += 0.213 * np.sin(np.pi * np.clip(v/0.26, 0, 1)) * hood
+                    y += v*v * (0.245 * smooth(-0.86, 0.32, s) - 0.04)
+                    pleat += 0.034 * np.sin(14*s - v*3.2) * smooth(0.10, 0.45, v)
                 rr = r + pleat
                 return np.stack([rr * np.sin(az), y, 0.006 - rr * np.cos(az)], 1)
             tops = (0.20, 0.45, 0.72)
@@ -181,9 +258,37 @@ class Vale(Body):
                 c = mix(np.tile(SILK, (len(uv), 1)), SILK_D, smooth(0.2, -0.8, np.sin(s * 9 + seed + 1.5 * v)) * 0.55)
                 # Dipped hem: jade climbing the cloth, and a woven border of small leaves.
                 c = mix(c, JADE, smooth(0.60, 0.95, v + 0.05 * np.sin(s * 13 + seed)) * 0.85)
-                leaf = (np.abs(((s * 6) % 1) - 0.5) < 0.30 * np.sin(np.pi * np.clip((v - 0.885) / 0.055, 0, 1)))
-                return mix(c, THREAD, leaf * 0.85)
-            self.cape.append(sheet(panel, 40, 34, 0.0045, silk, CLOTH, lambda uv, p, ch=ch: ch(uv[:, 1])))
+                return mix(c, JADE, smooth(0.94, 1.0, v))
+            self.cape.append(sheet(panel, 40, 34, 0.0065, silk, CLOTH, lambda uv, p, ch=ch: ch(uv[:, 1])))
+            # A second, shorter bias-cut layer falls from the same spring chain.
+            def overlay(u, v):
+                s = 2*u - 1
+                length = 0.59 + 0.16*s + 0.034*np.sin(7*s + seed)
+                p = place(s, v * length)
+                normal = p * [1, 0, 1]
+                normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+                return p + normal * (0.012 + 0.026*v**2 + 0.008*np.sin(10*s)*v)[:, None]
+
+            def border(uv):
+                u, v = uv.T
+                base = mix(np.tile(SILK, (len(u), 1)), JADE, 0.15 + 0.79*smooth(0.66, 0.95, v))
+                trim = smooth(0.92, 0.985, v) + 0.55*np.exp(-((v-0.83)/0.022)**2)
+                return mix(base, srgb("#f4ce80"), trim)
+
+            def drape(uv, p, ch=ch, seed=seed):
+                s = 2*uv[:, 0]-1
+                return ch(uv[:, 1]*(0.59 + 0.16*s + 0.034*np.sin(7*s+seed)))
+
+            self.cape.append(sheet(overlay, 33, 23, 0.005, border, CLOTH, drape))
+            # Running stitches cross the dipped border and move with the last link.
+            for centre in np.linspace(-0.94, 0.94, 22 if rear else 12):
+                u = np.linspace(-1, 1, 5)
+                seam = place(centre + 0.028*u, 0.905 + u*0.012)
+                normal = seam * [1, 0, 1]
+                normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+                seam += normal * (0.010 - 0.011*u*u)[:, None]
+                self.cape.append(sweep(seam, [0.0032]*5, THREAD, CLOTH, names[-1],
+                                       sides=5, caps=False))
             # Loose warp threads trail from the hem.
             rng = np.random.default_rng(seed)
             for u in np.linspace(-0.92, 0.92, 11):
@@ -199,7 +304,7 @@ class Vale(Body):
                 a = az0 + (az1 - az0) * u
                 q, d = self.around(a, np.full(len(u), 1.172), 0.012)
                 tall = h * np.sin(np.pi * np.clip(u * 0.92 + 0.04, 0, 1)) ** 0.55
-                return q + d * (0.018 + 0.080 * v ** 1.2 + 0.030 * np.sin(np.pi * v) * (v > 0.6))[:, None] + np.outer(tall * v - 0.020, (0, 1, 0)) - np.outer(0.022 * v ** 4, (0, 1, 0))
+                return q + d * (0.018 + 0.080 * v ** 1.2 + 0.028 * np.sin(np.pi * v) * smooth(0.44, 0.83, v))[:, None] + np.outer(tall * v - 0.020, (0, 1, 0)) - np.outer(0.012 * v ** 4, (0, 1, 0))
 
             def dye(uv, hue=hue):
                 s = uv[:, 1]

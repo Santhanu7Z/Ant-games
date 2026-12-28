@@ -22,6 +22,7 @@ uniform vec4 skin_through : source_color = vec4(0.0); // cast resin: light carri
 uniform bool juniper = false;
 uniform bool lacquer = false;
 uniform bool ember = false;
+uniform bool weaver = false;
 uniform bool felt = false;
 instance uniform float crest = 0.0;
 uniform bool gem = false; // resin is a clear stone centred on its rest origin, not burning coal
@@ -71,7 +72,7 @@ float detail_lod(vec2 uv, ivec2 size) {
 }
 
 vec4 pick(int kind, vec2 uv) {
-	if (juniper || lacquer || ember) {
+	if (juniper || lacquer || ember || weaver) {
 		if (kind == 2) {
 			return textureLod(bark_map, uv, detail_lod(uv, textureSize(bark_map, 0)));
 		}
@@ -101,7 +102,7 @@ void fragment() {
 	if (kind == 1 || kind == 6) {
 		vec2 uv = surf * s;
 		// Sculpted knots have no sheet UVs. Zero anisotropic gradients can produce NaNs.
-		if ((juniper || lacquer || ember) && kind == 1) {
+		if ((juniper || lacquer || ember || weaver) && kind == 1) {
 			d = all(equal(uv, vec2(0.0))) ? vec4(0.5) : textureLod(weave_map, uv, detail_lod(uv, textureSize(weave_map, 0)));
 		} else {
 			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv);
@@ -283,6 +284,45 @@ void fragment() {
 			EMISSION += col * vec3(0.41, 0.50, 0.61) * ao;
 			SPECULAR *= 0.42;
 			ROUGHNESS = max(ROUGHNESS, 0.62 + d.b * 0.14);
+		}
+	}
+	if (weaver) {
+		// The amber core scatters warm light through thin edges. Filaments
+		// sit just below the shell and shift with the viewing angle.
+		float side_light = smoothstep(-0.85, 0.85, dot(NORMAL, vec3(-0.62, 0.7, 0.32)));
+		if (kind == 0) {
+			vec2 at = rest.xy + 0.007 * view_dir_flat(VIEW) + rest.z * 0.36;
+			float strand = sin(at.x * 171.0 + 3.2 * sin(at.y * 24.0) + at.y * 82.0);
+			float inclusion = smoothstep(0.968, 1.0, strand) * (1.0 - smoothstep(0.001, 0.007, length(fwidth(at))));
+			float thin = pow(1.0 - facing, 1.7);
+			vec3 honey = mix(vec3(0.60, 0.168, 0.011), vec3(1.0, 0.53, 0.085), side_light);
+			float body = smoothstep(0.018, 0.29, COLOR.r);
+			float depth = smoothstep(0.05, 0.75, COLOR.g);
+			float limb = 1.0 - smoothstep(0.8, 1.0, rest.y);
+			honey *= mix(vec3(0.86, 0.59, 0.32), vec3(1.14, 1.25, 1.22), depth);
+			honey *= 1.0 - 0.32 * limb;
+			col = mix(col, honey * (0.52 + 0.5 * COLOR.g), 0.42 * body);
+			col += vec3(0.20, 0.115, 0.032) * inclusion * body;
+			EMISSION += honey * body * ao * (0.15 + 0.24 * side_light + thin * 0.70);
+			BACKLIGHT = honey * 0.57;
+			CLEARCOAT_ROUGHNESS = 0.34;
+			ROUGHNESS = clamp(ROUGHNESS, 0.30, 0.51);
+			RIM *= 0.32;
+		} else if (kind == 1) {
+			// Pearl sheen across the warp, cooler than the resin.
+			vec3 pearl = mix(vec3(0.42, 0.63, 0.75), vec3(1.0, 0.78, 0.66), side_light);
+			float weft = sin(surf.x * 620.0) * sin(surf.y * 515.0);
+			col *= vec3(0.78, 0.91, 1.06) * (0.88 + 0.12 * weft * (1.0 - smoothstep(0.002, 0.006, length(fwidth(surf)))));
+			EMISSION += col * pearl * ao * (0.54 + 0.48 * edge);
+			float fibre_light = pow(1.0 - abs(dot(NORMAL, normalize(vec3(0.63, 0.15, 0.76)))), 3.0);
+			EMISSION += vec3(0.15, 0.21, 0.24) * fibre_light * ao * COLOR.r;
+			ROUGHNESS = 0.57;
+			SPECULAR = 0.17;
+			RIM *= 0.26;
+			BACKLIGHT *= 0.13;
+		} else if (kind == 4) {
+			EMISSION += COLOR.rgb * vec3(0.34, 0.78, 0.69) * (0.62 + 0.68 * vein) * ao;
+			BACKLIGHT *= 0.38;
 		}
 	}
 	if (ember) {

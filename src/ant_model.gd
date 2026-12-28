@@ -104,6 +104,10 @@ func _ready() -> void:
 	_life.prepare(skeleton, info, mouth)
 	_life.eyes = eyes
 	skeleton.add_child(_life)
+	if shown == "vale":
+		var threads := preload("res://src/characters/vale_map.gd").new()
+		skeleton.add_child(threads)
+		threads.setup(skeleton, _blend, _life)
 
 func _process(delta: float) -> void:
 	if animate and _blend:

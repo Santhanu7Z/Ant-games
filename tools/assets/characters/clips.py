@@ -87,6 +87,20 @@ class Clips:
         return p
 
     # -- loops -----------------------------------------------------------
+    def _weave(self, p, phase):
+        # Alternate tension in the upper hands while the lower pair hold the map.
+        for side, sign in (("_r", 1), ("_l", -1)):
+            pull = sign * np.sin(phase)
+            p["arm"+side] = (0.28 + 0.075*pull, -0.14 + 0.095*pull, -0.61)
+            p["arm"+side+"_f"] = (-0.43, 0.67, -0.54)
+            p["arm"+side+"_n"] = (-0.4, 0.25, 0.82)
+            p["arm"+side+"_p"] = (1, -0.7, 0.2)
+            p["grip"+side] = 0.22 + 0.12*pull
+            p["low"+side] = (0.22 - 0.055*pull, -0.39 + 0.06*sign, -0.60)
+            p["low"+side+"_f"] = (-0.68, 0.23, -0.55)
+            p["low"+side+"_n"] = (-0.1, 0.50, 0.82)
+            p["low"+side+"_p"] = (1, -0.7, 0.1)
+
     def idle(self, u):
         y, p = self.y, self.base()
         b = np.sin(u * TAU)
@@ -103,6 +117,8 @@ class Clips:
             add(p, "arm" + s, (0.02 * b * k, 0.012 * b * k, 0.012 * slow * k))
         for s in ("_l", "_r"):
             add(p, "low" + s, (0.02 * b, 0.02 * b, 0))
+        if y.get("weaver"):
+            self._weave(p, u * 3 * TAU)
         tw = y["twitch"]
         if tw:
             snap = np.exp(-((u - 0.30) / 0.018) ** 2) - np.exp(-((u - 0.62) / 0.02) ** 2) + 0.7 * np.exp(-((u - 0.68) / 0.02) ** 2)
@@ -237,6 +253,8 @@ class Clips:
                     p["low_l"] = (0.29, -0.46+0.12*ph, -0.05-0.10*c)
                     p["low_l_f"] = (-0.42, -0.79, -0.17)
                     p["low_r"] = (0.26, -0.32+0.25*c, -0.42-0.18*c)
+        if y.get("weaver") and not run:
+            self._weave(p, u * TAU)
         q = np.sin((u - 0.12) * 2 * TAU)
         p["ant_r"] = (9 * (1 + run) * q + 14 * run, 4 * s1)
         p["ant_l"] = (9 * (1 + run) * np.sin((u - 0.16) * 2 * TAU) + 14 * run, -4 * s1)
