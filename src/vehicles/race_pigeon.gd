@@ -58,7 +58,7 @@ void fragment() {
 		if (kind == 1 && !FRONT_FACING) {
 			base = mix(base, vec3(0.42, 0.45, 0.50), UV2.y);      // a rock dove is white under the wing
 		}
-		vec2 g = texture(grain, UV).rg;
+		vec3 g = texture(grain, UV).rgb;
 		base *= g.r * 1.2;
 		rough = g.g;
 		NORMAL_MAP = texture(relief, UV).rgb;
@@ -66,9 +66,9 @@ void fragment() {
 		// The collar: green low down, violet above, shifting with the view and
 		// broken up feather by feather.
 		float edge = 1.0 - abs(dot(NORMAL, VIEW));
-		float turn = smoothstep(0.25, 0.85, COLOR.a) * 0.4 + edge * 0.9 - 0.1;
-		vec3 hue = mix(vec3(0.01, 0.20, 0.11), vec3(0.17, 0.03, 0.24), clamp(turn, 0.0, 1.0));
-		float glint = COLOR.a * smoothstep(0.0, 0.5, COLOR.a + (g.r - 0.75) * 0.9) * (0.55 + 0.45 * g.r);
+		float turn = smoothstep(0.25, 0.85, COLOR.a) * 0.4 + edge * 0.9 - 0.1 + (g.b - 0.5) * 0.75;      // each feather catches it at its own angle
+		vec3 hue = mix(vec3(0.01, 0.23, 0.13), vec3(0.20, 0.03, 0.22), clamp(turn, 0.0, 1.0));
+		float glint = COLOR.a * smoothstep(0.0, 0.5, COLOR.a + (g.r - 0.75) * 0.9) * (0.35 + 0.65 * smoothstep(0.55, 1.0, g.r + (g.b - 0.5) * 0.5));
 		base = mix(base, hue, min(1.0, glint * 1.15));
 		rough = mix(rough, 0.42, glint);
 		specular = mix(specular, 0.45, glint);
@@ -79,14 +79,17 @@ void fragment() {
 		float fleck = 0.85 + 0.3 * fract(sin(atan(p.y, p.x) * 41.0) * 93.7);
 		base = mix(vec3(0.82, 0.19, 0.004) * fleck, vec3(0.34, 0.03, 0.002), smoothstep(0.45, 0.72, r));
 		base = mix(vec3(0.004), base, smoothstep(0.38, 0.43, r));
-		base = mix(base, vec3(0.50, 0.38, 0.34), smoothstep(0.72, 0.77, r));
+		base = mix(base, vec3(0.20, 0.17, 0.17), smoothstep(0.74, 0.79, r));
 		base = mix(base, vec3(1.0), 1.0 - smoothstep(0.09, 0.13, length(p - vec2(0.17, 0.24))));
-		base *= mix(0.45, 1.0, smoothstep(0.75, 0.25, p.y + 0.15 * abs(p.x)));      // the brow's shadow
-		rough = r < 0.72 ? 0.08 : 0.6;
+		// A heavy lid, lower toward the bill, and the shadow under it.
+		float lid = p.y - (0.40 - 0.34 * p.x);
+		base *= mix(0.35, 1.0, smoothstep(0.0, -0.45, lid));
+		base = mix(base, vec3(0.045, 0.05, 0.062), smoothstep(-0.02, 0.03, lid));
+		rough = r < 0.74 && lid < 0.0 ? 0.05 : 0.6;
 		specular = 0.5;
 	} else {
-		rough = 0.5;
-		specular = 0.3;
+		rough = 0.34;      // satin horn and scale
+		specular = 0.55;
 	}
 	ALBEDO = base;
 	ROUGHNESS = rough;
@@ -98,7 +101,7 @@ void fragment() {
 	EMISSION = base * (kind == 3 || bare ? vec3(kind == 3 ? 0.22 : 0.03) : mix(0.07, 0.50, below * below) * vec3(1.55, 1.0, 0.55));
 	// Low sun shows through the flight feathers.
 	if (kind == 1) {
-		BACKLIGHT = (base * 0.45 + 0.03) * vec3(1.0, 0.62, 0.32) * (0.3 + 0.7 * UV.y);
+		BACKLIGHT = (base * 0.7 + 0.09) * vec3(1.0, 0.56, 0.24) * (0.3 + 0.7 * UV.y);
 	}
 }
 """
@@ -229,10 +232,10 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		# Off the ray at the very end, to hang over the road in front of him.
 		global_position = (spot + sun * up / maxf(0.2, sun.y)).lerp(spot + Vector3.UP * up, smoothstep(0.70, 1.0, u))
 		var flare := smoothstep(0.80, 0.99, u)
-		_pitch = lerpf(-0.65, 0.58, flare)
-		roll = 0.55 * sin(smoothstep(0.05, 0.92, u) * PI) - stage * 0.22 * flare
+		_pitch = lerpf(-0.65, 0.12, flare)
+		roll = 0.55 * sin(smoothstep(0.05, 0.92, u) * PI) - stage * 0.46 * flare
 		# Wings drawn back for the stoop, then thrown up and open, talons first.
-		_pose(lerpf(LEVEL, RAISED, flare), lerpf(1.0, 0.0, flare), 0.55 * flare, flare, 0.3 + 0.5 * flare, stage * 0.8 * flare)
+		_pose(lerpf(LEVEL, RAISED, flare), lerpf(1.0, 0.0, flare), 0.75 * flare, flare, 0.3 + 0.5 * flare, stage * 0.8 * flare)
 	elif t < LIFT:
 		if t < TAKE:
 			_perch = prey.global_position - face * REACH
@@ -243,16 +246,16 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		global_position = from.lerp(land, down) + Vector3.UP * sin(down * PI) * 1.5
 		# It comes down turning, to face him.
 		turn += swing
-		roll = 0.35 * sin(down * PI) - stage * 0.22 * (1.0 - down)
+		roll = 0.35 * sin(down * PI) - stage * 0.46 * (1.0 - down)
 		var beating := 1.0 - smoothstep(TAKE - 0.25, TAKE, t)
 		var peck := smoothstep(TAKE - 0.20, TAKE - 0.02, t) * (1.0 - smoothstep(TAKE - 0.02, TAKE + 0.13, t))
 		var gulp := smoothstep(TAKE + 0.25, TAKE + 0.5, t)
-		_pitch = lerpf(0.58, 0.0, down) - peck * 0.42 + gulp * 0.12
+		_pitch = lerpf(0.12, 0.0, down) - peck * 0.42 + gulp * 0.12
 		# The first stroke is the gust; on the ground it keeps the wings raised.
 		var wings := _beat((t - GUST) * 3.6) if beating > 0.5 else RAISED + 0.05 * sin(t * 9.0)
 		# The bill gapes on the way down and shuts on him.
 		var gape := 0.8 * (1.0 - smoothstep(TAKE - 0.04, TAKE, t)) + 0.42 * smoothstep(TAKE - 0.04, TAKE, t)
-		_pose(wings, 0.0, lerpf(0.55, 0.15, down) + peck * 1.15 - gulp * 0.2, 1.0 - down, gape, stage * (0.8 * (1.0 - down) - 0.55 * smoothstep(TAKE - 0.05, TAKE + 0.2, t)))
+		_pose(wings, 0.0, lerpf(0.75, 0.15, down) + peck * 1.15 - gulp * 0.2, 1.0 - down, gape, stage * (0.8 * (1.0 - down) - 0.55 * smoothstep(TAKE - 0.05, TAKE + 0.2, t)))
 		_left = global_position
 	else:
 		var w := t - LIFT

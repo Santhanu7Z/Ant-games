@@ -117,12 +117,12 @@ func burst(at: Vector3, strength: float) -> void:
 ## with scraps of leaf and down in it.
 func gust(at: Vector3, ahead: Vector3) -> void:
 	for kind in range(2):
-		var p := _cloud(170 if kind == 0 else 70, 1.5 if kind == 0 else 2.4)
+		var p := _cloud(230 if kind == 0 else 90, 1.5 if kind == 0 else 2.4)
 		p.one_shot = true
 		p.explosiveness = 0.86
 		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 		p.emission_ring_axis = Vector3.UP
-		p.emission_ring_radius = 9.0
+		p.emission_ring_radius = 7.0
 		p.emission_ring_inner_radius = 2.0
 		p.emission_ring_height = 0.4
 		p.direction = -ahead + Vector3.UP * (0.05 if kind == 0 else 0.5)
@@ -132,9 +132,9 @@ func gust(at: Vector3, ahead: Vector3) -> void:
 		p.initial_velocity_max = 34.0
 		p.damping_min = 14.0
 		p.damping_max = 24.0
-		p.scale_amount_min = 3.0
-		p.scale_amount_max = 7.5
-		p.color = Color(0.86, 0.77, 0.64, 0.5)
+		p.scale_amount_min = 1.8
+		p.scale_amount_max = 5.0
+		p.color = Color(1.0, 0.80, 0.54, 0.42)
 		if kind == 1:
 			p.mesh = _scrap()
 			p.gravity = Vector3(0, -7.0, 0)
