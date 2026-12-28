@@ -6,6 +6,7 @@ const SUN_TOWARD := Vector3(0.52, 0.45, -0.79)
 var kit
 var sun: DirectionalLight3D
 var environment: Environment
+var focus: CameraAttributesPractical
 
 func _ready() -> void:
 	name = "Atmosphere"
@@ -24,6 +25,12 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	# Above the clover the eye focuses at infinity. A camera with authored
+	# attributes (including the opening film) overrides this world default.
+	if focus:
+		var low := 1.0 - smoothstep(2.4, 6.5, cam.global_position.y)
+		focus.dof_blur_far_enabled = low > 0.01
+		focus.dof_blur_amount = 0.105 * low
 	var rise := smoothstep(6.0, 40.0, cam.global_position.y)
 	sun.directional_shadow_max_distance = lerpf([35.0, 50.0, 60.0][kit.quality], 220.0, rise)
 	environment.fog_density = lerpf(FOG, FOG * 0.36, rise)
@@ -131,6 +138,11 @@ func _make_environment(q: int) -> void:
 		env.volumetric_fog_sky_affect = 0.0
 	var holder := WorldEnvironment.new()
 	holder.environment = env
+	if q == 2:
+		focus = CameraAttributesPractical.new()
+		focus.dof_blur_far_distance = 19.0
+		focus.dof_blur_far_transition = 36.0
+		holder.camera_attributes = focus
 	add_child(holder)
 
 func _add_motes() -> void:

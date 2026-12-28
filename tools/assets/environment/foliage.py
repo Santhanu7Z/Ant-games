@@ -116,7 +116,7 @@ def blade(m, origin, yaw, h, w, bend, col0="#4b6b20", col1="#a6c650", segs=6, tw
         c = mix(col0, col1, v ** .8) * (1.10 if u == .5 else .96)
         c = c * (0.5 + 0.5 * min(1, v * 3)) if v < .34 else c
         return np.append(mix(c, "#c9a95a", dry * max(0, v - .6) * 2.2), 0.75)
-    m.sheet(pt, 5, max(9, segs), mat, col, lambda u, v: (0.5 + (0.12 + u * .76) * 0.5, v * .98 + .01))
+    m.sheet(pt, 7, max(14, segs), mat, col, lambda u, v: (0.5 + (0.12 + u * .76) * 0.5, v * .98 + .01))
 
 
 def rosette(seed, n, L, w, cols, rise=(.5, 1.1), ruffle=.03):
@@ -147,7 +147,14 @@ def rosette(seed, n, L, w, cols, rise=(.5, 1.1), ruffle=.03):
             c = mix(cols[0], cols[1], min(1, .15 + .75 * v + .2 * k))
             c = mix(c, cols[2], .75 * (e < .05) + .30 * (e > .96))
             return np.append(c * (.55 + .45 * min(1, v * 2.5)), .85)
-        m.sheet(pt, 15, 21, "plant", col, lambda u, v: (.5 + (.03 + u * .94) * .5, v * .96 + .02))
+        m.sheet(pt, 21, 27, "plant", col, lambda u, v: (.5 + (.03 + u * .94) * .5, v * .96 + .02))
+        # Rounded lip and paired ribs follow the same curved sheet.
+        for side in (-1, 1):
+            edge = [pt(.5 + side * .496, v) for v in np.linspace(.19, 1, 25)]
+            m.tube(edge, [.007 * L, .004 * L], "plant", cols[1], cols[2], 5, 25, seed=i)
+            for start in (.22, .38, .54, .70):
+                rib = [pt(.5 + side * .46 * t, start + .22 * t ** 1.6) for t in np.linspace(0, 1, 10)]
+                m.tube(rib, [.008 * L, .001 * L], "plant", mix(cols[1], cols[2], .36), None, 5, 10, seed=i)
     return m
 
 
@@ -378,7 +385,30 @@ def dandelion_leaves(m, n, L):
         m.sheet(pt, 5, 19, "plant", lambda u, v: np.append(mix("#4c6e22", "#8db045", v), .8), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .98))
 
 
-def dandelion(seed, h, puff):
+def seed_ladder(m, h):
+    """Flax ladder tied to a seed stalk. Use its wind shader so the ties stay put."""
+    path = curve([v3(0, 0, 0), v3(-.06 * h, h * .5, 0), v3(.08 * h, h, .05 * h)], 9)
+    front = unit(v3(-.57, 0, -.82))
+    side = np.cross(UP, front)
+    flax, pale = "#b67428", "#ffda7a"
+
+    def strand(points, r, colour):
+        start = len(m.f)
+        m.tube(points, r, "plant", colour, pale, 7, len(points), alpha=.24, caps=False)
+        for j in range(start, len(m.f)):
+            m.uv[j] = [NEUTRAL] * len(m.f[j])
+
+    for sign in (-1, 1):
+        strand([p + front * .16 + side * sign * .32 for p in path[:7]], .034, flax)
+    for i in range(13):
+        p = (path[i//2] + path[(i+1)//2]) * .5 + front * .16
+        strand([p - side * .41, p + UP * (.025 * math.sin(i)), p + side * .41], .045, "#814329")
+        if i % 4 == 0:
+            strand([p + side * (.36 * math.cos(a)) + front * (.16 * math.sin(a) - .115) + UP * (.011 * a)
+                    for a in np.linspace(0, 2 * TAU, 38)], .032, pale)
+
+
+def dandelion(seed, h, puff, harvest=False):
     m = Mesh(seed)
     top = v3(.08 * h, h, .05 * h)
     stem(m, [v3(0, 0, 0), v3(-.06 * h, h * .5, 0), top], .10, .08, 7, 9, "#a9b45a", "#8a7a45")
@@ -391,6 +421,8 @@ def dandelion(seed, h, puff):
             r = math.sqrt(1 - y * y)
             d = v3(r * math.cos(a), y, r * math.sin(a))
             R = 1.05 * m.rng.uniform(.94, 1.04)
+            if harvest and d[0] > .55 and d[1] > -.1 and i % 5:
+                continue
             s = unit(np.cross(d, v3(.2, .9, .3)))
             t = np.cross(d, s)
             p = top + d * R * .82
@@ -425,6 +457,8 @@ def dandelion(seed, h, puff):
             petals(m, top + v3(0, .05, 0), n, L, .075, t, "#dc9716", "#ffd63c", 0, 2, 3, .1)
     fix_neutral(m)
     dandelion_leaves(m, 7, 2.6)
+    if harvest:
+        seed_ladder(m, h)
     return m
 
 
@@ -657,6 +691,7 @@ if __name__ == "__main__":
         "moss_mat_a": moss_cushion(26, .50, 1780), "moss_mat_b": moss_cushion(27, .42, 1330), "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),
         "mound_a": moss_mound(23, 1.5, 1.5, 1500), "mound_b": moss_mound(24, 2.3, 2.4, 2300), "mound_c": moss_mound(25, .8, .6, 700),
         "daisy_a": daisy(31, 6.5), "daisy_b": daisy(32, 4.6), "dandelion": dandelion(33, 5.6, False), "dandelion_puff": dandelion(34, 6.4, True),
+        "dandelion_harvest": dandelion(34, 6.4, True, harvest=True),
         "violet": violet(35), "parachute": parachute(37), "fern": fern(36, 8, 4.2),
         "mushroom_a": mushroom(41, 1.5, .8, "#a8552c", "#d98a4a"), "mushroom_b": mushroom(42, .8, .42, "#b98a4a", "#e6c07c"),
     }

@@ -90,7 +90,17 @@ def nest():
         p = front[g.integers(len(front))]
         fungus(m, p + v3(.03, 0, 0), .09 + .26 * g.random() ** 2, rot("z", -16), g.random() < .66, i)
     for x, z, h, warm in ((1.5, 1.05, .75, 0), (1.9, 1.28, .48, 0), (1.35, -1.12, .62, 1), (1.85, -1.3, .40, 1), (.9, -1.0, .9, 0)):
+        # Curl the rim, veil flecks and gills together, keeping the foot planted.
+        start = len(m.v)
         glow_mushroom(m, x, z, h, warm)
+        phase = x * 5 + z * 3
+        for v in m.v[start:]:
+            dx, dz = v[0] - x, v[2] - z
+            a = math.atan2(dz, dx)
+            rim = min(1, math.hypot(dx, dz) / (.44 * h)) ** 2
+            v[1] += rim * h * (.085 * math.sin(a + phase) + .029 * math.cos(4 * a + phase))
+            v[0] += h * .085 * math.sin(phase) * (v[1] / h) ** 2
+            v[2] += dz * rim * .09 * math.sin(3 * a + phase)
 
     # Earth pellets the diggers stacked, and stones wedged into the mound.
     surf = [p for p in m.v[:n_mound] if p[1] > .1 and p[0] < 3.2 and not (p[0] > -2 and abs(p[2]) < 1.7 and p[1] < 3.0)]
@@ -145,6 +155,13 @@ def workshop():
     top = .68
     for z in (-.70, -.24, .23, .69):
         m.plank((-1.62 + g.uniform(-.1, .04), top - .11, z), (1.62 + g.uniform(-.04, .12), top - .11, z), .455, .22, "wood", "#c0905a", "#8a5f38", UP, .015, 12, .16)
+    # Splintered ends and compression along the two outer shoulders.
+    for j, v in enumerate(m.v):
+        end = max(0, min(1, (abs(v[0]) - 1.38) / .22))
+        split = (.5 + .5 * math.sin(54 * v[2] + v[0])) ** 3
+        v[0] -= math.copysign(end * (.055 * split + .024 * math.sin(17 * v[2])), v[0])
+        v[1] -= end * split * .027
+        m.c[j][:3] *= 1 - .28 * end * split
     # Years of use: saw nicks, knife scores, a knot or two and dried paint rings.
     for i in range(26):
         x, z = g.uniform(-1.5, 1.5), g.choice((-.70, -.24, .23, .69)) + g.uniform(-.17, .17)
@@ -255,8 +272,8 @@ def shaving(m, g):
 
     def pt(u, v):
         k = s * (1.15 - .6 * v)
-        return c + d * (k * math.sin(v * turns)) + UP * (s - k * math.cos(v * turns)) + e * ((u - .5) * w * 2 + v * .07) + UP * .008 * (2 * u - 1)**2
-    m.sheet(pt, 5, 26, "plant", lambda u, v: np.append(mix("#bf8141", "#f6dcaa", .55 * v + .45 * math.sin(math.pi * u)), .63), lambda u, v: (.985, .02))
+        return c + d * (k * math.sin(v * turns)) + UP * (s - k * math.cos(v * turns)) + e * ((u - .5) * w * (2.35 - 1.95 * v**3) + v * .07) + UP * .008 * (2 * u - 1)**2
+    m.sheet(pt, 5, 26, "plant", lambda u, v: np.append(mix("#bf8141", "#f6dcaa", .34 * v + .44 * math.sin(math.pi * u) + .21 * math.sin(u * 24 + v * 3)**2), .63), lambda u, v: (.985, .02))
 
 
 def tools(m, z):

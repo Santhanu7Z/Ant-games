@@ -137,6 +137,13 @@ static func overlook(p: Vector2) -> bool:
 			return true
 	return false
 
+static func wheel_distance(p: Vector2) -> float:
+	var nearest := INF
+	for trail in TRAILS:
+		var line := Geometry2D.get_closest_point_to_segment(p, trail[0], trail[1])
+		nearest = minf(nearest, absf(p.distance_to(line) - float(trail[2]) * 0.42))
+	return nearest
+
 static func trail_distance(p: Vector2) -> float:
 	return minf(_original_trail_distance(p), load_distance(p))
 
@@ -202,7 +209,7 @@ static func relief(p: Vector2, lump: float, roll: float) -> float:
 	var rim := minf(minf(p.x - HERO.position.x, HERO.end.x - p.x), minf(p.y - HERO.position.y, HERO.end.y - p.y))
 	return h * smoothstep(0.0, 5.0, rim) * smoothstep(0.71, 1.4, d)
 
-## Hand-placed plants: model, x, z, size, optional yaw in radians.
+## Hand-placed plants: model, x, z, size, optional yaw in radians and optional mesh variant.
 const SPECIMENS = [
 	["mound_b", -5.9, -11.9, 0.62], ["mound_a", -7.2, 2.6, 0.9], ["mound_b", 9.4, 1.0, 0.85], ["mound_a", 5.2, 14.4, 1.0], ["mound_c", 4.6, 1.3, 0.8],
 	["mound_a", -6.2, 14.8, 1.1], ["mound_b", -11.2, -20.2, 0.7], ["mound_a", 20, -19, 1.0], ["mound_c", 17.4, -21, 1.0], ["mound_c", 23.3, -18, 1.1],
@@ -214,7 +221,7 @@ const SPECIMENS = [
 	["daisy_b", 13.6, 11.8, 0.5], ["daisy_b", 15.6, 11.4, 0.6], ["daisy_a", 18.8, 12.0, 0.47], ["daisy_b", 12.2, 9.4, 0.48], ["violet", 11.6, 13.2, 1.0], ["violet", 12.5, 12.5, 0.61], ["violet", 14.6, 12.6, 0.65], ["violet", 16.8, 12.2, 1.0], ["violet", 13.2, 10.6, 0.68],
 	# Fixed yaw on the hill keeps seed heads clear of their neighbours as they sway.
 	["dandelion_puff", 17.5, 7.0, 1.07, 0.0], ["dandelion_puff", 19.0, 4.2, 1.07, 2.0],
-	["dandelion_puff", 11.4, 6.55, 0.99, 2.2], ["dandelion_puff", 21.0, 9.6, 1.04, 0.0],
+	["dandelion_puff", 11.4, 6.55, 0.99, 2.2, "dandelion_harvest"], ["dandelion_puff", 21.0, 9.6, 1.04, 0.0],
 	["dandelion_puff", 12.6, 8.6, 0.8, 2.0], ["dandelion_puff", 23.6, 11.6, 1.23, 0.0],
 	["dandelion", 16.0, 4.4, 0.9], ["dandelion", 13.0, 6.0, 0.8],
 	["dandelion_puff", -20.0, -3.4, 1.0], ["dandelion_puff", 24.5, -34.5, 1.0], ["dandelion_puff", 34.5, -5.6, 1.0],

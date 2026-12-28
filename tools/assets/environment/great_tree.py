@@ -278,6 +278,40 @@ def rope_walk(m, a, b, sag=2.2):
             m.tube([p + s * k * .6, p + s * k * .6 + UP * 1.2], .025, "thread", "#b8924c", None, 4, 2, caps=False)
 
 
+def landing(m, angle, height, length):
+    """Braced loading pier with woven leaf sails above the hoist."""
+    root, out = on_bark(angle, height)
+    side = np.cross(UP, out)
+    tip = root + out * length
+    for sign in (-1, 1):
+        foot = root - out * 6 + side * sign * 3.2
+        end = tip + side * sign * 3.2
+        m.twig(foot - UP, end - UP, .68, BARK, 10, 18, .025, 1, col2=BARK2)
+        m.twig(foot - UP * 15, end - UP * 1.4, .58, BARK, 10, 18, .024, 1, col2=BARK2)
+        m.wrap(end - UP, out, .72, 5, .095)
+        m.tube([foot + UP * 24, root + out * length * .44 + UP * 10 + side * sign * 3.2, end], .20, "thread", YELLOW, YELLOW2, 7, 18)
+    n = int((length + 4) / .55)
+    for j in range(n):
+        p = root + out * (-4 + .55 * (j + .5))
+        width = 4.9 + .25 * math.sin(j * 1.3)
+        m.plank(p - side * width, p + side * width, .53, .52, col="#a76b3e", segs=6)
+    rail(m, [tip + side * x for x in np.linspace(-4.6, 4.6, 14)])
+    posts = []
+    for i, dist in enumerate((length - 13, length - 1)):
+        centre = root + out * dist
+        high = centre + UP * (11.5 if i == 0 else 6.2)
+        m.twig(centre - UP * 2, high + UP, .40, BARK, 9, 12, .02, 1, col2=BARK2)
+        m.twig(high - side * 6, high + side * 6, .28, BARK, 9, 10, .025, 1, col2=BARK2)
+        m.wrap(high, UP, .48, 5, .085)
+        for sign in (-1, 1):
+            lantern(m, high + side * sign * 4.7 - UP * .8, 1.15)
+        posts.append(high)
+    for i in range(4):
+        a, b = -5 + 2.5 * i, -2.4 + 2.5 * i
+        leaf_panel(m, posts[1] + side*a, posts[1] + side*b, posts[0] + side*b,
+                   posts[0] + side*a, "#c56522" if i % 2 else "#9c9624", "#ffcf58", sag=.85, seed=i)
+
+
 def town(m, wood):
     """Everything the ants built, at ant size: treads 0.4 high, rails at 1.25, windows half a centimetre."""
     survey(wood)
@@ -359,6 +393,8 @@ def town(m, wood):
     for p, nrm in surface(wood, 5, FORK + 5, lambda p: 26 < p[2] < 150 and -14 < p[0] < 52 and p[1] < FORK + 22):
         if G.random() < .085 * (.35 + max(0, fbm(p * .10, 1, 2, 31)) * 5):
             moss.append([round(float(q), 2) for q in (*p, *nrm, G.uniform(.8, 1.9))])
+    landing(m, -2.82, 98, 28)
+    landing(m, -.44, 71, 22)
     print("huts", len(huts), "moss", len(moss))
     return {"huts": [[round(float(q), 3) for q in h] for h in huts], "moss": moss}
 

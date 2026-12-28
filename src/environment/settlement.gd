@@ -25,7 +25,7 @@ const PIECES = [
 ## Bunting spans: ends in world space.
 const LINES = [
 	[Vector3(-3.7, 2.9, -1.3), Vector3(4.5, 3.1, -1.6)],
-	[Vector3(4.9, 3.6, -3.4), Vector3(-8.4, 4.2, -3.9)],
+	[Vector3(4.9, 3.92, -3.4), Vector3(-8.4, 4.55, -3.9)],
 ]
 ## Canopy clover: model, x, z, yaw, scale
 const CANOPY = [
@@ -35,6 +35,7 @@ const CANOPY = [
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
 const GOBOS = [
+	[2.8, 0.2, 7.2, 1.3, 0.68], [-3.0, 3.8, 7.0, 1.75, 0.86],
 	[-5.4, -7.6, 9.0, 0.5, 0.9], [-3.6, 5.0, 8.0, 2.4, 0.7], [-10.9, 0.0, 8.0, 0.8, 0.75], [5.8, 5.6, 9.5, 2.2, 0.8], [-8.0, -1.0, 9.0, 1.4, 0.9], [7.5, -10.0, 10.0, 0.2, 1.0],
 	[-2.6, -15.0, 10.0, 2.7, 1.0], [-14.0, -14.0, 9.0, 1.0, 1.0], [15.0, -8.0, 10.0, 1.9, 1.0], [-1.0, -20.5, 10.0, 0.4, 1.1],
 	[27.0, -13.0, 10.0, 0.9, 1.1], [1.0, 12.5, 9.0, 1.2, 1.0],
@@ -45,8 +46,8 @@ func _ready() -> void:
 	name = "Settlement"
 	for p in PIECES:
 		var piece: MeshInstance3D = kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
-		if p[0] == "workshop":
-			# Retain the chased steel and moulded grooves at the approach distance.
+		if p[0] in ["workshop", "nest"]:
+			# Keep the thimble dimples and mushroom gills visible on approach.
 			piece.lod_bias = 8.0
 		if p[0] in ["fence", "lamp", "rack"]:
 			piece.create_trimesh_collision()
@@ -77,6 +78,16 @@ func _ready() -> void:
 	_light(Vector3(6.3, 2.1, -5.4), Color("#ffa044"), 1.6, 5.0)
 	_light(Vector3(9.65, 2.3, -5.9), Color("#ffa044"), 1.4, 4.5)
 	_light(Vector3(5.9, 1.3, 4.9), Color("#ff9438"), 1.2, 4.0)
+	if kit.quality == 2:
+		# Light leaking through the gap in the leaf canopy falls on the axle.
+		var pool := SpotLight3D.new()
+		add_child(pool)
+		pool.look_at_from_position(Vector3(8.9, 3.0, -5.6), Vector3(7.8, 0.68, -5.0))
+		pool.light_color = Color("#ffdf9b")
+		pool.light_energy = 3.2
+		pool.spot_angle = 32.0
+		pool.spot_range = 3.7
+		pool.shadow_enabled = true
 	_collision()
 
 func _gobos() -> void:
@@ -96,6 +107,9 @@ func _nest_light() -> void:
 	_light(m * Vector3(2.0, 0.7, -0.5), Color("#3fd8c4"), 3.0, 4.2)
 	_light(m * Vector3(3.3, 2.2, 0.75), Color("#ffa044"), 1.4, 4.0)
 	if kit.quality > 0:
+		# Cool light from the paired caps grazes the board edges.
+		for side in [-1.0, 1.0]:
+			_light(m * Vector3(1.85, 0.52, side), Color("#50d9ce"), 0.88, 2.1)
 		_spores(m * Transform3D(Basis.IDENTITY, Vector3(1.2, 1.1, 0)))
 
 func _spores(at: Transform3D) -> void:
@@ -155,5 +169,5 @@ func _collision() -> void:
 	kit.block(self, Vector3(4.9, 2.6, 0.25), Transform3D(Basis.IDENTITY, Vector3(7.65, 1.3, -7.15)))
 	kit.pillar(self, 10.55, -6.2, 0.6, 1.7)
 	kit.pillar(self, -7.0, 8.2, 1.3, 0.6)
-	for p in [Vector2(5.1, -3.25), Vector2(11.35, -3.8)]:
+	for p in [Vector2(5.1, -3.25), Vector2(11.86, -3.8)]:
 		kit.pillar(self, p.x, p.y, 0.18, 3.5)

@@ -138,7 +138,7 @@ func _specimens() -> void:
 		var pose := _pose(Vector2(f[1], f[2]), f[3], 0.05)
 		if f.size() > 4:
 			pose = kit.at(f[1], f[2], f[4], f[3], pose.origin.y)
-		feature.add(_m(f[0]), pose, _tint())
+		feature.add(_m(f[5] if f.size() > 5 else f[0]), pose, _tint())
 	instances += feature.flush(self)
 	var small := PlantScatter.new(24.0, 50.0, false)
 	small.detail = 4.0
@@ -152,6 +152,7 @@ func _specimens() -> void:
 func _stones() -> void:
 	var grit := Scatter.new(18.0, 26.0, false)
 	var rock := PlantScatter.new(28.0, 80.0, true)
+	rock.detail = 5.0
 	var names := ["stone_a", "stone_b", "stone_c", "stone_d"]
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
@@ -245,14 +246,27 @@ func _near_ground() -> void:
 			var islands := smoothstep(0.53, 0.70, broad.g * 0.6 + near.r * 0.5) * smoothstep(-3.8, -0.9, d) * 0.95
 			var cover := maxf(smoothstep(-0.9, 0.7, d + (near.g - 0.5) * 2.2 + (broad.r - 0.5) * 1.3), islands)
 			if cover > 0.42 and not Layout.in_soil(p):
-				mats.add(_m("moss_mat_a" if rng.randf() < 0.6 else "moss_mat_b"), _pose(p, rng.randf_range(0.85, 1.25), 0.25, 0.03, 1.0), _tint(0.9))
+				var mat := _m("moss_mat_a" if rng.randf() < 0.6 else "moss_mat_b")
+				var bed := _pose(p, rng.randf_range(0.85, 1.25), 0.25, 0.03, 1.0)
+				# Keep the last fringe low where traffic breaks the cushions into islands.
+				bed.basis.y *= lerpf(0.32, 1.0, smoothstep(0.42, 0.84, cover))
+				mats.add(mat, bed, _tint(0.9))
+				# Seed grit between shoots without advancing the planting generator.
+				if cover < 0.73 and near.g > 0.39:
+					var grit := bed
+					grit.origin += Vector3(near.r - 0.5, 0.0, near.b - 0.5)
+					grit.origin.y = kit.height(grit.origin.x, grit.origin.z)
+					earth.add(kit.mesh(&"rocks", "crumbs_c"), grit, Color.WHITE)
 			else:
 				# Trodden earth lies flat in the middle and breaks up toward the sides.
 				var press := smoothstep(-2.6, -0.4, d)
 				var pose := _pose(p, rng.randf_range(0.9, 1.15), 0.0, 0.02, 1.0)
-				pose.basis.y *= lerpf(0.52, 1.0, press)
+				# Carry the wheel ruts painted by ground.gdshader through the mesh.
+				var lane := Layout.wheel_distance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
+				var worn := (1.0 - smoothstep(0.05, 0.52, lane)) * (1.0 - smoothstep(0.35, 0.75, broad.b))
+				pose.basis.y *= lerpf(0.30, 0.79, press) * (1.0 - 0.76 * worn)
 				pose.origin.y -= lerpf(0.005, 0.009, press)
-				var v := rng.randf_range(0.84, 1.10) * lerpf(1.02, 0.88, press)
+				var v := rng.randf_range(0.84, 1.10) * lerpf(1.02, 0.88, press) * (1.0 - 0.15 * worn)
 				earth.add(kit.mesh(&"rocks", "plates_a" if rng.randf() < 0.5 else "plates_b"), pose, Color(v, v, v))
 	instances += mats.flush(self) + earth.flush(self)
 
@@ -273,8 +287,10 @@ func _drifting_seeds() -> void:
 	process.initial_velocity_min = 0.25
 	process.initial_velocity_max = 0.9
 	process.gravity = Vector3(-0.012, -0.006, 0.004)
-	process.angle_min = -25.0
-	process.angle_max = 25.0
+	process.angle_min = -54.0
+	process.angle_max = 47.0
+	process.angular_velocity_min = -12.0
+	process.angular_velocity_max = 12.0
 	process.turbulence_enabled = true
 	process.turbulence_noise_strength = 0.5
 	process.turbulence_noise_scale = 5.0

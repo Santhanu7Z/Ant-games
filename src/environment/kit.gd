@@ -119,7 +119,7 @@ func _create(name: String) -> Material:
 		"window":
 			return shader("glow", {"noise_tex": texture("noise"), "energy": 7.0})
 		"glowcap":
-			return shader("glow", {"noise_tex": texture("noise"), "energy": 1.1})
+			return shader("glow", {"noise_tex": texture("noise"), "energy": 1.1, "cap": true})
 		"glow":
 			return shader("glow", {"noise_tex": texture("noise")})
 	# Everything else shares one painted-prop shader with a different grain.

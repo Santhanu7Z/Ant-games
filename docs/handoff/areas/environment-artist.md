@@ -125,3 +125,23 @@ Godot 4.3 environment, wake, dandelion_hill, pond_mirror and shared_materials ra
 | right (judge) | 6 | 7 | 7 | 7 | 6 | 7 | 6 | — | 8 | 8 |
 
 The oak's thicker ropes and bridge runners now resolve against sky, but at full-tree distance the village still reads too small. Next, stage a cluster of joined platforms in a gap between branches and shape a local shaft of warm light on the trunk. Ground and home need graded grit between cushions and plates, worn wheel tracks and sculpted mushroom lips. Hill needs thicker rolled leaf edges and less overlap with daisies. Workshop needs chipped bench ends and tapered shavings against a darker tool wall. The judge wants a passage through the rear fungus mass in S2. That conflicts with preserving the approved comb, so retain it pending direction and try lighting the recess around it. The independent right turn needs a clear sightline to the hut.
+
+### Follow-up after db11fae — hold for art direction
+
+Two further blind reviews, both below threshold. The latest used fresh 960×540 Godot 4.3 Forward+ quality 2 frames, approved Pip and the written guides. The five external reference stills were unavailable. No characters appeared.
+
+| View | Light | Colour | Materials | Form | Composition | Density | Clean | Wow | Identity | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ground | 8 | 7 | 7 | 7 | 8 | 8 | 7 | — | 8 | 8 |
+| hill | 8 | 7 | 7 | 7 | 8 | 8 | 7 | 8 | 7 | 7 |
+| home | 8 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | 8 | 8 |
+| workshop | 8 | 8 | 7 | 7 | 8 | 8 | 7 | 8 | 9 | 8 |
+| nest | 8 | 8 | 7 | 7 | 7 | 8 | 7 | 7 | 8 | 7 |
+| wide | 7 | 7 | 7 | 7 | 8 | 8 | 7 | 7 | 8 | 6 |
+| south (judge) | 7 | 7 | 6 | 7 | 7 | 8 | 7 | — | 8 | 7 |
+
+The oak now has two braced loading piers with leaf awnings and filtered sunlight. The wide camera above remains a candidate. Ground moves to (2.72, 0.35, -0.25) looking at (1.31, 0.67, -5.25) with 47° FOV. Quality 2 softens distant objects at low eye heights. The hill has a partly harvested head with a flax ladder. Other changes include compressed ruts, a grit fringe, new leaf ribs, curled glowcap rims, teal light on the bridge, chipped bench ends and a corrected workshop post collider. The nest comb is intact.
+
+All 54 checks passed after import with zero script errors. Scale passed for 206 models. Forward+ rendered the six views without errors. The headless dummy renderer still logs null mesh errors and the importer reports a non-finite LOD face.
+
+Before release, address the repeated material, silhouette and aliasing failures. Prioritise softer moss seams, less reflective sediment at puddle edges, contact shadows under the wood curls and better separation of the oak platforms from the trunk. Keep the cinematic camera minimum until approval. The proposed passage through the nest still conflicts with retaining the approved comb.

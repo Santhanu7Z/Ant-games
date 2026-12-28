@@ -37,7 +37,7 @@ vec3 map(sampler2D t, vec3 p, vec3 w) {
 void fragment() {
 	vec3 to = world - CAMERA_POSITION_WORLD;
 	float far = length(to);
-	float air = 1.0 - exp(-far * thickness * (1.0 + 1.9 * exp(-max(world.y, 0.0) / 75.0)));
+	float air = 1.0 - exp(-far * thickness * 0.76 * (1.0 + 1.9 * exp(-max(world.y, 0.0) / 75.0)));
 	float toward = pow(max(dot(normalize(to), normalize(sun_dir)), 0.0), 5.0);
 	vec3 n = normalize(ln);
 	vec3 w = pow(abs(n), vec3(4.0));
@@ -71,7 +71,16 @@ void fragment() {
 		base = mix(base * 0.88, base * 1.6 + vec3(0.03, 0.03, 0.01), d.r * 0.6 + d.g * 0.3);
 		BACKLIGHT = base * vec3(1.1, 0.9, 0.5) * open * 0.8 * (1.0 - air);
 	}
+	// Filtered skylight below the main fork. Project along the sun so that
+	// the band stays continuous over bark, piers and their leaf awnings.
+	vec3 across = vec3(0.77, 0.0, -0.638);
+	vec3 from_fork = world - MODEL_MATRIX[3].xyz - vec3(0.0, 103.0, 0.0);
+	float strip = dot(from_fork, across) - from_fork.y * dot(sun_dir, across) / sun_dir.y;
+	float flecks = texture(noise_tex, vec2(strip, world.z - world.y * sun_dir.z / sun_dir.y) * 0.023).g;
+	float gap = 1.0 - smoothstep(10.0, 54.0, abs(strip + 28.0 * (flecks - 0.5)));
+	float below = 1.0 - smoothstep(145.0, 193.0, world.y);
 	base *= mix(0.42, 1.10, open);
+	base *= mix(vec3(1.0), mix(vec3(0.81, 0.78, 0.98), vec3(1.85, 1.40, 0.92), gap), below);
 	ALBEDO = base * (1.0 - air);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25 * (1.0 - air);
