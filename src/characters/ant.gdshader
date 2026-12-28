@@ -307,9 +307,9 @@ void fragment() {
 			bool metal = copper || kind == 3;
 			if (metal) {
 				// Sculpted dents carry the highlight. Keep the grain in the roughness.
-				ROUGHNESS = (copper ? 0.43 : 0.52) + 0.12 * (d.b - 0.5);
-				METALLIC = copper ? 0.72 : 0.62;
-				col *= vec3(0.85, 0.94, 0.98);
+				ROUGHNESS = (copper ? 0.39 : 0.58) + 0.12 * (d.b - 0.5);
+				METALLIC = copper ? 0.78 : 0.48;
+				col *= vec3(0.78, 0.71, 0.62);
 				if (copper || wear > 0.7) {
 					// The raised lip wears bright beside the soot-filled groove.
 					float lip = copper ? 0.013 : 0.008;
@@ -318,9 +318,14 @@ void fragment() {
 					float scuff = textureLod(skin_map, surf.yx * 14.0, detail_lod(surf.yx * 14.0, textureSize(skin_map, 0))).b;
 					float rim = 1.0 - smoothstep(0.001, 0.003 + aa, abs(cut + (scuff - 0.5) * 0.006));
 					float groove = 1.0 - smoothstep(0.001, 0.006 + aa, abs(cut - 0.005));
-					float nick = smoothstep(0.32, 0.68, scuff);
+					// Rubbed grooves follow the curved edge, with soot held in low spots.
+					vec2 grain_uv = surf.yx * vec2(3.2, 26.0);
+					float grain = textureLod(bark_map, grain_uv, detail_lod(grain_uv, textureSize(bark_map, 0))).b;
+					float nick = smoothstep(0.34, 0.65, scuff + 0.26 * (grain - 0.5));
+					col *= 0.45 + grain * 0.87;
+					ROUGHNESS += 0.21 * (0.5 - grain);
 					col *= 1.0 - groove * 0.42;
-					col = mix(col, copper ? vec3(0.64, 0.235, 0.063) : vec3(0.38, 0.22, 0.09), rim * (0.12 + 0.54 * nick));
+					col = mix(col, copper ? vec3(0.64, 0.235, 0.063) : vec3(0.38, 0.22, 0.09), rim * (0.08 + 0.32 * nick));
 					ROUGHNESS -= rim * 0.13;
 					EMISSION += col * 0.16 * rim;
 				}
@@ -328,14 +333,14 @@ void fragment() {
 				METALLIC = 0.06;
 				ROUGHNESS = 0.64;
 				if (wear > 0.08 && wear < 0.46) {
-					float limb = (wear - 0.12) / 0.30 + 0.01 * (d.b - 0.5);
+					float limb = (wear - 0.12) / 0.30 + 0.085 * (d.b - 0.5);
 					float gap = min(abs(limb - 0.27), abs(limb - 0.83));
 					float width = max(fwidth(limb), 0.003);
 					float heat = (1.0 - smoothstep(0.0, 0.016 + width, gap)) * min(1.0, 0.022 / width);
 					col *= 0.68 + 0.32 * smoothstep(0.012, 0.038, gap);
-					EMISSION += vec3(0.43, 0.07, 0.006) * heat * ao;
+					EMISSION += vec3(0.61, 0.12, 0.006) * heat * ao * smoothstep(0.31, 0.66, d.b);
 				} else {
-					EMISSION += vec3(0.13, 0.076, 0.052) * facing * smoothstep(-0.65, 0.9, dot(NORMAL, vec3(-0.62, 0.60, 0.50))) * ao;
+					EMISSION += vec3(0.19, 0.123, 0.105) * facing * smoothstep(-0.65, 0.9, dot(NORMAL, vec3(-0.62, 0.60, 0.50))) * ao;
 				}
 			} else if (kind == 1 || kind == 6) {
 				BACKLIGHT *= 0.03;
@@ -359,12 +364,12 @@ void fragment() {
 			vec3 world_n = mat3(INV_VIEW_MATRIX) * NORMAL;
 			vec3 bounce = mix(vec3(0.49, 0.35, 0.32), vec3(0.95, 1.18, 1.42), world_n.y * 0.5 + 0.5);
 			float wrap = smoothstep(-0.7, 0.95, dot(world_n, normalize(vec3(-0.6, 0.65, -0.35))));
-			EMISSION += (col * bounce * (0.72 + wrap) + vec3(0.026, 0.019, 0.021)) * ao;
+			EMISSION += (col * bounce * (0.72 + wrap) + vec3(0.023, 0.015, 0.013)) * ao;
 			if (metal) {
 				vec3 ray = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
 				float sky = smoothstep(0.10, 0.42, ray.y) * (1.0 - smoothstep(0.46, 0.78, ray.y));
 				float strip = smoothstep(0.76, 0.98, dot(ray, normalize(vec3(-0.6, 0.5, -0.6))));
-				vec3 tint = copper ? vec3(1.0, 0.56, 0.28) : vec3(0.32, 0.33, 0.39);
+				vec3 tint = copper ? vec3(1.0, 0.56, 0.28) : vec3(0.18, 0.15, 0.13);
 				EMISSION += tint * (sky * 0.12 + strip * 0.24) * ao;
 			}
 		}

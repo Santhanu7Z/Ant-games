@@ -98,11 +98,14 @@ class Ember(Body):
             for y in (0.945, 0.908):
                 d = self.split(d, np.where(up, p[:, 1] - y - 0.30 * ax * (1 if y > 0.92 else 0.6), 1), 0.0048)
             d = self.split(d, np.where(~front & up, p[:, 1] - 1.030 + 0.50 * ax, 1))
+            # Shallow overlapping planishing blows sit between the rolled rims.
+            field = noise(p * [1.0, 1.2, 0.5], 39, 29)
+            d += 0.004 * field * smooth(-0.045, -0.085, p[:, 2]) * smooth(0.89, 0.97, p[:, 1])
             # Press a central ridge and a pair of offset impact dents into the copper.
             front_plate = smooth(-0.025, -0.070, p[:, 2]) * smooth(0.904, 0.94, p[:, 1])
             d -= front_plate * 0.006 * np.exp(-(ax / 0.014)**2)
-            for x, y, r in ((0.068, 1.038, 0.015), (-0.050, 0.972, 0.012)):
-                d += front_plate * 0.004 * np.exp(-(((p[:, 0]-x)/r)**2 + ((p[:, 1]-y)/r)**2))
+            for x, y, r in ((0.068, 1.038, 0.020), (-0.050, 0.972, 0.012)):
+                d += front_plate * 0.007 * np.exp(-(((p[:, 0]-x)/r)**2 + ((p[:, 1]-y)/r)**2))
             g = self.curl(p, gc, tilt)
             low = p[:, 1] < 0.99
             for z in (0.022, 0.098, 0.170, 0.232):
@@ -143,6 +146,8 @@ class Ember(Body):
                     rings[:, :, 2] += (1-i) * (0.002 + 0.006 * (j+u))
                     rings[:, :, 0] -= (0.003 + 0.002*i) * (j+u)**2 * 0.45
                     part.v[:] = (w + local * k) * [1 - 2*side, 1, 1]
+                    part.n[:] = grid_normals(part.v, part.f)
+                    part.rest, part.rest_n = part.v.copy(), part.n.copy()
                     # Occlude the creases and catch light along the knuckles.
                     part.c[:, 3] = np.repeat(0.51 + 0.48 * np.sin(np.pi*u), 9)
                     crest = np.repeat(np.sin(np.pi*u)**2, 9)
@@ -225,15 +230,15 @@ class Ember(Body):
             ax = np.abs(q[:, 0])
             d = core(p)
             if carve:
-                d = self.split(d, np.where(q[:, 1] > 0.02, ax - 0.052 - 0.10 * (q[:, 2] + 0.15), 1), 0.0040)
+                d = self.split(d, np.where(q[:, 1] > 0.02, ax - 0.052 - 0.10 * (q[:, 2] + 0.15), 1), 0.0040, 0.005)
                 d = self.split(d, np.maximum(np.abs(q[:, 1] + 0.052 - 0.30 * (ax - 0.10)), 0.085 - ax), 0.0045)
                 d = self.split(d, np.maximum(np.abs(q[:, 2] - 0.062 + 0.25 * q[:, 1]), 0.06 - ax), 0.0050)
             # Behind, the helm is lapped plates under a hard keel.
             behind = smooth(0.055, 0.085, q[:, 2])
-            lap = (0.115 - q[:, 1] - 0.55 * ax) / 0.058
+            lap = (0.115 - q[:, 1] - 0.55 * np.hypot(ax, 0.025)) / 0.058
             step = lap - np.floor(lap)
             d = d - behind * 0.0100 * np.where(step < 0.14, step / 0.14, 1 - 0.9 * (step - 0.14) / 0.86) * smooth(-0.1, 0.2, lap) * smooth(4.6, 4.2, lap)
-            d = d - behind * 0.0170 * np.exp(-(ax / 0.016) ** 2) * smooth(-0.13, -0.03, q[:, 1])
+            d = d - behind * 0.0110 * np.exp(-(ax / 0.021) ** 2) * smooth(-0.13, -0.03, q[:, 1])
             # Melted ruin over her left eye.
             for u, v, w in SCARS:
                 d = d + w * np.exp(-(capsule(q, u, v, 0.0) / 0.0060) ** 2)
@@ -306,10 +311,12 @@ class Ember(Body):
             bow = 0.024 if long_guard else 0.6
             bulge = bend * (q[:, 0] ** 2 + bow * q[:, 1] ** 2)
             skirt = smooth(-0.30 * h, -h, q[:, 1])
-            crimp = (0.003 if long_guard else 0.011) * np.sin(q[:, 0] * 2 * np.pi / 0.043 + seed) * skirt
+            # Press a fan of bottle-cap flutes across the rolled skirt.
+            ridges = np.cos(q[:, 0] * 2 * np.pi / 0.032 + seed)
+            crimp = (0.005 if long_guard else 0.017) * ridges * skirt
             dent = 0.0009 * noise(p, 43, seed + 1)
             strike = ((q[:, 0]/w - 0.32*np.sin(seed))**2 + (q[:, 1]/h - 0.12)**2)
-            dent += 0.0048 * np.exp(-strike / 0.047)
+            dent += 0.0075 * np.exp(-strike / 0.057)
             edge = ((np.abs(q[:, 0]) / w) ** 3.2 + (np.abs(q[:, 1]) / h) ** 3.2) ** (1 / 3.2)
             d = np.abs(q[:, 2] + bulge - crimp + dent - 0.004 * np.exp(-((edge-0.85)/0.09)**2)) - 0.0053
             tear = 0.026 * noise(p, 22, seed)
@@ -318,12 +325,15 @@ class Ember(Body):
         def colour(p, n):
             q = (p - o) @ fr
             edge = np.maximum(np.abs(q[:, 0]) / w, np.abs(q[:, 1]) / h)
-            # Blued iron under a burnished brass rolled rim, chipped at the crimps.
+            # Fire-blackened iron under a burnished brass rolled rim, chipped at the crimps.
             pits = noise(p, 48, seed + 3)
             rim = smooth(0.78, 0.88, edge + 0.05 * pits)
             bare = smooth(0.27, 0.54, pits) * smooth(0.45, 0.80, edge)
-            iron = mix(np.tile(srgb("#20202a"), (len(p), 1)), srgb("#596171"),
+            iron = mix(np.tile(srgb("#180f0c"), (len(p), 1)), srgb("#473729"),
                        smooth(-0.90, 0.94, 0.32 * pits + 0.46 * n[:, 1]))
+            valley = smooth(-0.2, -0.8, q[:, 1]/h) * smooth(0.2, -0.8, np.cos(q[:, 0] * 2 * np.pi / 0.032 + seed))
+            iron *= (1 - valley * 0.68)[:, None]
+            rim *= 1 - valley * 0.8
             return mix(mix(iron, srgb("#b37139"), rim), srgb("#b1a798"), bare)
         r = max(w, h) * 1.35
         guard = sculpt(f, o - r, o + r, 0.0038, tris, colour, METAL, bone, ao=0.02)
@@ -358,6 +368,25 @@ class Ember(Body):
         for _ in range(18):
             points[:, 2] += np.clip(shell(points), -0.01, 0.02) * 0.82
         self.both(sweep(points, [0.005] * len(x), srgb("#c78543"), METAL, "chest", sides=7))
+        # Rivets hammered through the ends of the two outer chevrons.
+        for x, y in ((0.081, 1.049), (0.059, 0.985)):
+            stud = vec(x, y, -0.16)
+            for _ in range(16):
+                stud[2] += np.clip(shell(stud[None])[0], -0.01, 0.02) * 0.82
+            self.both(blob(stud, vec(0.0075, 0.0075, 0.006), srgb("#722e18"), METAL, "chest", 9, 6))
+        # A chased flame on the breastplate echoes the three central crown thorns.
+        # Fit each tongue to the curved surface before raising its central keel.
+        for side in (-1, 0, 1):
+            t = np.linspace(0, 1, 9)
+            x = side * (0.004 + 0.026*t + 0.005*np.sin(t*np.pi))
+            y = 1.006 + (0.045 if side else 0.052) * t
+            line = np.stack([x, y, np.full_like(t, -0.15)], 1)
+            for _ in range(15):
+                line[:, 2] += np.clip(shell(line), -0.01, 0.018) * 0.85
+            line[:, 2] -= 0.003
+            widths = 0.001 + (0.006 if side else 0.009) * np.sin(np.pi*t)**0.8
+            self.body.append(sweep(line, widths, srgb("#e49a47"), METAL, "chest",
+                                   sides=7, squash=(1.0, 0.72), caps=False))
         # Greaves and vambraces, tied on with wire.
         for bone, end, r, w in (("arm2_r", "hand_r", 0.0335, 0.034), ("leg2_r", "foot_r", 0.0390, 0.038)):
             a, b = self.pos(bone), self.pos(end)
@@ -374,7 +403,7 @@ class Ember(Body):
                     self.both(part)
         # Overlapping flared hip guards carry the shoulder crimp down to the belt.
         for i in range(2):
-            centre = vec(0.102 + 0.029 * i, 0.817 - 0.063 * i, -0.008)
+            centre = vec(0.114 + 0.043 * i, 0.817 - 0.063 * i, -0.008)
             panel = self.cap_plate(centre, vec(0.76, 0.38, -0.48),
                                    vec(-0.35, 0.93, 0.15), (0.071, 0.057), 6.0,
                                    "hips", 12 + i, 790)
@@ -453,12 +482,20 @@ class Ember(Body):
             out /= np.linalg.norm(out)
             side = vec(-out[2], 0, out[0])
             ln = (0.150, 0.110, 0.190, 0.100, 0.130, 0.120)[i]
-            wd = (0.041, 0.027, 0.019, 0.033, 0.039, 0.023)[i]
+            wd = (0.052, 0.023, 0.022, 0.041, 0.048, 0.020)[i]
 
             def tag(u, v, o=o, out=out, side=side, ln=ln, wd=wd, kind=kind):
                 w = wd * (np.sin(np.pi * np.clip(v * 0.92 + 0.06, 0, 1)) ** 0.7 if kind == "leaf" else 1.0)
                 curl = smooth(0.62, 1.0, v)
                 torn = (0.008 * np.sin(13*u + i) + 0.011 * np.sin(6*u)) * curl
+                if kind == "chip":
+                    torn += (0.062 * u - 0.026) * curl
+                elif kind == "tin":
+                    torn = 0.036 * np.abs(u - 0.5) * curl
+                elif kind == "silk":
+                    torn += 0.042 * np.abs(np.sin(10*u)) * curl
+                else:
+                    w *= 1 - 0.86 * curl
                 return o + np.outer((u * 2 - 1) * w + 0.019 * curl * sx, side) + np.outer(-ln * v + torn, (0, 1, 0)) + np.outer(0.028 + 0.089 * v + 0.024 * curl + 0.010 * np.sin(v * 9 + i) + 0.015 * np.sin(u * np.pi) + 0.012 * np.sin(9 * u + 5 * v), out)
             # Each captured scrap hangs from a wire loop and a peened brass stud.
             loop = [o + out * r + vec(0, y, 0) for r, y in ((0, 0), (0.018, 0.027), (0.035, 0.016), (0.045, -0.014))]
@@ -482,33 +519,43 @@ class Ember(Body):
         gc, tilt = vec(*self.s["gaster_c"]), rot((1, 0, 0), self.s["gaster_tilt"])
         at = lambda z, y=0.0: gc + tilt @ vec(-0.385 * smooth(0.308, 0.535, z), y + 1.5 * z * z, z)
         pts = [at(0.300), at(0.345), at(0.400, 0.010), at(0.455, 0.035), at(0.490, 0.075)]
-        part = sweep(pts, [0.0290, 0.0220, 0.0140, 0.0080, 0.0010], srgb("#a45627"), GLOSS, "hips", sides=10)
+        part = sweep(pts, [0.0290, 0.0220, 0.0140, 0.0080, 0.0010], srgb("#432633"), METAL, "hips", sides=10)
+        t = smooth(0.05, 0.31, -part.v[:, 0])
+        part.c[:, :3] = mix(part.c[:, :3], srgb("#18141a"), t)
         self.body.append(part)
+        # A flared ferrule seats the sting in the final abdominal segment.
+        self.body.append(sweep([at(0.287), at(0.303), at(0.313), at(0.322), at(0.329)],
+                               [0.032, 0.041, 0.034, 0.035, 0.026],
+                               srgb("#8d4928"), METAL, "hips", sides=12, caps=False))
         for z in (0.375, 0.425):
             for sx in (1, -1):
                 a = at(z, 0.012)
-                self.body.append(sweep([a, a + tilt @ vec(0.022 * sx, 0.004, -0.010), a + tilt @ vec(0.040 * sx, 0.006, -0.040)], [0.0085, 0.0058, 0.0008], srgb("#a45627"), GLOSS, "hips", sides=6))
+                self.body.append(sweep([a, a + tilt @ vec(0.022 * sx, 0.004, -0.010), a + tilt @ vec(0.040 * sx, 0.006, -0.040)], [0.0105, 0.0078, 0.0014], srgb("#432633"), METAL, "hips", sides=6))
         self.body.append(blob(at(0.306), vec(0.031, 0.031, 0.024), COAL, RESIN, "hips", 14, 8))
 
     def _match(self):
         """Her standard: half a kitchen match, still burning inside its head."""
         from costume import in_hand
         y0, y1, r = -1.08, 0.50, 0.056
-        light, char = srgb("#b98a55"), SOOT * 1.3
+        light, char = srgb("#99603c"), SOOT * 1.3
 
         def shaft(p):
             t = np.clip((p[:, 1] - 0.05) / 0.45, 0, 1)
-            rr = 0.012 + 0.014 * smooth(0.075, 0.22, np.abs(p[:, 1])) - 0.005 * t
+            rr = 0.007 + 0.014 * smooth(0.075, 0.22, np.abs(p[:, 1])) - 0.005 * t
             q = np.abs(p[:, [0, 2]]) - rr[:, None]
             d = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.010
             d = d + 0.0035 * noise(p * [1, 0.12, 1], 60, 1) + 0.006 * t * noise(p, 34, 2)
             snap = y0 + 0.05 * np.sin(p[:, 0] * 60) + 0.6 * p[:, 2] + 0.03 * noise(p * [1, 0.1, 1], 90, 3)
+            split = 0.005 - np.abs(p[:, 0] - 0.008 + 0.009*np.sin(13*p[:, 1]))
+            d = np.maximum(d, np.minimum(split, y0 + 0.17 - p[:, 1]))
             return np.maximum.reduce([d, p[:, 1] - y1, snap - p[:, 1]]) * 0.85
 
         def tint(p, n):
             k = smooth(0.065, 0.305, p[:, 1] + 0.085 * noise(p * [1, 0.18, 1], 48, 1))
-            return mix(np.tile(light, (len(p), 1)), char, k)
-        parts = [sculpt(shaft, vec(-0.08, y0 - 0.10, -0.08), vec(0.08, y1 + 0.02, 0.08), 0.0060, 2700, tint, WOOD, "hand_r", ao=0.02)]
+            grain = noise(p * [1, 0.04, 1], 115, 5)
+            fibres = light * np.clip(0.85 + grain[:, None], 0.31, 1.25)
+            return mix(fibres, char, k)
+        parts = [sculpt(shaft, vec(-0.08, y0 - 0.10, -0.08), vec(0.08, y1 + 0.02, 0.08), 0.0050, 2980, tint, WOOD, "hand_r", ao=0.02)]
         o = vec(0, y1 + 0.055, 0)
         lump = lambda p: ellipsoid(p, o, vec(0.082, 0.118, 0.082)) + 0.009 * noise(p, 15, 3)
 
@@ -526,23 +573,23 @@ class Ember(Body):
             powder = smooth(-0.22, 0.43, noise(p, 31, 9) + 0.22 * n[:, 1])
             return mix(np.tile(srgb("#211616"), (len(p), 1)), srgb("#805241"), powder)
 
-        head = sculpt(crust, o - 0.16, o + 0.16, 0.004, 4660, ash, HUSK, "hand_r", ao=0.01)
+        head = sculpt(crust, o - 0.16, o + 0.16, 0.004, 4120, ash, HUSK, "hand_r", ao=0.01)
         head.wear = fissure(head.v)
         parts.append(head)
-        parts += wrap(vec(0, -0.13, 0), vec(0, 0.13, 0), 0.021, 0.021, 16, 0.0084, srgb("#5c3824"), "hand_r", seed=2, spill=False)
+        # Keep the centre bare so the grip closes directly on the match.
+        for sign in (-1, 1):
+            parts += wrap(vec(0, sign*0.068, 0), vec(0, sign*0.142, 0),
+                          0.022, 0.025, 5, 0.008, srgb("#5c3824"),
+                          "hand_r", seed=3 + sign, spill=False)
         # Loose bast fibres above and below the grip.
         for i in range(13):
             a = i * 2.4
             out = vec(np.sin(a), 0, np.cos(a))
-            root = out * 0.036 + vec(0, (-1)**i * (0.094 + 0.012*np.sin(i)), 0)
+            root = out * 0.036 + vec(0, (-1)**i * (0.115 + 0.010*np.sin(i)), 0)
             tip = root + out * 0.019 + vec(0.008, 0.028*(-1)**i, 0.005)
             parts.append(sweep([root, (root+tip)*0.5 + out*0.006, tip],
                                [0.0026, 0.0017, 0.0003], srgb("#b68550"), YARN,
                                "hand_r", sides=5, caps=False))
-        # Compress the wrap only where it passes beneath the closed fist.
-        binding = parts[2]
-        press = 1 - 0.19 * smooth(0.078, 0.052, np.abs(binding.v[:, 1]))
-        binding.v[:, [0, 2]] *= press[:, None]
         self.light = dict(bone="hand_r", color="#ff6a20", energy=0.28, range=2.2, at=o)
         in_hand(self, parts, offset=(0, 0.017, 0))
 

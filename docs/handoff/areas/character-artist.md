@@ -2,22 +2,20 @@
 
 ## Ember · yard review
 
-**DONE** — Three more blind review rounds in Godot 4.3 Forward+ at 1440×810, yard quality 2. Sculpted impact dents and rolled edges, shaded the worn lips separately from the recesses, reshaped the grip and compressed the cord beneath it. Added loose fibres, changed the scorch transition, folded the mantle under its trophies, spread the pincers and swept the sting outward. Adjusted only Ember’s walking arm poses. The reviewer identified the fifth silhouette and passed the idle and walk strips.
+**DONE** — Three additional blind rounds in Godot 4.3 Forward+ at 1440×810, yard quality 2. Added a raised flame and rivets to the dented copper breastplate, darkened and fluted the iron guards, split the match base and wound two distinct bands around the shaft. Set the dark barb in a flared socket, differentiated trophy edges, rounded the rear head plates and broke up the regular glow on the limb joints.
 
 | View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Neutral | 7 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | 7 | 8 | 8 | 7 |
-| Fierce | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 8 | 7 | 8 | 8 | 7 |
-| Sun | 6 | 7 | 7 | 8 | 7 | 8 | 5 | 8 | 6 | 8 | 8 | 7 |
-| Walk | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | — | 8 | 8 | 7 |
-| Follow | 6 | 7 | 7 | 8 | 7 | 8 | 5 | 8 | — | 8 | 8 | 7 |
-| Independent rear quarter | 8 | 8 | 7 | 8 | 7 | 8 | 8 | 8 | — | 8 | 8 | 7 |
-| Sun repeat | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | 7 | 8 | 8 | 7 |
-| Follow repeat | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | — | 8 | 8 | 7 |
+| Neutral | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
+| Fierce | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
+| Sun | 7 | 7 | 7 | 7 | 7 | 8 | 8 | 8 | 7 | 8 | 8 | 7 |
+| Walk | 7 | 7 | 7 | 7 | 7 | 8 | 8 | 7 | — | 8 | 8 | 7 |
+| Follow | 7 | 7 | 7 | 7 | 7 | 8 | 8 | 8 | — | 8 | 8 | 7 |
+| Independent rear quarter | 8 | 8 | 7 | 7 | 7 | 8 | 8 | 7 | — | 8 | 8 | 7 |
 
-**IN PROGRESS** — FAIL after three rounds. Portrait materials and craft scored 6, 7 and 7. Bright flares obscured the staff and skull in the original sun and follow views at yard (0, −19). The same reviewer scored two unobstructed repeats at (0, 5.5) on the same build. The flare remains unresolved. The role-adapted mantle probe measured 0.00% penetration across 5,315 vertices in idle, walk, run, stop and turn. Scale passed all 228 models with none unlisted. Character tests passed 89 with seven inherited Moss and Elder failures matching baseline. Ember has 114,583 triangles. Blender still reports 0.015 sprint leg overreach. All 38 drive channels and seating values match 697bd20.
+**IN PROGRESS** — FAIL at three rounds. Portrait materials scored 7, 6 and 6. Craft scored 7, 6 and 7. The final silhouette scored 8, motion appeal 7 and motion design 8. Dark slivers remain on the fingertips despite removing the wrap under the fist. A flare still occurred in the second reviewer’s independent yard view. The role-adapted probe sampled 5,241 mantle vertices with 0.00% penetration in idle, walk, run, stop and turn. All 228 models passed scale with none unlisted. The character suite passed 89 with the same seven inherited Moss and Elder failures. Ember has 114,505 triangles and Blender reports 0.015 sprint leg overreach. All 38 drive channels and seating values match 950c43f.
 
-**NEXT STEP** — Escalate the repeated material and craft misses. The existing dents disappear at yard scale. Test larger asymmetric hammer strikes and darker scorched iron instead of the blue shoulder finish. Separate the trophy materials, roughen the rear skull plates and improve scar lighting. Recheck the small dark mark on the upper grip finger. Leave the yard unchanged. Vale awaits Ember’s pass.
+**NEXT STEP** — Escalate the stalled material and craft scores. Check fingertip mesh overlap with the match hidden. Bake the burn across the pale eyelid and brow, separate polished shell from scorched cavities on hands and cheeks, and test sharper edge reflections under yard light. Revisit weight transfer and free-hand spacing in the march. Keep Vale pending Ember’s pass.
 
 ## Onyx · yard review
 
