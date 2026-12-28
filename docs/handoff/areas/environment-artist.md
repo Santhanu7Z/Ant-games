@@ -251,3 +251,14 @@ Camera (9.31, 1.87, 0.64) toward (8.40, 1.57, -5.26), vertical FOV 39°. Godot 4
 |Low ground|8|8|7|7|8|8|8|—|8|8|FAIL|
 
 Seat fallen leaves on the blade rather than the projecting stem. Ground contact now clears cleanliness. Close moss, dirt and mushroom profiles still need work. All 54 checks passed, no script errors, 206 models clear on scale. Dummy renderer null-mesh messages persist.
+
+### Ground · independent PASS
+
+Godot 4.3 Forward+ quality 2 at 1280×720, wait=0. Use ground at (1.55, 0.29, -0.04) toward (0.60, 0.73, -6.4), 46° vertical FOV. This is the low trail inspection, below the cinematic camera floor. The puddle reflects the Commons sign. Keep the cupped moss fronds, seated leaf blade, tapered hairy stems and compacted ruts. Two other low views failed on lantern crops and angular clover. The previous angle at 1080p failed on materials, form and cleanliness. The workshop approach also scored 7 on composition, separate from S3.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|Ground, puddle bank|8|8|8|8|8|8|8|—|8|8|PASS|
+|Hill, finer filaments at 56479e8|8|8|7|7|8|8|7|7|8|8|FAIL|
+
+After the clover rebuild, 54 checks passed without script errors and 206 models passed scale. The dummy renderer still logs null meshes.
