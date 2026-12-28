@@ -14,6 +14,7 @@ const TAKE: float = Ambush.TAKE_AT
 const LIFT := 2.45          # legs push off
 const GONE := 4.6
 const HIGH := 170.0         # cm up the sun's ray when the shadow first shows
+const HOVER := 18.0         # cm up when its wings open, the tail clear of the road
 const STAND := 7.8          # body above the road when its feet are on it
 const REACH := 6.1          # how far ahead of its feet the bill comes down
 # Seconds into metarigAction_004: one full beat from the top, and two held poses.
@@ -21,6 +22,7 @@ const BEAT_FROM := 0.4
 const BEAT_LENGTH := 1.4
 const RAISED := 1.8
 const LEVEL := 0.72
+const BILL_TIP := Vector3(0.0, -0.0215, 0.0115)
 const BIRD_LAYER := 1 << 10  # the ambush's fill light reaches only the bird
 
 var victim := -1
@@ -41,7 +43,7 @@ var _pitch := 0.0
 
 const FEATHERS := """
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, fog_disabled;      // close enough that no haze lies between
 uniform int kind = 0;         // 0 body and arm skin, 1 flight and contour feathers, 3 eye
 uniform sampler2D grain : hint_default_white, filter_linear_mipmap_anisotropic;   // value, roughness
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic;
@@ -51,7 +53,11 @@ void fragment() {
 	float rough = 0.7;
 	float specular = 0.18;
 	bool bare = UV2.x > 0.5;
+	float sheen = 0.0;
 	if (kind < 2 && !bare) {
+		if (kind == 1 && !FRONT_FACING) {
+			base = mix(base, vec3(0.42, 0.45, 0.50), UV2.y);      // a rock dove is white under the wing
+		}
 		vec2 g = texture(grain, UV).rg;
 		base *= g.r * 1.2;
 		rough = g.g;
@@ -61,9 +67,9 @@ void fragment() {
 		// broken up feather by feather.
 		float edge = 1.0 - abs(dot(NORMAL, VIEW));
 		float turn = smoothstep(0.25, 0.85, COLOR.a) * 0.4 + edge * 0.9 - 0.1;
-		vec3 hue = mix(vec3(0.02, 0.17, 0.12), vec3(0.12, 0.045, 0.19), clamp(turn, 0.0, 1.0));
-		float glint = COLOR.a * (0.55 + 0.45 * g.r);
-		base = mix(base, hue, glint * 0.85);
+		vec3 hue = mix(vec3(0.01, 0.20, 0.11), vec3(0.17, 0.03, 0.24), clamp(turn, 0.0, 1.0));
+		float glint = COLOR.a * smoothstep(0.0, 0.5, COLOR.a + (g.r - 0.75) * 0.9) * (0.55 + 0.45 * g.r);
+		base = mix(base, hue, min(1.0, glint * 1.15));
 		rough = mix(rough, 0.42, glint);
 		specular = mix(specular, 0.45, glint);
 	} else if (kind == 3) {
@@ -72,9 +78,10 @@ void fragment() {
 		float r = length(p);
 		float fleck = 0.85 + 0.3 * fract(sin(atan(p.y, p.x) * 41.0) * 93.7);
 		base = mix(vec3(0.82, 0.19, 0.004) * fleck, vec3(0.34, 0.03, 0.002), smoothstep(0.45, 0.72, r));
-		base = mix(vec3(0.004), base, smoothstep(0.30, 0.35, r));
+		base = mix(vec3(0.004), base, smoothstep(0.38, 0.43, r));
 		base = mix(base, vec3(0.50, 0.38, 0.34), smoothstep(0.72, 0.77, r));
-		base = mix(base, vec3(0.9), 1.0 - smoothstep(0.07, 0.11, length(p - vec2(0.16, 0.2))));
+		base = mix(base, vec3(1.0), 1.0 - smoothstep(0.09, 0.13, length(p - vec2(0.17, 0.24))));
+		base *= mix(0.45, 1.0, smoothstep(0.75, 0.25, p.y + 0.15 * abs(p.x)));      // the brow's shadow
 		rough = r < 0.72 ? 0.08 : 0.6;
 		specular = 0.5;
 	} else {
@@ -88,10 +95,10 @@ void fragment() {
 	// down, so the shaded side keeps its form instead of going flat and blue.
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	float below = 0.5 - 0.5 * dot(NORMAL, up);
-	EMISSION = base * (kind == 3 ? vec3(0.22) : mix(0.07, 0.50, below * below) * vec3(1.55, 1.0, 0.55));
+	EMISSION = base * (kind == 3 || bare ? vec3(kind == 3 ? 0.22 : 0.03) : mix(0.07, 0.50, below * below) * vec3(1.55, 1.0, 0.55));
 	// Low sun shows through the flight feathers.
 	if (kind == 1) {
-		BACKLIGHT = base * vec3(0.55, 0.40, 0.28);
+		BACKLIGHT = (base * 0.45 + 0.03) * vec3(1.0, 0.62, 0.32) * (0.3 + 0.7 * UV.y);
 	}
 }
 """
@@ -176,7 +183,11 @@ func _at(bone: String) -> Vector3:
 	return _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).origin
 
 func bill() -> Vector3:
-	return _at("beak_002_T")
+	# The bone sits half way along; BILL_TIP is from there to the point, at rest.
+	var i := _skeleton.find_bone("beak_002_T")
+	var now := _skeleton.get_bone_global_pose(i)
+	var turned := now.basis.orthonormalized() * _skeleton.get_bone_global_rest(i).basis.orthonormalized().inverse()
+	return _skeleton.global_transform * (now.origin + turned * BILL_TIP)
 
 func head() -> Vector3:
 	return _at("head")
@@ -203,44 +214,45 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 	if stage == 0.0:
 		stage = 1.0 if stage_lane <= 0.0 else -1.0
 	# It lands three-quarters on to the camera, so the eye and bill are in view.
-	var face := (-ahead * cos(0.95) + right * stage * sin(0.95)).normalized()
+	var aside := lerpf(0.62, 0.95, smoothstep(GUST, TAKE - 0.18, t))
+	var face := (-ahead * cos(aside) + right * stage * sin(aside)).normalized()
 	var swing := PI + wrapf(atan2(-face.x, -face.z) - atan2(ahead.x, ahead.z), -PI, PI)
 	var roll := 0.0
 	if t < GUST:
 		# The shadow runs down the road to Pip and stays on him, growing sharp.
 		var u := t / GUST
 		var spot := pip.global_position + ahead * lerpf(85.0, 9.0, smoothstep(0.0, 0.62, u))
-		var up := 15.0 + (HIGH - 15.0) * (1.0 - pow(u, 1.35)) * (1.0 - smoothstep(0.62, 0.92, u) * 0.72)
+		var up := HOVER + (HIGH - HOVER) * (1.0 - pow(u, 1.35)) * (1.0 - smoothstep(0.62, 0.92, u) * 0.72)
 		_perch = spot
 		_facing = turn
 		turn += swing
 		# Off the ray at the very end, to hang over the road in front of him.
 		global_position = (spot + sun * up / maxf(0.2, sun.y)).lerp(spot + Vector3.UP * up, smoothstep(0.70, 1.0, u))
 		var flare := smoothstep(0.80, 0.99, u)
-		_pitch = lerpf(-0.65, 0.75, flare)
-		roll = 0.55 * sin(smoothstep(0.05, 0.92, u) * PI)
+		_pitch = lerpf(-0.65, 0.58, flare)
+		roll = 0.55 * sin(smoothstep(0.05, 0.92, u) * PI) - stage * 0.22 * flare
 		# Wings drawn back for the stoop, then thrown up and open, talons first.
-		_pose(lerpf(LEVEL, RAISED, flare), lerpf(1.0, 0.0, flare), 0.55 * flare, flare, 0.3 + 0.5 * flare)
+		_pose(lerpf(LEVEL, RAISED, flare), lerpf(1.0, 0.0, flare), 0.55 * flare, flare, 0.3 + 0.5 * flare, stage * 0.8 * flare)
 	elif t < LIFT:
 		if t < TAKE:
 			_perch = prey.global_position - face * REACH
 		var down := smoothstep(GUST, TAKE - 0.18, t)
 		var from := pip.global_position + ahead * 9.0
-		from = Vector3(from.x, 15.0 + prey.global_position.y, from.z)
+		from = Vector3(from.x, HOVER + prey.global_position.y, from.z)
 		var land := _perch + Vector3.UP * STAND
 		global_position = from.lerp(land, down) + Vector3.UP * sin(down * PI) * 1.5
 		# It comes down turning, to face him.
 		turn += swing
-		roll = 0.35 * sin(down * PI)
+		roll = 0.35 * sin(down * PI) - stage * 0.22 * (1.0 - down)
 		var beating := 1.0 - smoothstep(TAKE - 0.25, TAKE, t)
 		var peck := smoothstep(TAKE - 0.20, TAKE - 0.02, t) * (1.0 - smoothstep(TAKE - 0.02, TAKE + 0.13, t))
 		var gulp := smoothstep(TAKE + 0.25, TAKE + 0.5, t)
-		_pitch = lerpf(0.75, 0.0, down) - peck * 0.42 + gulp * 0.12
+		_pitch = lerpf(0.58, 0.0, down) - peck * 0.42 + gulp * 0.12
 		# The first stroke is the gust; on the ground it keeps the wings raised.
 		var wings := _beat((t - GUST) * 3.6) if beating > 0.5 else RAISED + 0.05 * sin(t * 9.0)
 		# The bill gapes on the way down and shuts on him.
-		var gape := 0.8 * (1.0 - smoothstep(TAKE - 0.04, TAKE, t)) + 0.3 * smoothstep(TAKE - 0.04, TAKE, t)
-		_pose(wings, 0.0, lerpf(0.55, 0.15, down) + peck * 1.15 - gulp * 0.2, 1.0 - down, gape, -stage * 0.55 * smoothstep(TAKE - 0.05, TAKE + 0.2, t))
+		var gape := 0.8 * (1.0 - smoothstep(TAKE - 0.04, TAKE, t)) + 0.42 * smoothstep(TAKE - 0.04, TAKE, t)
+		_pose(wings, 0.0, lerpf(0.55, 0.15, down) + peck * 1.15 - gulp * 0.2, 1.0 - down, gape, stage * (0.8 * (1.0 - down) - 0.55 * smoothstep(TAKE - 0.05, TAKE + 0.2, t)))
 		_left = global_position
 	else:
 		var w := t - LIFT
@@ -280,5 +292,5 @@ func _carry(t: float, prey: Node3D) -> void:
 			_meal.play_action(&"fall")
 	# Held across the bill, legs going.
 	var kick := sin(t * 31.0) * 0.18
-	_meal.global_position = bill() - Vector3.UP * 0.9
+	_meal.global_position = bill() - Vector3.UP * 0.7
 	_meal.rotation = Vector3(0.3 + kick, 1.5, 1.35 + kick * 0.6)

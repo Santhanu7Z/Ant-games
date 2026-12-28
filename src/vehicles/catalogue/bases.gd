@@ -11,7 +11,7 @@ const PARTS := {
 			"axle_fl": ["axle", Vector3(-0.69, 0, -1.56)], "axle_fr": ["axle", Vector3(0.69, 0, -1.56)],
 			"axle_nose": ["axle", Vector3(0, 0, -2.49), 0.64],
 			"axle_ml": ["axle", Vector3(-0.93, 0, -0.3)], "axle_mr": ["axle", Vector3(0.93, 0, -0.3)],
-			"seat": ["seat", Vector3(0, 0.255, 0.75)], "deck_front": ["deck", Vector3(0, 0.465, -1.2)], "deck_rear": ["deck", Vector3(0, 0.62, 1.74)],
+			"seat": ["seat", Vector3(0, 0.255, 0.75)], "deck_front": ["deck", Vector3(0, 0.465, -1.2)], "deck_rear": ["deck", Vector3(0, 0.50, 1.95)],
 			"mast": ["mast", Vector3(0, 0.54, -0.66)], "nose": ["nose", Vector3(0, 0.405, -2.13)], "tail": ["tail", Vector3(0, 0.69, 2.10)],
 			"side_l": ["side", Vector3(-0.99, 0.63, 0.675)], "side_r": ["side", Vector3(0.99, 0.63, 0.675)]}},
 	"twig_frame": {"name": "Twig frame", "set": 1, "place": "trees", "mass": 0.36, "size": Vector3(2.175, 1.2, 3.225), "com": Vector3(0, 0.36, 0), "drag": 0.0105, "strength": 78.0, "flex": 0.05,

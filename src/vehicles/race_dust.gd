@@ -21,7 +21,7 @@ static func puff() -> Mesh:
 		m.roughness = 1.0
 		m.metallic_specular = 0.0
 		m.backlight_enabled = true
-		m.backlight = Color(0.36, 0.31, 0.24)
+		m.backlight = Color(0.55, 0.44, 0.31)
 		m.proximity_fade_enabled = true
 		m.proximity_fade_distance = 0.35
 		var quad := QuadMesh.new()

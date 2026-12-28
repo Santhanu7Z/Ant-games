@@ -17,6 +17,8 @@ func _ready() -> void:
 	_rng.seed = 41
 	_kerbs()
 	_verges()
+	_planting()
+	_floor()
 	_start_line()
 	_bunting()
 
@@ -96,6 +98,67 @@ func _verges() -> void:
 		_many(_yard.mesh(&"foliage", &"clover_low_a"), low, [], 150.0)
 		_many(_yard.mesh(&"foliage", &"clover_a"), tall, [], 220.0)
 		_many(_yard.mesh(&"foliage", &"grass_far"), far, [], 0.0)
+
+## Clumps with a leader, so the edge of the course is a garden and not a lawn.
+## Kept behind the kerb and out of every camera's path.
+const CLUMPS := [["fern", 1, "violet", 5, "moss_a", 3], ["broad_a", 2, "daisy_a", 4, "moss_b", 2], ["daisy_b", 5, "clover_b", 5, "moss_a", 2], ["broad_b", 2, "violet", 4, "clover_low_b", 6],
+	["shrooms_a", 2, "moss_b", 4, "clover_low_a", 5], ["mound_b", 1, "daisy_a", 3, "clover_a", 5], ["plum_a", 1, "clover_b", 4, "violet", 4]]
+
+func _planting() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var chunks := ceili(Course.LENGTH / CHUNK)
+	for c in range(chunks):
+		var beds := {}
+		for side: float in [-1.0, 1.0]:
+			var d := Course.LENGTH * c / chunks + rng.randf_range(2.0, 8.0)
+			while d < Course.LENGTH * (c + 1) / chunks:
+				var clump: Array = CLUMPS[rng.randi() % CLUMPS.size()]
+				var lane := KERB + rng.randf_range(4.0, 9.0)
+				var spread := rng.randf_range(2.0, 4.0)
+				for k in range(0, clump.size(), 2):
+					var id: String = clump[k]
+					for n in range(clump[k + 1]):
+						var off := Vector2.from_angle(rng.randf() * TAU) * spread * (0.2 if k == 0 else rng.randf_range(0.6, 1.3))
+						var out := maxf(KERB + (3.0 if k == 0 else 1.1), lane + off.y)
+						if not beds.has(id):
+							beds[id] = []
+						beds[id].append(_ground(d + off.x, side * out, rng.randf_range(0.75, 1.15)))
+				d += rng.randf_range(9.0, 17.0)
+		for id: String in beds:
+			_many(_yard.mesh(&"foliage", StringName(id)), beds[id], [], 200.0)
+
+## Grit, seeds and fallen leaves on the road, mostly swept to its sides. Flat
+## or far smaller than a wheel, so carts pass over it.
+func _floor() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 78
+	var chunks := ceili(Course.LENGTH / CHUNK)
+	for c in range(chunks):
+		var grit := [[], [], [], []]
+		var litter := {"grit_a": [], "grit_b": [], "grit_c": [], "leaf_dry_a": [], "leaf_dry_b": [], "twig_a": [], "husk": []}
+		for i in range(420):
+			var d := Course.LENGTH * (c + rng.randf()) / chunks
+			var on := Course.stretch(d)
+			if on == Course.Surface.MUD or on == Course.Surface.PLANK:
+				continue
+			var lane := (1.0 if rng.randf() < 0.5 else -1.0) * Course.WALL * pow(rng.randf(), 0.45)
+			var pick := rng.randf()
+			if pick < 0.86:      # grains pressed into the road, a millimetre or two across
+				var s := rng.randf_range(0.05, 0.13)
+				grit[rng.randi() % 4].append(_at(d, lane, -s * 0.25, rng.randf() * TAU, Vector3(s, s * 0.8, s)))
+				continue
+			var id: String = "grit_" + "abc"[rng.randi() % 3] if pick < 0.885 else ("leaf_dry_" + "ab"[rng.randi() % 2] if pick < 0.95 else ("twig_a" if pick < 0.97 else "husk"))
+			if id.begins_with("grit"):
+				lane = signf(lane) * rng.randf_range(KERB + 1.4, KERB + 4.0)      # real stones only past the kerb
+				litter[id].append(_ground(d, lane, rng.randf_range(0.7, 1.1)))
+				continue
+			lane = signf(lane) * rng.randf_range(6.8, KERB + 2.0)
+			litter[id].append(_at(d, lane, 0.02, rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.7, 1.1)))   # scale-ok: litter varies
+		for i in range(4):
+			_many(Kit.mesh("track_pebbles", "pebble%d" % i), grit[i], [], 90.0)
+		for id: String in litter:
+			_many(_yard.mesh(&"rocks", StringName(id)), litter[id], [], 160.0)
 
 ## A plant rooted on the yard's own ground beside the bank.
 func _ground(d: float, lane: float, size: float) -> Transform3D:

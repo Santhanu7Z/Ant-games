@@ -12,7 +12,8 @@ What it does to the source:
   * paints rock dove colours (vertex colour, alpha = neck iridescence), writes
     feather-map UVs, and marks bill and legs as bare in UV2.x
   * replaces the webbed legs with scaled toes and claws on the same toe bones,
-    and moves every contour feather as one piece, so none is stretched
+    and every flat feather card with a cambered, rounded vane on the same axis
+    that moves as one piece; new bill, nostril cushions and white underwing
   * drops the file's lights, empty and icosphere
 """
 import json
@@ -129,8 +130,8 @@ def lin(text):
     return np.array(out)
 
 
-BLUE, PALE, SLATE, BAR = lin("#6d7180"), lin("#918f97"), lin("#45464f"), lin("#1e1d22")
-RUMP, CORAL, HORN, CERE = lin("#d6d6d2"), lin("#c2534c"), lin("#2e282a"), lin("#e2dad2")
+BLUE, PALE, SLATE, BAR = lin("#66748c"), lin("#94a0b2"), lin("#3a4152"), lin("#15161c")
+RUMP, CORAL, HORN, CERE = lin("#d6d6d2"), lin("#74332f"), lin("#2b2628"), lin("#9d9794")
 
 
 def step(a, b, x):
@@ -231,35 +232,6 @@ K = SPAN / width
 D = np.diag([-K, K, -K, 1.0])            # half a turn: the rig faces +z
 D[:3, 3] = -D[:3, :3] @ CENTRE
 
-# Leading and trailing edge of the open wing, by distance from the middle.
-wing = np.concatenate([p["pos"] for p in parts if p["name"] in ("wing", "feeathers")])
-wing = wing[(np.abs(wing[:, 0]) > .03) & (wing[:, 2] > -.075)]
-EDGES = np.linspace(.03, .34, 14)
-MIDS = (EDGES[1:] + EDGES[:-1]) / 2
-LEAD, TRAIL = [], []
-for lo, hi in zip(EDGES, EDGES[1:]):
-    z = wing[(np.abs(wing[:, 0]) >= lo) & (np.abs(wing[:, 0]) < hi), 2]
-    LEAD.append(np.percentile(z, 98) if len(z) else 0.0)
-    TRAIL.append(np.percentile(z, 2) if len(z) else 0.0)
-
-
-def wing_colour(p, whole=None):
-    """Pale grey wing, two black bars across the inner half, dark flight feathers."""
-    x = np.abs(p[:, 0])
-    lead, trail = np.interp(x, MIDS, LEAD), np.interp(x, MIDS, TRAIL)
-    f = np.clip((lead - p[:, 2]) / np.maximum(lead - trail, .01), 0, 1)
-    c = mix(mix(BLUE, PALE, step(.05, .3, f)), SLATE, step(.20, .29, x))
-    inner = 1 - step(.175, .215, x)
-    if whole is not None:       # a feather is nearly all bar or not at all: clean bands
-        x = np.abs(whole[:, 0])
-        inner = 1 - step(.175, .215, x)
-        lead, trail = np.interp(x, MIDS, LEAD), np.interp(x, MIDS, TRAIL)
-        f = np.clip((lead - whole[:, 2]) / np.maximum(lead - trail, .01), 0, 1)
-    bars = step(.40, .45, f) * (1 - step(.60, .65, f)) + step(.72, .77, f) * (1 - step(.91, .95, f))
-    c = mix(c, BAR, bars * inner)
-    return mix(c, BAR, step(.90, .99, f) * .8 + step(.245, .31, x) * .85)
-
-
 def body_colour(p, nor):
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
     back = np.clip(nor[:, 1], 0, 1)
@@ -297,48 +269,23 @@ def paint(part):
     uv, bare = np.zeros((n, 2)), np.zeros(n)
     name = part["name"]
     if name == "feeathers":
-        labels = components(part)
-        for label in np.unique(labels):
-            m = labels == label
-            q = p[m]
-            mid = q.mean(0)
-            _, _, axes = np.linalg.svd(q - mid, full_matrices=False)
-            along, across = (q - mid) @ axes[0], (q - mid) @ axes[1]
-            # the root is the end nearer the breast
-            ends = [q[along.argmin()], q[along.argmax()]]
-            heart = np.array([mid[0] * .5, .07, .03])
-            if np.linalg.norm(ends[0] - heart) > np.linalg.norm(ends[1] - heart):
-                along = -along
-            t = (along - along.min()) / max(np.ptp(along), 1e-6)
-            uv[m] = np.c_[.5 + across / max(np.abs(across).max(), 1e-6) * .5, t]
-            if abs(mid[0]) < .05 and mid[2] < -.05:      # tail
-                c = mix(BLUE, SLATE, t)
-                colour[m] = mix(c, BAR, step(.68, .76, t) * (1 - step(.93, .98, t)))
-                neck[m] = 0
-            elif abs(mid[0]) > .035:
-                colour[m] = wing_colour(q, mid + (q - mid) * .3) * (.93 + .14 * ((label * 0.6180339) % 1.0)) * (.9 + .16 * t)[:, None]
-                neck[m] = 0
-            else:
-                colour[m] *= (.92 + .16 * t)[:, None]
+        pass                                             # refeather() replaces them all
     elif name == "wing":
         arm = step(.045, .075, np.abs(p[:, 0]))
-        colour = mix(colour, wing_colour(p), arm)
+        # Pale blue above, white below, like the coverts that lie on it.
+        skin_tone = mix(lin("#bfc3c8"), PALE, step(-.25, .25, nor @ np.array([0.0, .85, .5])))
+        colour = mix(colour, skin_tone, arm)
         neck *= 1 - arm
         uv = np.c_[np.abs(p[:, 0]) * 2.2 + .08, .30 + (.05 - p[:, 2]) * 2.0]
     elif name == "body":
         # plumage map: around the body's long axis, and from tail to head
         a = np.arctan2(p[:, 1] - (.06 + .5 * np.clip(p[:, 2], 0, None)), p[:, 0])
         uv = np.c_[(a + math.pi / 2) / math.tau % 1.0, np.clip((p[:, 2] + .10) / .21, 0, 1)]
-        # The bill is the wedge under the blunt forehead; draw it out to a point.
+        # The old bill, a thick wedge, is pulled back into the face; bill() makes the new one.
         line = .0925 + (p[:, 2] - .089) * .75
-        bill = (p[:, 2] > .0885) & (p[:, 1] < line) & (p[:, 1] > .075)
-        colour[bill] = HORN
-        cere = (p[:, 2] > .093) & (p[:, 1] >= line - .002) & (p[:, 1] < line + .0065) & (np.abs(p[:, 0]) < .0085) & (p[:, 1] > .08)
-        colour[cere] = CERE
-        out = np.array([0.0, -.62, .78])
-        along = np.clip(((p - [0.0, .092, .09]) @ out) / .019, 0, 1)
-        p[bill] += out * (along[bill] ** 2 * .007)[:, None]
-        bill = bill | cere
+        bill = (p[:, 2] > .0885) & (p[:, 1] < line + .002) & (p[:, 1] > .070)
+        p[bill] += (np.array([0.0, .099, .086]) - p[bill]) * np.clip((p[bill, 2:3] - .089) / .016, 0, 1) * .62
+        bill[:] = False
         bare[bill] = 1
         neck[bill] = 0
     else:                                                # the two eyes
@@ -382,20 +329,126 @@ BONE = {n: k for k, n in enumerate(NAMES)}
 SOLE = np.array([(to_rig @ world(n))[:3, 3] for n in joints])
 
 
-def settle_feathers(part):
-    """One weight for a whole feather. Those over the flank stay with the body
-    when the wing lifts, instead of hanging from it."""
-    labels = components(part)
+def vane(out, root, tip, up, wide, weight, colour, pale, finger=0.0, curl=.10, camber=.22, sweep=0.0, tilt=.12, rows=17, cols=9):
+    """One feather: a cambered blade with a rounded tip, seen from above as its front."""
+    axis = tip - root
+    length = np.linalg.norm(axis)
+    axis = axis / length
+    up = up - axis * (up @ axis)
+    up /= np.linalg.norm(up)
+    side = np.cross(axis, up)
+    out_way = np.sign(root[0]) or 1.0
+    side, up = side * math.cos(tilt) + up * math.sin(tilt) * out_way, up * math.cos(tilt) - side * math.sin(tilt) * out_way
+    t = np.linspace(0, 1, rows)[:, None]
+    x = np.linspace(-1, 1, cols)[None, :]
+    half = .40 + .60 * step(0.0, .30, t)
+    half = half * np.sqrt(np.clip(1 - (np.clip(t - .74, 0, 1) / .262) ** 2, 0, 1))
+    half = half * (1 - finger * step(.38, .66, t))
+    lead = np.where(x * side[0] * out_way > 0, 1 - .45 * finger, 1.0)         # the leading vane is the narrow one
+    p = (root + axis * length * t[..., None] + side * (x * half * lead * wide * .5)[..., None]
+         - up * (curl * length * t ** 2 + camber * wide * (x * half) ** 2)[..., None])
+    p = p + np.array([0.0, 0.0, -1.0]) * (sweep * length * t ** 2)[..., None]
+    du, dv = np.gradient(p, axis=1), np.gradient(p, axis=0)
+    n = np.cross(du, dv)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-12
+    flip = (n[rows // 2, cols // 2] @ up) < 0
+    n = -n if flip else n
+    n[-1] = n[-2]
+    base = sum(len(k) for k in out["pos"])
+    tt, xx = np.broadcast_to(t, (rows, cols)).ravel(), np.broadcast_to(x, (rows, cols)).ravel()
+    a = (np.arange(rows - 1)[:, None] * cols + np.arange(cols - 1)[None, :]).ravel()
+    tris = np.stack([a, a + 1, a + cols + 1, a, a + cols + 1, a + cols], 1)
+    if flip:
+        tris = tris[:, ::-1]
+    m = rows * cols
+    out["pos"].append(p.reshape(-1, 3))
+    out["nor"].append(n.reshape(-1, 3))
+    out["idx"].append((tris + base).ravel())
+    out["colour"].append(np.c_[np.clip(colour(tt, xx), 0, 1), np.zeros(m)])
+    out["uv"].append(np.c_[.5 + xx * .48, tt])
+    out["uv2"].append(np.c_[np.zeros(m), np.full(m, pale)])
+    out["j"].append(np.tile(weight[0], (m, 1)))
+    out["w"].append(np.tile(weight[1], (m, 1)))
+
+
+def refeather(part):
+    """Read each flat card for its axis, width and weights, and lay a new vane there."""
+    labels, old = components(part), []
     for label in np.unique(labels):
         m = labels == label
-        mid = part["pos"][m].mean(0)
-        if abs(mid[0]) < .048 and mid[2] > -.075 and mid[1] > .05:
-            part["j"][m], part["w"][m] = [BONE["spine_004"], 0, 0, 0], [1, 0, 0, 0]
-            continue
+        q, dom = part["pos"][m], part["dom"][m]
+        mid = q.mean(0)
+        _, _, axes = np.linalg.svd(q - mid, full_matrices=False)
+        along = (q - mid) @ axes[0]
+        root, tip = q[along.argmin()], q[along.argmax()]
+        heart = np.array([mid[0] * .5, .07, .03])
+        if np.linalg.norm(root - heart) > np.linalg.norm(tip - heart):
+            root, tip = tip, root
         total = np.zeros(len(NAMES))
         np.add.at(total, part["j"][m].ravel(), part["w"][m].ravel())
         top = np.argsort(-total)[:4]
-        part["j"][m], part["w"][m] = top, total[top] / total[top].sum()
+        weight = (top, total[top] / total[top].sum())
+        up = axes[2] * (np.sign(axes[2][1]) or 1.0)
+        old.append({"mid": mid, "root": root, "tip": tip, "up": up, "long": np.linalg.norm(tip - root), "weight": weight,
+                    "tail": any(d.startswith("t_feather") for d in dom) or (abs(mid[0]) < .05 and mid[2] < -.055 and mid[1] < .05)})
+    out = {k: [] for k in ("pos", "nor", "idx", "colour", "uv", "uv2", "j", "w")}
+    rng = np.random.default_rng(12)
+    wing = [f for f in old if not f["tail"] and abs(f["mid"][0]) >= .048]
+    for f in wing:       # neighbours agree on which way is up
+        near = sorted(wing, key=lambda g: np.linalg.norm(g["mid"] - f["mid"]))[:14]
+        f["n"] = np.mean([g["up"] for g in near], 0)
+        # Above the quills, or below them? Compare with the flight feathers close by.
+        quills = [g for g in wing if g["long"] > .083 and g["mid"][0] * f["mid"][0] > 0]
+        ref = min(quills, key=lambda g: abs(g["root"][0] - f["root"][0]))
+        f["over"] = (f["root"] - ref["root"]) @ f["n"]
+    body = (np.array([BONE["spine_004"], 0, 0, 0]), np.array([1.0, 0, 0, 0]))
+    for f in old:
+        root, tip, x = f["root"], f["tip"], abs(f["mid"][0])
+        tone = .94 + .12 * rng.random()
+        if f["tail"]:
+            tip = root + (tip - root) * 1.18
+            wide = .030
+            vane(out, root, tip, f["up"], wide, f["weight"], lambda t, u: mix(BLUE, BAR, step(.70, .80, t) * (1 - step(.95, 1.0, t))) * tone,
+                 .12, curl=.03, camber=.12, tilt=.05)
+        elif x < .048:
+            vane(out, root, tip, f["up"], .030, body, lambda t, u: mix(PALE, BLUE, .4 + .4 * t) * (tone * (.82 + .24 * t))[:, None], .5, curl=.05, camber=.35, tilt=.06)
+        elif f["long"] > .083:                                  # quills
+            outer = float(step(.180, .235, x))
+            reach = 1.0 + .20 * outer
+            dark = .25 + .75 * float(step(.14, .20, x))
+            vane(out, root, root + (tip - root) * reach, f["n"], .031 - .006 * outer, f["weight"],
+                 lambda t, u: mix(mix(PALE, BLUE, .5), mix(SLATE, BAR, .55), np.clip(dark * .85 * step(.12, .5, t) + step(.72, .92, t) * .9, 0, 1)) * tone,
+                 .22, finger=.42 * outer, curl=.05 + .05 * outer, camber=.16, sweep=.05 * outer)
+        else:
+            under = f["over"] < .0015 and f["long"] > .045
+            bar = float(1 - step(.150, .172, x))
+            if under:                                           # white lining
+                drop = f["n"] * -.0045
+                vane(out, root + drop, tip + drop, f["n"], .026, f["weight"], lambda t, u: (lin("#bfc3c8") * (tone * (.80 + .20 * t))[:, None]), 0.0, curl=-.04, camber=-.12)
+            else:
+                lift = f["n"] * .0015
+                vane(out, root + lift, root + lift + (tip - root) * 1.12, f["n"], .027, f["weight"],
+                     lambda t, u: mix(PALE * tone, BAR, bar * float(f["long"] > .034) * step(.55, .64, t) * (1 - step(.90, .97, t))) * (.86 + .16 * t)[:, None], .9, curl=.05, camber=.24)
+    for k in out:
+        part[k] = np.concatenate(out[k])
+    part["idx"] = part["idx"].astype(int)
+
+
+def bill(part):
+    """A slim dove's bill with a drooped tip, and the two chalky cushions over it."""
+    dark = lambda t: (HORN * (1.0 - .35 * t), 1.0)
+    base, tip = np.array([0.0, .0965, .094]), np.array([0.0, .0868, .1245])
+    line = tip - base
+    tube(part, [base, base + line * .45 + [0, .0010, 0], base + line * .82 + [0, .0010, 0], tip - [0, .0012, 0]], [.0062, .0043, .0031, .0006],
+         ["beak_001_T", "beak_001_T", "beak_002_T", "beak_002_T"], dark, 26, 14, .92)
+    low, end = base - [0, .0040, 0], tip - [0, .0002, .0028]
+    line = end - low
+    tube(part, [low, low + line * .5 - [0, .0006, 0], low + line * .85, end], [.0052, .0032, .0021, .0005],
+         ["beak_001_B", "beak_001_B", "beak_002_B", "beak_002_B"], dark, 22, 14, .62)
+    for s in (-1, 1):
+        a, b = np.array([s * .0024, .1022, .0955]), np.array([s * .0020, .0978, .1068])
+        chalk = lambda t: (CERE * (.62 + .38 * math.sin(math.pi * min(1.0, t + .15))), math.sqrt(max(0.0, 1 - (2 * t - 1) ** 2)) + .02)
+        tube(part, [a, a * .5 + b * .5 + [0, .0010, 0], b], [.0022, .0027, .0017], ["beak_001_T"] * 3, chalk, 12, 12, .8)
 
 
 def tube(part, points, radii, bones, paint_at, rings, sides=12, flat=1.0, bare=1.0):
@@ -569,6 +622,7 @@ for part in parts:
     if part["name"] == "body":
         unwrap(part)
         feet(part)
+        bill(part)
     elif part["name"] == "feeathers":
-        settle_feathers(part)
+        refeather(part)
 write()

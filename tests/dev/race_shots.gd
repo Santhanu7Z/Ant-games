@@ -3,7 +3,8 @@ extends SceneTree
 ##   tools/race_shots.sh out=build/c at=9,40,60            seconds into the race
 ##   ... at=0.4,0.9,1.7 pigeon=1                           seconds after the pigeon's shadow
 ##   ... d=60,700,1300                                      places on the lap, in cm
-##   yard=0 leaves the garden out; field=1 keeps the rivals close; race=2 is without Onyx
+##   yard=0 leaves the garden out; race=2 is without Onyx
+##   driver=ember drives Pip's cart in that rival's manner, so he races in the pack
 ##   from=-6,4,3 to=0,1,0 fov=50                           free camera, measured from Pip
 ##   "views=30,5,30>0,0,0>40;-9,2,4>0,-3,0>30" about=bird  extra free cameras for every moment, from>to>fov,
 ##                                                         along the road, measured from the bird or Pip
@@ -28,6 +29,8 @@ func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if "=" in arg:
 			opts[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
+	if opts.has("driver"):
+		pip = Driver.new(opts.driver)
 	var dims := str(opts.size).split("x")
 	root.size = Vector2i(int(dims[0]), int(dims[1]))
 	RenderingServer.render_loop_enabled = false   # needs --fixed-fps 60; see above
@@ -105,6 +108,7 @@ func _shoot(path: String) -> void:
 			cam = Camera3D.new()
 			cam.name = "Free"
 			cam.near = 0.05
+			cam.environment = race.camera.environment     # the same grade as the race itself
 			root.add_child(cam)
 		cam.fov = float(opts.get("fov", "50"))
 		var me = race.sim.bodies[0]

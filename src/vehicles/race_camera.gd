@@ -2,6 +2,7 @@ extends Camera3D
 ## Chase camera, high enough to see the driver over his motor: swings wide of a slide, drops back with speed, looks into
 ## the bend. In the countdown it comes round from the front of the grid.
 const Course = preload("res://src/vehicles/race_course.gd")
+const ASIDE := 2.0          # cm to the right of the cart, to see Pip past his motor
 var _pace := 0.0
 var _shake := 0.0
 var _swing := 0.0
@@ -13,6 +14,23 @@ func _ready() -> void:
 	fov = 62.0
 	far = 260.0
 	near = 0.08
+	_grade.call_deferred()
+
+## The race is seen across more of the garden than any walk, and its haze turned
+## all of that to milk. Same sky and light; clearer air and deeper colour.
+func _grade() -> void:
+	if is_inside_tree() and get_world_3d().environment != null:
+		environment = graded(get_world_3d().environment)
+
+static func graded(yard: Environment) -> Environment:
+	var environment: Environment = yard.duplicate()
+	environment.fog_density *= 0.42
+	environment.fog_light_color = Color("#c99f86")
+	environment.volumetric_fog_density *= 0.45
+	environment.tonemap_exposure *= 0.92
+	environment.adjustment_contrast = 1.18
+	environment.adjustment_saturation = 1.32
+	return environment
 
 ## Rivals between the lens and the player fade away, so nothing hides him.
 func clear_view(carts: Array[Node3D], dt: float) -> void:
@@ -80,12 +98,12 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	at.y = body.height
 	var ahead := Course.tangent(body.distance)
 	var out := Course.normal(body.distance)
-	var back := lerpf(4.3, 4.9, _pace) - 0.4 * minf(1.0, body.boost)
-	var lift := lerpf(5.0, 5.4, _pace)
+	var back := lerpf(4.5, 5.1, _pace) - 0.4 * minf(1.0, body.boost)
+	var lift := lerpf(4.3, 4.7, _pace)
 	# Follow the road, not the tail: inside the bunting and the kerbs.
-	var trail := Course.flat_point(body.distance - back, clampf(body.lane - _swing * 1.6, -8.6, 8.6))
+	var trail := Course.flat_point(body.distance - back, clampf(body.lane + ASIDE - _swing * 1.6, -8.6, 9.6))
 	trail.y = at.y
-	var want := trail.lerp(at - ahead * back, 0.5) + Vector3.UP * lift
+	var want := trail.lerp(at - ahead * back + Course.normal(body.distance) * ASIDE, 0.5) + Vector3.UP * lift
 	want.y = maxf(want.y, Course.height(body.distance - back, body.lane) + 1.4)
 	var turn := Course.flat_point(body.distance + 9.0 + 6.0 * _pace, body.lane * 0.6)
 	turn.y = Course.height(body.distance + 4.0, 0.0) + 0.55

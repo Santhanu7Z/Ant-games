@@ -540,14 +540,15 @@ BAND = lin("#b8412f")
 
 
 def band_frame(p):
-    """The band runs back from the stub, away from whoever sits in front."""
+    """The band runs back from the stub, away from whoever sits in front. The
+    stub lies low between the rails, so the driver shows over it from behind."""
     Z = lambda z: .14 - .72 * z
     for s in (-1, 1):
         p.twig(V(s * .27, .015, Z(-.42)), V(s * .28, .02, Z(.36)), .042, .008, .92, 13)
-        p.twig(V(s * .275, .0, Z(.17)), V(s * .285, .365, Z(.15)), .044, .010, .9, 13, paint=[(.80, .90, "#f2e3c0")])
-        p.twig(V(s * .275, .02, Z(-.12)), V(s * .285, .23, Z(.13)), .030, .008, .85, 10)
+        p.twig(V(s * .275, .0, Z(.17)), V(s * .285, .235, Z(.15)), .044, .010, .9, 13, paint=[(.80, .90, "#f2e3c0")])
+        p.twig(V(s * .275, .02, Z(-.12)), V(s * .285, .14, Z(.13)), .030, .008, .85, 10)
         p.lash(V(s * .275, .03, Z(.165)), V(0, 1, 0), V(0, 0, 1), .10, .10, 3, .017, tail=s > 0)
-        p.lash(V(s * .282, .235, Z(.145)), V(1, 0, 0), V(0, 0, 1), .10, .12, 3, .016, tail=False)
+        p.lash(V(s * .282, .165, Z(.145)), V(1, 0, 0), V(0, 0, 1), .10, .12, 3, .016, tail=False)
     p.twig(V(-.34, .055, Z(-.36)), V(.34, .05, Z(-.35)), .046, .006, .92, 13)
     p.twig(V(-.32, .015, Z(.30)), V(.32, .02, Z(.31)), .036, .006, .92, 12)
     for s in (-1, 1):
@@ -556,8 +557,8 @@ def band_frame(p):
     for k in (0, math.pi):
         t = np.linspace(0, 1, 70)
         r = .030 + .035 * np.abs(2 * t - 1) ** 3
-        c = np.outer(1 - t, V(0, .075, Z(-.36))) + np.outer(t, V(0, .235, Z(.10)))
-        d = unit(V(0, .27, -.33))
+        c = np.outer(1 - t, V(0, .075, Z(-.36))) + np.outer(t, V(0, .13, Z(.10)))
+        d = unit(V(0, .09, -.33))
         u, w = V(1, 0, 0), np.cross(d, V(1, 0, 0))
         q = c + np.outer(np.cos(t * TAU * 4.5 + k) * r, u) + np.outer(np.sin(t * TAU * 4.5 + k) * r, w)
         ribbon(p, q, .020, .008, "rubber", BAND * (1.05 if k else .92), c)

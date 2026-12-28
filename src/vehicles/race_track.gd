@@ -30,7 +30,8 @@ func _ready() -> void:
 func _lay_earth() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://src/vehicles/track.gdshader")
-	for id in ["dirt", "dirt_n", "noise"]:
+	m.set_shader_parameter("stone_map", load("res://assets/textures/stone.png"))
+	for id in ["dirt", "dirt_n", "noise", "stone_n", "moss"]:
 		m.set_shader_parameter(id, load("res://assets/textures/%s.png" % id))
 	for id in ["earth", "earth_n"]:
 		m.set_shader_parameter(id, load(Kit.DIR + id + ".png"))
