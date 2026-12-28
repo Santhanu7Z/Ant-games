@@ -101,7 +101,7 @@ func _create(name: String) -> Material:
 		"tree_wood":
 			return shader("tree", {"grain": texture("wood"), "grain_n": texture("wood_n"), "moss_tex": texture("moss"), "noise_tex": texture("noise"), "uv_scale": 0.4, "normal_strength": 0.5})
 		"tree_cloth":
-			return shader("tree", {"grain": texture("leaf"), "noise_tex": texture("noise"), "cloth": 1.0})
+			return shader("tree", {"grain": texture("leaf"), "noise_tex": texture("noise"), "cloth": 1.0, "glow": 0.48})
 		"tree_glow":
 			return shader("tree", {"grain": texture("leaf"), "noise_tex": texture("noise"), "cloth": 1.0, "glow": 5.5})
 		"tree_ember":
@@ -130,7 +130,7 @@ func _create(name: String) -> Material:
 	match name:
 		"bark":
 			grain = "bark"
-			p.merge({"roughness": 0.92, "normal_strength": 1.3, "contrast": 0.7, "sculpt": 1.0, "moss_amount": 0.33})
+			p.merge({"roughness": 0.92, "normal_strength": 0.83, "contrast": 0.58, "sculpt": 0.72, "moss_amount": 0.33})
 		"wood":
 			grain = "wood"
 			p.merge({"roughness": 0.82, "normal_strength": 0.8, "end_grain": true})
@@ -168,7 +168,7 @@ func _create(name: String) -> Material:
 		"metal":
 			p.merge({"roughness": 0.34, "metallic": 0.85, "normal_strength": 0.1, "triplanar": true, "uv_scale": 0.3, "contrast": 0.4})
 		"steel":
-			p.merge({"roughness": 0.30, "metallic": 0.88, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 0.95})
+			p.merge({"roughness": 0.39, "metallic": 0.84, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 0.95})
 		"button":
 			p.merge({"roughness": 0.34, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.5, "contrast": 0.35, "scratched": 0.94})
 		"plaster":

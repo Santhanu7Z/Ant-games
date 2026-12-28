@@ -24,8 +24,8 @@ const PIECES = [
 ]
 ## Bunting spans: ends in world space.
 const LINES = [
-	[Vector3(-3.7, 3.15, -1.3), Vector3(4.5, 2.98, -1.6)],
-	[Vector3(4.9, 3.92, -3.4), Vector3(-8.4, 4.55, -3.9)],
+	[Vector3(-10.95, 3.74, -1.94), Vector3(4.91, 3.0, -3.08)],
+	[Vector3(4.85, 3.60, -3.05), Vector3(-11.85, 4.45, -3.5)],
 ]
 ## Canopy clover: model, x, z, yaw, scale
 const CANOPY = [
@@ -109,7 +109,7 @@ func _nest_light() -> void:
 	if kit.quality > 0:
 		# Cool light from the paired caps grazes the board edges.
 		for side in [-1.0, 1.0]:
-			_light(m * Vector3(1.85, 0.52, side), Color("#57bfdf"), 1.05, 2.6)
+			_light(m * Vector3(2.32, 0.60, side), Color("#57bfdf"), 1.52, 3.1)
 		_spores(m * Transform3D(Basis.IDENTITY, Vector3(1.2, 1.1, 0)))
 
 func _spores(at: Transform3D) -> void:

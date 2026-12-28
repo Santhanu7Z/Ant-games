@@ -177,3 +177,9 @@ Fresh blind recheck after the additional shoots and workshop changes. Same crite
 | Path | 8 | 8 | 7 | 6 | 7 | 8 | 7 | — | 8 | 7 |
 
 The judge recommends filtered clusters at distance to reduce leaf stippling, curved leaves for the view underneath, clearer platform silhouettes, moving the cream button clear of the sign and rounding the shelter lashings. Wide stayed at 1,801 draw calls. Godot 4.3 passed 54 checks across environment, wake, dandelion hill, pond mirror and shared materials with zero failures or script errors. Scale passed all 206 models. The importer LOD warning and headless dummy renderer null mesh messages persist.
+
+### Round 4 • second modelling pass
+
+The first blind review of this iteration failed all six views and the independent path. The second build rounds the picking perch, braids its rails and smooths the dandelion stalks. Wider asymmetric oak sails and stronger lantern spill mark the loading piers. All 19,908 sprig anchors, 53 hut positions and 353 moss placements are unchanged. The workshop has closed lamp cages, a flat shelf button, varied curls and a hanging awl. The trail has additional grit, new grass shoots, wavy mushroom lips and a reflective puddle rim. The pennants lead to the nest above the intact comb.
+
+Godot 4.3 passed 54 checks with zero failures and no script errors. All 206 models passed scale. Terrain was level around the 22 loads, on the course and at (33.5, -11). The importer still reports an ignored non-finite LOD normal. Awaiting independent review before release.

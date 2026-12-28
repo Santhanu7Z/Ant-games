@@ -380,7 +380,7 @@ def daisy(seed, h):
         m.blob(top + turn(tilt) @ v3(r * math.cos(a), .14 + .2 * math.sqrt(max(0, 1 - (r / .46) ** 2)), r * math.sin(a)), .052, "plant", mix("#e09a1c", "#f7cf45", 1 - r / .42), None, 5, 3, 0)
     fix_neutral(m)
     for i in range(5):
-        blade(m, v3(0, 0, 0), i * 1.3, h * .33, .34, 1.4, "#44641f", "#7fa03c", 7)
+        blade(m, v3(0, 0, 0), i * 1.3, h * .26, .24, 1.4, "#44641f", "#7fa03c", 18)
     return m
 
 
@@ -405,7 +405,7 @@ def dandelion_leaves(m, n, L):
 
 def seed_ladder(m, h):
     """Flax ladder tied to a seed stalk. Use its wind shader so the ties stay put."""
-    path = curve([v3(0, 0, 0), v3(-.06 * h, h * .5, 0), v3(.08 * h, h, .05 * h)], 9)
+    path = np.asarray(curve([v3(0, 0, 0), v3(-.06 * h, h * .5, 0), v3(.08 * h, h, .05 * h)], 49)[::5][:7])
     front = unit(v3(-.57, 0, -.82))
     side = np.cross(UP, front)
     flax, pale = "#b67428", "#ffda7a"
@@ -417,10 +417,18 @@ def seed_ladder(m, h):
             m.uv[j] = [NEUTRAL] * len(m.f[j])
 
     for sign in (-1, 1):
-        strand([p + front * .16 + side * sign * .32 for p in path[:7]], .034, flax)
+        rail = curve([p + front * .16 + side * sign * .32 for p in path], 240)
+        strand(rail[::3] + [rail[-1]], .032, flax)
+        for phase in (0, math.pi):
+            strand([p + .028 * (front * math.cos(i*.52 + phase) + side * math.sin(i*.52 + phase))
+                    for i, p in enumerate(rail)], .014, pale)
     for i in range(13):
         p = (path[i//2] + path[(i+1)//2]) * .5 + front * .16
-        strand([p - side * .41, p + UP * (.035 * math.sin(i)), p + side * .41], .045, "#814329")
+        reach = .445 + .024 * math.sin(i * 2.4)
+        strand([p - side * reach, p + UP * (.035 * math.sin(i)), p + side * reach], .048, "#814329")
+        for sign in (-1, 1):
+            peg = p + side * sign * reach
+            strand([peg - side * .02, peg, peg + side * .02], .052, "#db9944")
         for sign in (-1, 1):
             strand([p + sign * side * .32 + front * .056 * math.cos(a) + UP * .056 * math.sin(a)
                     + side * (a - TAU) * .007 for a in np.linspace(0, TAU * 2, 24)], .019, pale)
@@ -433,7 +441,12 @@ def seed_ladder(m, h):
     seat = path[6] + front * .18
     for j in range(5):
         c = seat + front * (.12 * j)
-        strand([c - side * .55, c, c + side * .55], .063, "#90532a")
+        reach = .53 - .029 * (j - 2)**2
+        strand([c - side * reach, c - UP * .026, c + side * reach], .063, "#90532a")
+    # Bent willow edging binds the five slats into one oval basket lip.
+    for lift in (0, .051):
+        strand([seat + front * (.24 + .323 * math.sin(a)) + side * (.57 * math.cos(a))
+                + UP * (lift + .025 * math.sin(3*a)) for a in np.linspace(0, TAU, 52)], .033, flax)
     for sign in (-1, 1):
         strand([path[5] + front * .16 + side * sign * .32, seat + front * .44 + side * sign * .4], .041, flax)
 
@@ -441,7 +454,7 @@ def seed_ladder(m, h):
 def dandelion(seed, h, puff, harvest=False):
     m = Mesh(seed)
     top = v3(.08 * h, h, .05 * h)
-    stem(m, [v3(0, 0, 0), v3(-.06 * h, h * .5, 0), top], .10, .08, 7, 9, "#a9b45a", "#8a7a45")
+    stem(m, [v3(0, 0, 0), v3(-.06 * h, h * .5, 0), top], .105, .075, 14, 49, "#a9b45a", "#8a7a45")
     if puff:
         m.blob(top, .19, "plant", "#c9b68a", "#8f7a50", 10, 7, .1)
         n = 150
@@ -591,6 +604,16 @@ def mushroom(seed, h, cap, col, col2):
         z = r * g.uniform(.035, .085)
         tilt = math.atan2(h * .14 * t * t * 2, r)
         m.blob((rr * math.cos(a), y - r * .004, rr * math.sin(a)), (z, z * .28, z * g.uniform(.6, 1)), "cap", "#f0dcb8", "#c9a882", 7, 4, .4)
+    # Warp the whole fruiting body, including the gills and scales, so
+    # the tilted cap stays joined to the stem along its entire collar.
+    for p in m.v:
+        x, y, z = p
+        t = max(0, y / h)
+        a = math.atan2(z, x)
+        rim = min(1, math.hypot(x, z) / r)**2
+        p[1] += h * rim * (.075 * math.sin(a + q) + .039 * math.sin(4*a + q) + .017 * math.cos(9*a))
+        p[0] += h * .11 * math.sin(q) * t**2
+        p[2] += h * .065 * math.cos(q) * math.sin(t * 3.0)
     m.bake_ao(.6, h, 14)
     return m
 

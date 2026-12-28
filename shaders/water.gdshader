@@ -93,13 +93,16 @@ void fragment() {
 	fres = clamp(fres * 1.3 + 0.08, 0.0, 1.0);
 	// Sediment in the shallow rim scatters reflections back into the mud.
 	float silt = puddle * (1.0 - smoothstep(0.0, 0.64, UV.x + (texture(noise_tex, world.xz * 2.0).r - 0.5) * 0.21));
-	fres *= 1.0 - 0.53 * silt;
+	// A raised meniscus catches a thin reflection inside the muddy rim.
+	float rim_width = max(fwidth(UV.x), 0.025);
+	float meniscus = puddle * (1.0 - smoothstep(0.015, 0.05 + rim_width, abs(UV.x - 0.19)));
+	fres = mix(fres * (1.0 - 0.53 * silt), 0.82, meniscus * 0.7);
 	// Apply transmission once, including when the screen-space ray
 	// leaves the frame and the reflection probe takes over.
 	EMISSION = transmitted * (1.0 - fres) + seen.rgb * (seen.a * fres);
 	ALBEDO = vec3(0.0);
 	NORMAL = up;
-	ROUGHNESS = 0.03 + 0.19 * puddle + 0.31 * silt;
+	ROUGHNESS = 0.03 + 0.19 * puddle + 0.31 * silt - 0.18 * meniscus;
 	SPECULAR = 0.5 * (1.0 - seen.a) * (1.0 - 0.64 * puddle);
 	ALPHA = puddle > 0.5 ? smoothstep(0.0, 0.27, UV.x) : smoothstep(0.0, 0.05, depth);
 }

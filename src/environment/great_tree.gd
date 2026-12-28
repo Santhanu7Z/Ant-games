@@ -28,9 +28,9 @@ func _ready() -> void:
 			var light := OmniLight3D.new()
 			light.position = site
 			light.light_color = Color("#ffb45d")
-			light.light_energy = 16.0
+			light.light_energy = 31.0
 			light.omni_attenuation = 0.72
-			light.omni_range = 28.0
+			light.omni_range = 36.0
 			add_child(light)
 	for at: Vector3 in [Vector3(0, 123, 29), Vector3(0, 113, 33)]:
 		var lamp := OmniLight3D.new()

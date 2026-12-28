@@ -135,7 +135,7 @@ void fragment() {
 	damp = max(damp, soaked);
 	ALBEDO = mix(ALBEDO, a.rgb * vec3(0.30, 0.25, 0.21) * (0.6 + 0.6 * crumb.r), soaked * 0.85);
 	NORMAL_MAP = mix(bump, vec3(0.5, 0.5, 1.0), puddle);
-	NORMAL_MAP_DEPTH = 1.0 - away * 0.7;
+	NORMAL_MAP_DEPTH = 0.72 - away * 0.42;
 	ALBEDO *= (1.0 - damp * 0.34) * (1.0 - puddle * 0.45);
 	ROUGHNESS = mix(mix(mix(0.93, 0.72, damp), 0.62, soaked), 0.35, wet * 0.8);
 	SPECULAR = mix(0.2, 0.5, max(wet, soaked * 0.3));

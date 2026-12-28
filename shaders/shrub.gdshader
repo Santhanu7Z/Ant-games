@@ -57,13 +57,26 @@ void fragment() {
 		float veins = 1.0 - smoothstep(0.0, 0.055 + footprint, line);
 		base *= 0.93 + 0.30 * veins * step(0.5, COLOR.a) * (1.0 - smoothstep(0.01, 0.18, footprint)) * (1.0 - 0.75 * x);
 	}
+	// Blend toward the light field of a whole spray when individual leaves
+	// approach pixel size. Share a normal across neighbouring leaves.
+	float cluster = 0.0;
+	if (oak) {
+		cluster = smoothstep(65.0, 260.0, length(to)) * 0.42;
+		vec3 flow = texture(noise_tex, world.xz * 0.022 + world.y * 0.009).rgb;
+		vec3 canopy = normalize(vec3(flow.r - 0.5, 0.36, flow.g - 0.5));
+		float pocket = smoothstep(0.27, 0.70, flow.g * 0.68 + flow.b * 0.32);
+		vec3 facing = mat3(VIEW_MATRIX) * canopy;
+		NORMAL = normalize(mix(NORMAL, facing, cluster) + VIEW * 0.06);
+		base = mix(base, vec3(0.21, 0.29, 0.044) * (0.4 + flow.b), cluster * 0.24);
+		base *= mix(vec3(1.0), mix(vec3(0.46, 0.58, 0.66), vec3(1.09, 1.04, 0.93), pocket), cluster * 2.1);
+	}
 	ALBEDO = base * (1.0 - air);
 	if (oak) {
 		float edge = pow(max(0.0, 1.0 - abs(dot(VIEW, NORMAL))), 3.0);
-		ALBEDO += vec3(0.13, 0.074, 0.012) * edge * COLOR.a * (1.0 - air);
+		ALBEDO += vec3(0.13, 0.074, 0.012) * (1.0 - cluster) * edge * COLOR.a * (1.0 - air);
 	}
 	ROUGHNESS = 0.55 + detail.b * 0.2;
-	SPECULAR = 0.35 * (1.0 - air);
+	SPECULAR = 0.35 * (1.0 - cluster) * (1.0 - air);
 	BACKLIGHT = base * vec3(1.1, 1.0, 0.5) * COLOR.a * (1.0 - air);
 	EMISSION = mix(haze * 0.54, sunward * 1.15, toward) * air;
 }

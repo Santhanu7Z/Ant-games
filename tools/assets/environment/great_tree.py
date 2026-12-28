@@ -317,19 +317,23 @@ def landing(m, angle, height, length):
         m.tube([basket - UP * j * .52 + r * v3(math.sin(a), 0, math.cos(a))
                 for a in np.linspace(0, TAU, 22)], .30, "thread", YELLOW, YELLOW2, 7, 23)
     posts = []
-    for i, dist in enumerate((length - 21, length - 1)):
+    # A broad storm sail over the upper pier and a smaller, lower one
+    # over the basket winch. The mast shoulders carry the full canopy.
+    upper = height > 90
+    beam = 9.8 if upper else 7.5
+    for i, dist in enumerate((length - (30 if upper else 24), length - 1)):
         centre = root + out * dist
-        high = centre + UP * (16.0 if i == 0 else 5.7)
+        high = centre + UP * ((22.0 if upper else 15.0) if i == 0 else 6.4)
         m.twig(centre - UP * 2, high + UP, .40, BARK, 9, 12, .02, 1, col2=BARK2)
-        m.twig(high - side * 6, high + side * 6, .28, BARK, 9, 10, .025, 1, col2=BARK2)
+        m.twig(high - side * beam, high + side * beam, .38, BARK, 9, 10, .025, 1, col2=BARK2)
         m.wrap(high, UP, .48, 5, .085)
         for sign in (-1, 1):
-            lantern(m, high + side * sign * 4.7 - UP * .8, 1.15)
+            lantern(m, high + side * sign * (beam - 1) - UP * .8, 1.65)
         posts.append(high)
     for i in range(4):
-        a, b = -5 + 2.5 * i, -2.4 + 2.5 * i
+        a, b = beam * (i * .5 - 1), beam * (i * .5 - .47)
         leaf_panel(m, posts[1] + side*a, posts[1] + side*b, posts[0] + side*b,
-                   posts[0] + side*a, "#c56522" if i % 2 else "#9c9624", "#ffcf58", sag=.85, seed=i)
+                   posts[0] + side*a, "#c56522" if i % 2 else "#9c9624", "#ffcf58", sag=1.8 + .3 * (i % 2), seed=i)
 
 
 def town(m, wood):

@@ -141,7 +141,7 @@ func _specimens() -> void:
 		feature.add(_m(f[5] if f.size() > 5 else f[0]), pose, _tint())
 	instances += feature.flush(self)
 	var small := PlantScatter.new(24.0, 50.0, false)
-	small.detail = 4.0
+	small.detail = 12.0
 	for i in int(130 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
@@ -251,6 +251,12 @@ func _near_ground() -> void:
 				# Keep the last fringe low where traffic breaks the cushions into islands.
 				bed.basis.y *= lerpf(0.32, 1.0, smoothstep(0.42, 0.84, cover))
 				mats.add(mat, bed, _tint(0.9))
+				# Fine shoots break the grazing silhouette where the moss meets
+				# the trail. Reuse the bed orientation without changing the RNG.
+				if cover > 0.56 and near.b > 0.44 and bare > -0.65:
+					var tuft := bed
+					tuft.basis = bed.basis * Basis.from_scale(Vector3.ONE * lerpf(0.13, 0.28, near.g)) # scale-ok: new shoots
+					mats.add(_m("grass_c"), tuft, Color(0.88, 0.93, 0.81))
 				# Seed grit between shoots without advancing the planting generator.
 				if cover < 0.73 and near.g > 0.39:
 					var grit := bed
@@ -266,6 +272,10 @@ func _near_ground() -> void:
 				var worn := (1.0 - smoothstep(0.08, 0.69, lane)) * (1.0 - smoothstep(0.35, 0.75, broad.b))
 				pose.basis.y *= lerpf(0.22, 0.70, press) * (1.0 - 0.76 * worn)
 				pose.origin.y -= lerpf(0.008, 0.009, press)
+				if near.b > 0.53 and worn < 0.42 and not Layout.on_course(p):
+					var chips := pose
+					chips.basis.y *= 1.45
+					earth.add(kit.mesh(&"rocks", "crumbs_c"), chips, Color(0.93, 0.88, 0.82))
 				var v := rng.randf_range(0.84, 1.10) * lerpf(1.02, 0.88, press) * (1.0 - 0.15 * worn)
 				earth.add(kit.mesh(&"rocks", "plates_a" if rng.randf() < 0.5 else "plates_b"), pose, Color(v, v, v))
 	instances += mats.flush(self) + earth.flush(self)

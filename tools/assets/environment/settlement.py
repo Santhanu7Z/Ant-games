@@ -237,7 +237,7 @@ def workshop():
         m.twig((x, .75, -2.0), (x, 1.08, -1.55), .035, BARK, 7, 6, .03, 0)
     spool(m, (-2.2, 1.15, -1.72), .34, "#c9473a")
     spool(m, (-1.78, 1.15, -1.76), .30, "#3d7f8c")
-    button(m, (-1.36, 1.60, -1.93), .47, rot("x", 78), "#e2d2ac")
+    button(m, (-1.34, 1.145, -1.74), .205, rot("x", 0), "#e2d2ac")
         # Paint in upturned acorn caps, a leaf-wrapped bundle and a crate of parts under the bench.
     for x, z, c in ((-.98, -1.56, "#3d8a94"), (-.72, -1.66, "#d0503a")):
         acorn_cap_at(m, v3(x, 1.13, z), .13)  # husks of small seeds
@@ -249,8 +249,13 @@ def workshop():
     for i in range(5):  # washers strung along the front beam
         radius = (.071, .096, .061, .079, .101)[i]
         c = v3(-1.5 + .19 * i, 2.98 + .035 * i, 1.78)
-        m.tube([c + v3(math.cos(k / 14 * TAU) * radius, math.sin(k / 14 * TAU) * radius - .30 - .03 * (i % 2), .01 * i) for k in range(15)], .022, "metal", "#cfc6b4", "#9a9080", 6, 26, flat=.6, caps=False)
-        m.tube([c + UP * .1, c - UP * (.22 + .03 * (i % 2))], .009, "thread", YELLOW, None, 5, 3)
+        if i == 2:
+            m.tube([c, c - UP * .43], .011, "thread", YELLOW, None, 7, 6)
+            m.twig(c - UP * .39, c - UP * .59, .031, PEEL, 9, 8, .01, 0)
+            m.tube([c - UP * .56, c - UP * .83], [.027, .003], "metal", "#cfc6b4", None, 9, 6)
+            continue
+        m.tube([c + v3(math.cos(k / 14 * TAU) * radius, math.sin(k / 14 * TAU) * radius - .30 - .14 * (i % 2), .01 * i) for k in range(15)], .022, "metal", "#cfc6b4", "#9a9080", 6, 26, flat=.6, caps=False)
+        m.tube([c + UP * .1, c - UP * (.22 + .14 * (i % 2))], .009, "thread", YELLOW, None, 5, 3)
     spool(m, (-2.35, 0, .25), .72, YELLOW)
     button(m, (2.95, .50, -.42), .52, rot("y", 24) @ rot("x", 70), "#3f7f9c")
     button(m, (3.72, .44, -1.45), .46, rot("y", 62) @ rot("x", 66), "#e6d6b4")
@@ -258,8 +263,13 @@ def workshop():
     thimble(m, (2.62, 0, -1.28), .84)
     for i in range(5):
         m.twig((-2.75 + .13 * (i % 3), .12 + .16 * (i // 3), -1.6), (-2.6 + .13 * (i % 3), .12 + .16 * (i // 3), .1 - .1 * i), .075, PEEL if i % 2 else BARK, 9, 9, .03, 1, col2=BARK2)
-    lantern(m, (-1.75, 2.35, -.4), 1.2)
-    lantern(m, (1.65, 2.62, -.9), 1.0)
+    for p, size in ((v3(-1.75, 2.35, -.4), 1.2), (v3(1.65, 2.62, -.9), 1.0)):
+        lantern(m, p, size)
+        foot = p - UP * .25 * size
+        m.lathe([(r * size, y * size) for r, y in
+                 [(0, -.079), (.055, -.064), (.139, -.022), (.15, .018), (.126, .031), (0, .035)]],
+                "wood", "#8f4823", 32, foot)
+        m.wrap(foot, UP, .144 * size, 2, .009 * size)
     # A half-bound axle and its loose matching wheel.
     axle = v3(-.42, top + .36, .03)
     button(m, axle, .36, rot("y", 66) @ rot("x", 90), "#ba4430")
@@ -271,6 +281,11 @@ def workshop():
     shavings_start = len(m.v)
     for i in range(33):
         shaving(m, g)
+    # Short broken flakes collect in little drifts against the front leg.
+    for x, z in [(1.07, 1.38), (1.51, 1.07), (.78, 1.26)]:
+        for _ in range(32):
+            p = v3(x + g.normal() * .115, .006, z + g.normal() * .095)
+            m.blob(p, (g.uniform(.009, .033), .009, .012), "wood", "#e3b778", None, 7, 4, .21)
     # Thin curls transmit light through their overlapping layers.
     fresh = [c[:3].copy() for c in m.c[shavings_start:]]
     m.bake_ao(.86, 1.3, 24)
@@ -282,13 +297,18 @@ def workshop():
 def shaving(m, g):
     """A thin curl of planed wood, dropped at the working end of the bench."""
     a, r = g.uniform(0, TAU), abs(g.normal()) * .55
-    c = v3(1.35 + r * math.cos(a) * 1.2, .012, 1.15 + r * math.sin(a) * .7)
-    w, s, y0, turns = g.uniform(.017, .046), g.uniform(.04, .075), g.uniform(0, TAU), g.uniform(4, 12)
+    c = v3(1.35 + r * math.cos(a) * 1.2, .001, 1.15 + r * math.sin(a) * .7)
+    w, s, y0, turns = g.uniform(.012, .039), g.uniform(.033, .068), g.uniform(0, TAU), g.uniform(2.1, 9.5)
     d, e = v3(math.cos(y0), 0, math.sin(y0)), v3(-math.sin(y0), 0, math.cos(y0))
 
+    lean = g.uniform(.12, 1.42)
+    lift = UP * math.cos(lean) + e * math.sin(lean)
+    across = e * math.cos(lean) + UP * math.sin(lean)
+    c += UP * (w * 1.18 * math.sin(lean))
+
     def pt(u, v):
-        k = s * (1.15 - .6 * v)
-        return c + d * (k * math.sin(v * turns)) + UP * (s - k * math.cos(v * turns)) + e * ((u - .5) * w * (2.35 - 1.95 * v**3) + v * .07) + UP * .008 * (2 * u - 1)**2
+        k = s * (1.0 - .56 * v)
+        return c + d * (k * math.sin(v * turns)) + lift * (s - k * math.cos(v * turns)) + across * ((u - .5) * w * (2.35 - 1.95 * v**3) + v * .07) + UP * .008 * (2 * u - 1)**2
     m.sheet(pt, 11, 32, "plant", lambda u, v: np.append(mix("#bf8141", "#f6dcaa", .34 * v + .44 * math.sin(math.pi * u) + .21 * math.sin(u * 24 + v * 3)**2), .63), lambda u, v: (.985, .02))
 
 
@@ -376,7 +396,7 @@ def lamp_post(seed):
     # One crooked stick, bent over at the top like a shepherd's crook.
     h = m.tube([v3(0, -.15, 0), v3(.05, .5, .03), v3(-.01, 1.1, -.02), v3(.05, 1.7, 0), v3(.22, 2.12, .02), v3(.52, 2.2, .04), v3(.68, 2.02, .05)],
                [.088, .078, .072, .064, .052, .040, .028], "bark", BARK, BARK2, 14, 30, rough=.24)
-    m.wrap(h[13], h[14] - h[12], .076, 5, .016)
+    m.wrap(h[13], h[14] - h[12], .076, 5, .016, ply=True)
     m.tube([h[8], h[8] + v3(-.05, .05, .06), h[8] + v3(-.08, .13, .09)], [.045, .032, .022], "bark", BARK, BARK2, 9, 6, rough=.25)
     lantern(m, h[-1] - UP * .48, 1.0)
     m.blob((.12, .02, .1), (.22, .14, .2), "stone", "#9a8f86", None, 14, 9, .25, facet=.3)
