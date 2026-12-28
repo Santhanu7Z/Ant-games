@@ -335,7 +335,7 @@ def moss_mound(seed, r, h, hairs):
     return m
 
 
-def petals(m, c, n, L, w, tilt, col0, col1, lift=0.0, nu=4, nv=5, cup=.2, normal=None):
+def petals(m, c, n, L, w, tilt, col0, col1, lift=0.0, nu=4, nv=5, cup=.2, normal=None, curled=False):
     for i in range(n):
         yaw = i * TAU / n + m.rng.uniform(-.08, .08)
         t = tilt + m.rng.uniform(-.12, .12)
@@ -346,6 +346,10 @@ def petals(m, c, n, L, w, tilt, col0, col1, lift=0.0, nu=4, nv=5, cup=.2, normal
             x = (u - .5) * 2 * w * (math.sin(min(1, v * 1.02 + .08) * math.pi * .86) ** .55)
             z = l * v
             y = cup * abs(x) * 1.2 - .22 * l * v * v + lift
+            if curled:  # notched, curling rays of the golden dandelion
+                q = 2 * u - 1
+                z -= l * v ** 6 * (.055 * q * q + .022 * math.cos(q * 9))
+                y += w * (.52 * q * q + .16 * math.cos(q * 7)) * v + .15 * l * v ** 5
             y, z = y * math.cos(t) + z * math.sin(t), z * math.cos(t) - y * math.sin(t)
             return c + v3(x * cy + z * sy, y, -x * sy + z * cy)
         m.sheet(pt, nu, nv, "plant", lambda u, v: np.append(mix(col0, col1, v ** .6) * (1 - .07 * abs(u - .5) * 2), .7), flat_uv)
@@ -551,7 +555,7 @@ def dandelion(seed, h, puff, harvest=False):
     else:
         m.blob(top - v3(0, .1, 0), (.24, .24, .24), "plant", "#6f8f35", None, 10, 7, .1)
         for k, (n, L, t) in enumerate(((26, .92, .10), (24, .82, .42), (20, .66, .75), (14, .46, 1.1))):
-            petals(m, top + v3(0, .05, 0), n, L, .075, t, "#dc9716", "#ffd63c", 0, 2, 3, .1)
+            petals(m, top + v3(0, .05, 0), n, L, .075, t, "#dc9716", "#ffd63c", 0, 10, 13, .1, curled=True)
     fix_neutral(m)
     dandelion_leaves(m, 7, 2.6)
     if harvest:
@@ -596,6 +600,7 @@ def violet(seed):
                 half = w * math.sin(min(1, v * .80 + .06) * math.pi) ** .62 * (.72 + .28 * v)
                 x, r = q * half, L * v * (1 - (.13 * q ** 4 + .05 * math.exp(-q*q*20)) * v ** 5)
                 z = .10 * v - back * v * v * L * 1.8 + .30 * half * q * q + .012 * math.sin(q * 5 + wave) * v
+                z += .005 * math.cos(q * (9.5 + 4 * v)) * math.sin(v * math.pi)
                 return v3(x * ca + r * sa, r * ca - x * sa, z)
 
             def tint(u, v):
@@ -603,9 +608,14 @@ def violet(seed):
                 # Nectar guides fork outward over a pale throat.
                 veins = max(0, math.cos((u - .5) * (19 + 8 * v))) ** 5
                 guide = math.exp(-((v - .36) / .25) ** 2)
-                return np.append(mix(c, "#432068", .82 * veins * guide), .95)
+                return np.append(mix(c, "#432068", .82 * veins * guide), .70 + .26 * v)
             head.sheet(pt, 21, 19, "plant", tint, flat_uv)
-        head.blob((0, 0, .05), (.048, .045, .05), "plant", "#ffce48", None, 16, 9, .08, alpha=.95)
+        # Five pollen-bearing anthers cupped around the stigma.
+        for j in range(5):
+            az = j * TAU / 5
+            head.blob((.028 * math.cos(az), .028 * math.sin(az), .053), (.020, .019, .030),
+                      "plant", "#ffcf52", "#cd712a", 10, 7, .14, alpha=.78)
+        head.blob((0, 0, .065), (.017, .017, .024), "plant", "#fff2bc", None, 10, 7, .10, alpha=.85)
         head.blob((0, .02, -.04), (.06, .07, .10), "plant", "#6f9438", None, 16, 9, .1, alpha=.3)
         # The face looks outward and a little up.
         lift = head.rng.uniform(.25, .85)
