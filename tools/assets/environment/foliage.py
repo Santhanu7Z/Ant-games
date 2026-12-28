@@ -72,8 +72,10 @@ def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0
 def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb56")):
     m = Mesh(seed)
     g = m.rng
+    if na > 20:
+        na, nr = 53, 16
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
-    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, *((16, 34) if na > 20 else (10, 14) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
+    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.016 * L + .010, *((16, 34) if na > 20 else (10, 14) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
     if na > 20:  # fine hairs that catch the light on the big foreground stems
         g2 = np.random.default_rng(seed + 900)
         path = curve([v3(0, -.05, 0), v3(-lean * h * .12, h * .45, 0), top], 40)
@@ -279,14 +281,25 @@ def moss_cushion(seed, radius, hairs):
         n = unit(v3(high(x - e, z) - high(x + e, z), 2 * e, high(x, z - e) - high(x, z + e)))
         return v3(x, high(x, z) - .004, z), unit(n + UP * .3)
     # Raised whorls above a low velvet nap, with several leaflets per shoot.
-    moss_tufts(m, place, hairs - 192, .016, ("#607b2d", "#a3af47"), .19, .72)
-    for i in range(48):
+    moss_tufts(m, place, hairs - 480, .010, ("#607b2d", "#95a847"), .14, .72)
+    for i in range(32):
         base, normal = place()
-        length = g.uniform(.024, .060)
+        length = g.uniform(.019, .042)
         for j in range(4):
             angle = j * TAU / 4 + i * 2.4
-            axis = unit(normal + v3(math.cos(angle), 0, math.sin(angle)) * .65)
-            moss_tufts(m, lambda: (base, axis), 1, length, ("#48601d", "#abb953"), .21, .72)
+            side = unit(np.cross(normal, v3(math.cos(angle), 0, math.sin(angle))))
+            out = np.cross(side, normal)
+            size = length * g.uniform(.66, 1.12)
+
+            def frond(u, v):
+                q = u * 2 - 1
+                width = .20 * math.sqrt(max(.01, 1 - (2 * v - 1) ** 2))
+                reach = .73 * v ** 1.7 + width * q * q * .55
+                return base + size * (normal * math.sin(v * 2.05) + out * reach + side * width * q)
+
+            m.sheet(frond, 5, 8, "plant",
+                    lambda u, v: np.append(mix("#405221", "#abba57", v * (.68 + .3 * abs(2*u-1))), .72),
+                    lambda u, v: NEUTRAL)
     return m
 
 

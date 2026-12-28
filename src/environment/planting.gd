@@ -288,9 +288,9 @@ func _near_ground() -> void:
 				# Carry the wheel ruts painted by ground.gdshader through the mesh.
 				var lane := Layout.wheel_distance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
 				var worn := (1.0 - smoothstep(0.08, 0.69, lane)) * (1.0 - smoothstep(0.35, 0.75, broad.b))
-				pose.basis.y *= lerpf(0.22, 0.70, press) * (1.0 - 0.76 * worn)
-				pose.origin.y -= lerpf(0.008, 0.009, press)
-				if near.b > 0.44 and worn < 0.52 and not Layout.on_course(p):
+				pose.basis.y *= lerpf(0.22, 0.70, press) * (1.0 - 0.91 * worn)
+				pose.origin.y -= lerpf(0.008, 0.009, press) + 0.014 * worn
+				if near.b > 0.48 and worn < 0.25 and not Layout.on_course(p):
 					var chips := pose
 					chips.origin.y += 0.009
 					chips.basis.y *= 2.2
