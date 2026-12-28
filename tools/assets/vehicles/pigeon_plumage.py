@@ -176,7 +176,7 @@ def wing(coat, cards, skin, skin_w, side):
                 base, n = front(a) * (1 - c) + back(a) * c, unit(up(behind(a))) * over
                 near = np.argsort(((skin - base) ** 2).sum(1))[:10]
                 humps.append(((skin[near] - base) @ n).max())
-            humps = Curve(np.arange(count + 1), np.array(humps)[:, None], 2.5)
+            humps = Curve(np.arange(count + 1), np.array(humps)[:, None], 5.0)
             laid = np.concatenate(coat.out["pos"][first:])
             plan = []
             for i in range(count + 1):
@@ -200,7 +200,7 @@ def wing(coat, cards, skin, skin_w, side):
                 plan.append((a, s, n, base, r, e, lift if lift > -1 else .002))
             rise = np.minimum(np.array([q[-1] for q in plan]), .012)                # neighbours rise together, so the row stays a row
             rise = np.maximum(np.maximum(rise, np.r_[rise[1:], rise[-1]]), np.r_[rise[0], rise[:-1]])
-            rise = Curve(np.arange(count + 1), rise[:, None], 1.8)
+            rise = Curve(np.arange(count + 1), rise[:, None], 3.0)
             for i, (a, s, n, base, r, e, _) in enumerate(plan):
                 e = e + n * rise(i)[0]
                 near = np.argsort(((skin - base) ** 2).sum(1))[:10]
