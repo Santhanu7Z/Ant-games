@@ -106,6 +106,8 @@ def build(role):
         info["eye_height"] = round(float(body.eye_c[1] - body.pos("head")[1]) * k, 4)
         info.update(eye_yaw=round(float(body.eye_yaw), 4), eye_pitch=round(float(body.eye_pitch), 4), slant=s["eye"].get("scowl", 0.0), cock=s["eye"].get("cock", 0.0), lid_travel=round(float(body.lid_up - body.lid_dn), 4), lid=s["eye"]["lid"],
                     eye=dict(r=s["eye"]["r"], up=round(float(body.lid_up), 4), dn=round(float(body.lid_dn), 4), slant=s["eye"]["slant"], side=round(float(np.arcsin(s["eye"]["a"] / s["eye"]["r"])), 4)))
+    if "lower_arc" in s["eye"] and not s["rank"]:
+        info["eye"]["lower_arc"] = s["eye"]["lower_arc"]
     print(f"{role}: {info['tris']} tris {tris}, {os.path.getsize(os.path.join(OUT, role + '.glb')) // 1024} KB, {time.time() - t0:.1f}s")
     return info
 

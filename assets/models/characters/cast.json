@@ -763,16 +763,16 @@
      "sash1_2",
      "sash1_3"
     ],
-    "drag": 2.4,
-    "flutter": 4.0,
+    "drag": 4.0,
+    "flutter": 2.0,
     "solid": true,
-    "stiff": 4.0,
+    "stiff": 12.0,
     "tip": [
-     -0.0488,
-     -0.2741,
-     0.0206
+     0.0205,
+     -0.3526,
+     0.1265
     ],
-    "weight": 7.0
+    "weight": 3.0
    },
    {
     "bones": [
@@ -780,24 +780,25 @@
      "sash2_2",
      "sash2_3"
     ],
-    "drag": 2.4,
-    "flutter": 4.0,
+    "drag": 4.0,
+    "flutter": 2.0,
     "solid": true,
-    "stiff": 4.0,
+    "stiff": 12.0,
     "tip": [
-     0.0591,
-     -0.2238,
-     0.0206
+     0.0677,
+     -0.2178,
+     -0.0265
     ],
-    "weight": 7.0
+    "weight": 3.0
    }
   ],
   "cock": 0.012,
   "eye": {
    "dn": -0.3178,
+   "lower_arc": -0.14,
    "r": 0.128,
    "side": 0.5786,
-   "slant": 0.13,
+   "slant": 0.08,
    "up": 0.3941
   },
   "eye_height": 0.1893,
@@ -805,7 +806,7 @@
   "eye_yaw": 0.4186,
   "height": 1.981,
   "hold": "tool",
-  "iris": 0.0405,
+  "iris": 0.043,
   "lid": 0.02,
   "lid_travel": 0.712,
   "rank": false,
@@ -827,7 +828,7 @@
     -0.724
    ]
   },
-  "skin": "chestnut",
+  "skin": "juniper",
   "slant": 0.0,
   "stride": [
    1.4307,
@@ -835,7 +836,7 @@
    3.4308
   ],
   "tempo": 1.1,
-  "tris": 68446
+  "tris": 112614
  },
  "mint": {
   "balls": [

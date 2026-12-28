@@ -57,6 +57,8 @@ class Clips:
         p.update(LOW[y["low"]])
         if y["hold"] and (self.prop if prop is None else prop):
             p.update(HOLD[y["hold"]])
+            if "tool_reach" in y:
+                p.update(arm_r=(y["tool_reach"], -0.22, -0.37), arm_r_f=(0.18, -0.22, -1), arm_r_n=(-1, 0, -0.18))
         elif y["left"] != "relaxed":
             for k in list(LEFT[y["left"]]):
                 p[k.replace("_l", "_r")] = LEFT[y["left"]][k]
@@ -167,6 +169,13 @@ class Clips:
             else:
                 p["low" + s] = (0.36, -0.62, -0.28 - 0.36 * f)
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.1, -0.7, -0.6), (-1, 0, 0), (0.8, -0.1, 0.9)
+        if "tool_reach" in y:
+            # Keep the free upper hand outside the pair of shorter arms.
+            p["arm_l"] = (0.59, -0.17 + 0.23 * c, -0.40 + 0.30 * c)
+            p["arm_l_f"] = (0.11, -0.21, -0.96)
+            p["grip_l"] = 0.43
+            p["low_r"] = (0.17, -0.55, -0.42 + 0.19 * c)
+            p["low_l"] = (0.28, -0.65, -0.29 - 0.23 * c)
         q = np.sin((u - 0.12) * 2 * TAU)
         p["ant_r"] = (9 * (1 + run) * q + 14 * run, 4 * s1)
         p["ant_l"] = (9 * (1 + run) * np.sin((u - 0.16) * 2 * TAU) + 14 * run, -4 * s1)

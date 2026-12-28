@@ -19,6 +19,7 @@ uniform float skin_cavity = 0.22;
 uniform float skin_coat = 0.0;
 uniform vec4 skin_dust : source_color = vec4(0.42, 0.33, 0.24, 0.0); // settles in creases and hollows
 uniform vec4 skin_through : source_color = vec4(0.0); // cast resin: light carried through the body, and how much
+uniform bool juniper = false;
 uniform bool felt = false;
 instance uniform float crest = 0.0;
 uniform bool gem = false; // resin is a clear stone centred on its rest origin, not burning coal
@@ -84,7 +85,12 @@ void fragment() {
 	vec3 ca = cross(py, NORMAL), cb = cross(NORMAL, px);
 	if (kind == 1 || kind == 6) {
 		vec2 uv = surf * s;
-		d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv);
+		// Sculpted knots have no sheet UVs. Zero anisotropic gradients can produce NaNs.
+		if (juniper && kind == 1 && all(equal(uv, vec2(0.0)))) {
+			d = vec4(0.5);
+		} else {
+			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv);
+		}
 		// Cotangent frame from derivatives: no tangents needed.
 		vec2 ux = dFdx(uv), uy = dFdy(uv);
 		vec3 T = ca * ux.x + cb * uy.x, B = ca * ux.y + cb * uy.y;
@@ -237,6 +243,27 @@ void fragment() {
 			BACKLIGHT = vec3(0.30, 0.13, 0.01);
 			ROUGHNESS = 0.05;
 			SPECULAR = 0.35;
+		}
+	}
+	if (juniper) {
+		// Satin wood and scuffed fittings, including the back of the belt.
+		ROUGHNESS = max(ROUGHNESS, kind == 3 ? 0.48 : 0.52);
+		SPECULAR *= 0.65;
+		if (kind == 8) {
+			RIM = 0.05;
+			ROUGHNESS = 0.78;
+			EMISSION += COLOR.rgb * vec3(0.32, 0.43, 0.54);
+		} else if (kind == 5 && COLOR.b > COLOR.r) {
+			// The cool glass bevel and its narrow sky reflection.
+			ROUGHNESS = 0.21;
+			EMISSION += COLOR.rgb * smoothstep(0.32, 0.72, COLOR.g) * 0.65;
+		}
+		if (kind == 0) {
+			// A cool sky bounce keeps the shaded side of the carved joints legible.
+			col *= vec3(0.84, 0.96, 1.06);
+			EMISSION += col * vec3(0.23, 0.31, 0.40) * ao;
+			SPECULAR *= 0.42;
+			ROUGHNESS = max(ROUGHNESS, 0.62 + d.b * 0.14);
 		}
 	}
 	col *= part_tint.rgb * (kind == 0 ? shell_tint.rgb : vec3(1.0));

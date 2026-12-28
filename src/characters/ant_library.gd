@@ -8,6 +8,7 @@ const ALIASES := {"thistle": "elder"}
 ## How each lead's base material takes the light. Maps are made by tools/assets/characters/textures.py.
 const SKINS := {
 	"chestnut": {"skin_scale": 1.5, "skin_rough": 0.44, "skin_bump": 0.85, "skin_cavity": 0.85, "skin_coat": 0.25, "skin_sheen": Color(0.80, 0.45, 0.25, 0.25)},
+	"juniper": {"juniper": true, "skin_scale": 1.25, "skin_rough": 0.61, "skin_bump": 0.14, "skin_cavity": 0.20, "skin_coat": 0.045, "skin_sheen": Color(0.80, 0.45, 0.25, 0.16)},
 	"copper": {"skin_scale": 1.6, "skin_rough": 0.40, "skin_bump": 0.9, "skin_cavity": 0.80, "skin_metal": 0.75, "skin_coat": 0.0, "resin_glow": 3.2, "skin_sheen": Color(1.0, 0.36, 0.16, 0.40)},
 	"lacquer": {"skin_scale": 1.3, "skin_rough": 0.30, "skin_bump": 0.55, "skin_cavity": 0.55, "skin_coat": 0.55, "skin_dust": Color(0.46, 0.38, 0.28, 0.35), "skin_sheen": Color(0.55, 0.52, 0.50, 0.30)},
 	"amber": {"skin_scale": 1.2, "skin_rough": 0.22, "skin_bump": 0.30, "skin_cavity": 0.35, "skin_coat": 0.7, "skin_through": Color(0.80, 0.40, 0.08, 0.45), "skin_sheen": Color(1.0, 0.78, 0.36, 0.40)},
@@ -20,7 +21,7 @@ const SKINS := {
 }
 
 ## Skins that borrow another skin's detail texture.
-const MAPS := {"lacquer": "chestnut", "amber": "chestnut", "tin": "copper", "terracotta": "clay", "bone": "chestnut", "walnut": "chestnut"}
+const MAPS := {"juniper": "chestnut", "lacquer": "chestnut", "amber": "chestnut", "tin": "copper", "terracotta": "clay", "bone": "chestnut", "walnut": "chestnut"}
 
 static var _cast: Dictionary = {}
 static var _materials: Dictionary = {}

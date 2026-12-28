@@ -363,11 +363,11 @@ class Body:
         lid_col = self.face_col * 0.80
 
         def lid(edge, span, rr, upper):
-            az = np.linspace(-0.88, 0.88, 13)
+            az = np.linspace(-0.88, 0.88, 25 if "lower_arc" in e else 13)
             el = np.linspace(0, 1, 6)
             A, E = np.meshgrid(az, el, indexing="ij")
             sgn = 1 if upper else -1
-            base = edge - sgn * (0.30 if upper else 0.24) * A ** 2 + e["slant"] * A
+            base = edge - sgn * (0.30 if upper else e.get("lower_arc", 0.24)) * A ** 2 + e["slant"] * A
             ang = base + sgn * E * span
             rad = rr + 0.0035 * np.exp(-(E * span / 0.045) ** 2) - (0.024 if upper else 0.010) * E ** 2
             p = np.stack([np.sin(A) * np.cos(ang), np.sin(ang), -np.cos(A) * np.cos(ang)], -1) * rad[..., None]
@@ -388,6 +388,8 @@ class Body:
                 fs, nn = fs[:, ::-1], -nn
             col = np.tile(lid_col, (len(v2), 1))
             col[np.arange(len(v2)) % m <= 1] = self.dark * 0.6
+            if not upper and "lower_arc" in e:
+                col[np.arange(len(v2)) % m <= 1] = self.face_col * 0.62
             return Part(v2, fs, nn, col, self.kind, "lid_u_r" if upper else "lid_d_r").move(self.eye_rot, self.eye_c)
         self.lid_up, self.lid_dn = np.arcsin(e["up"] / R) - 0.05, -np.arcsin(e["dn"] / R)
         self.both(lid(self.lid_up, 0.66, R + 0.0045, True))

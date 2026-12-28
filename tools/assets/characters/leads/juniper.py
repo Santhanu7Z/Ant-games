@@ -18,15 +18,15 @@ def torus(centre, normal, r, thick, colour, kind, bone, sides=8, n=30, wave=None
 
 
 class Juniper(Body):
-    skin = "chestnut"
-    style = dict(hold="tool", left="hip", low="hips", idle_len=2.9, lean=7, energy=1.25, stride=0.96, tempo=1.1, width=0.012, sway=1.2,
+    skin = "juniper"
+    style = dict(hold="tool", tool_reach=0.82, left="hip", low="hips", idle_len=2.9, lean=8, energy=1.25, stride=0.96, tempo=1.1, width=0.032, sway=1.2,
                  stand={"+hips": (0.022, -0.012, 0.0), "+hips_r": (0, 6, -5), "+chest": (0, -6, 6), "+neck": (0, 2, -2), "+head": (2, 0, 5),
-                        "low_r": (0.10, -0.42, -0.62), "low_r_f": (-0.9, 0.0, -0.4), "low_r_n": (-0.1, 1, 0.1), "low_r_p": (1, -0.4, 0.2),
-                        "low_l": (0.06, -0.62, 0.46), "low_l_f": (-0.9, -0.4, 0.1), "low_l_n": (0.1, 0, 1), "low_l_p": (1, 0, 0.6),
+                        "arm_l": (0.67, 0.04, -0.38), "arm_l_f": (0.78, 0.56, -0.34), "arm_l_n": (-0.5, 0.83, 0.2), "grip_l": 0.12, "arm_l_p": (0.30, -1, 0.12), "low_r": (0.28, -0.65, -0.46), "low_r_f": (-0.9, 0.0, -0.4), "low_r_n": (-0.1, 1, 0.1), "low_r_p": (1, -0.4, 0.2),
+                        "low_l": (0.32, -0.69, -0.16), "low_l_f": (-0.9, -0.4, 0.1), "low_l_n": (0.1, 0, 1), "low_l_p": (1, 0, 0.6),
                         "foot_r": (0.020, 0, 0.0), "foot_r_a": (0, -8), "foot_l": (0.075, 0, -0.075), "foot_l_a": (0, -30)})
 
     def __init__(self):
-        super().__init__(spec(scale=1.345, detail=0.62,
+        super().__init__(spec(scale=1.345, detail=0.62, head_tris=22500, head_paint=self._cheek_stain,
             head_y=1.315, head_r=(0.180, 0.158, 0.172), muzzle=(0.0, -0.085, -0.050, 0.092, 0.100, 0.118),
             thorax_y=0.965, thorax_r=(0.108, 0.150, 0.088), waist=0.030, shoulder=(0.106, 1.040, 0.004), shoulder2=(0.086, 0.930, -0.004),
             gaster_c=(0.0, 0.712, 0.130), gaster_r=(0.108, 0.112, 0.240), gaster_tilt=-0.12,
@@ -39,19 +39,90 @@ class Juniper(Body):
                         leg2=((0, 0.0195), (0.07, 0.0240), (0.24, 0.0290), (0.52, 0.0195), (0.80, 0.0150), (1, 0.0160))),
             limbs=dict(arm1=(0.0190, 0.0200, 0.0180, 0.0175, 0.0190), arm2=(0.0190, 0.0215, 0.0190, 0.0155, 0.0150),
                        leg1=(0.0250, 0.0310, 0.0290, 0.0225, 0.0225), leg2=(0.0215, 0.0265, 0.0225, 0.0165, 0.0165)),
-            eye=dict(x=0.082, y=0.004, r=0.128, a=0.070, up=0.055, dn=0.040, slant=0.13, iris="#3f9a57", lid=0.02, scowl=0.0, cock=0.012, socket="#5e3218", rim_shade=0.62),
-            brow=dict(r=0.0095, len=0.052, y=0.076, drop=0.020, tilt=0.004, col="#3a1a0c"),
-            mouth=dict(y=-0.098, w=0.046, curve=0.014, smirk=0.005, lip=0.0050, lip_col="#8a5030"),
+            eye=dict(x=0.082, y=0.004, r=0.128, a=0.070, up=0.055, dn=0.040, lower_arc=-0.14, slant=0.08, iris="#399a68", iris_size=0.043, lid=0.02, scowl=0.0, cock=0.012, socket="#774834", rim_shade=0.78),
+            brow=dict(r=0.0070, len=0.054, y=0.078, drop=0.018, tilt=-0.009, col="#462218"),
+            mouth=dict(y=-0.098, w=0.046, curve=0.016, smirk=0.004, lip=0.0032, lip_col="#934439"),
             antenna=(0.130, 0.165, 0.150), ant_dir=((0.18, 1, 0.25), (0.62, 1.0, 0.42), (1.0, 0.15, -0.10)), ant_r=0.92,
-            shell="#7d4c2a", face="#94602f", dark="#2a130a", accent="#137f86"))
+            shell="#78503d", face="#916043", dark="#2a130a", accent="#137f86"))
+        # Sink the painted tongue toward the lower lip of the smile.
+        uv = self.mouth[0].uv
+        uv[:, 1] += 0.22 * (1 - uv[:, 1]**2)
         self._pegs()
         self._wrap_top()
         self._goggles()
         self._freckles()
         self._belt()
         self._tool()
+        self._bristles()
+
+    def _bristles(self):
+        """Overlapping chestnut setae combed around the goggles and antenna bases."""
+        rng = np.random.default_rng(71)
+
+        def lock(points, width, shade):
+            # Interpolate the comb guides with a smooth tangent at each bend.
+            p = np.array(points)
+            tangent = np.gradient(p, axis=0)
+            t = np.linspace(0, 1, 21)
+            u = t * (len(p) - 1)
+            i = np.minimum(u.astype(int), len(p) - 2)
+            f = (u - i)[:, None]
+            path = p[i] + (p[i + 1] - p[i]) * f**2 * (3 - 2*f)
+            path += f * (1-f) * ((1-f) * tangent[i] - f * tangent[i + 1])
+            for _ in range(2):
+                path[1:-1] = 0.25 * (path[:-2] + 2 * path[1:-1] + path[2:])
+            radius = width * (0.92 + 0.10 * np.sin(t * 5)) * (1 - 0.98 * smooth(0.79, 1, t))
+            colour = srgb("#642f20") * shade * rng.uniform(0.82, 1.14)
+            strand = sweep(self.head_c + path, radius, colour, HUSK, "head", sides=4, caps=False)
+            strand.c[:, :3] = mix(strand.c[:, :3], srgb("#d88539"), 0.19 * np.repeat(smooth(0.64, 1, t), 5))
+            self.body.append(strand)
+
+        # Staggered rows flow from the crown into a tapered fan over the nape.
+        for layer in range(2):
+            for j in range(32):
+                u = (j + 0.5 * layer) / 15.75 - 1
+                wave = np.sin(15*u + layer)
+                h = 0.015 * layer + 0.005 * wave
+                z = 0.213 + h - 0.074 * u**2
+                end = -0.276 + 0.068 * u**2 + 0.028 * layer + 0.016 * wave + rng.uniform(-0.005, 0.005)
+                lock([(0.115*u, 0.128-0.024*u*u, -0.048),
+                      (0.137*u, 0.191+h-0.042*u*u, -0.018),
+                      (0.161*u, 0.176+h-0.056*u*u, 0.108-0.05*u*u),
+                      (0.186*u+0.020*(1-u*u), 0.075+0.038*wave, z-0.014+0.006*wave),
+                      (0.197*u-0.009*(1-u*u), -0.042+0.031*wave, z+0.008*wave),
+                      (0.184*u-0.017*(1-u*u)+0.005*wave, -0.145+0.018*wave, z-0.016),
+                      (0.161*u+0.007*(1-u*u)+0.009*wave, end, z+0.013)], 0.015-0.002*layer, 0.68+0.38*layer+0.31*wave)
+
+        for side in (-1, 1):
+            # Side locks arc under the strap, then turn inward along the cheek.
+            for j in range(23):
+                u = j / 22
+                v = 0.008 * np.sin(15*u)
+                lock([(side*0.075, 0.136, -0.022),
+                      (side*0.134, 0.152+v, -0.066+0.151*u),
+                      (side*(0.180+v), 0.081, -0.080+0.185*u),
+                      (side*(0.206+v), -0.038, -0.076+0.218*u),
+                      (side*(0.198+v), -0.153, -0.015+0.192*u),
+                      (side*(0.142+0.032*u), -0.21-0.058*u+2*v, 0.056+0.104*u)], 0.012, 0.93+25*v)
+            # Short swept wisps break up the straight strap above the brows.
+            for j in range(9):
+                u = j / 8
+                lock([(0.024, 0.144, -0.054),
+                      (0.023+side*0.036, 0.139+0.013*u, -0.102),
+                      (side*0.099, 0.109+0.020*u, -0.110),
+                      (side*0.152, 0.075+0.037*u, -0.105),
+                      (side*0.177, 0.005+0.066*u, -0.078)], 0.007, 0.82+0.48*u)
+
+
 
     # -- sculpt ----------------------------------------------------------
+    @staticmethod
+    def _cheek_stain(col, q, n):
+        # A wash of rosewood stain under the burnt pinpricks. Keep the figure visible.
+        x, y, z = q.T
+        flush = np.exp(-((x - 0.097) / 0.049) ** 2 - ((y + 0.060) / 0.032) ** 2)
+        return col * (1 + (flush * smooth(-0.04, -0.12, z))[:, None] * vec(0.44, -0.30, -0.04))
+
     def chest_sdf(self, grow=0.0):
         ny, head = self.neck_y, self.pos("head")
 
@@ -103,10 +174,10 @@ class Juniper(Body):
             # The heart shows from the front only; behind, the lobes close into one smooth burr.
             d = union(d, ellipsoid(a, vec(0, 0.062, 0.062), vec(0.128, 0.112, 0.122)), 0.05)
             d = d + 0.022 * np.exp(-(a[:, 0] / 0.040) ** 2) * smooth(0.07, 0.15, q[:, 1]) * smooth(0.02, -0.06, q[:, 2])
-            d = union(d, ellipsoid(a, vec(0.104, -0.052, -0.098), vec(0.036, 0.024, 0.036)), 0.030)
-            d = union(d, ellipsoid(a, vec(0, -0.166, -0.100), vec(0.030, 0.024, 0.030)), 0.035)
+            d = union(d, ellipsoid(a, vec(0.104, -0.052, -0.098), vec(0.038, 0.034, 0.039)), 0.047)
+            d = union(d, ellipsoid(a, vec(0, -0.154, -0.090), vec(0.055, 0.032, 0.046)), 0.060)
             # Planes left by the knife along the jaw.
-            d = d + 0.0035 * smooth(0.0, 0.006, a[:, 0] * 0.75 - q[:, 1] * 0.55 - 0.142 + 0.2 * q[:, 2])
+            d = d + 0.0015 * smooth(0.0, 0.018, a[:, 0] * 0.75 - q[:, 1] * 0.55 - 0.142 + 0.2 * q[:, 2])
             if carve:
                 # Whittled bands that sweep back to a twist, like a turned knob.
                 for k in (0.050, -0.010, -0.066):
@@ -119,7 +190,11 @@ class Juniper(Body):
         g = super().paint(base, 1.14, 0.72)
 
         def f(p, n):
-            col = g(p, n)
+            # Curving bands of heartwood around the cheek and hinge planes.
+            x, y, z = p.T
+            figure = x + 0.033 * np.sin(y * 18 + z * 11) + 0.015 * np.sin(z * 27 - y * 9)
+            grain = np.sin(figure * 136 + 0.8 * np.sin(figure * 52)) + 0.45 * np.sin(figure * 260)
+            col = g(p, n) * (1 + 0.065 * grain[:, None])
             return col
         return f
 
@@ -131,6 +206,28 @@ class Juniper(Body):
         for _ in range(70):
             r -= np.clip(f(o + d * r[:, None]) - off, -0.02, 0.02) * 0.8
         return o + d * r[:, None], d
+
+    def _antenna_points(self):
+        # Set the stems outside the sight lines of the raised goggles.
+        points = super()._antenna_points()
+        points[0] += vec(0.043, -0.034, 0.015)
+        points[1] += vec(0.057, -0.018, 0.0)
+        return points
+
+    def plated(self, a, b, prof, bone, spines=(), deep=1.12):
+        super().plated(a, b, prof, bone, spines, deep)
+        # The grain runs along the shaft, winding around the turned collars.
+        for part in self.body[-2:]:
+            angle = np.arctan2(part.n[:, 2], part.n[:, 0])
+            phase = angle * 6 + 0.75 * np.sin(part.v[:, 1] * 33)
+            part.c[:, :3] *= (1 + 0.19 * np.cos(phase))[:, None]
+        if bone == "arm2_r":
+            rng = np.random.default_rng(71)
+            t, r = np.array(prof).T
+            for u, phi in rng.uniform([0.2, -2.8], [0.83, 1.1], (32, 2)):
+                n = vec(np.cos(phi), 0, np.sin(phi))
+                o = a + (b - a) * u + n * np.interp(u, t, r)
+                self.both(sweep([o, o + vec(0.001, 0.006, -0.001)], [0.0021, 0.001], PALE, WOOD, bone, sides=4))
 
     def _pegs(self):
         """Pale dowels through every hinge, cut flush but never quite."""
@@ -173,6 +270,13 @@ class Juniper(Body):
         y = 1.066 - 0.085 * np.exp(-((np.minimum(phi, 2 * np.pi - phi)) / 0.55) ** 2)
         p, _ = self.around(chest, phi, y, 0.021)
         self.body.append(sweep(p, 0.0125 * (1 + 0.10 * np.sin(phi * 5)), CREAM, CLOTH, "chest", sides=9, squash=(1.0, 0.8)))
+        # Five curled brass shavings riveted to the V, with a polished teal centre.
+        clasp = p[np.argmin(y)] + vec(0, -0.004, -0.012)
+        for a in np.arange(5) * (2 * np.pi / 5):
+            axis = vec(np.sin(a), np.cos(a), 0)
+            petal = blob(vec(0, 0, 0), vec(0.008, 0.013, 0.004), BRASS, METAL, "chest", 10, 5)
+            self.body.append(petal.move(frame(axis), clasp + axis * 0.014))
+        self.body.append(blob(clasp - vec(0, 0, 0.005), vec(0.011, 0.011, 0.008), srgb("#27ae98"), GLOSS, "chest"))
         # Sleeves pushed up and tied: a gathered puff with a cord round it.
         sh, el = self.pos("arm1_r"), self.pos("arm2_r")
 
@@ -196,8 +300,8 @@ class Juniper(Body):
             self.body.append(sweep(p, [0.0135] * 44, TEAL_D, CLOTH, "chest" if i == 0 else "hips", sides=8, caps=False, squash=(0.55, 1.15) if False else None))
         knot = vec(0.0, 0.862, 0.098)
         self.body.append(sculpt(lambda p: ellipsoid(p, knot, vec(0.030, 0.024, 0.022)) + 0.003 * np.sin((p[:, 0] + p[:, 1]) * 150), knot - 0.05, knot + 0.05, 0.0055, 500, TEAL_D, CLOTH, "chest", ao=0.02))
-        for k, (dx, ln, seed) in enumerate(((-0.095, 0.40, 1), (0.115, 0.33, 2))):
-            pts = [knot, knot + vec(dx * 0.35, 0.020, 0.040), knot + vec(dx, -0.05, 0.090), knot + vec(dx * 1.5, -ln * 0.55, 0.120), knot + vec(dx * 1.8, -ln, 0.130)]
+        for k, (dx, ln, seed) in enumerate(((-0.163, 0.40, 1), (0.151, 0.245, 2))):
+            pts = [knot, knot + vec(dx * 0.52, 0.065, 0.115), knot + vec(dx, 0.018, 0.184), knot + vec(dx * 1.25, -ln * 0.40, 0.224), knot + vec(dx * (1.55 if k else 1.10), -ln, 0.195 if k else 0.315)]
             t = np.linspace(0, 1, 5)
             tt = np.linspace(0, 1, 22)
             path = np.stack([np.interp(tt, t, [p[i] for p in pts]) for i in range(3)], 1)
@@ -207,14 +311,16 @@ class Juniper(Body):
             at = (0.25, 0.50, 0.75)
             for i in range(3):
                 self.bone(names[i], names[i - 1] if i else "chest", path[int(at[i] * 21)])
-            self.spring(names, path[-1], stiff=4.0, drag=2.4, weight=7.0, flutter=4.0)
+            self.spring(names, path[-1], stiff=12.0, drag=4.0, weight=3.0, flutter=2.0)
 
             def place(u, v, path=path, seed=seed):
                 i = v * 21
                 c = np.stack([np.interp(i, np.arange(22), path[:, j]) for j in range(3)], 1)
                 half = 0.018 + 0.030 * smooth(0, 0.5, v)
                 s = u * 2 - 1
-                c[:, 0] += s * half
+                twist = (0.78 if seed == 1 else -1.13) * v ** 1.6
+                c[:, 0] += s * half * np.cos(twist)
+                c[:, 2] += s * half * np.sin(twist)
                 c[:, 2] += 0.012 * np.sin(s * 3 + v * 6 + seed) + 0.006 * np.sin(v * 13)
                 c[:, 1] -= 0.030 * s * v ** 6 * (1 if seed == 1 else -1)
                 return c
@@ -222,11 +328,17 @@ class Juniper(Body):
             def weigh(uv, pts_, names=names):
                 rest, out = np.ones(len(uv)), []
                 for i in (2, 1, 0):
-                    w = smooth(at[i] - 0.12, at[i] + 0.12, uv[:, 1]) * rest
+                    width = 0.21 if i == 0 else 0.12
+                    w = smooth(at[i] - width, at[i] + width, uv[:, 1]) * rest
                     out.append((names[i], w))
                     rest = rest - w
                 return out + [("chest", rest)]
-            self.body.append(sheet(place, 9, 22, 0.007, lambda uv: mix(np.tile(TEAL, (len(uv), 1)), CREAM, smooth(0.90, 0.915, uv[:, 1]) * smooth(0.965, 0.95, uv[:, 1])), CLOTH, weigh))
+            self.body.append(sheet(place, 15, 30, 0.007, lambda uv: mix(np.tile(TEAL, (len(uv), 1)), CREAM, smooth(0.84, 0.85, uv[:, 1]) * smooth(0.90, 0.89, uv[:, 1])), CLOTH, weigh))
+            # Strands start inside the hem and share the last spring joint.
+            for j, u in enumerate(np.linspace(0.04, 0.96, 17)):
+                h = place(np.full(2, u), np.array([0.974, 1.0]))
+                end = h[1] + vec(0.005 * np.sin(j), -0.026 - 0.010 * np.cos(j * 4), 0.008 * np.cos(j))
+                self.body.append(sweep([*h, end], [0.0024, 0.0022, 0.0007], CREAM if j % 4 == 0 else TEAL, CLOTH, names[-1], sides=5))
         # Bound ankles.
         for side in ("_r", "_l"):
             a, b = self.pos("leg2" + side), self.pos("foot" + side)
@@ -262,15 +374,19 @@ class Juniper(Body):
             q, n = self.on_head(np.array([x]), np.array([0.146]), 0.0, head)
             n = n[0] * 0.75 + vec(0.10 * sx, 0.10, -0.40)
             n /= np.linalg.norm(n)
-            o = q[0] + n * 0.016
+            o = q[0] + n * 0.021 + vec(0, 0, -0.038)
             r = 0.050
             # Leather cup, wire rim with a twisted join, domed lens.
-            self.body.append(sweep([o - n * 0.026, o - n * 0.008, o + n * 0.006], [r * 1.02, r * 1.05, r * 0.96], HIDE * 0.8, CLOTH, "head", sides=22, caps=False))
-            self.body.append(torus(o + n * 0.006, n, r, 0.0085, BRASS, METAL, "head", sides=9, n=26, wave=lambda t: 0.018 * np.sin(t * 5 + sx)))
-            lens = blob(vec(0, 0, 0), vec(r * 0.97, 0.022, r * 0.97), srgb("#5f8f92"), GLOSS, "head", 20, 8)
-            self.body.append(lens.move(frame(n, (0, 1, 0)), o + n * 0.002))
+            self.body.append(sweep([o - n * 0.052, o - n * 0.008, o + n * 0.006], [r * 1.02, r * 1.05, r * 0.96], HIDE * 0.8, CLOTH, "head", sides=22, caps=False))
+            self.body.append(torus(o + n * 0.006, n, r, 0.0056, BRASS, METAL, "head", sides=9, n=26, wave=lambda t: 0.018 * np.sin(t * 5 + sx)))
+            # Clear centres reveal the brow. Only model the bevel and curved sky reflection.
+            basis = frame(n, (0, 1, 0))
+            self.body.append(torus(o + n * 0.007, n, r * 0.87, 0.0038, srgb("#598382"), GLOSS, "head", sides=8, n=36))
+            arc = np.linspace(1.22, 2.52, 13)
+            reflection = o + n * 0.026 + 0.033 * (np.outer(np.cos(arc), basis[:, 0]) + np.outer(np.sin(arc), basis[:, 2]))
+            self.body.append(sweep(reflection, 0.0006 + 0.0036 * np.sin(np.linspace(0, np.pi, len(arc))), srgb("#bce5df"), GLOSS, "head", sides=6))
             self.body.append(sweep([o + n * 0.006 + vec(0.050 * sx, 0.004, 0.004), o + vec(0.066 * sx, 0.004, 0.012)], [0.0085, 0.0070], BRASS, METAL, "head", sides=7))
-        a, b = (self.on_head(np.array([x]), np.array([0.146]), 0.030, head)[0][0] for x in (-0.020, 0.020))
+        a, b = (self.on_head(np.array([x]), np.array([0.146]), 0.036, head)[0][0] + vec(0, 0, -0.038) for x in (-0.020, 0.020))
         self.body += wrap(a, b, 0.004, 0.004, 5, 0.0045, STEEL, "head", spill=False)
         # The mended antenna, splinted with teal thread.
         a, b = self.pos("ant2_l"), self.pos("ant3_l")
@@ -328,7 +444,7 @@ class Juniper(Body):
             q = p - vec(0, 0.165, 0)
             r = np.hypot(q[:, 0], q[:, 2])
             return np.sqrt((r - 0.034) ** 2 + (q[:, 1] * 0.95) ** 2) - 0.031
-        parts.append(sculpt(bead, vec(-0.08, 0.12, -0.08), vec(0.08, 0.21, 0.08), 0.006, 900, srgb("#c8452a"), GLOSS, "hand_r", ao=0))
+        parts.append(sculpt(bead, vec(-0.08, 0.12, -0.08), vec(0.08, 0.21, 0.08), 0.006, 900, srgb("#a3301a"), GLOSS, "hand_r", ao=0))
         parts += wrap(vec(0, -0.115, 0), vec(0, -0.080, 0), 0.0165, 0.0170, 4, 0.0055, BRASS, "hand_r", seed=1, spill=False)
         parts += wrap(vec(0, 0.205, 0), vec(0, 0.228, 0), 0.0145, 0.0145, 3, 0.0050, TEAL, "hand_r", seed=2)
         parts += wrap(vec(0, -0.050, 0), vec(0, 0.075, 0), 0.0185, 0.0185, 10, 0.0068, HIDE, "hand_r", seed=3, spill=False)

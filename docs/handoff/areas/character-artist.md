@@ -1,11 +1,27 @@
 # character-artist
 
+## Juniper · yard review
+
+**DONE** — Owner chose visible medium-length bristles for Juniper, superseding the older hairless direction. Swept temple locks and two overlapping crown rows cover the back through the nape. Goggles sit above the fringe. Revised the chestnut finish, eyelids, arm poses and sash. Rendered five 1440×810 yard views and an extra rear close-up in Godot 4.3 Forward+ quality 2.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Identity | Visible design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 7 | 7 | 7 | 7 | 8 | 8 | 7 | 8 | 8 | 8 | 7 |
+| Happy | 7 | 7 | 7 | 7 | 8 | 8 | 7 | 9 | 8 | 8 | 7 |
+| Sun | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 |
+| Walk | 8 | 7 | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | 8 |
+| Follow | 7 | 7 | 7 | 7 | 8 | 8 | 7 | 8 | 8 | 8 | 7 |
+
+**IN PROGRESS** — Blind review FAIL. Only the sun view passed. The reviewer confirmed full rear coverage. Criterion 9 did not apply. Lineup and motion recognition remain unverified. The Juniper sash probe reached 0.00% for idle, walk, run, stop and turn. Scale passed all 227 models. Character checks had 89 passes and the same seven Moss/Elder failures as 9e6d968.
+
+**NEXT STEP** — The overlapping tubes still show steps and a sharp lighting change near the ends. Test continuous curved locks with finer individual bristles along the edges. Improve lens reflections, the happy mouth and raised palm. Recheck the walk against a quieter yard backdrop. Keep Onyx pending Juniper approval.
+
 ## State
 - **Crown tuft, 26 December (Astra)**. Pip alone has 50 swept, tapered setae with amber ends. One cached, single-surface mesh follows the head bone. The body, staff, bristle brows and animations stay unchanged. The additional geometry is 6,000 triangles per Pip. The runtime mesh is separate from the GLB, so inspect in Godot. All 66 character checks passed including the stem clearance check (0.0253 cm in bind pose). Forward+ studio render inspected. Judge to check motion and the 100 px silhouette before approval.
 - **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; round 2 also failed, more narrowly. Round 3 is built (all seven points below) and is with the judge (e2e2efc), no verdict yet. 82,791 triangles with the staff: budgets (70,000 Pip, 60,000 others) are guides since 26 December, because the owner prefers visual quality over simple savings; spend only where it shows.
 - **Drive entry, 26 December (Astra)**. The animation tree now samples the authored drive pose immediately when `play_action(&"drive")` is called. No clip edits or API changes. Vehicle seating still owns prop visibility, positioning and steering. Preserved the Ember and Juniper autosave.
 - In Godot 4.3 all 58 character checks pass. Six new checks failed before the fix and now pass for Pip, Juniper and Ember at spawn and when interrupting a wave. The standalone branch still fails its inherited trail check and reports six scale issues outside character code. A Blender inspection of Pip's sampled first frame confirms seated hips and raised feet. Check the tiller and footrest in the merged Godot scene before visual approval.
-- **Juniper**: sculpted, dressed and in the engine (`leads/juniper.py`, skin `chestnut`); looks good in the studio; next is the yard light, then the judge.
+- **Juniper** — Yard review in progress. See the latest blind scores above.
 - **Ember**: first sculpt written (`leads/ember.py`, skin `copper`, coal glow through gaps between plates); reads well in the studio after two passes. Next: yard light, hands, mandibles.
 - **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. Not yet built: Moss, Thistle, Onyx, Vale, Mint and the five rank-and-file roles. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
 - Judge verdicts: Pip rounds 1 (a68032b) and 2 (fb640c4) FAIL. **Round 3 (e2e2efc): FAIL on the jaws only.** Body, strike, limbs, gear, eyes and brows pass.
@@ -31,7 +47,7 @@ Round 4 frames, quality 2: neutral and happy busts, head-on, walk front right, f
    | Role id | Who | State |
    |---|---|---|
    | `pip` | Pip | Round 4: jaws, crest, cloth fixed; yard frames being rendered for the judge |
-   | `juniper` | Juniper | Plated limbs, stab, light sockets: seen, good. Needs yard frames, then judge |
+   | `juniper` | Juniper | Yard set reviewed. Below gate, see Juniper above. |
    | `ember` | Ember | Plated limbs, finer match head: seen. Mandibles still curl like a moustache; redo by Pip's jaw method |
    | `onyx` | Onyx | Mask, collar, bark, jaws fixed: seen, good. Needs yard frames, then judge |
    | `commander` | Pip's father (opening) | Seen, good |

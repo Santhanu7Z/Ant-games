@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform vec4 white : source_color = vec4(0.86, 0.79, 0.67, 1.0);
 instance uniform float iris_size = 0.0405;
+instance uniform float lower_arc = 0.24;
 uniform float pupil = 0.60;
 uniform bool angry_glow = false;
 // Set every frame by ant_life.gd, in radians on the eyeball: upper lid height and tilt, lower lid height and tilt.
@@ -47,7 +48,7 @@ void fragment() {
 	float side = COLOR.a > 0.5 ? 1.0 : -1.0;
 	vec2 at = vec2((UV.x / socket.x - socket.z) * side, UV.y / socket.x + socket.w);
 	float gap_up = lids.x + lids.y * at.x - 0.30 * at.x * at.x - at.y;
-	float gap_dn = at.y - (lids.z + lids.w * at.x + 0.24 * at.x * at.x);
+	float gap_dn = at.y - (lids.z + lids.w * at.x + lower_arc * at.x * at.x);
 	float gap_side = socket.y - abs(at.x);
 	float soft = smoothstep(-0.01, 0.20, gap_up) * 0.55 + 0.45;
 	soft *= smoothstep(-0.005, 0.055, gap_up) * smoothstep(-0.005, 0.060, gap_dn) * smoothstep(-0.02, 0.10, gap_side);
@@ -58,4 +59,11 @@ void fragment() {
 	SPECULAR = 0.6;
 	CLEARCOAT = 1.0;
 	CLEARCOAT_ROUGHNESS = 0.03;
+	if (lower_arc < 0.0) {
+		// Keep the painted catchlights clear of broad sun reflections.
+		SPECULAR = 0.18;
+		ROUGHNESS = 0.31;
+		CLEARCOAT = 0.14;
+		CLEARCOAT_ROUGHNESS = 0.32;
+	}
 }
