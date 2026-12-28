@@ -195,9 +195,11 @@ def spool(m, p, s, col=YELLOW, basis=None):
 
 def thimble(m, p, r):
     """Steel thimble: rolled rim, a chased band, then rows of pressed dimples up to the crown."""
-    side = [(.93 - .20 * t - .05 * t ** 6, .30 + 1.50 * t) for t in np.linspace(.03, 1, 54)]
+    side = [(.93 - .20 * t - .05 * t ** 6, .30 + 1.50 * t) for t in np.linspace(.015, 1, 101)]
     prof = [(.90, .02), (.95, -.005), (1.01, .01), (1.05, .05), (1.06, .10), (1.05, .15), (1.01, .19), (.965, .205), (.935, .225), (.945, .245), (.955, .262), (.945, .28), (.93, .30)]
-    prof += side + [(.655, 1.87), (.60, 1.93), (.52, 1.975), (.42, 2.005), (.28, 2.03), (.14, 2.045), (.001, 2.05)]
+    # Quarter ellipse blends the shoulder into a domed crown.
+    prof += side + [(.68 * math.cos(a), 1.80 + .25 * math.sin(a))
+                    for a in np.linspace(.05, math.pi / 2 - .001, 26)]
     b = Mesh(3)
     lo, step, around = .52, .152, 26
 
@@ -213,11 +215,16 @@ def thimble(m, p, r):
     def tint(a, y, rr, n):
         k = pit(a, y)
         c = mix("#cbc4b8", "#b3aa9b", min(1, max(0, .5 + n)))
-        c = mix(c, "#54483c", min(1, k * 1.2) * .62)
+        c = mix(c, "#54483c", k * .46)
         t = y / r
         seam = math.exp(-((t - .215) / .02) ** 2) + .6 * math.exp(-((t - .30) / .02) ** 2) + max(0, 1 - t / .05) * .5
         return mix(c, "#57493a", min(.75, seam * .7))
-    b.lathe([(q * r, y * r) for q, y in prof], "steel", "#c9c2b6", 208, col_fn=tint, wave=lambda a, y: -.045 * pit(a, y) ** .6)
+    def stamping(a, y):
+        depth = pit(a, y)
+        # Pressed steel rises at the lip where the punch displaced metal.
+        return .012 * math.sin(math.pi * depth ** .55) - .065 * depth
+
+    b.lathe([(q * r, y * r) for q, y in prof], "steel", "#c9c2b6", 312, col_fn=tint, wave=stamping)
     m.add(b, p, .4)
 
 
