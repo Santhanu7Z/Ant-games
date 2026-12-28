@@ -263,9 +263,9 @@ func _near_ground() -> void:
 				var pose := _pose(p, rng.randf_range(0.9, 1.15), 0.0, 0.02, 1.0)
 				# Carry the wheel ruts painted by ground.gdshader through the mesh.
 				var lane := Layout.wheel_distance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
-				var worn := (1.0 - smoothstep(0.05, 0.52, lane)) * (1.0 - smoothstep(0.35, 0.75, broad.b))
-				pose.basis.y *= lerpf(0.30, 0.79, press) * (1.0 - 0.76 * worn)
-				pose.origin.y -= lerpf(0.005, 0.009, press)
+				var worn := (1.0 - smoothstep(0.08, 0.69, lane)) * (1.0 - smoothstep(0.35, 0.75, broad.b))
+				pose.basis.y *= lerpf(0.22, 0.70, press) * (1.0 - 0.76 * worn)
+				pose.origin.y -= lerpf(0.008, 0.009, press)
 				var v := rng.randf_range(0.84, 1.10) * lerpf(1.02, 0.88, press) * (1.0 - 0.15 * worn)
 				earth.add(kit.mesh(&"rocks", "plates_a" if rng.randf() < 0.5 else "plates_b"), pose, Color(v, v, v))
 	instances += mats.flush(self) + earth.flush(self)

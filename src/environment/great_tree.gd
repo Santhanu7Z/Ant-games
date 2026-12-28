@@ -22,6 +22,16 @@ func _ready() -> void:
 	_leaves(grown.sprigs)
 	_houses(grown.huts)
 	_moss(grown.moss)
+	# Grazing amber light from the two loading lanterns above the rail.
+	if kit.quality > 0:
+		for site: Vector3 in [Vector3(-56, 104, 37), Vector3(45, 79, 34)]:
+			var light := OmniLight3D.new()
+			light.position = site
+			light.light_color = Color("#ffb45d")
+			light.light_energy = 16.0
+			light.omni_attenuation = 0.72
+			light.omni_range = 28.0
+			add_child(light)
 	for at: Vector3 in [Vector3(0, 123, 29), Vector3(0, 113, 33)]:
 		var lamp := OmniLight3D.new()
 		lamp.position = at
@@ -53,7 +63,17 @@ func _moss(spots: Array) -> void:
 		cushions.add(kit.mesh(&"foliage", name_), Transform3D(b.scaled(Vector3(size, size * 0.9, size)), Vector3(m[0], m[1] - 0.12, m[2])))  # scale-ok: moss cushions vary
 	cushions.flush(self)
 
-## One sprig of oak leaves at each twig tip; darker the deeper it hangs in the crown.
+## Each sprig starts 2 cm behind the mesh origin. Seat that end on the
+## surveyed twig, including on the shorter sprays that fork off to the sides.
+const SPRIG_BASE := Vector3(0, 0, -2)
+const SPRIGS := [&"sprig_a", &"sprig_b", &"sprig_c"]
+
+static func _seat(b: Basis, span: float, at: Vector3) -> Transform3D:
+	var frame := b.scaled(Vector3.ONE * span)  # scale-ok: natural twig length variation
+	return Transform3D(frame, at - frame * SPRIG_BASE)
+
+## Transmitted light fades deeper in the canopy.
+
 func _leaves(sprigs: Array) -> void:
 	var crown := Scatter.new(90.0, 0.0, true)
 	crown.detail = 5.0
@@ -62,11 +82,40 @@ func _leaves(sprigs: Array) -> void:
 	quiet.detail = 5.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1204
-	for row: Array in sprigs:
+	var forks := Scatter.new(90.0, 0.0, false)
+	forks.detail = 2.5
+	for i in sprigs.size():
+		var row: Array = sprigs[i]
 		var ahead := Vector3(row[3], row[4], row[5])
 		var b := Basis.looking_at(-ahead, Vector3.UP if absf(ahead.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.BACK, rng.randf_range(-0.6, 0.6))
-		var sun: float = lerpf(0.42, 1.12, row[7])
+		# Shade whole sprays together, holding open pockets between sunlit boughs.
+		var point := Vector3(row[0], row[1], row[2])
+		var pocket := smoothstep(-0.6, 0.42, sin(point.x * 0.095 + point.y * 0.039) * cos(point.z * 0.086 - point.y * 0.071))
+		var sun: float = lerpf(0.48, 1.16, sqrt(float(row[7]))) * lerpf(0.66, 1.0, pocket)
+		var span := float(row[6]) * lerpf(0.90, 1.06, pocket)
 		var warm := rng.randf_range(-0.06, 0.10) + 0.14 * float(row[7])
-		(crown if rng.randf() < 0.33 else quiet).add(kit.mesh(&"great_tree", ["sprig_a", "sprig_b", "sprig_c"][rng.randi() % 3]), Transform3D(b.scaled(Vector3.ONE * float(row[6])), Vector3(row[0], row[1], row[2])), Color(sun * (1.0 + warm), sun, sun * (1.0 - warm)))  # scale-ok: leaves vary
+		var patch := crown if rng.randf() < 0.33 else quiet
+		var variant := rng.randi() % SPRIGS.size()
+		var tint := Color(sun * (1.0 + warm), sun, sun * (1.0 - warm))
+		patch.add(kit.mesh(&"great_tree", SPRIGS[variant]), _seat(b, span, point), tint)
+		# Fan the outer buds toward daylight. Keep the low walk and the
+		# fork open and anchor each new twig on wood, clear of moving tips.
+		if i % 3 != 1 and point.y > FORK + 32.0:
+			var outward := (point - Vector3(0, 262, 0)).normalized()
+			var fan := (outward + b.z * 0.45 + b.x * (0.55 if i % 2 else -0.55))
+			if fan.length_squared() > 0.01:
+				var axis := fan.normalized()
+				var up := Vector3.RIGHT if absf(axis.y) > 0.95 else Vector3.UP
+				var frame := Basis.looking_at(-axis, up) * Basis(Vector3.BACK, warm * 8.0)
+				var flush: Mesh = kit.mesh(&"great_tree", SPRIGS[(variant + 2) % SPRIGS.size()])
+				forks.add(flush, _seat(frame, span * lerpf(1.03, 1.24, pocket), point), tint)
+		# Each terminal shoot has six surveyed buds. Stagger the two lateral
+		# sprays and alternate sides so they fill gaps instead of forming rows.
+		if i % 3 == 1:
+			var turn := 1.08 if i % 6 == 1 else -1.08
+			var lateral := b * Basis(Vector3.UP, turn) * Basis(Vector3.BACK, 0.73)
+			var shape: Mesh = kit.mesh(&"great_tree", SPRIGS[(variant + 1) % SPRIGS.size()])
+			forks.add(shape, _seat(lateral, span * 0.90, point), tint.darkened(0.10))
+	forks.flush(self)
 	crown.flush(self)
 	quiet.flush(self)

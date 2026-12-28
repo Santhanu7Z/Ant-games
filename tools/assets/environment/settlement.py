@@ -112,6 +112,12 @@ def nest():
         p = surf[g.integers(len(surf))]
         s = g.uniform(.22, .5)
         m.blob(p * v3(.97, .9, .97), (s, s * .7, s * .85), "stone", "#a09488", "#776c64", 16, 10, .3, facet=.45)
+    # A second, divided root crosses the crown and forks around the entrance.
+    root_limb(m, [v3(1.2, 4.45, .1), v3(2.64, 4.04, .62), v3(3.1, 3.42, 1.15),
+                  v3(3.46, 2.7, 1.88), v3(3.3, 1.15, 2.7), v3(3.6, -.1, 2.95)],
+              [.24, .22, .19, .15, .13, .08], 22, 19, 55)
+    root_limb(m, [v3(3.13, 3.45, 1.22), v3(3.26, 3.1, 1.95), v3(2.85, 2.5, 2.47),
+                  v3(2.73, 1.57, 3.01)], [.16, .11, .10, .04], 23, 14, 39)
     # Rootlets breaking the surface, and cut leaf stacked by the door for the fungus.
     for i in range(20):
         p = surf[g.integers(len(surf))]
@@ -133,6 +139,8 @@ def nest():
     for i in range(8):
         x = 2.1 + i * .40
         m.plank((x + g.uniform(-.05, .05), .06 + g.uniform(0, .03), -1.15 + g.uniform(-.15, .1)), (x + g.uniform(-.07, .07), .06 + g.uniform(0, .03), 1.15 + g.uniform(-.1, .15)), .36, .09, "wood", "#a87a4c", "#6b4a30", UP, .05)
+        for side in (-1, 1):
+            m.blob((x, .121, side * .91), (.05, .027, .05), "wood", "#603921", "#3b2015", 10, 6, .07, seed=i)
     for sd in (-1, 1):
         tops = []
         for i in range(3):
@@ -160,7 +168,10 @@ def workshop():
         end = max(0, min(1, (abs(v[0]) - 1.38) / .22))
         split = (.5 + .5 * math.sin(54 * v[2] + v[0])) ** 3
         v[0] -= math.copysign(end * (.055 * split + .024 * math.sin(17 * v[2])), v[0])
-        v[1] -= end * split * .027
+        # The lower fibres tear away farther than the rounded working lip.
+        depth = max(0, min(1, (top - v[1]) / .22))
+        v[0] -= math.copysign(end * depth**2 * (.05 + .07 * split), v[0])
+        v[1] -= end * (split * .027 + .013 * (1 - depth)**2)
         m.c[j][:3] *= 1 - .28 * end * split
     # Years of use: saw nicks, knife scores, a knot or two and dried paint rings.
     for i in range(26):
@@ -257,9 +268,14 @@ def workshop():
     m.wrap(axle * .84 + end * .16, end - axle, .057)
     button(m, (.92, top + .046, -.22), .36, rot("x", 0), "#ba4430")
     spool(m, (-1.02, top, -.27), .39, "#39938b")
-    m.bake_ao(.8, 1.3, 20)
-    for i in range(46):
+    shavings_start = len(m.v)
+    for i in range(33):
         shaving(m, g)
+    # Thin curls transmit light through their overlapping layers.
+    fresh = [c[:3].copy() for c in m.c[shavings_start:]]
+    m.bake_ao(.86, 1.3, 24)
+    for c, lit in zip(m.c[shavings_start:], fresh):
+        c[:3] = .15 * c[:3] + .85 * lit
     return m
 
 
@@ -267,13 +283,13 @@ def shaving(m, g):
     """A thin curl of planed wood, dropped at the working end of the bench."""
     a, r = g.uniform(0, TAU), abs(g.normal()) * .55
     c = v3(1.35 + r * math.cos(a) * 1.2, .012, 1.15 + r * math.sin(a) * .7)
-    w, s, y0, turns = g.uniform(.03, .06), g.uniform(.04, .075), g.uniform(0, TAU), g.uniform(5, 9)
+    w, s, y0, turns = g.uniform(.017, .046), g.uniform(.04, .075), g.uniform(0, TAU), g.uniform(4, 12)
     d, e = v3(math.cos(y0), 0, math.sin(y0)), v3(-math.sin(y0), 0, math.cos(y0))
 
     def pt(u, v):
         k = s * (1.15 - .6 * v)
         return c + d * (k * math.sin(v * turns)) + UP * (s - k * math.cos(v * turns)) + e * ((u - .5) * w * (2.35 - 1.95 * v**3) + v * .07) + UP * .008 * (2 * u - 1)**2
-    m.sheet(pt, 5, 26, "plant", lambda u, v: np.append(mix("#bf8141", "#f6dcaa", .34 * v + .44 * math.sin(math.pi * u) + .21 * math.sin(u * 24 + v * 3)**2), .63), lambda u, v: (.985, .02))
+    m.sheet(pt, 11, 32, "plant", lambda u, v: np.append(mix("#bf8141", "#f6dcaa", .34 * v + .44 * math.sin(math.pi * u) + .21 * math.sin(u * 24 + v * 3)**2), .63), lambda u, v: (.985, .02))
 
 
 def tools(m, z):
@@ -378,6 +394,8 @@ def bunting(seed, L, sag):
         t = (i + .5) / n
         o = v3((t - .5) * L, -sag * 4 * t * (1 - t), 0)
         c, w, h, tw = cols[i % 6], .21, m.rng.uniform(.42, .52), m.rng.uniform(-.25, .25)
+        m.wrap(o, v3(1, 0, 0), .029, 3, .012)
+        m.tube([o, o + v3(.022, -.03, .017), o + v3(.035, -.08, .02)], [.009, .004], "thread", YELLOW)
         m.sheet(lambda u, v: o + v3((u - .5) * 2 * w * (1 - v ** 1.6), -.01 - v * h, .10 * math.sin(v * 2.4 + u * 2 + i) * v + (u - .5) * tw), 7, 7, "plant",
                 lambda u, v: np.append(mix(c, "#fff2d0", .22 * v), .55), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .9 + .05))
     return m

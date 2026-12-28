@@ -102,6 +102,11 @@ void fragment() {
 	}
 	ALBEDO = base;
 	ROUGHNESS = mix(clamp(roughness + (0.5 - g) * 0.2 + mark * 0.16, 0.05, 1.0), 0.95, cover);
+	// Broaden the reflection over unresolved, chased dimples.
+	vec3 dx = dFdx(NORMAL);
+	vec3 dy = dFdy(NORMAL);
+	float variance = min(0.095, 0.24 * (dot(dx, dx) + dot(dy, dy)));
+	ROUGHNESS = sqrt(min(1.0, ROUGHNESS * ROUGHNESS + variance * metallic));
 	METALLIC = metallic * (1.0 - cover);
 	SPECULAR = 0.35;
 	BACKLIGHT = base * subsurface;

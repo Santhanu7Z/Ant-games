@@ -118,10 +118,15 @@ def leaf(m, o, d, up, L, c0, c1, g):
     curl = g.uniform(.12, .5)
 
     def pt(u, v):
-        half = L * .27 * math.sin(math.pi * min(1, .05 + v * .97)) ** .6 * (.55 + .62 * v) * (1 + .30 * math.sin(v * 21.5 - 1.1))
+        # A narrow petiole flows into four pairs of uneven rounded lobes.
+        phase = 24 * v + (u - .5) * .68 + curl
+        half = L * .265 * math.sin(math.pi * (.008 + v * .988)) ** .51 * (.50 + .76 * v)
+        half *= .92 - .26 * math.cos(phase) + .09 * math.sin(phase * .5)
+
         x = (u - .5) * 2 * half
-        return o + d * L * v * (1 - .1 * v * curl) + side * x + up * (abs(x) * .35 - curl * L * v * v * .5)
-    m.sheet(pt, 3, 13, "plant", lambda u, v: np.append(mix(c0, c1, v) * (1.12 if u == .5 else 1), .85), lambda u, v: (.5 + (.12 + u * .76) * .5, v * .98 + .01))
+        ridge = abs(x) * (.27 + .09 * math.sin(phase)) + x * (v - .4) * curl
+        return o + d * (L * v * (1 - .1 * v * curl) + abs(x) * .16) + side * x + up * (ridge - curl * L * v * v * .5)
+    m.sheet(pt, 3, 29, "plant", lambda u, v: np.append(mix(c0, c1, v) * (1.12 if u == .5 else 1), .85), lambda u, v: (.5 + (.12 + u * .76) * .5, v * .98 + .01))
 
 
 def sprig(seed):
@@ -129,7 +134,7 @@ def sprig(seed):
     m = Mesh(seed)
     g = m.rng
     path = curve([v3(0, 0, -2), v3(1, 2, 6), v3(2.5, 4, 14)], 24)
-    m.tube(path[::6], [.30, .20, .10], "plant", "#6a5236", None, 5, 7, caps=False, alpha=.1)
+    m.tube([*path[::6], path[-1]], [.30, .20, .10], "plant", "#6a5236", None, 5, 7, caps=False, alpha=.1)
     m.uv = [[(0.985, 0.02)] * len(u) for u in m.uv]
     for i in range(15):
         p = path[3 + int(i * 1.5) if i < 13 else 23]
@@ -289,17 +294,32 @@ def landing(m, angle, height, length):
         m.twig(foot - UP, end - UP, .68, BARK, 10, 18, .025, 1, col2=BARK2)
         m.twig(foot - UP * 15, end - UP * 1.4, .58, BARK, 10, 18, .024, 1, col2=BARK2)
         m.wrap(end - UP, out, .72, 5, .095)
-        m.tube([foot + UP * 24, root + out * length * .44 + UP * 10 + side * sign * 3.2, end], .20, "thread", YELLOW, YELLOW2, 7, 18)
+        m.tube([foot + UP * 24, root + out * length * .44 + UP * 10 + side * sign * 3.2, end], .37, "thread", YELLOW, YELLOW2, 7, 18)
     n = int((length + 4) / .55)
     for j in range(n):
         p = root + out * (-4 + .55 * (j + .5))
         width = 4.9 + .25 * math.sin(j * 1.3)
         m.plank(p - side * width, p + side * width, .53, .52, col="#a76b3e", segs=6)
     rail(m, [tip + side * x for x in np.linspace(-4.6, 4.6, 14)])
+    # Double rails, pegged through the deck. A line of lanterns marks each berth.
+    for sign in (-1, 1):
+        rim = root + side * sign * 4.45
+        m.twig(rim - out * 3, rim + out * length, .39, BARK, 9, 24, .008, 0)
+        rail(m, [rim + out * x for x in np.linspace(-2, length, 38)])
+        for d in (length - 3, length - 9, length - 15):
+            lantern(m, rim + out * d - UP * .9, 1.5)
+    # A woven cargo basket suspended beneath the outboard crosspiece.
+    basket = tip - UP * 12
+    for sign in (-1, 1):
+        m.tube([tip + side * sign * 3.2, basket + out * sign * 2.7], .21, "thread", YELLOW, YELLOW2)
+    for j in range(7):
+        r = 2.85 - .045 * j * j
+        m.tube([basket - UP * j * .52 + r * v3(math.sin(a), 0, math.cos(a))
+                for a in np.linspace(0, TAU, 22)], .30, "thread", YELLOW, YELLOW2, 7, 23)
     posts = []
-    for i, dist in enumerate((length - 13, length - 1)):
+    for i, dist in enumerate((length - 21, length - 1)):
         centre = root + out * dist
-        high = centre + UP * (11.5 if i == 0 else 6.2)
+        high = centre + UP * (16.0 if i == 0 else 5.7)
         m.twig(centre - UP * 2, high + UP, .40, BARK, 9, 12, .02, 1, col2=BARK2)
         m.twig(high - side * 6, high + side * 6, .28, BARK, 9, 10, .025, 1, col2=BARK2)
         m.wrap(high, UP, .48, 5, .085)
@@ -393,8 +413,8 @@ def town(m, wood):
     for p, nrm in surface(wood, 5, FORK + 5, lambda p: 26 < p[2] < 150 and -14 < p[0] < 52 and p[1] < FORK + 22):
         if G.random() < .085 * (.35 + max(0, fbm(p * .10, 1, 2, 31)) * 5):
             moss.append([round(float(q), 2) for q in (*p, *nrm, G.uniform(.8, 1.9))])
-    landing(m, -2.82, 98, 28)
-    landing(m, -.44, 71, 22)
+    landing(m, -2.67, 99, 43)
+    landing(m, -.58, 74, 32)
     print("huts", len(huts), "moss", len(moss))
     return {"huts": [[round(float(q), 3) for q in h] for h in huts], "moss": moss}
 
@@ -451,9 +471,30 @@ if __name__ == "__main__":
     bp = broad_branch(wood)
     for i, (a, rise, L, r) in enumerate(((2.75, .55, 185, 15), (.15, .62, 175, 14.5), (1.25, .8, 170, 14), (3.75, .75, 170, 14), (-.85, 1.0, 165, 13), (2.0, 1.5, 165, 14.5))):
         branch(wood, v3(math.cos(a) * 9, FORK + 8 + 5 * i, -math.sin(a) * 9), v3(math.cos(a), rise, -math.sin(a)), L, r, 0, 50 + i)
-    print("sprigs", len(sprigs))
     homes = Mesh(2)
     spots = town(homes, wood)
+    # Grow secondary scaffold limbs after the town survey so the tether
+    # anchors, houses and the level fighting branch keep their placements.
+    for i, (elbow, shoulder, tip, radius) in enumerate((
+        ((-42, 205, -23), (-105, 228, -20), (-166, 248, -6), 10.5),
+        ((41, 213, -32), (95, 252, -15), (153, 277, 17), 11.5),
+        ((-10, 243, -32), (15, 300, -43), (31, 354, -27), 12.0),
+    )):
+        pts = [v3(0, FORK + 18, -4), v3(*elbow), v3(*shoulder), v3(*tip)]
+        path, _ = limb(wood, pts, [radius * 1.25, radius, radius * .71, radius * .31], 42, 58, 217 + i)
+        grow(wood, path, radius, 143 + 6 * i, 0, 217 + i, first=.28)
+    # A second tier fans toward the Commons. Keep the undersides of the two
+    # low arms above the broad walk and leave the lantern piers in view.
+    for i, (elbow, shoulder, tip, radius) in enumerate((
+        ((-52, 211, 27), (-108, 246, 59), (-154, 277, 81), 10.8),
+        ((49, 218, 20), (111, 236, 49), (164, 239, 76), 11.2),
+        ((-12, 234, 22), (-41, 294, 45), (-50, 352, 57), 11.7),
+        ((39, 225, 10), (74, 273, 44), (114, 324, 32), 9.8),
+    )):
+        pts = [v3(0, FORK + 26, 1), v3(*elbow), v3(*shoulder), v3(*tip)]
+        path, _ = limb(wood, pts, [radius * 1.3, radius, radius * .65, radius * .35], 42, 58, 320 + i)
+        grow(wood, path, radius, 121 + i * 4, 0, 320 + i, first=.43)
+    print("sprigs", len(sprigs))
     # Reuse the same canopy coordinates for all samples.
     canopy = np.array([s[0] for s in sprigs])
     step = 1 if len(wood.v) < 60000 else 6

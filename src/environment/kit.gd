@@ -60,7 +60,7 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 				if file == &"meadow" and node.name.begins_with("bush"):
 					label = "shrub"
 				if file == &"great_tree":
-					label = {"bark": "tree_bark", "wood": "tree_wood", "thread": "tree_wood", "leafcloth": "tree_cloth", "glow": "tree_glow", "ember": "tree_ember", "plant": "shrub", "cap": "tree_fungus"}.get(label, "tree_wood")
+					label = {"bark": "tree_bark", "wood": "tree_wood", "thread": "tree_wood", "leafcloth": "tree_cloth", "glow": "tree_glow", "ember": "tree_ember", "plant": "oak_leaves", "cap": "tree_fungus"}.get(label, "tree_wood")
 				if file == &"landmarks" and node.name == &"pot" and label == "soil":
 					label = "soil_plain"
 				if file == &"backdrop":
@@ -106,10 +106,12 @@ func _create(name: String) -> Material:
 			return shader("tree", {"grain": texture("leaf"), "noise_tex": texture("noise"), "cloth": 1.0, "glow": 5.5})
 		"tree_ember":
 			return shader("tree", {"grain": texture("leaf"), "noise_tex": texture("noise"), "cloth": 1.0, "glow": 1.6})
+		"oak_leaves":
+			return shader("shrub", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise"), "oak": true})
 		"shrub":
 			return shader("shrub", {"leaf_tex": texture("leaf"), "noise_tex": texture("noise")})
 		"moss":
-			return shader("moss", {"moss_tex": texture("moss")})
+			return shader("moss", {"moss_tex": texture("moss"), "grit": texture("pellets")})
 		"water":
 			return shader("water", {"ripple_n": texture("ripple_n"), "noise_tex": texture("noise")})
 		"far", "far_lit":
@@ -145,7 +147,7 @@ func _create(name: String) -> Material:
 			p.merge({"roughness": 0.9, "normal_strength": 1.2, "triplanar": true, "uv_scale": 1.7, "contrast": 0.6, "sculpt": 0.75, "subsurface": 0.18})
 		"soil_plain":
 			grain = "pellets"
-			p.merge({"roughness": 0.97, "normal_strength": 1.3, "triplanar": true, "uv_scale": 3.6, "contrast": 0.8, "sculpt": 0.6})
+			p.merge({"roughness": 0.97, "normal_strength": 0.88, "triplanar": true, "uv_scale": 3.6, "contrast": 0.58, "sculpt": 0.46})
 		"stone_plain":
 			p.merge({"roughness": 0.95, "normal_strength": 0.4, "triplanar": true, "uv_scale": 2.5, "contrast": 0.8})
 		"soil":
@@ -166,7 +168,7 @@ func _create(name: String) -> Material:
 		"metal":
 			p.merge({"roughness": 0.34, "metallic": 0.85, "normal_strength": 0.1, "triplanar": true, "uv_scale": 0.3, "contrast": 0.4})
 		"steel":
-			p.merge({"roughness": 0.22, "metallic": 0.88, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 1.25})
+			p.merge({"roughness": 0.30, "metallic": 0.88, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 0.95})
 		"button":
 			p.merge({"roughness": 0.34, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.5, "contrast": 0.35, "scratched": 0.94})
 		"plaster":

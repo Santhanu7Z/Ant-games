@@ -34,12 +34,21 @@ def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0
             r *= 1 + (.016 * math.sin(th * 9 + twist * 20) + .011 * math.sin(th * 17 + twist * 37)) * math.cos(th)
         return th, r
 
+    def rib(u, v):
+        # Paired secondary veins taper into the curled rim on either side of the fold.
+        across = abs(u - .5) * 2
+        phase = (v - .31 * across ** 1.3) * 6.0 + twist
+        small = math.exp(-((phase - round(phase)) / .095)**2)
+        return (.78 * small * (1 - across) + math.exp(-850 * across**2)) * math.sin(math.pi * v)
+
     def pt(u, v):
         th, r = ray(u)
         r *= L * v
         x, z = r * math.sin(th), r * math.cos(th)
         rr = r / L
         y = abs(x) * fold - droop * L * rr ** 2.4 + 0.05 * L * math.sin(th * 5 + twist * 9) * rr ** 3
+        if na > 20:
+            y += L * (.021 * rib(u, v) - .058 * v**6 + .029 * math.sin(10 * th + twist) * v**4)
         y, z = y * math.cos(tilt) + z * math.sin(tilt), z * math.cos(tilt) - y * math.sin(tilt)
         return origin + v3(x * cy + z * sy, y, -x * sy + z * cy)
 
@@ -48,7 +57,16 @@ def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0
         r *= v
         return ((0.5 + r * math.sin(th) * 0.55) * 0.5, 0.02 + r * 0.95)
 
-    m.sheet(pt, na, nr, "plant", lambda u, v: np.append(mix(mix(base_c, tip_c, 0.15 + 0.85 * v), "#e6f0a0", .55 if v > .999 and nr > 8 else 0), 1.0), uv)
+    def pigment(u, v):
+        c = mix(base_c, tip_c, .15 + .85 * v)
+        if na > 20:
+            c = mix(c * .79, "#dbeb93", .36 * rib(u, v) + .42 * v**34)
+        return np.append(c, 1.0)
+
+    if na > 20:
+        na, nr = 53, 33
+    m.sheet(pt, na, nr, "plant", pigment, uv)
+
 
 
 def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb56")):
@@ -402,10 +420,22 @@ def seed_ladder(m, h):
         strand([p + front * .16 + side * sign * .32 for p in path[:7]], .034, flax)
     for i in range(13):
         p = (path[i//2] + path[(i+1)//2]) * .5 + front * .16
-        strand([p - side * .41, p + UP * (.025 * math.sin(i)), p + side * .41], .045, "#814329")
+        strand([p - side * .41, p + UP * (.035 * math.sin(i)), p + side * .41], .045, "#814329")
+        for sign in (-1, 1):
+            strand([p + sign * side * .32 + front * .056 * math.cos(a) + UP * .056 * math.sin(a)
+                    + side * (a - TAU) * .007 for a in np.linspace(0, TAU * 2, 24)], .019, pale)
         if i % 4 == 0:
             strand([p + side * (.36 * math.cos(a)) + front * (.16 * math.sin(a) - .115) + UP * (.011 * a)
                     for a in np.linspace(0, 2 * TAU, 38)], .032, pale)
+
+
+    # Slatted picking perch with diagonal stays under the last rung.
+    seat = path[6] + front * .18
+    for j in range(5):
+        c = seat + front * (.12 * j)
+        strand([c - side * .55, c, c + side * .55], .063, "#90532a")
+    for sign in (-1, 1):
+        strand([path[5] + front * .16 + side * sign * .32, seat + front * .44 + side * sign * .4], .041, flax)
 
 
 def dandelion(seed, h, puff, harvest=False):
@@ -678,14 +708,14 @@ def far_grass(seed, n, h, spread):
 if __name__ == "__main__":
     out = {
         "clover_a": clover(1, 3.4, 1.25, .28, 33, 10), "clover_b": clover(2, 2.4, .95, .4, 33, 10), "clover_c": clover(3, 4.4, 1.5, .16, 35, 11, 4),
-        "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9, 10, 4), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1, 10, 3),
+        "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9, 15, 6), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1, 15, 6),
         "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 6, 3, ("#41672b", "#7a9c44")), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 6, 3, ("#41672b", "#7a9c44")),
         "clover_far": clover_patch(8, 9, 1.4, 3.6, .95, 2.2, 4, 2),
         "clover_giant_a": clover(51, 6.2, 2.7, .42, 35, 12), "clover_giant_b": clover(52, 5.0, 2.3, .55, 35, 12, 4), "clover_giant_c": clover(53, 7.4, 2.9, .30, 35, 12),
         "gobo": gobo(61), "reed_a": reed(62, 3.6, False), "reed_b": reed(63, 3.9, True), "lily": lily(64, 1.5, False), "lily_flower": lily(65, 1.5, True),
         "grass_a": grass(11, 13, 4.4, .12, .45, 10), "grass_b": grass(12, 10, 3.1, .10, .35, 9), "grass_c": grass(13, 14, 1.1, .035, .35, 5),
         "broad_a": rosette(71, 9, 2.3, .25, ("#3f6a35", "#86ad4c", "#cfe08c")), "broad_b": rosette(72, 7, 1.5, .30, ("#4c7a34", "#a4c257", "#e0e8a0")),
-        "plum_a": rosette(73, 8, 1.9, .22, ("#4a2f4c", "#96567a", "#e2a0a8"), (.6, 1.2), .05), "plum_b": rosette(74, 7, 1.1, .26, ("#52344e", "#a8627c", "#f0b4a8"), (.5, 1.0), .05),
+        "plum_a": rosette(73, 8, 1.9, .22, ("#433048", "#80536d", "#b88188"), (.6, 1.2), .05), "plum_b": rosette(74, 7, 1.1, .26, ("#483449", "#915e73", "#c88e89"), (.5, 1.0), .05),
         "shrooms_a": mushroom_ring(75, 6, 1.1, "#a8482a", "#e08a4c", .6, 2.3), "shrooms_b": mushroom_ring(80, 8, .8, "#b07a3a", "#ecc67c", .3, 1.2),
         "grass_far": far_grass(14, 16, 5.0, 1.9),
         "moss_mat_a": moss_cushion(26, .50, 1780), "moss_mat_b": moss_cushion(27, .42, 1330), "moss_a": moss_patch(21, .5, 120, .085), "moss_b": moss_patch(22, .8, 210, .115),

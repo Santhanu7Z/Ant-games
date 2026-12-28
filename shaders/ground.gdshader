@@ -71,7 +71,7 @@ void fragment() {
 	wb *= 1.0 - wc;
 	wc *= 1.0 - wa;
 	vec3 hgt = vec3(a.a + wa, b.a * 0.8 + wb, c.a + wc) - (1.0 - step(0.001, vec3(wa, wb, wc))) * 9.0;
-	vec3 w = max(hgt - max(hgt.x, max(hgt.y, hgt.z)) + 0.28, 0.0);
+	vec3 w = max(hgt - max(hgt.x, max(hgt.y, hgt.z)) + 0.48, 0.0);
 	w /= w.x + w.y + w.z;
 
 	vec3 dirt_col = mix(vec3(dot(a.rgb, vec3(0.3, 0.6, 0.1))), a.rgb, 0.62) * (0.46 + 0.40 * broad.r) * vec3(1.06, 0.93, 0.80);
@@ -89,7 +89,7 @@ void fragment() {
 	dirt_col *= (1.0 - 0.42 * rut) * mix(0.72, 1.18, smoothstep(0.30, 0.70, near.b));
 	float neutral = smoothstep(0.6, -0.8, od.y);
 	dirt_col = mix(dirt_col, dot(dirt_col, vec3(0.35, 0.5, 0.15)) * vec3(1.30, 1.20, 1.02), neutral * 0.7);
-	vec3 moss_col = b.rgb * mix(vec3(0.70, 0.82, 0.72), vec3(1.10, 1.0, 0.72), broad.r);
+	vec3 moss_col = b.rgb * vec3(0.84, 0.93, 1.0) * mix(vec3(0.70, 0.82, 0.72), vec3(1.10, 1.0, 0.72), broad.r);
 	moss_col = mix(moss_col, moss_col * 0.55, smoothstep(1.5, 5.0, d) * (1.0 - away));
 	vec3 col = dirt_col * w.x + moss_col * w.y + c.rgb * w.z * 0.9;
 

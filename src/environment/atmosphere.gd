@@ -30,7 +30,10 @@ func _process(_delta: float) -> void:
 	if focus:
 		var low := 1.0 - smoothstep(2.4, 6.5, cam.global_position.y)
 		focus.dof_blur_far_enabled = low > 0.01
-		focus.dof_blur_amount = 0.105 * low
+		focus.dof_blur_amount = 0.085 * low
+		# Compensate for open sky above the canopy. Authored camera attributes
+		# still take precedence over the world camera.
+		focus.exposure_multiplier = lerpf(0.64, 1.0, low)
 	var rise := smoothstep(6.0, 40.0, cam.global_position.y)
 	sun.directional_shadow_max_distance = lerpf([35.0, 50.0, 60.0][kit.quality], 220.0, rise)
 	environment.fog_density = lerpf(FOG, FOG * 0.36, rise)
@@ -43,7 +46,7 @@ func _smooth_edges(q: int) -> void:
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	view.mesh_lod_threshold = [4.0, 3.0, 2.0][q]
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	view.scaling_3d_scale = [0.85, 1.0, 1.55][q]
+	view.scaling_3d_scale = [0.85, 1.0, 2.0][q]
 
 func _make_sun(q: int) -> void:
 	sun = DirectionalLight3D.new()
@@ -111,7 +114,7 @@ func _make_environment(q: int) -> void:
 	env.glow_enabled = true
 	env.glow_intensity = 0.38
 	env.glow_strength = 1.05
-	env.glow_bloom = 0.0
+	env.glow_bloom = 0.018 if q == 2 else 0.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.glow_hdr_threshold = 1.5
 	env.glow_hdr_scale = 1.5
@@ -119,14 +122,14 @@ func _make_environment(q: int) -> void:
 	for level in [[0, 0.0], [1, 0.5], [2, 0.6], [3, 0.8], [4, 0.8], [5, 0.8], [6, 0.6]]:
 		env.set_glow_level(level[0], level[1])
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.24
-	env.adjustment_contrast = 1.07
+	env.adjustment_saturation = 1.15
+	env.adjustment_contrast = 1.04
 	if q > 0:
 		env.ssao_enabled = true
 		env.ssao_radius = 0.8
 		env.ssao_intensity = 2.6
 		env.ssao_power = 1.6
-		env.ssao_light_affect = 0.15
+		env.ssao_light_affect = 0.23
 	if q == 2:
 		# Shafts between leaves and pickets.
 		env.volumetric_fog_enabled = true

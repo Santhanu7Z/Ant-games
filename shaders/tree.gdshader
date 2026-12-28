@@ -37,7 +37,7 @@ vec3 map(sampler2D t, vec3 p, vec3 w) {
 void fragment() {
 	vec3 to = world - CAMERA_POSITION_WORLD;
 	float far = length(to);
-	float air = 1.0 - exp(-far * thickness * 0.76 * (1.0 + 1.9 * exp(-max(world.y, 0.0) / 75.0)));
+	float air = 1.0 - exp(-far * thickness * 0.54 * (1.0 + 1.9 * exp(-max(world.y, 0.0) / 75.0)));
 	float toward = pow(max(dot(normalize(to), normalize(sun_dir)), 0.0), 5.0);
 	vec3 n = normalize(ln);
 	vec3 w = pow(abs(n), vec3(4.0));

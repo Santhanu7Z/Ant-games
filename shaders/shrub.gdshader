@@ -7,14 +7,36 @@ uniform vec3 haze : source_color = vec3(0.72, 0.62, 0.74);
 uniform vec3 sunward : source_color = vec3(1.0, 0.74, 0.50);
 uniform vec3 sun_dir = vec3(0.6, 0.4, -0.7);
 uniform float thickness = 0.00068;
+uniform bool oak = false;
+uniform float wind : hint_range(0.0, 1.5) = 1.0;
 varying vec3 world;
 
 void vertex() {
 	if (!(dot(NORMAL, NORMAL) > 0.1)) NORMAL = vec3(0.0, 1.0, 0.0);
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float gust = textureLod(noise_tex, world.xz * 0.004 + vec2(-TIME * 0.02, TIME * 0.009), 0.0).r - 0.4;
-	vec3 push = vec3(gust * 1.6, sin(TIME * 2.3 + world.x * 0.7 + world.z * 0.5) * 0.12, gust) * smoothstep(5.0, 70.0, world.y);
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(world + push, 1.0)).xyz;
+	vec3 push;
+	if (oak) {
+		// The oak sprigs grow along local +Z. Pin the twig where it meets the limb.
+		vec3 origin = MODEL_MATRIX[3].xyz;
+		float flex = smoothstep(0.0, 15.0, VERTEX.z);
+		float breeze = textureLod(noise_tex, origin.xz * 0.011 + vec2(-0.021, 0.009) * TIME, 0.0).r;
+		float phase = dot(origin, vec3(0.057, 0.041, 0.079));
+		float roll = sin(1.6 * TIME - phase) + 0.42 * sin(2.75 * TIME - phase * 1.7);
+		float sway = clamp((breeze - 0.36) * 4.8 + roll * 0.92, -2.6, 2.6) * flex;
+		push = vec3(0.85 * sway, -sway * sway / 30.0, 0.5 * sway);
+		// UV.y runs from petiole to tip. The woody spine uses a constant UV.
+		float tip = smoothstep(0.025, 1.0, UV.y);
+		float ripple = sin(TIME * 5.4 + phase * 3.0 + dot(VERTEX, vec3(0.42, 0.11, -0.26)));
+		float flutter = (0.28 + breeze * 0.72) * ripple * tip;
+		push += vec3(0.14, 1.0, -0.21) * flutter;
+		push *= wind;
+		NORMAL = normalize(NORMAL + vec3(0.11, 0.03, -0.12) * flutter * wind);
+	} else {
+		float gust = textureLod(noise_tex, world.xz * 0.004 + vec2(-TIME * 0.02, TIME * 0.009), 0.0).r - 0.4;
+		push = vec3(gust * 1.6, sin(TIME * 2.3 + world.x * 0.7 + world.z * 0.5) * 0.12, gust) * smoothstep(5.0, 70.0, world.y);
+	}
+	world += push;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
 }
 
 void fragment() {
@@ -26,7 +48,20 @@ void fragment() {
 	base *= mix(vec3(0.78, 0.90, 0.92), vec3(1.18, 1.06, 0.80), texture(noise_tex, world.xz * 0.013 + world.y * 0.009).r);
 	base = mix(base * 0.88, base * 1.75 + vec3(0.02, 0.035, 0.01), detail.r * 0.6 + detail.g * 0.30);
 	base *= mix(0.40, 1.0, smoothstep(0.0, 30.0, world.y));
+	if (oak) {
+		// Taper paired veins up each lobe and filter sub-pixel lines in the crown.
+		float x = abs(UV.x - 0.75) / 0.19;
+		float wave = UV.y * 3.9 - x * 0.43;
+		float footprint = fwidth(wave);
+		float line = abs(fract(wave + 0.5) - 0.5);
+		float veins = 1.0 - smoothstep(0.0, 0.055 + footprint, line);
+		base *= 0.93 + 0.30 * veins * step(0.5, COLOR.a) * (1.0 - smoothstep(0.01, 0.18, footprint)) * (1.0 - 0.75 * x);
+	}
 	ALBEDO = base * (1.0 - air);
+	if (oak) {
+		float edge = pow(max(0.0, 1.0 - abs(dot(VIEW, NORMAL))), 3.0);
+		ALBEDO += vec3(0.13, 0.074, 0.012) * edge * COLOR.a * (1.0 - air);
+	}
 	ROUGHNESS = 0.55 + detail.b * 0.2;
 	SPECULAR = 0.35 * (1.0 - air);
 	BACKLIGHT = base * vec3(1.1, 1.0, 0.5) * COLOR.a * (1.0 - air);

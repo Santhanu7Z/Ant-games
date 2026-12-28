@@ -14,6 +14,9 @@ void fragment() {
 		c *= 0.56 + 0.66 * pores;
 		c += rim * vec3(0.12, 0.17, 0.14);
 	}
+	// Scatter a little of the direct light under the waxy caps. Keep the
+	// emission of windows and lanterns sharp.
+	SSS_STRENGTH = cap ? 0.085 : 0.0;
 	ALBEDO = c * 0.6;
 	ROUGHNESS = 0.8;
 	EMISSION = c * energy * (0.55 + 0.6 * n) * (0.9 + 0.1 * sin(TIME * 0.8 + world.x * 1.7 + world.y));

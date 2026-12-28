@@ -145,3 +145,35 @@ The oak now has two braced loading piers with leaf awnings and filtered sunlight
 All 54 checks passed after import with zero script errors. Scale passed for 206 models. Forward+ rendered the six views without errors. The headless dummy renderer still logs null mesh errors and the importer reports a non-finite LOD face.
 
 Before release, address the repeated material, silhouette and aliasing failures. Prioritise softer moss seams, less reflective sediment at puddle edges, contact shadows under the wood curls and better separation of the oak platforms from the trunk. Keep the cinematic camera minimum until approval. The proposed passage through the nest still conflicts with retaining the approved comb.
+
+### Round 4 • oak and materials review
+
+Seven new scaffold limbs preserve the surveyed huts and broad walk. Sprigs bend with the yard wind and flutter at the leaf tips. An isolated wind check showed motion with wind enabled and four identical frames with wind disabled. Quality 2 adds faint bloom and subsurface scattering on glowcaps. Keep the existing golden sun, ACES, fog, reflections and occlusion.
+
+Blind review at 960×540, Godot 4.3 Forward+ quality 2, with approved Pip and the written guides. External studio stills were unavailable. Character criteria did not apply. Every row below failed.
+
+| Frame | Light | Colour | Materials | Form | Composition | Density | Cleanliness | Wow | Identity | Craft |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Wide | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 6 | 7 | 7 |
+| Tree foot | 7 | 7 | 8 | 7 | 7 | 7 | 7 | — | 8 | 7 |
+| Ground | 8 | 8 | 7 | 7 | 8 | 8 | 7 | — | 8 | 8 |
+| Hill | 7 | 8 | 7 | 6 | 7 | 8 | 7 | 7 | 7 | 6 |
+| Workshop | 8 | 8 | 8 | 7 | 8 | 8 | 7 | 8 | 9 | 8 |
+| Home | 8 | 8 | 7 | 7 | 8 | 8 | 7 | 7 | 8 | 8 |
+| Nest | 8 | 8 | 7 | 7 | 7 | 8 | 7 | 7 | 8 | 7 |
+| Path | 8 | 8 | 7 | 7 | 7 | 8 | 7 | — | 8 | 7 |
+
+Lead review needed after repeated failures. Separate the canopy from the garage and distant tree silhouettes, show rigging against open sky, move the hill perch clear of the left seed head, refine mushroom lips and grass at ground level and close the home bunting gap. Keep the protected nest comb. The wide candidate remains (4, 8.1, 16) toward (-203, 185, -265), 73° vertical FOV.
+
+After this review, 12,968 additional shoots fan out from wood above the walk. The crown now has 39,512 sprigs of 15 leaves each. The workshop has tapered bench ends, lighter curls and softer steel highlights.
+
+Fresh blind recheck after the additional shoots and workshop changes. Same criteria and reference limits, with the independent path at 640×360. All four remain on hold.
+
+| Frame | Light | Colour | Materials | Form | Composition | Density | Cleanliness | Wow | Identity | Craft |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Wide | 7 | 8 | 7 | 7 | 8 | 8 | 6 | 7 | 7 | 7 |
+| Tree foot | 7 | 8 | 7 | 7 | 8 | 8 | 6 | — | 8 | 7 |
+| Workshop | 8 | 8 | 8 | 7 | 7 | 8 | 6 | 7 | 9 | 8 |
+| Path | 8 | 8 | 7 | 6 | 7 | 8 | 7 | — | 8 | 7 |
+
+The judge recommends filtered clusters at distance to reduce leaf stippling, curved leaves for the view underneath, clearer platform silhouettes, moving the cream button clear of the sign and rounding the shelter lashings. Wide stayed at 1,801 draw calls. Godot 4.3 passed 54 checks across environment, wake, dandelion hill, pond mirror and shared materials with zero failures or script errors. Scale passed all 206 models. The importer LOD warning and headless dummy renderer null mesh messages persist.
