@@ -183,3 +183,19 @@ The judge recommends filtered clusters at distance to reduce leaf stippling, cur
 The first blind review of this iteration failed all six views and the independent path. The second build rounds the picking perch, braids its rails and smooths the dandelion stalks. Wider asymmetric oak sails and stronger lantern spill mark the loading piers. All 19,908 sprig anchors, 53 hut positions and 353 moss placements are unchanged. The workshop has closed lamp cages, a flat shelf button, varied curls and a hanging awl. The trail has additional grit, new grass shoots, wavy mushroom lips and a reflective puddle rim. The pennants lead to the nest above the intact comb.
 
 Godot 4.3 passed 54 checks with zero failures and no script errors. All 206 models passed scale. Terrain was level around the 22 loads, on the course and at (33.5, -11). The importer still reports an ignored non-finite LOD normal. Awaiting independent review before release.
+
+### Independent review of 055894a • HOLD for lead
+
+Godot 4.3 Forward+ quality 2, 960×540 and independent path at 640×360. All frames failed the 8 minimum. The judge used approved Pip and written references. External stills were unavailable. No characters were visible. Dashes indicate unscored criteria.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Workshop|8|8|8|7|7|8|6|7|9|8|
+|Hill|8|8|6|6|7|7|7|7|6|—|
+|Wide|7|7|7|7|7|7|7|—|7|7|
+|Ground|8|8|7|7|8|8|7|—|8|7|
+|Home|8|8|7|7|7|8|7|7|8|7|
+|Nest|8|8|6|6|7|7|7|6|8|7|
+|Path|8|8|7|7|6|8|7|—|8|7|
+
+Escalating repeated failures per the judge rubric. The workshop rack still obscures the distant road sign. Recompose the view to separate their silhouettes and keep the button inside frame. The hill needs hand-shaped foreground leaves and a clear lane to the picking perch. The low trail needs worn transitions between puddle, grit and road. S1 needs irregular pennants and a stronger focal point beyond them. Preserve the S2 fungus comb despite the suggested central passage. Sculpt the foreground glowcaps and vary the root arch instead. The wide camera at (4, 8.1, 16) looking at (-203, 185, -265), vertical FOV 73°, remains unapproved. Test a side angle that projects the tree colony against the sky and moves the house away from the crown.
