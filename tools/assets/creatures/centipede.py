@@ -110,7 +110,7 @@ for i in range(COUNT):
         s.blob(hip, (.080, .072, .080), bone, TIP * .8, sides=12, n=7, mask=SKIN)
         s.segment([hip, lerp(hip, knee, .5) + V(0, .02, 0), knee], [(.082 * fat, .066 * fat), (.078 * fat, .060 * fat), (.050 * fat, .040 * fat)], name + "a", paint, skin=TIP * .8, sides=13, n=5, lip=.06, ridges=(math.pi / 2,), mask=(.25, .9, .45))
         s.segment([knee, lerp(knee, ankle, .4), ankle], [(.056 * fat, .046 * fat), (.047 * fat, .038 * fat), (.031 * fat, .026 * fat)], name + "b", paint, skin=TIP * .8, sides=11, n=5, lip=.06, ridges=(math.pi / 2,), mask=(.25, .9, .45))
-        s.tube([ankle, lerp(ankle, foot, .55) + V(side * .02, .02, 0), foot + V(0, .01, 0)], [(.033 * fat, .028 * fat), (.022 * fat, .019 * fat), (.005, .005)], name + "c", lambda u, an, p: lerp(TIP, BLACK * 2, smooth(u * 1.4)), n=11, sides=9, cap=1, mask=(.3, .2, .95))
+        s.tube([ankle, lerp(ankle, foot, .55) + V(side * .02, .02, 0), foot + (foot - ankle) * .12 + V(0, .012, 0)], [(.034 * fat, .029 * fat), (.019 * fat, .016 * fat), (.003, .003)], name + "c", lambda u, an, p: lerp(TIP, BLACK * 2, smooth(u * 1.4)), n=11, sides=9, cap=1, mask=(.3, .2, .95))
         cuff(knee, knee - hip, .056 * fat, name + "a", lerp(LEG, TIP, .6))
         cuff(ankle, ankle - knee, .036 * fat, name + "b", lerp(LEG, TIP, .7))
         for q, r0, b in ((knee, .042, "b"), (ankle, .028, "c")):  # soft membrane closes the bends
@@ -134,7 +134,7 @@ rig.bone("head", "seg0", NECK, NECK + V(0, 0, -.6))
 def skull(u, a):
     top, ca = max(0.0, math.sin(a)), math.cos(a)
     k = 1 - .10 * bump(ca, 0, .08) * top * smooth((.75 - u) / .3)
-    k += .10 * bump(abs(ca), .62, .14) * bump(u, .30, .16) * top     # brows
+    k += .24 * bump(abs(ca), .62, .20) * bump(u, .32, .20) * top     # brows
     k -= .06 * bump(u, .62 + .1 * abs(ca), .04) * top
     k += .05 * bump(u, .95, .04)
     at = V(math.cos(a) * 5.0, math.sin(a) * 5.0, u * 11)
@@ -171,7 +171,7 @@ for side, tag in ((-1, "L"), (1, "R")):
     s.blob(e - look_at * .035, (.158, .150, .11), "head", TIP * .7, axis=look_at, sides=22, n=12, mask=(0, .1, .9))
     s.blob(e + look_at * .010, (.134, .134, .126), "head", IRIS, axis=look_at, sides=30, n=24, mat=EYE)
     # The brow swells out of the head shield as one worn plate over the eye.
-    ridge = [V(side * .25, HIGH + .12, -.12), V(side * .305, HIGH + .255, -.38), V(side * .325, HIGH + .315, -.59), V(side * .22, HIGH + .215, -.78)]
+    ridge = [V(side * .22, HIGH + .09, -.10), V(side * .29, HIGH + .225, -.36), V(side * .32, HIGH + .295, -.59), V(side * .21, HIGH + .19, -.79)]
     s.tube(ridge, [(.10, .06), (.155, .085), (.165, .070), (.12, .035)], "head", head_paint_at(side), n=24, sides=30, power=2.5, up=V(-side * .55, 1, 0), cap=.35,
            warp=lambda u, a, side=side: 1 + .05 * bump(abs(math.cos(a)), 1, .1) - .12 * bump(noise(V(math.cos(a) * 2.4 + side * 5, math.sin(a) * 2.4, u * 8)), .74, .1), mask=(0, 1.4, .25))
     lids, look_n = np.cross(look_at, V(0, 1, 0)), np.linspace(math.pi * .95, math.pi * 2.05, 6)
@@ -195,8 +195,6 @@ for side, tag in ((-1, "L"), (1, "R")):
         r = .064 * (1 - .74 * u0) * (.90 + .22 * _hash(k, 2, 5))
         s.segment([catmull(path, u0), catmull(path, (u0 + u1) / 2), catmull(path, min(1, u1 + .018))], [r * .8, r, r * 1.05], "feel%s%d" % (tag, j),
                   lerp(lerp(TIP * .55, HEAD, smooth(u0 / .35)), LEG, .9 * smooth((u0 - .35) / .6)), skin=lerp(TIP, BAND, u0) * .6, sides=10, n=2, small=True, lip=.06, start=.97, mask=(.4, .3, .85))
-        a, b = catmull(path, u0), catmull(path, u1)
-        s.hairs(lambda g: (lerp(a, b, g.uniform()) , unit(g.normal(size=3))), 5, .07, "feel%s%d" % (tag, j), BAND, rng, lean=(0, 0, 0))
     # Venom claws: swollen root, long black hook closing under the mouth.
     root, tip = V(side * .27, HIGH - .13, -.34), V(side * .08, HIGH - .19, -1.02)
     rig.bone("claw" + tag, "head", root, tip)
@@ -383,7 +381,7 @@ def death(p, t):
         p.feet[leg["name"]] = lerp(leg["joints"][3], rigid, k)
         turn, vary = d.to_3x3(), _hash(i, x, 11)
         ankle = np.array(d @ Vector(V(x * (.20 + .22 * vary), hip[1] - .24 - .10 * vary, hip[2] + .10 + .12 * vary)))
-        p.folds[leg["name"]] = (ankle, np.array(turn @ Vector(V(-x, .1 + .5 * vary, .3))), f)
+        p.folds[leg["name"]] = (ankle, np.array(turn @ Vector(V(x * (.9 - 1.5 * _hash(i, x, 17)), -.8, .2 + .5 * vary))), f)
         p.poles[leg["name"]] = lerp(V(0, 1, 0), np.array(turn @ Vector(V(x * (.15 + .35 * vary), -.25 + .2 * vary, 1.0))), f)
 
 
