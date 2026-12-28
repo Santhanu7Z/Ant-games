@@ -68,6 +68,7 @@ func _pose(p: Vector2, size: float, squash: float = 0.0, tilt: float = 0.06, hug
 func _carpet() -> void:
 	## Ankle-high cover, dense but only drawn nearby.
 	var low := PlantScatter.new(12.0, 16.0 if kit.quality > 0 else 13.0, false)
+	low.detail = 5.0
 	for i in int(11000 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
@@ -111,6 +112,10 @@ func _borders() -> void:
 			tall.add(_pick(["clover_a", "clover_b", "clover_a", "clover_c"]), _pose(p, size, 0.15, 0.12), _tint())
 		else:
 			var size := rng.randf_range(0.6, 0.95) + minf(d - 1.9, 6.0) * 0.08
+			# Worn approach to the picking ladder. Shorten the tufts without
+			# changing which plants are sampled elsewhere in the yard.
+			var foot := Geometry2D.get_closest_point_to_segment(p, Vector2(8.6, 14.6), Vector2(11.4, 6.55))
+			size *= lerpf(0.22, 1.0, smoothstep(0.50, 1.65, foot.distance_to(p)))
 			tall.add(_pick(["grass_a", "grass_b"]), _pose(p, size, 0.15, 0.1), _tint(1.0))
 	# Broad leaves break up the clover; plum rosettes and fungi gather in their own drifts.
 	for i in int(520 * density):

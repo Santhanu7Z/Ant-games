@@ -36,7 +36,14 @@ func _process(_delta: float) -> void:
 		var distance := to_bench.length()
 		var facing := -cam.global_basis.z.dot(to_bench.normalized())
 		var close := (1.0 - smoothstep(5.4, 8.5, distance)) * smoothstep(0.82, 0.97, facing)
-		focus.dof_blur_far_distance = lerpf(19.0, distance + 0.32, close)
+		# Looking up at nearby blooms, let the grass below the lens fall
+		# out of focus while keeping the seed heads against the sky.
+		var hill := Vector3(17.0, 6.0, 7.0) - cam.global_position
+		var flowers := smoothstep(0.84, 0.96, -cam.global_basis.z.dot(hill.normalized())) * (1.0 - smoothstep(13.0, 18.0, hill.length())) * smoothstep(0.11, 0.30, -cam.global_basis.z.y)
+		focus.dof_blur_near_enabled = maxf(close, flowers) > 0.01
+		focus.dof_blur_near_distance = maxf(maxf(0.1, distance - 1.75) * close, flowers * 3.85)
+		focus.dof_blur_near_transition = lerpf(1.45, 2.6, flowers)
+		focus.dof_blur_far_distance = lerpf(19.0, distance + lerpf(0.32, 1.04, smoothstep(3.5, 5.3, distance)), close)
 		focus.dof_blur_far_transition = lerpf(36.0, 2.9, close)
 		focus.dof_blur_amount = lerpf(0.085, 0.14, close) * low
 		# Compensate for open sky above the canopy. Authored camera attributes

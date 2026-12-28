@@ -124,7 +124,7 @@ def blade(m, origin, yaw, h, w, bend, col0="#4b6b20", col1="#a6c650", segs=6, tw
         y, z = (arc[i][k] * (1 - f) + arc[i + 1][k] * f for k in (0, 1))
         th = .08 + bend * 1.75 * v ** 1.5
         x = (u - .5) * wd * 2
-        lift = abs(u - .5) * wd * 1.1
+        lift = (u - .5)**2 * wd * 1.7 + wd*.09*math.sin(v*6+yaw)
         y, z = y + lift * math.sin(th), z - lift * math.cos(th)
         tw = twist * v * (1.6 + .4 * math.sin(yaw)) + .13 * math.sin(v * 7 + yaw)
         x, z = x * math.cos(tw) + lift * math.sin(tw), z + x * math.sin(tw)
@@ -157,7 +157,7 @@ def rosette(seed, n, L, w, cols, rise=(.5, 1.1), ruffle=.03):
             e = (u - .5) * 2
             x = e * half
             rib = .035 * L * abs(math.sin(e * math.pi * 1.5)) * math.sin(math.pi * v) * .5
-            y = y * l + abs(e) ** 1.6 * half * .42 + rib + ruffle * L * math.sin(v * 17 + k * 9) * abs(e) ** 3
+            y = y * l + e**2 * half * .31 + rib + ruffle * L * math.sin(v * 10 + k * 9) * abs(e) ** 3 * v
             return v3(x * cy + z * l * sy, y, -x * sy + z * l * cy)
 
         def col(u, v):
@@ -451,6 +451,36 @@ def seed_ladder(m, h):
         strand([path[5] + front * .16 + side * sign * .32, seat + front * .44 + side * sign * .4], .041, flax)
 
 
+    # Bent twig davit with a suspended basket for the seed harvest.
+    side = -side
+    base = seat + side*.45 + front*.21
+    hook = base + side*.92 + UP*.57
+    strand(curve([base - UP*.19, base+UP*.42, base+UP*.65+side*.24,
+                  hook-side*.24+UP*.08, hook], 36), .046, "#814329")
+    strand([base+UP*.14, base+UP*.49+side*.38, hook-side*.25+UP*.075], .033, flax)
+    for p in (base,base+UP*.34,hook):
+        strand([p + .06*(side*math.cos(a)+front*math.sin(a))+UP*a*.005
+                for a in np.linspace(-2*TAU,2*TAU,70)], .016, pale)
+    lip = hook - UP*1.09
+    strand([hook, lip + UP*.35], .015, pale)
+    for j in range(12):
+        d = side*math.cos(j*TAU/12)+front*math.sin(j*TAU/12)
+        if j % 4 == 0:
+            strand([lip+UP*.35, lip+d*.29], .017, pale)
+        strand([lip+d*.29, lip+d*.25-UP*.19, lip+d*.12-UP*.36], .019, "#854425")
+    for j in range(10):
+        r = .29 - .165*(j/9)**2
+        strand([lip-UP*j*.039+(side*math.cos(a)+front*math.sin(a))*(r+.011*math.sin(a*6+j*math.pi))
+                for a in np.linspace(0,TAU,60)], .024, "#da8830" if j%3 else "#ad4f25")
+    # Wind-blown split pennant lashed to the lift.
+    mast = base + UP*.86
+    strand([base, mast], .032, flax)
+    def flag(u,v):
+        t = u*(1-.19*math.sin(math.pi*v)**2)
+        return mast-side*t*.72+front*.104*math.sin(t*7)-UP*(v*.25+.062*math.sin(t*6))
+    m.sheet(flag, 27, 13, "plant", lambda u,v: np.append(mix("#bd3011","#ffbc4f", .85 if .23<u<.31 or v<.1 or v>.9 else .13), .73), flat_uv)
+
+
 def dandelion(seed, h, puff, harvest=False):
     m = Mesh(seed)
     top = v3(.08 * h, h, .05 * h)
@@ -464,7 +494,7 @@ def dandelion(seed, h, puff, harvest=False):
             r = math.sqrt(1 - y * y)
             d = v3(r * math.cos(a), y, r * math.sin(a))
             R = 1.05 * m.rng.uniform(.94, 1.04)
-            if harvest and d[0] > .55 and d[1] > -.1 and i % 5:
+            if harvest and d @ unit(v3(-.24, .30, -.91)) > .54 and i % 7:
                 continue
             s = unit(np.cross(d, v3(.2, .9, .3)))
             t = np.cross(d, s)
@@ -482,7 +512,7 @@ def dandelion(seed, h, puff, harvest=False):
             for k in range(10):
                 q = k / 10 * TAU
                 e = s * math.cos(q) + t * math.sin(q)
-                sd = np.cross(d, e) * .016
+                sd = np.cross(d, e) * .020
                 b = len(m.v)
                 mid = p + e*.095 + d*R*.113
                 tip = p + e*.20 + d*R*.17
@@ -732,7 +762,7 @@ if __name__ == "__main__":
     out = {
         "clover_a": clover(1, 3.4, 1.25, .28, 33, 10), "clover_b": clover(2, 2.4, .95, .4, 33, 10), "clover_c": clover(3, 4.4, 1.5, .16, 35, 11, 4),
         "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9, 15, 6), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1, 15, 6),
-        "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 6, 3, ("#41672b", "#7a9c44")), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 6, 3, ("#41672b", "#7a9c44")),
+        "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 13, 6, ("#41672b", "#7a9c44")), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 13, 6, ("#41672b", "#7a9c44")),
         "clover_far": clover_patch(8, 9, 1.4, 3.6, .95, 2.2, 4, 2),
         "clover_giant_a": clover(51, 6.2, 2.7, .42, 35, 12), "clover_giant_b": clover(52, 5.0, 2.3, .55, 35, 12, 4), "clover_giant_c": clover(53, 7.4, 2.9, .30, 35, 12),
         "gobo": gobo(61), "reed_a": reed(62, 3.6, False), "reed_b": reed(63, 3.9, True), "lily": lily(64, 1.5, False), "lily_flower": lily(65, 1.5, True),
