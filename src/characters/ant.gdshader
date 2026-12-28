@@ -298,15 +298,35 @@ void fragment() {
 			vec3 honey = mix(vec3(0.60, 0.168, 0.011), vec3(1.0, 0.53, 0.085), side_light);
 			float body = smoothstep(0.018, 0.29, COLOR.r);
 			float depth = smoothstep(0.05, 0.75, COLOR.g);
-			float limb = 1.0 - smoothstep(0.8, 1.0, rest.y);
+			float limb = smoothstep(0.04, 0.20, wear);
+			float path_length = 2.6 * wear * facing;
+			vec3 transmission = exp(-vec3(0.48, 1.02, 1.84) * path_length);
 			honey *= mix(vec3(0.86, 0.59, 0.32), vec3(1.14, 1.25, 1.22), depth);
-			honey *= 1.0 - 0.32 * limb;
+			// More light escapes at grazing angles. Keep the centre dark
+			// enough that the narrow arms still describe a round shell.
+			float taper = 1.0 - smoothstep(0.40, 0.92, facing);
+			honey *= mix(0.78, 1.17, taper) * mix(vec3(1.0), transmission, 0.73 * limb);
+			col *= mix(vec3(1.0), transmission, 0.54 * limb);
+			col *= mix(vec3(0.68, 0.47, 0.36), vec3(1.0), taper);
 			col = mix(col, honey * (0.52 + 0.5 * COLOR.g), 0.42 * body);
 			col += vec3(0.20, 0.115, 0.032) * inclusion * body;
 			EMISSION += honey * body * ao * (0.15 + 0.24 * side_light + thin * 0.70);
-			BACKLIGHT = honey * 0.57;
+			// Project a suspended seed below the rear crown. The deeper soft
+			// shadow travels farther than the seed when the camera moves.
+			vec2 shift = clamp(view_dir_flat(VIEW) - NORMAL.xy, vec2(-0.8), vec2(0.8));
+			vec2 rear = rest.xy - vec2(0.0, 1.477);
+			float mask = smoothstep(0.07, 0.12, rest.z);
+			vec2 pip_at = rear + shift * 0.014;
+			pip_at.x -= pip_at.y * 0.25;
+			float seed = 1.0 - smoothstep(0.68, 1.05, length(pip_at / vec2(0.010, 0.021)));
+			float shadow = 1.0 - smoothstep(0.1, 1.0, length((rear + shift * 0.026) / vec2(0.022, 0.034)));
+			float absorb = mask * (0.35 * seed + 0.24 * shadow);
+			col = mix(col, vec3(0.12, 0.041, 0.008), absorb);
+			EMISSION *= 1.0 - absorb;
+			EMISSION += vec3(0.135, 0.068, 0.013) * seed * mask * side_light;
+			BACKLIGHT = honey * 0.57 * (1.0 - absorb);
 			CLEARCOAT_ROUGHNESS = 0.34;
-			ROUGHNESS = clamp(ROUGHNESS, 0.30, 0.51);
+			ROUGHNESS = clamp(ROUGHNESS + 0.16 * wear, 0.30, 0.57);
 			RIM *= 0.32;
 		} else if (kind == 1) {
 			// Pearl sheen across the warp, cooler than the resin.
@@ -314,9 +334,13 @@ void fragment() {
 			float weft = sin(surf.x * 620.0) * sin(surf.y * 515.0);
 			col *= vec3(0.78, 0.91, 1.06) * (0.88 + 0.12 * weft * (1.0 - smoothstep(0.002, 0.006, length(fwidth(surf)))));
 			EMISSION += col * pearl * ao * (0.54 + 0.48 * edge);
-			float fibre_light = pow(1.0 - abs(dot(NORMAL, normalize(vec3(0.63, 0.15, 0.76)))), 3.0);
-			EMISSION += vec3(0.15, 0.21, 0.24) * fibre_light * ao * COLOR.r;
-			ROUGHNESS = 0.57;
+			vec3 warp = ca * dFdx(surf.x) + cb * dFdy(surf.x);
+			warp *= inversesqrt(max(dot(warp, warp), 1e-12));
+			vec3 half_dir = normalize(VIEW + vec3(-0.62, 0.68, 0.20));
+			float sheen = 1.0 - abs(dot(warp, half_dir));
+			float fibre_light = pow(max(0.0, sheen), 4.0) * smoothstep(0.12, 0.95, facing);
+			EMISSION += vec3(0.32, 0.39, 0.52) * fibre_light * ao * COLOR.r;
+			ROUGHNESS = 0.47;
 			SPECULAR = 0.17;
 			RIM *= 0.26;
 			BACKLIGHT *= 0.13;

@@ -2,22 +2,24 @@
 
 ## Vale · yard review
 
-**DONE** — Vale is a woman per the owner. The final independent reviewer recognized her immediately in portrait and full body and read the watchful strategist in her expression, posture and working hands. Added tapered pincers, curved brows, moving lashes, amber shell shading, an emerald leaf collar and a fitted silk sash with layered asymmetric panels. The garden map connects the posed hands with silk, loops and beads during idle, talk and walking. The train rises over the abdomen. Ember remains owner-approved at 1fa2b0d.
+**DONE** — Split Vale’s silk train behind the knees, shortened the side tails and added gathers, piping and raised stitches. Refined her eyelids and cheek filaments, added depth to the trapped seed and varied amber transmission with limb thickness. The cradle now uses two twisted plies. The blind reviewer immediately recognized an adult woman in portrait and full body and described a watchful, deft strategist. Ember remains owner-approved at 1fa2b0d.
 
-Final blind review of the Godot 4.3 Forward+ build at 1440×810, yard quality 2. The preceding reviewer passed both portraits, sun and walk before the rear drape revision. Scores below are the fresh review of the complete final set.
+Final independent review after three new rounds in Godot 4.3 Forward+ at 1440×810, yard quality 2, fixed 30 fps.
 
 | View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Neutral | 8 | 7 | 6 | 8 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 6 |
-| Happy | 8 | 7 | 6 | 8 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 6 |
-| Sun | 8 | 8 | 7 | 8 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
-| Walk | 8 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | — | 8 | 8 | 7 |
-| Follow | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | — | 8 | 8 | 7 |
-| Independent rear quarter | 8 | 8 | 7 | 7 | 8 | 8 | 7 | 7 | — | 8 | 8 | 7 |
+| Neutral | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
+| Happy | 7 | 7 | 7 | 7 | 7 | 8 | 6 | 7 | 7 | 8 | 8 | 7 |
+| Sun | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
+| Walk | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 8 | — | 8 | 8 | 7 |
+| Follow | 7 | 7 | 6 | 6 | 7 | 8 | 7 | 7 | — | 8 | 8 | 6 |
+| Independent rear quarter | 8 | 8 | 6 | 6 | 8 | 8 | 7 | 7 | — | 8 | 8 | 6 |
 
-**IN PROGRESS** — FAIL at the three-round rear-view limit after baseline. Silhouette scored 9 and motion scored 8 for appeal and design. The robe probe improved from 0.79% overall penetration to zero intersections over 5,798 sampled cloth vertices in idle, walk, run, stop and turn. All 228 models passed scale with none unlisted. Godot character tests passed 89 with the seven unchanged Moss and Elder failures. Vale has 101,221 triangles. Only Vale changed in the manifest. Seating and all 36 drive channels match 3a53666. The thread transforms stayed finite through idle, walk, run, drive and idle, with the map hidden during run and drive.
+**IN PROGRESS** — FAIL in all six yard views at the three-round limit. Silhouette scored 9 for design. Motion scored 8 for appeal and design, though stills cannot establish glide timing. The rear robe still hides part of the stride. Happy reads as triumph and shows an orange fleck at the left mouth corner.
 
-**NEXT STEP** — Split the train below the hips so heel plants remain visible. Gather silk around the waist. Give thread plies and beads more relief, and add depth and parallax to the embedded seed. Recheck the full gate. Resolve inconsistent older pronouns in docs/LORE.md with the narrative owner.
+Vale has 106,541 triangles. The role-specific cloth probe found 0.00% penetration across 6,817 vertices in idle, walk, run, stop and turn. Scale passed for 228 models with none unlisted. Godot character tests had 89 passes and seven unchanged Moss and Elder failures. Seating and all 36 drive channels are unchanged. Cradle transforms remained finite through idle, walk, run, drive and idle. Threads hid during run and drive and returned on idle.
+
+**NEXT STEP** — Taper the rear folds over the abdomen to reveal the heels and stitches. Connect the collar with visible nape loops. Darken one silk ply against the bodice and clarify the lower right fingertip attachment. Limit bright amber to thin backlit edges. Clean up the mouth corner and lift the inner brows in happy. Coordinate older pronouns in docs/LORE.md with the narrative owner.
 
 ## Ember · yard review
 

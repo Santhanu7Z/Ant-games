@@ -30,7 +30,7 @@ class Vale(Body):
                         leg2=((0, 0.0165), (0.07, 0.0205), (0.22, 0.0230), (0.52, 0.0165), (0.82, 0.0135), (1, 0.0140))),
             eye=dict(x=0.069, y=0.029, r=0.099, a=0.058, up=0.039, dn=0.033, slant=0.32, lower_arc=0.29, iris="#23463b", white="#d9b878", lid=0.10, scowl=-0.032, cock=0.004, iris_size=0.044, socket="#7a430f", rim_shade=0.50),
             brow=dict(r=0.0048, len=0.046, y=0.068, drop=0.022, tilt=-0.012, col="#6b3a0c"),
-            mouth=dict(y=-0.105, w=0.037, curve=0.010, smirk=0.003, lip=0.0051, lip_col="#a23e20"),
+            mouth=dict(y=-0.105, w=0.037, curve=0.010, smirk=0.003, lip=0.0043, lip_col="#c05a22"),
             antenna=(0.180, 0.230, 0.200), ant_dir=((0.22, 1, 0.20), (0.50, 0.95, 0.60), (0.60, 0.10, 0.90)), ant_r=0.82,
             shell="#b36a16", face="#c88024", dark="#4a2608", accent="#176353"))
         self._pincers()
@@ -76,13 +76,18 @@ class Vale(Body):
             a = np.abs(q * [1, 0, 0]) + q * [0, 1, 1]
             d = base(p)
             # A mask: tall smooth brow, long flat cheeks, a narrow chin; the skull is drawn back into a teardrop.
-            d = union(d, capsule(q, vec(0, 0.060, 0.010), vec(0, 0.120, 0.170), 0.120, 0.034), 0.05)
+            d = union(d, capsule(q, vec(0, 0.060, 0.010), vec(0, 0.087, 0.116), 0.110, 0.043), 0.05)
             d = union(d, ellipsoid(a, vec(0.063, -0.047, -0.086), vec(0.042, 0.036, 0.043)), 0.040)
             d = union(d, ellipsoid(a, vec(0, -0.162, -0.082), vec(0.034, 0.026, 0.030)), 0.040)
             # One clean ridge from brow to mouth; edge of the mask runs behind the cheek.
             d = union(d, capsule(q, vec(0, 0.110, -0.128), vec(0, -0.050, -0.158), 0.007, 0.010), 0.030)
             edge = q[:, 2] + 0.012 - 0.22 * q[:, 1]
             d = d - 0.0055 * smooth(0.004, -0.004, edge)
+            # Blend shallow dimples into the mask under the moving lip corners.
+            corner = (a[:, 0] - 0.037)**2 + (a[:, 1]+0.097)**2
+            d += 0.005 * np.exp(-corner/0.00020) * smooth(-0.055, -0.10, q[:, 2])
+            lower_lip = (q[:, 1] + 0.115 - 3.5 * q[:, 0]**2) / 0.009
+            d -= 0.003 * np.exp(-lower_lip**2 - (q[:, 0]/0.033)**4) * smooth(-0.055, -0.10, q[:, 2])
             if carve:
                 # Open the eyes again: the mask was laid over the sockets.
                 e = self.s["eye"]
@@ -93,7 +98,7 @@ class Vale(Body):
                 d = d - 0.005 * np.exp(-((hole - 0.012) / 0.012) ** 2) * (l[:, 2] < 0)
                 d = cut(d, np.maximum(hole, l[:, 2] + e["r"] * 0.45), 0.006)
                 for k in (0.050, 0.092, 0.134):
-                    d = groove(d, np.where(q[:, 2] > 0.02, q[:, 2] - k - 0.30 * q[:, 1], 1), 0.0045, 0.0045)
+                    d = groove(d, np.where(q[:, 2] > 0.02, q[:, 2] - k - 0.30 * q[:, 1], 1), 0.0065, 0.0030)
             return d
         return f
 
@@ -114,9 +119,12 @@ class Vale(Body):
             front = smooth(-0.05, -0.10, q[:, 2])
             for i in range(3):
                 v = (-q[:, 1] - 0.022 + 0.004*i) / (0.066 - 0.011*i)
-                x = 0.046 + 0.015*i - 0.014*v
+                x = 0.046 + 0.015*i - 0.014*v + 0.003*np.sin(v*5 + i + np.sign(p[:, 0]))
                 mark = np.exp(-((q[:, 0]-x)/0.003)**2) * smooth(0, 0.14, v) * smooth(1, 0.7, v)
-                col = mix(col, srgb("#ffe5a2"), front * mark)
+                col = mix(col, srgb("#ffe5a2"), front * mark * 0.60)
+            # Warm contact shade where the paired pincers meet the cheek.
+            base = np.linalg.norm((q[:, :2] - [0.057, -0.106])/[0.022, 0.019], axis=1)
+            col *= (1 - 0.68 * front * np.exp(-base*base))[:, None]
             # The seed and its tuft sit behind the curved rear surface.
             back = smooth(0.055, 0.115, q[:, 2])
             tuft = np.exp(-((q[:, 0]/0.008)**2 + ((q[:, 1]-0.052)/0.019)**2))
@@ -128,6 +136,16 @@ class Vale(Body):
                 col = mix(col, srgb("#ffe6a7"), np.exp(-(strand/0.003)**2)*back*0.85)
             return col
         return f
+
+    def plated(self, a, b, prof, bone, spines=(), deep=1.12):
+        # Store the sculpted local radius in the shell wear channel. Narrow
+        # hinges transmit more light than the thick centre of a segment.
+        start = len(self.body)
+        super().plated(a, b, prof, bone, spines, deep)
+        distances, radii = np.array(prof).T
+        for plate in self.body[start:start+2]:
+            t = (a[1] - plate.v[:, 1]) / (a[1] - b[1])
+            plate.wear = np.clip(np.interp(t, distances, radii) / 0.035, 0, 1)
 
     def _hand(self, w, bone, k):
         start = len(self.body)
@@ -149,7 +167,7 @@ class Vale(Body):
         super()._eye_parts()
         # Follow the lid curvature all the way out to the raised shell rim.
         e = self.s["eye"]
-        t = np.linspace(0.11, 2.84, 30)
+        t = np.linspace(0.11, 2.84, 46)
         x = e["a"] * np.sign(np.cos(t)) * np.abs(np.cos(t))**0.90
         y = e["up"] * np.sin(t)**0.9 + e["slant"]*x
         z = -np.sqrt((e["r"]+0.006)**2 - x*x - y*y)
@@ -157,10 +175,10 @@ class Vale(Body):
         skin, _ = self.on_head(edge[:, 0], edge[:, 1] - self.head_c[1], 0.003)
         edge[:, 2] = np.minimum(skin[:, 2], edge[:, 2]) - 0.004
         ink = srgb("#301918")
-        lid = sweep(edge, np.linspace(0.0055, 0.001, len(t)), ink, HUSK, "lid_u_r", sides=7)
+        lid = sweep(edge, np.linspace(0.0044, 0.001, len(t)), ink, HUSK, "lid_u_r", sides=7)
         self.both(lid)
         for i in range(3):
-            root = edge[3 + 3*i]
+            root = edge[5 + 4*i]
             self.both(sweep([root, root + [0.011, 0.003, -0.012],
                              root + [0.025 - 0.004*i, 0.016 + 0.003*i, -0.024]],
                             [0.0042, 0.0028, 0.0004], ink, HUSK, "lid_u_r", sides=8))
@@ -196,7 +214,9 @@ class Vale(Body):
             # Wound from right shoulder to left hip, bare at her left shoulder; folds follow the winding.
             line = p[:, 1] - 1.0 - 0.62 * p[:, 0]
             fold = np.sin(line * 2 * np.pi / 0.091 + 0.72 * noise(p, 9, 4))
-            d = chest(p) - 0.0175 - 0.0048 * fold
+            pinch = np.exp(-((p[:, 1]-0.976)/0.072)**2)
+            tuck = np.sin(np.arctan2(p[:, 0], -p[:, 2])*7 + p[:, 1]*18)
+            d = chest(p) - 0.018 - 0.006 * fold - 0.006 * tuck * pinch
             top = p[:, 1] - 1.118 - 0.55 * p[:, 0]
             return np.maximum.reduce([d, top, 0.905 - p[:, 1], -(chest(p) - 0.002)]) * 0.9
 
@@ -208,7 +228,7 @@ class Vale(Body):
         def weights(v):
             up = smooth(wy - 0.03, wy + 0.03, v[:, 1])
             return [("hips", 1 - up), ("chest", up)]
-        part = sculpt(bodice, vec(-0.17, 0.89, -0.13), vec(0.17, 1.24, 0.13), 0.0044, 8000, dye, CLOTH, weights, ao=0.02)
+        part = sculpt(bodice, vec(-0.17, 0.89, -0.13), vec(0.17, 1.24, 0.13), 0.0044, 7450, dye, CLOTH, weights, ao=0.02)
         part.suv = np.stack([np.arctan2(part.rest[:, 0], -part.rest[:, 2]) * 0.08, part.rest[:, 1]], 1)
         self.body.append(part)
         phi = np.linspace(0, 2 * np.pi, 46)
@@ -221,7 +241,7 @@ class Vale(Body):
                                    caps=False, up=(0, 1, 0), squash=(0.64, 1.15)))
         self.cape = []
         # Three long panels of different length fall from the sash: a full one on her right, a slip on her left, a train behind.
-        for k, (a0, wide, ln, flare, seed) in enumerate(((1.50, 1.12, 0.640, 0.136, 1), (-1.40, 0.88, 0.420, 0.112, 2), (np.pi, 2.20, 0.735, 0.165, 3))):
+        for k, (a0, wide, ln, flare, seed) in enumerate(((1.50, 1.12, 0.535, 0.135, 1), (-1.40, 0.88, 0.420, 0.112, 2), (np.pi, 2.20, 0.564, 0.137, 3))):
             rear = k == 2
 
             def place(s, v, a0=a0, wide=wide, ln=ln, flare=flare, seed=seed, rear=rear):
@@ -230,7 +250,7 @@ class Vale(Body):
                 if not rear:
                     # Open the walking slit over each thigh before the knee rises.
                     r += 0.060 * smooth(0.012, 0.21, v)
-                pleat = 0.033 * np.sin(s * 9 + seed + 1.5 * v) * smooth(0.04, 0.5, v)
+                pleat = 0.027 * np.sin(s * 9 + seed + 1.5 * v) * smooth(0.04, 0.5, v)
                 y = 0.925 - ln * v + 0.060 * s * v
                 if rear:
                     # Rise from the sash over the tip of the upturned abdomen.
@@ -238,7 +258,8 @@ class Vale(Body):
                     hood = np.exp(-(s * 1.32)**2)
                     r += (0.255 * smooth(0.0, 0.18, v) + 0.052 * np.exp(-((v-0.19)/0.15)**2)) * hood
                     y += 0.213 * np.sin(np.pi * np.clip(v/0.26, 0, 1)) * hood
-                    y += v*v * (0.245 * smooth(-0.86, 0.32, s) - 0.04)
+                    y += v*v * (0.127 * smooth(-0.86, 0.32, s) - 0.020)
+                    pleat += 0.020 * np.cos(19*s + 1.8*v) * smooth(0.02, 0.20, v)
                     pleat += 0.034 * np.sin(14*s - v*3.2) * smooth(0.10, 0.45, v)
                 rr = r + pleat
                 return np.stack([rr * np.sin(az), y, 0.006 - rr * np.cos(az)], 1)
@@ -250,8 +271,17 @@ class Vale(Body):
             self.spring(names, mid[-1], stiff=6.0, drag=3.4, weight=6.0, flutter=1.8)
             ch = chain_weights(["hips"] + names, (0.0,) + tops)
 
-            def panel(u, v, place=place):
-                return place(u * 2 - 1, v)
+            def train(s, v, side, rear=rear, place=place):
+                # Overlap at the waist, open behind the knees. The silk and
+                # its embroidery share the same cut and skinning.
+                if not rear:
+                    return place(s, v)
+                slit = -0.05 + 0.66 * smooth(0.25, 0.83, v)
+                x = side * (slit + (1-slit) * (s+1)*0.5)
+                p = place(x, v)
+                p[:, 2] += side * 0.006 * (1-s) * 0.5
+                return p
+
 
             def silk(uv, seed=seed):
                 s, v = uv[:, 0] * 2 - 1, uv[:, 1]
@@ -259,43 +289,68 @@ class Vale(Body):
                 # Dipped hem: jade climbing the cloth, and a woven border of small leaves.
                 c = mix(c, JADE, smooth(0.60, 0.95, v + 0.05 * np.sin(s * 13 + seed)) * 0.85)
                 return mix(c, JADE, smooth(0.94, 1.0, v))
-            self.cape.append(sheet(panel, 40, 34, 0.0065, silk, CLOTH, lambda uv, p, ch=ch: ch(uv[:, 1])))
+            for side in ((1, -1) if rear else (1,)):
+                def panel(u, v, side=side):
+                    return train(u*2-1, v, side)
+                self.cape.append(sheet(panel, 26 if rear else 36, 34, 0.0065, silk, CLOTH,
+                                       lambda uv, p, ch=ch: ch(uv[:, 1])))
             # A second, shorter bias-cut layer falls from the same spring chain.
+            def cut_length(s, rear=rear, seed=seed):
+                length = 0.53 + 0.13*s + 0.034*np.sin(7*s + seed)
+                return length - 0.13*np.exp(-((s+0.05)/0.45)**2) if rear else length
+
             def overlay(u, v):
                 s = 2*u - 1
-                length = 0.59 + 0.16*s + 0.034*np.sin(7*s + seed)
-                p = place(s, v * length)
+                p = place(s, v * cut_length(s))
                 normal = p * [1, 0, 1]
                 normal /= np.linalg.norm(normal, axis=1, keepdims=True)
-                return p + normal * (0.012 + 0.026*v**2 + 0.008*np.sin(10*s)*v)[:, None]
+                # Gather the upper silk in long tapered pleats which unfurl
+                # towards the contrasting rolled border.
+                fold = np.sin(17*s + 2*np.sin(3*s + v) - 3.1*v + seed)
+                pinch = smooth(0.02, 0.28, v) * (1 - 0.48*v)
+                roll = 0.009 * np.exp(-((v - 0.955)/0.043)**2)
+                rise = (0.020 if rear else 0.013) * pinch * (1 + fold)
+                p[:, 1] += 0.32 * rise
+                return p + normal * (0.008 + 0.018*v**2 + rise + roll)[:, None]
 
             def border(uv):
                 u, v = uv.T
                 base = mix(np.tile(SILK, (len(u), 1)), JADE, 0.15 + 0.79*smooth(0.66, 0.95, v))
+                s = u*2 - 1
+                fold = np.sin(17*s + 2*np.sin(3*s + v) - 3.1*v + seed)
+                base *= (0.78 + 0.22*fold)[:, None]
                 trim = smooth(0.92, 0.985, v) + 0.55*np.exp(-((v-0.83)/0.022)**2)
-                return mix(base, srgb("#f4ce80"), trim)
+                return mix(base, srgb("#d3b878"), trim)
 
             def drape(uv, p, ch=ch, seed=seed):
                 s = 2*uv[:, 0]-1
-                return ch(uv[:, 1]*(0.59 + 0.16*s + 0.034*np.sin(7*s+seed)))
+                return ch(uv[:, 1]*cut_length(s))
 
-            self.cape.append(sheet(overlay, 33, 23, 0.005, border, CLOTH, drape))
+            self.cape.append(sheet(overlay, 49 if rear else 33, 24, 0.005, border, CLOTH, drape))
+            # Set the rolled piping into the folded layer with matching weights.
+            u = np.linspace(0, 1, 82)
+            line = overlay(u, np.full_like(u, 0.958))
+            piping = sweep(line, [0.004]*len(u), srgb("#b08a4b"), HUSK, names[-1],
+                           sides=5, caps=False)
+            piping.weights = ch(np.repeat(0.958*cut_length(2*u-1), 6))
+            self.cape.append(piping)
             # Running stitches cross the dipped border and move with the last link.
-            for centre in np.linspace(-0.94, 0.94, 22 if rear else 12):
-                u = np.linspace(-1, 1, 5)
-                seam = place(centre + 0.028*u, 0.905 + u*0.012)
-                normal = seam * [1, 0, 1]
-                normal /= np.linalg.norm(normal, axis=1, keepdims=True)
-                seam += normal * (0.010 - 0.011*u*u)[:, None]
-                self.cape.append(sweep(seam, [0.0032]*5, THREAD, CLOTH, names[-1],
-                                       sides=5, caps=False))
-            # Loose warp threads trail from the hem.
-            rng = np.random.default_rng(seed)
-            for u in np.linspace(-0.92, 0.92, 11):
-                o = place(np.array([u, u]), np.array([0.96, 1.0]))
-                t = np.linspace(0, 1, 6)
-                tail = o[1] + np.outer(t * rng.uniform(0.04, 0.10), (o[1] - o[0]) / np.linalg.norm(o[1] - o[0])) + np.outer(0.008 * np.sin(t * 4 + u * 9), (1, 0, 0.4))
-                self.cape.append(sweep(list(tail), list(0.0026 * (1 - 0.5 * t)), THREAD, CLOTH, names[-1], sides=4, caps=False))
+            for side in ((1, -1) if rear else (1,)):
+                for centre in np.linspace(-0.94, 0.94, 12):
+                    u = np.linspace(-1, 1, 5)
+                    seam = train(centre + 0.028*u, 0.905 + u*0.012, side)
+                    normal = seam * [1, 0, 1]
+                    normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+                    seam += normal * (0.010 - 0.011*u*u)[:, None]
+                    self.cape.append(sweep(seam, [0.0032]*5, THREAD, CLOTH, names[-1],
+                                           sides=5, caps=False))
+                # Loose warp threads trail from the hem.
+                rng = np.random.default_rng(seed)
+                for u in np.linspace(-0.92, 0.92, 11):
+                    o = train(np.array([u, u]), np.array([0.96, 1.0]), side)
+                    t = np.linspace(0, 1, 6)
+                    tail = o[1] + np.outer(t * rng.uniform(0.04, 0.10), (o[1] - o[0]) / np.linalg.norm(o[1] - o[0])) + np.outer(0.008 * np.sin(t * 4 + u * 9), (1, 0, 0.4))
+                    self.cape.append(sweep(list(tail), list(0.0026 * (1 - 0.5 * t)), THREAD, CLOTH, names[-1], sides=4, caps=False))
 
     def _collar(self):
         """Two living leaves folded and stitched, as her people build: high on her right, low on her left."""

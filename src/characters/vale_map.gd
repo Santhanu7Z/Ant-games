@@ -28,18 +28,42 @@ func _silk(color: Color) -> StandardMaterial3D:
 	mat.emission_energy_multiplier = 0.58
 	return mat
 
+# Both plies share a unit-length mesh. Only its long axis stretches in a pose.
+static func _cord() -> ArrayMesh:
+	var mesh_builder := SurfaceTool.new()
+	mesh_builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const STEPS := 48
+	const SIDES := 5
+	for ply in 2:
+		var base := ply * (STEPS + 1) * SIDES
+		for i in STEPS + 1:
+			var t := float(i) / STEPS
+			var angle := TAU * 7.0 * t + PI * ply
+			var radial := Vector3(cos(angle), 0, sin(angle))
+			var centre := Vector3.UP * (t - 0.5) + radial * 0.0019
+			for j in SIDES:
+				var normal := radial.rotated(Vector3.UP, TAU * j / SIDES)
+				mesh_builder.set_normal(normal)
+				mesh_builder.set_color(Color("ffdfa0") if ply == 0 else Color("fff6df"))
+				mesh_builder.add_vertex(centre + normal * 0.0022)
+				if i < STEPS:
+					var a := base + i * SIDES + j
+					var b := base + i * SIDES + (j + 1) % SIDES
+					for idx in [a, a + SIDES, b, b, a + SIDES, b + SIDES]:
+						mesh_builder.add_index(idx)
+	return mesh_builder.commit()
+
 func setup(rig: Skeleton3D, motion: Blender, life: SkeletonModifier3D) -> void:
 	_rig = rig
 	_motion = motion
 	for bone in ["fing2_r", "fing2_l", "thumb_r", "thumb_l", "lowhand_r", "lowhand_l"]:
 		_anchors.append(rig.find_bone(bone))
-	var silk := CylinderMesh.new()
-	silk.height = 1.0
-	silk.top_radius = 0.003
-	silk.bottom_radius = 0.003
-	silk.radial_segments = 6
-	silk.rings = 0
-	silk.material = _silk(Color("ffe4a1"))
+	var silk := _cord()
+	var thread := _silk(Color("ffe8c2"))
+	thread.vertex_color_use_as_albedo = true
+	thread.roughness = 0.36
+	thread.emission_energy_multiplier = 0.29
+	silk.surface_set_material(0, thread)
 	for route in ROUTES:
 		_threads.append(_piece(silk))
 	var loop := TorusMesh.new()
@@ -47,17 +71,20 @@ func setup(rig: Skeleton3D, motion: Blender, life: SkeletonModifier3D) -> void:
 	loop.outer_radius = 0.022
 	loop.rings = 14
 	loop.ring_segments = 6
-	loop.material = silk.material
+	loop.material = _silk(Color("ffe9bf"))
 	for i in 2:
 		_loops.append(_piece(loop))
 	for hue in ["30b99c", "d86524", "78af37"]:
 		var knot := SphereMesh.new()
-		knot.radius = 0.014
-		knot.height = 0.028
+		knot.radius = 0.017
+		knot.height = 0.034
 		knot.radial_segments = 10
 		knot.rings = 5
 		var bead := _silk(Color(hue))
-		bead.roughness = 0.25
+		bead.roughness = 0.22
+		bead.metallic = 0.27
+		bead.rim_enabled = true
+		bead.rim = 0.38
 		bead.emission_energy_multiplier = 0.13
 		knot.material = bead
 		_knots.append(_piece(knot))
