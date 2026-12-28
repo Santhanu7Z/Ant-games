@@ -2,8 +2,8 @@ extends Node3D
 ## Dust off the wheels, clods in mud, and puffs where carts meet. Soft round
 ## puffs lit from behind by the low sun.
 const Course = preload("res://src/vehicles/race_course.gd")
-const TINTS := [Color(0.86, 0.64, 0.38, 0.62), Color(0.30, 0.20, 0.13, 0.75), Color(0.90, 0.74, 0.50, 0.55), Color(0.62, 0.66, 0.36, 0.30),
-	Color(0.70, 0.66, 0.60, 0.50), Color(0.60, 0.42, 0.20, 0.55), Color(0.55, 0.40, 0.26, 0.20), Color(0.88, 0.72, 0.50, 0.46), Color(0.45, 0.62, 0.25, 0.45), Color(0.45, 0.32, 0.22, 0.35)]
+const TINTS := [Color(0.84, 0.70, 0.50, 0.70), Color(0.30, 0.20, 0.13, 0.75), Color(0.90, 0.74, 0.50, 0.55), Color(0.62, 0.66, 0.36, 0.30),
+	Color(0.70, 0.66, 0.60, 0.50), Color(0.60, 0.42, 0.20, 0.55), Color(0.55, 0.40, 0.26, 0.20), Color(0.88, 0.80, 0.64, 0.62), Color(0.45, 0.62, 0.25, 0.45), Color(0.45, 0.32, 0.22, 0.35)]
 var _trails: Array[CPUParticles3D] = []
 var _bursts: Array[CPUParticles3D] = []
 var _gusts: Array[CPUParticles3D] = []
@@ -21,9 +21,9 @@ static func puff() -> Mesh:
 		m.roughness = 1.0
 		m.metallic_specular = 0.0
 		m.backlight_enabled = true
-		m.backlight = Color(0.55, 0.44, 0.31)
+		m.backlight = Color(0.70, 0.60, 0.42)
 		m.proximity_fade_enabled = true
-		m.proximity_fade_distance = 0.35
+		m.proximity_fade_distance = 0.5
 		var quad := QuadMesh.new()
 		quad.size = Vector2.ONE
 		quad.material = m
@@ -74,22 +74,22 @@ func _cloud(amount: int, life: float) -> CPUParticles3D:
 
 func follow(who: int, at: Transform3D, way: Vector3, body) -> void:
 	while _trails.size() <= who:
-		var trail := _cloud(26, 1.15)
+		var trail := _cloud(150, 0.95)
 		trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		trail.emission_box_extents = Vector3(0.9, 0.04, 0.2)
+		trail.emission_box_extents = Vector3(0.9, 0.05, 0.35)
 		trail.spread = 28.0
 		_trails.append(trail)
 	var p := _trails[who]
-	p.global_transform = Transform3D(at.basis.orthonormalized(), at.origin - way * 1.3 + Vector3.UP * 0.08)
+	p.global_transform = Transform3D(at.basis.orthonormalized(), at.origin - way * 1.3 + Vector3.UP * 0.24)
 	var work: float = clampf(body.speed / 15.0, 0.0, 1.0) * 0.45 + body.spin_up * 0.8 + (0.7 if body.sliding() or body.drifting else 0.0) + (0.5 if body.surface == Course.Surface.DUST else 0.0)
 	p.emitting = work > 0.12 and not body.airborne
 	var tint: Color = TINTS[body.surface]
-	tint.a *= clampf(0.35 + work, 0.0, 1.0)
+	tint.a *= clampf(0.30 + work * 0.5, 0.0, 0.75)
 	p.color = tint
-	p.direction = Vector3(0, 0.55, 1)
-	p.initial_velocity_min = 0.3 + work * 0.6
-	p.initial_velocity_max = 0.9 + work * 1.5
-	var size := 0.42 + 0.55 * minf(1.3, work)
+	p.direction = Vector3(0, 0.42, 1)
+	p.initial_velocity_min = 0.5 + work * 1.0
+	p.initial_velocity_max = 1.6 + work * 2.4
+	var size := 1.25 + 1.1 * minf(1.3, work)
 	p.scale_amount_min = size * 0.6
 	p.scale_amount_max = size * 1.3
 

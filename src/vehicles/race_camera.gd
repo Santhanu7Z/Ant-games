@@ -107,7 +107,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	var back := lerpf(5.2, 6.0, _pace) - 0.4 * minf(1.0, body.boost)
 	var lift := lerpf(4.7, 5.1, _pace)
 	# Follow the road, not the tail: inside the bunting and the kerbs.
-	var trail := Course.flat_point(body.distance - back, clampf(body.lane + ASIDE - _swing * 1.6, -8.6, 9.6))
+	var trail := Course.flat_point(body.distance - back, clampf(body.lane + ASIDE - _swing * 1.6, -7.6, 7.6))
 	trail.y = at.y
 	var want := trail.lerp(at - ahead * back + Course.normal(body.distance) * ASIDE, 0.5) + Vector3.UP * lift
 	want.y = maxf(want.y, Course.height(body.distance - back, body.lane) + 1.4)

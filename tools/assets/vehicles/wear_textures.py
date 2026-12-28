@@ -56,5 +56,5 @@ for name, ground, one, two, seed in (("housing", "#b5301f", "#f0b64a", "#5b1710"
 scuff = smooth(noise(9, 9, 331, 6, .65), .56, .70)
 grime = smooth(noise(5, 5, 332, 6, .62), .50, .70)
 rgb = (.94 + (cloud - .5) * .14 + scuff * .06)[..., None] * np.ones(3)
-rgb = rgb * (1 - grime[..., None] * np.array([.30, .42, .55])) * (1 - deep[..., None] * .22)
+rgb = rgb * (1 - grime[..., None] * np.array([.12, .17, .30])) * (1 - deep[..., None] * .22)
 save("roller", rgb, -deep * .25 - hair * .06 - scuff * .06 + fine * .05, 1.4, .46 + scuff * .28 + grime * .30)

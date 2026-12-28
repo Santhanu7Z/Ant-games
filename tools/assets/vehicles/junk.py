@@ -331,7 +331,7 @@ def ferrule(p, y, r, eraser=True):
 def stub(p, y0, y1, tip, r, paint, bites):
     """Sharpened hexagonal pencil along +Y: flat lacquered sides ending in the
     scallops a sharpener leaves, bare cedar, a graphite point."""
-    n = 180
+    n = 240
     a = np.arange(n) / n * TAU
     hexa = r * np.minimum(np.cos(math.pi / 6) / np.cos(a % (TAU / 6) - TAU / 12), .994)
     slope = r / (tip - y1)
@@ -350,13 +350,14 @@ def stub(p, y0, y1, tip, r, paint, bites):
     rubs = [(p.rng.integers(6) * TAU / 6 + TAU / 12, p.rng.uniform(y0, y1), p.rng.uniform(.015, .09) ** 1.0, p.rng.uniform(.10, .26)) for _ in range(26)]
     rubs += [(p.rng.uniform(0, TAU), p.rng.uniform(y0 + .1, y1), p.rng.uniform(.10, .30), p.rng.uniform(.012, .022)) for _ in range(16)]      # long scratches
     dings = [(p.rng.uniform(0, TAU), p.rng.uniform(y0, y1 * .98), p.rng.uniform(.012, .034), p.rng.uniform(.06, .16)) for _ in range(20)]
-    for t in np.linspace(0, 1, 200):
+    for t in np.linspace(0, 1, 340):
         yy = y0 + (edge - y0) * t
         k, bare = bitten(yy)
-        rub, grey = corner * .18, np.zeros(n)
+        rub, grey, lip = corner * .18, np.zeros(n), np.zeros(n)
         for ra, ry, ly, la in rubs:       # corners knocked back to the wood, each a different size
-            d = ((yy - ry) / ly) ** 2 + (((a - ra + math.pi) % TAU - math.pi) / la) ** 2 + .35 * np.sin(yy * 90 + a * 14)
-            rub = np.maximum(rub, ss(1.15 - d, 0, .22))
+            d = ((yy - ry) / ly) ** 2 + (((a - ra + math.pi) % TAU - math.pi) / la) ** 2 + .22 * np.sin(yy * 71 + a * 9 + ra) + .20 * np.sin(yy * 163 - a * 23 + ry * 40) + .14 * np.sin(a * 61 + yy * 37)
+            rub = np.maximum(rub, ss(1.0 - d, 0, .07))
+            lip = np.maximum(lip, ss(1.0 - d, -.30, -.04))
         for ra, ry, ly, la in dings:
             d = np.hypot((yy - ry) / ly, ((a - ra + math.pi) % TAU - math.pi) / la)
             k = k - r * .016 * np.clip(1.1 - d, 0, 1)
@@ -366,8 +367,9 @@ def stub(p, y0, y1, tip, r, paint, bites):
         m = np.clip(np.maximum(bare, rub), 0, 1)[:, None]
         k = np.where(yy > edge - .004, k - .003, k)      # lacquer has a thickness
         rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))
-        cols.append(red * worn * (1 - m) + lin("#e3bd84") * m)
-    solid(p, rows, "pencil", np.array(cols), vlen=np.linspace(0, 1.6, 200), caps=False)
+        grain = (.80 + .20 * np.sin(a * 58 + 1.4 * np.sin(yy * 5)) * np.sin(a * 23 + yy * 2) - .10 * np.sin(a * 131 + yy * 3))[:, None]
+        cols.append(red * worn * (1 - .45 * np.clip(lip - rub, 0, 1)[:, None]) * (1 - m) + lin("#c99a5e") * grain * m)
+    solid(p, rows, "pencil", np.array(cols), vlen=np.linspace(0, 1.6, 340), caps=False)
     lead = tip - .20
     rows, cols = [], []
     for t in np.linspace(0, 1, 26):
@@ -642,22 +644,34 @@ def coin(p, r=.633, w=.10):
     prof = [(-h, .001), (-h * .80, r * .90), (-h * 1.05, r * .92), (-h * 1.05, r * .975), (-h * .7, r), (h * .7, r), (h * 1.05, r * .975), (h * 1.05, r * .92), (h * .78, r * .90), (h * .74, .001)]
     c = lin("#e79a62") * 1.15
     p.lathe(prof, "penny", color=c, sides=96, tile=.5)
-    face = h * .74
-    for i in range(30):      # beaded edge
-        a = i / 30 * TAU
-        p.blob(V(face, math.cos(a) * r * .84, math.sin(a) * r * .84), V(.010, .012, .012), "penny", c * 1.1, 8, 5)
-    # Struck with a sunflower: petals in low relief.
-    for ring, (n, rr, L, W) in enumerate(((13, .47, .15, .055), (13, .33, .12, .05))):
-        for i in range(n):
-            a = (i + ring * .5) / n * TAU
-            d = V(0, math.cos(a), math.sin(a))
-            M = np.stack([V(1, 0, 0), d, np.cross(V(1, 0, 0), d)], 1)
-            p.blob(V(face, 0, 0) + d * r * rr, V(.013 + ring * .006, L * r / .42, W * r / .42), "penny", c * (1.05 + .1 * ring), 10, 6, axes=M)
-    p.blob(V(face, 0, 0), V(.030, r * .20, r * .20), "penny", c * .85, 18, 6, .02)
+    # Struck with a sunflower inside a beaded ring: one face, its relief crisp,
+    # bright where thumbs have rubbed it and brown where they never reach.
+    a, q = np.linspace(0, TAU, 721), np.linspace(.004, .915, 230)
+    A, Q = np.meshgrid(a, q)
+
+    def petals(count, r0, r1, turn, fat):
+        t = np.clip((Q - r0) / (r1 - r0), 0, 1)
+        wide = fat * np.sin(math.pi * np.clip(t, .001, 1) ** .72) ** .8 / count * math.pi
+        off = np.abs((A * count / TAU + turn + .5) % 1 - .5) * TAU / count
+        d = off / np.maximum(wide, 1e-4)
+        inside = ((Q > r0) & (Q < r1)) * ss(1 - d, 0, .16)
+        return inside * (1 - .30 * d ** 2) * (1 - .35 * np.exp(-(d / .10) ** 2))
+    rise = np.maximum(.55 * petals(16, .26, .74, .5, 1.0), .85 * petals(16, .24, .64, 0, .92))
+    seeds = ss(np.cos(A * 21 + Q * 70) * np.cos(A * 13 - Q * 80), -.1, .5)
+    heart = 1 - ss(Q, .265, .285)
+    rise = rise * (1 - heart) + heart * (.70 + .35 * seeds) * (1 - .5 * (Q / .28) ** 2 * 0)
+    bead = ss(1 - np.hypot((Q - .83) / .030, ((A * 48 / TAU + .5) % 1 - .5) * TAU / 48 * .83 / .030), 0, .5)
+    rise = np.maximum(rise, np.maximum(bead * .8, .6 * ss(1 - np.abs(Q - .775) / .010, 0, .5)))
+    rub = .5 + .5 * np.sin(A * 2 + Q * 5) * np.sin(A * 3 - 1)
+    tone = np.clip(rise ** .8 * (.80 + .25 * rub), 0, 1)[..., None]
+    paint = lin("#4a2413") * (1 - tone) + lin("#f0a873") * tone
+    x = h * .74 + .022 * rise + .010 * Q ** 2
+    for side in (1, -1):
+        p.grid(np.stack([x * side, np.cos(A) * Q * r, np.sin(A) * Q * r * side], -1)[:, ::-1], "penny", paint[:, ::-1], closed=False, uvscale=(1, 1))
     # Green in the corners where the rain sits.
     for v, f, u, m, k in p.chunks:
         d = np.linalg.norm(v[:, 1:], axis=1) / r
-        t = np.clip(np.sin(v[:, 1] * 13 + 1) * np.sin(v[:, 2] * 11 + 2) * 1.4 - .45, 0, 1) * ss(d, .55, .92) * .6
+        t = np.clip(np.sin(v[:, 1] * 13 + 1) * np.sin(v[:, 2] * 11 + 2) * 1.4 - .45, 0, 1) * ss(d, .70, .95) * .35
         p.chunks[[q[0] is v for q in p.chunks].index(True)] = (v, f, u, m, np.asarray(k) * (1 - t[:, None]) + lin("#5f9a86") * t[:, None])
 
 

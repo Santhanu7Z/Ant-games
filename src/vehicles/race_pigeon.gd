@@ -23,6 +23,7 @@ const BEAT_LENGTH := 1.4
 const RAISED := 1.8
 const LEVEL := 0.72
 const BILL_TIP := Vector3(0.0, -0.0215, 0.0115)
+const HINGE := Vector3(0.0, 0.0935, 0.0965)      # corner of the mouth in the rig, as in pigeon.py
 const BIRD_LAYER := 1 << 10  # the ambush's fill light reaches only the bird
 
 var victim := -1
@@ -61,18 +62,21 @@ void fragment() {
 		vec3 g = texture(grain, UV).rgb;
 		bool contour = kind == 1 && UV2.x > 0.02;      // body feathers carry their own number
 		if (contour) {
-			g.b = 0.46 + (UV2.x - 0.04) * 0.2;
+			g.b = 0.48 + (UV2.x - 0.04) * 0.1;
 		}
 		base *= g.r * 1.2;
 		rough = g.g;
 		NORMAL_MAP = texture(relief, UV).rgb;
-		NORMAL_MAP_DEPTH = kind == 0 ? 0.8 : 0.55;
+		NORMAL_MAP_DEPTH = (kind == 0 ? 0.8 : 0.55) * (contour ? 1.0 - 0.7 * COLOR.a : 1.0);
 		// The collar: green low down, violet above, shifting with the view and
 		// broken up feather by feather.
 		float edge = 1.0 - abs(dot(NORMAL, VIEW));
 		float turn = smoothstep(0.25, 0.85, COLOR.a) * 0.4 + edge * 0.9 - 0.1 + (g.b - 0.5) * 0.75;      // each feather catches it at its own angle
 		vec3 hue = mix(vec3(0.02, 0.17, 0.11), vec3(0.15, 0.035, 0.17), clamp(turn, 0.0, 1.0));
 		float glint = COLOR.a * smoothstep(0.0, 0.5, COLOR.a + (g.r - 0.75) * 0.9) * (0.35 + 0.65 * smoothstep(0.55, 1.0, g.r + (g.b - 0.5) * 0.5));
+		if (kind == 0) {      // bare skin between the feathers stays dark
+			hue = vec3(0.045, 0.05, 0.06);
+		}
 		base = mix(base, hue, min(1.0, glint * 1.15));
 		rough = mix(rough, 0.52, glint);
 		specular = mix(specular, 0.26, glint);
@@ -83,7 +87,7 @@ void fragment() {
 		float fleck = 0.85 + 0.3 * fract(sin(atan(p.y, p.x) * 41.0) * 93.7);
 		base = mix(vec3(0.82, 0.19, 0.004) * fleck, vec3(0.34, 0.03, 0.002), smoothstep(0.45, 0.72, r));
 		base = mix(vec3(0.004), base, smoothstep(0.38, 0.43, r));
-		base = mix(base, vec3(0.20, 0.17, 0.17), smoothstep(0.74, 0.79, r));
+		base = mix(base, vec3(0.09, 0.09, 0.105), smoothstep(0.74, 0.79, r));
 		base = mix(base, vec3(1.0), 1.0 - smoothstep(0.09, 0.13, length(p - vec2(0.17, 0.24))));
 		// A heavy lid, lower toward the bill, and the shadow under it.
 		float lid = p.y - (0.30 - 0.40 * p.x);
@@ -183,7 +187,18 @@ func _pose(at: float, sweep: float, neck: float, talons: float, gape: float, gla
 	_turn("head", Vector3.RIGHT, neck * 0.2 - 0.30 * smoothstep(0.4, 0.9, neck))      # bowed low, it still looks ahead
 	_turn("neck_002", Vector3.UP, glance * 0.5)
 	_turn("head", Vector3.UP, glance * 0.5)
-	_turn("beak_001_B", Vector3.RIGHT, gape * 0.45)
+	_jaw(gape * 0.45)
+
+## Open the bill. The rig's jaw bone sits well above the mouth, and turning about
+## it would slide the jaw off the upper half, so it is moved to turn about HINGE.
+func _jaw(angle: float) -> void:
+	var i := _skeleton.find_bone("beak_001_B")
+	var rest := _skeleton.get_bone_global_rest(i)
+	var in_bone := rest.affine_inverse() * HINGE
+	var before := _skeleton.get_bone_pose(i) * in_bone
+	var head_turn := _skeleton.get_bone_global_pose(_skeleton.find_bone("head")).basis.orthonormalized() * _skeleton.get_bone_global_rest(_skeleton.find_bone("head")).basis.orthonormalized().inverse()
+	_turn("beak_001_B", head_turn.x.normalized(), angle)
+	_skeleton.set_bone_pose_position(i, _skeleton.get_bone_pose_position(i) + before - _skeleton.get_bone_pose(i) * in_bone)
 
 ## The time of a point in the beat: 0 wings up, 0.5 wings down.
 func _beat(beats: float) -> float:

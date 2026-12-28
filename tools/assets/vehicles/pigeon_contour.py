@@ -8,14 +8,14 @@ import numpy as np
 from pigeon_plumage import mix, step, unit, PALE
 
 FACE = np.array([0.0, .092, .097])           # where the bill comes out
-DENSE = 160000
+DENSE = 260000
 
 
 def size_at(p):
     """Length of the feather rooted at each point."""
     z = p[:, 2]
-    long = .0040 + .0048 * (1 - step(.052, .084, z))
-    long = long + .0060 * (1 - step(.018, .052, z))
+    long = .0027 + .0041 * (1 - step(.046, .080, z))
+    long = long + .0080 * (1 - step(.010, .046, z))
     return long * (.62 + .38 * step(.006, .026, np.linalg.norm(p - FACE, axis=1)))
 
 
@@ -56,7 +56,7 @@ def contour(coat, skins, eyes, thigh_bones):
     dead = np.zeros(len(pos), bool)
     for eye in eyes:
         dead |= np.linalg.norm(pos - eye, axis=1) < .0052
-    dead |= (np.linalg.norm(pos - FACE, axis=1) < .0066) | (leg > .5) & (pos[:, 1] < .012)
+    dead |= (np.linalg.norm(pos - FACE, axis=1) < .0050) | (leg > .5) & (pos[:, 1] < .012)
     dead |= arm & ((abs(pos[:, 0]) > .075) | (nor[:, 2] > .35) & (abs(pos[:, 0]) > .046))      # not on the leading edge
     base, neck = tints[:, :3], tints[:, 3]
     sleek = step(.030, .060, pos[:, 2])            # tight and narrow on head and neck, broad and loose behind
@@ -91,10 +91,10 @@ def contour(coat, skins, eyes, thigh_bones):
         wide = long * rng.uniform(.78, .88) * (1 - .24 * sleek[i])
         fine = long > .012
         coat.feather(p + n * long * .012, end, n, np.array([1.0, 0, 0]), wide, full[i], w_tip, colour, curl=drop / long, camber=.08,
-                     tilt=rng.normal(0, .008 + .02 * sleek[i]), blunt=1.8, deep=.62 - .22 * sleek[i], rows=10 if fine else 7, cols=7 if fine else 5)
+                     tilt=rng.normal(0, .008 + .02 * sleek[i]), blunt=1.8, deep=.62 - .40 * sleek[i], rows=10 if fine else 7, cols=7 if fine else 5)
         # Shaded mostly by the body under it, so the coat reads as one soft form.
-        coat.out["nor"][-1] = unit(coat.out["nor"][-1] * .38 + n * .62)
-        coat.out["colour"][-1][:, 3] = np.clip(neck[i] * rng.uniform(.82, 1.1), 0, 1)
+        coat.out["nor"][-1] = unit(coat.out["nor"][-1] * (.38 - .24 * sleek[i]) + n * (.62 + .24 * sleek[i]))
+        coat.out["colour"][-1][:, 3] = np.clip(neck[i] * rng.uniform(.95, 1.04), 0, 1)
         coat.out["uv2"][-1][:, 0] = rng.uniform(.04, .44)          # marks a contour feather, and gives it its own number
         laid += 1
     print("contour feathers", laid)

@@ -243,6 +243,32 @@ for p in parts:
             m = p["pos"][:, 0] * side > 0
             p["pos"][m] = shorten(p["pos"][m], side, ARM)
 shorten_bones()
+
+def forehead(p):
+    """The source's crown is a dome that overhangs the bill. A dove's brow slopes into the cere."""
+    at, keep = np.array([.074, .082, .088, .094, .099, .104, .109, .114]), np.array([1, .95, .86, .71, .55, .38, .24, .2])
+    s = np.mean([np.interp(p[:, 2] + d, at, keep) for d in np.linspace(-.004, .004, 9)], 0)
+    h = np.clip(p[:, 1] - .0985, 0, None)
+    out = p.copy()
+    out[:, 1] -= h * (1 - s) * step(0, .012, h)                     # eased in just above the eye, so there is no crease
+    # The brow is drawn back over the cere, the chin hardly at all.
+    f = .80 - .44 * step(.086, .100, p[:, 1])
+    ahead = np.clip(p[:, 2] - .091, 0, None)
+    out[:, 2] -= ahead ** 2 / (ahead + .004) * (1 - f)
+    return out
+
+
+def bend(place, p, nor):
+    """Move points by a function, and turn their normals with it."""
+    d = 1e-5
+    J = np.stack([(place(p + d * e) - place(p - d * e)) / (2 * d) for e in np.eye(3)], 2)
+    n = np.linalg.solve(J.transpose(0, 2, 1), nor[..., None])[..., 0]
+    return place(p), n / np.linalg.norm(n, axis=1, keepdims=True)
+
+
+for p in parts:
+    if p["name"] == "body":
+        p["pos"], p["nor"] = bend(forehead, p["pos"], p["nor"])
 K = 109.0                                # rig units to cm, for LENGTH; checked in write()
 D = np.diag([-K, K, -K, 1.0])            # half a turn: the rig faces +z
 D[:3, 3] = -D[:3, :3] @ CENTRE
@@ -339,6 +365,9 @@ def unwrap(part):
     part["uv"][n:, 0] += 1.0
 
 
+HINGE = np.array([0.0, .0935, .0965])     # corner of the mouth; the same in race_pigeon.gd
+
+
 # -- feathers and feet --------------------------------------------------------
 BONE = {n: k for k, n in enumerate(NAMES)}
 SOLE = np.array([(to_rig @ world(n))[:3, 3] for n in joints])
@@ -378,6 +407,8 @@ def refeather(part, skin):
     skin["full"] = skin_w
     contour(coat, [body_part, skin], [eye_part["pos"][eye_part["pos"][:, 0] * s > 0].mean(0) for s in (1, -1)],
             [k for k, n in enumerate(NAMES) if n.startswith(("thigh", "shin"))])
+    # Under the collar the skin sinks, so that none of it shows between the feathers.
+    body_part["pos"] = body_part["pos"] - body_part["nor"] * (.0022 * np.clip(body_part["colour"][:, 3:4], 0, 1) * (body_part["uv2"][:, :1] < .5))
     for k, arrays in coat.out.items():
         part[k] = np.concatenate(arrays)
     part["idx"] = part["idx"].astype(int)
@@ -390,22 +421,50 @@ def bill(part):
     start = len(part["pos"])
     base, tip = np.array([0.0, .0965, .094]), np.array([0.0, .0868, .1245])
     line = tip - base
-    tube(part, [base, base + line * .45 + [0, .0010, 0], base + line * .82 + [0, .0010, 0], tip - [0, .0012, 0]], [.0062, .0043, .0031, .0006],
+    tube(part, [base, base + line * .45 + [0, .0010, 0], base + line * .82 + [0, .0010, 0], tip - [0, .0012, 0]], [.0059, .0043, .0031, .0006],
          ["beak_001_T", "beak_001_T", "beak_002_T", "beak_002_T"], dark, 26, 14, .92)
     low, end = base - [0, .0040, 0], tip - [0, .0002, .0028]
     line = end - low
-    tube(part, [low, low + line * .5 - [0, .0006, 0], low + line * .85, end], [.0052, .0032, .0021, .0005],
+    tube(part, [low, low + line * .5 - [0, .0006, 0], low + line * .85, end], [.0045, .0032, .0021, .0005],
          ["beak_001_B", "beak_001_B", "beak_002_B", "beak_002_B"], dark, 22, 14, .62)
     # Inside the gape it is raw red.
     lips = len(part["pos"]) - start
     facing, p = part["nor"][start:, 1], part["pos"][start:]
     upper = np.arange(lips) < 26 * 14
-    mouth = np.where(upper, facing < -.55, facing > .55) & (p[:, 2] < .1165)
+    mouth = np.where(upper, facing < -.80, facing > .84) & (p[:, 2] < .1165)
     part["colour"][start:][mouth, :3] = lin("#a8383a")
     for s in (-1, 1):
         a, b = np.array([s * .0017, .1012, .0950]), np.array([s * .0013, .0976, .1040])
         chalk = lambda t: (CERE * .46 * (.62 + .38 * math.sin(math.pi * min(1.0, t + .15))), math.sqrt(max(0.0, 1 - (2 * t - 1) ** 2)) + .02)
         tube(part, [a, a * .5 + b * .5 + [0, .0010, 0], b], [.0021, .0023, .0013], ["beak_001_T"] * 3, chalk, 12, 12, .8)
+    tube(part, [low + [0, .0008, .003], low + line * .32 + [0, .0016, 0], low + line * .62 + [0, .0010, 0]], [.0016, .0019, .0004],
+         ["beak_001_B"] * 3, lambda t: (lin("#a5484a"), 1.0), 14, 10, .5)       # tongue
+    gape(part)
+
+
+def gape(part):
+    """The flesh that joins the two halves: a pocket from one corner of the mouth
+    round the throat to the other. Its upper rim rides on the upper half and its
+    lower rim on the jaw, so it opens and folds with them."""
+    across, down = 25, 9
+    a, v = [g.ravel() for g in np.meshgrid(np.linspace(-1, 1, across), np.linspace(0, 1, down), indexing="ij")]
+    out = np.abs(a)
+    wide = .0056 - .0024 * step(.35, 1, out)
+    corner = .1085 - .0062 * np.sin(math.pi * v) ** .8           # a taut web, cut back between the halves
+    z = HINGE[2] + (corner - HINGE[2]) * out ** 2.2
+    top, low = .0955 - (z - .094) * .318, .0928 - (z - .094) * .21        # along the middle of each half
+    pos = np.c_[np.sin(a * math.pi / 2) * wide, top * (1 - v) + low * v, z]
+    deep, flesh, rim = lin("#4a1014"), lin("#a8383a"), lin("#6b4444")
+    colour = mix(mix(deep, flesh, step(.25, .75, out)), rim, step(.90, 1.0, out))
+    nor = np.c_[-np.sin(a * math.pi / 2) * .8, .5 - v, np.full(len(a), .7)]
+    k = (np.arange(across - 1)[:, None] * down + np.arange(down - 1)[None]).ravel() + len(part["pos"])
+    tris = np.stack([k, k + down, k + down + 1, k, k + down + 1, k + 1], 1)
+    n, part["idx"] = len(a), np.concatenate([part["idx"], tris.ravel()])
+    hold = step(0, 1, v)
+    more = {"pos": pos, "nor": nor / np.linalg.norm(nor, axis=1, keepdims=True), "colour": np.c_[colour, np.zeros(n)], "uv": np.full((n, 2), .3),
+            "uv2": np.tile([1.0, 0.0], (n, 1)), "j": np.tile([BONE["beak_001_T"], BONE["beak_001_B"], 0, 0], (n, 1)), "w": np.c_[1 - hold, hold, np.zeros((n, 2))]}
+    for key, value in more.items():
+        part[key] = np.concatenate([part[key], np.array(value, part[key].dtype)])
 
 
 def tube(part, points, radii, bones, paint_at, rings, sides=12, flat=1.0, bare=1.0):

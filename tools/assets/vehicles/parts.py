@@ -227,7 +227,7 @@ def cap_wheel(p, r=.36):
         return np.stack([np.full(N, x), q * np.cos(a), q * np.sin(a)], 1)
     prof = [(.098, .001, 0), (.0985, r * .30, 0), (.098, r * .56, 0), (.096, r * .70, 0), (.090, r * .775, 0), (.080, r * .825, 0), (.067, r * .860, 0), (.054, r * .884, 0),
             (.044, r * .897, .001), (.034, r * .907, .004), (.026, r * .914, .016), (.018, r * .920, .036), (.010, r * .925, .054), (.000, r * .930, .066), (-.018, r * .937, .076), (-.036, r * .944, .082), (-.054, r * .951, .086), (-.068, r * .957, .088)]
-    red, dirty, bare = lin("#ece4e0"), lin("#c9b4a4"), lin("#f4ecda")
+    red, dirty, bare = lin("#d8cbc7"), lin("#c9b4a4"), lin("#f4ecda")
     rows, cols = [], []
     for i, (x, rr, am) in enumerate(prof):
         rows.append(ring(x, rr, am))
@@ -370,29 +370,29 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
         y = wing * (.10 * k * k * (.4 + s) + .035 * math.sin(k * 4 + s * 7 + ph[2]) * k + .34 * s * s * (.5 - k) + .05 * math.sin(s * 11 + ph[3]) * k * k + .16 * max(0, s - .7) ** 2 * 9 * k)
         bow = -.10 * wing * math.sin(s * math.pi)
         return root + d * (.06 + s * length + .10 * wing * k * (1 - s)) + e * (bow - .03 + k * w * 1.20 * torn) + n * (y + lift)
-    S = 1 - (1 - np.linspace(0, .998, 620)) ** 1.5
-    K = np.linspace(0, 1, 46)
+    S = 1 - (1 - np.linspace(0, .998, 480)) ** 1.5
+    K = np.linspace(0, 1, 150)
     # Veins, drawn into the surface: they leave the thick edge, bend back and fork to the torn margin.
     vein = np.zeros((len(S), len(K)))
-    for j in range(34):
-        s0, reach = .004 + .80 * (j / 34) ** 1.05 + p.rng.uniform(-.006, .006), p.rng.uniform(.20, .27)
+    for j in range(21):
+        s0, reach = -.30 + 1.10 * (j / 21) ** 1.05 + p.rng.uniform(-.006, .006), p.rng.uniform(.40, .52)
         main = s0 + reach * K ** .62 * (1 - .35 * K)
-        for c, k0, strong in ((0, 0, 1.0), (.10, .30, .75), (-.06, .48, .6), (.15, .62, .6)):
-            line, w = main + c * np.maximum(K - k0, 0), .0034 * (1 - .45 * K)
+        for c, k0, strong in ((0, 0, 1.0), (-.16, .22, .75), (.13, .45, .6), (-.26, .58, .55)):
+            line, w = main + c * np.maximum(K - k0, 0), .0052 * (1 - .35 * K)
             vein = np.maximum(vein, strong * (1 - .35 * K) * (K >= k0) * np.exp(-((S[:, None] - line) / w) ** 2))
     rows = [[at(s, k, .0045 * vein[a, b]) for b, k in enumerate(K)] for a, s in enumerate(S)]
-    base, edge, brown = lin("#d6be92"), lin("#a88a5c"), lin("#7d5a34")
+    base, edge, brown = lin("#cdbb95"), lin("#e4d8b8"), lin("#7d5f3e")
     cols = [[(base * (1 - k ** 3) + edge * k ** 3) * (1 - .5 * math.exp(-s * 9)) + brown * .5 * math.exp(-s * 9) for k in K] for s in S]
     cols = np.array(cols)
     blotch = np.array([[.5 + .25 * math.sin(s * 9 + k * 5 + ph[1]) + .25 * math.sin(s * 23 - k * 11 + ph[2]) * math.sin(k * 7) for k in K] for s in S])[..., None]
-    cols = cols * (.80 + .34 * blotch) * (1 - blotch ** 4 * V(.02, .08, .14)) * (1 - vein[..., None] * V(.34, .46, .56))
+    cols = cols * (.80 + .34 * blotch) * (1 - blotch ** 4 * V(.02, .08, .14)) * (1 - vein[..., None] * V(.26, .36, .46))
     p.grid(rows, "wingskin", cols * tone, closed=False, uvscale=(1, 1))
     # Front edge: a rib that thins to nothing.
     t = np.linspace(0, .97, 26)
-    p.tube([at(s, 0) for s in t], (1 - t) ** .8 * .030 * big + .005, "samara", lin("#c88b4a") * tone, 8)
+    p.tube([at(s, 0) for s in t], (1 - t) ** .8 * .030 * big + .005, "samara", lin("#a5814f") * tone, 8)
     # Seed: plump, ribbed, flattened where its twin broke off.
     seed = V(.120, .066, .088) * big
-    p.blob(root + d * .055 * big + e * .012, seed, "samara", lin("#d2904c") * tone, 28, 18, .03, axes=M)
+    p.blob(root + d * .055 * big + e * .012, seed, "samara", lin("#a98352") * tone, 28, 18, .03, axes=M)
     for j in range(9):
         ang = (j - 4) * .29 + p.rng.normal(0, .07)
         q = []

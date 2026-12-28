@@ -73,9 +73,9 @@ func chase(sim, who: int, dt: float) -> void:
 	if at >= 0.0 and who == victim:
 		# He overtakes the empty air where Pip was, in full view.
 		var left := maxf(0.05, TAKE_AT - (sim.elapsed - at))
-		var spot: float = minf(sim.bodies[0].distance + (11.0 if holds_pip else -4.0), sim.goal - 6.0)
+		var spot: float = minf(sim.bodies[0].distance + (17.0 if holds_pip else -4.0), sim.goal - 6.0)
 		body.distance += clampf((spot - body.distance) / left - body.speed, -body.speed, 26.0) * dt
-		body.lane = move_toward(body.lane, -_side * 2.0, 7.0 * dt)
+		body.lane = move_toward(body.lane, -_side * 3.0, 7.0 * dt)
 		return
 	if at >= 0.0 and body.rider == WINNER:
 		body.lane = move_toward(body.lane, _side * 4.5, 7.0 * dt)    # round the bird
@@ -118,7 +118,7 @@ func step(sim) -> void:
 func pin(body, dt: float, elapsed: float) -> void:
 	var u := clampf((elapsed - at - GUST_AT) / FLIGHT, 0.0, 1.0)
 	body.distance += body.speed * (1.0 - u) * dt
-	body.speed = move_toward(body.speed, 0.0, 26.0 * dt)
+	body.speed = move_toward(body.speed, 0.0, 60.0 * dt)      # stops short, clear of the feet
 	body.slip = 0.0
 	body.drifting = false
 	body.lane = lerpf(_from, _side * Course.WALL, 1.0 - (1.0 - u) * (1.0 - u))

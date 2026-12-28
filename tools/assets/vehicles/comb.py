@@ -91,7 +91,7 @@ def honeycomb(p):
     a = np.arange(48) / 48 * TAU
     for (cell, h), ph in zip(CELLS, range(9)):
         c, inner = at(cell), out - .046
-        torn = .018 * np.sin(a * 2 + ph) + .012 * np.sin(a * 5 + ph * 2)      # bitten, not sawn
+        torn = .022 * np.sin(a * 2 + ph) + .014 * np.sin(a * 5 + ph * 2) - .034 * np.clip(np.sin(a * 3 + ph * 4) - .72, 0, 1) / .28      # bitten, not sawn
         walls.append(shell([hexagon(c, out * .95, 0, .15), hexagon(c, out, .06, .12), hexagon(c, out, h - .02, .12, wave=torn), hexagon(c, out - .012, h, .2, wave=torn),
                             hexagon(c, inner + .010, h, .3, wave=torn), hexagon(c, inner, h - .03, .3, wave=torn), hexagon(c, inner, .05, .35), hexagon(c, .02, .045, .35)]))
         if cell == SEALED:
@@ -99,14 +99,22 @@ def honeycomb(p):
     v, f = fuse(walls, .0115, 3)
     bump = lumps(v, 34, 5) * .5 + lumps(v, 80, 6) * .3
     v = v + np.stack([lumps(v, 13, 1), lumps(v, 13, 2) * .5, lumps(v, 13, 3)], 1) * .006 * np.clip(v[:, 1:2] / .05, 0, 1)
+    v = v + (np.stack([lumps(v, 62, 11), lumps(v, 57, 12) * .6, lumps(v, 66, 13)], 1) * .0030 + np.stack([lumps(v, 120, 14), lumps(v, 126, 15), lumps(v, 118, 16)], 1) * .0012)      # kneaded by mandibles
     pale, amber, old = lin("#f0d79c"), lin("#dcb468"), lin("#8a5a28")
 
     def wax(q, n):
         t = np.clip(q[:, 1] / .34 + bump * .16, 0, 1)[:, None]
         c = (old * (1 - ss(t, 0, .30)) + amber * ss(t, 0, .30)) * (1 - ss(t, .25, .95)) + pale * ss(t, .25, .95)
-        grime = ss(lumps(q, 21, 8), .25, .8)[:, None] * .35
-        return c * (1 - grime) + old * grime
+        grime = ss(lumps(q, 21, 8), .25, .8)[:, None] * .45
+        c = c * (1 - grime) + old * grime
+        c = c * (1 + .16 * lumps(q, 75, 17)[:, None])
+        soil = ss(.085 + .03 * lumps(q, 30, 18) - q[:, 1], 0, .06)[:, None] * .6
+        return c * (1 - soil) + lin("#4a3320") * soil
     add(p, v, f, "wax", wax)
+    rng = np.random.default_rng(23)
+    for _ in range(16):      # crumbs of wax round the break
+        t, far, s = rng.uniform(.2, 2.9), rng.uniform(.62, .92), rng.uniform(.010, .030)
+        p.blob(V(math.cos(t) * far * .8, s * .5, math.sin(t) * far), V(s * rng.uniform(.8, 1.6), s * .7, s), "wax", (pale if rng.random() < .6 else amber) * rng.uniform(.8, 1.0), 9, 6, .25)
     # Each filled cell: its own pool, tucked into the wax all round and swollen in the middle.
     amberlight = lambda q, n: np.ones_like(q)
     inner = out - .030
@@ -137,8 +145,9 @@ def honeycomb(p):
     for (z, y, w, th), (dz, dy) in zip(path, step):
         rings.append(np.stack([c[0] + np.cos(b) * w, y + np.sin(b) * th * dz, c[1] + z - np.sin(b) * th * dy], 1))
     pools.append(shell(rings))
+    ragged = 1 + .10 * np.sin(b * 3 + 1) + .07 * np.sin(b * 7) + .04 * np.sin(b * 11 + 2)      # it runs into the cracks
     for dx, dz, rx, rz, y in ((0, .40, .27, .15, .045), (.17, .34, .15, .13, .036), (-.19, .36, .15, .10, .032), (.07, .50, .15, .09, .030)):
-        pools.append(shell([np.stack([c[0] + dx + np.cos(b) * rx * k, np.full(28, hh), c[1] + dz + np.sin(b) * rz * k], 1) for k, hh in ((.9, .0), (1, .006), (.93, y * .55), (.78, y * .85), (.5, y), (.02, y * 1.05))]))
+        pools.append(shell([np.stack([c[0] + dx + np.cos(b) * rx * k * ragged, np.full(28, hh), c[1] + dz + np.sin(b) * rz * k * ragged], 1) for k, hh in ((.98, .0), (1.06, .004), (.98, y * .34), (.82, y * .74), (.5, y), (.02, y * 1.05))]))
     v, f = fuse(pools, .0105, 7)
     v[:, 1] = np.maximum(v[:, 1], .001)
     add(p, v, f, "honey", amberlight)

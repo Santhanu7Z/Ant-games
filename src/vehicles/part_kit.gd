@@ -19,7 +19,7 @@ const MATERIALS := {
 	"brightedge": ["", 0.32, 0.45, 0.0],
 	"steel": ["steel", 1.1, 0.6, 0.7],
 	"samara": ["samara", 1.0, 0.0, 0.8, "leaf"],
-	"wingskin": ["wingskin", 1.0, 0.0, 0.6, "leaf"],
+	"wingskin": ["wingskin", 1.1, 0.0, 0.35, "leaf"],
 	"cedar": ["cedar", 1.0, 0.0, 0.8],
 	"graphite": ["moulded", 1.1, 0.0, 0.8, "metal"],
 	"foil": ["", 0.42, 0.0, 0.0],
@@ -35,7 +35,7 @@ const MATERIALS := {
 	"tin": ["tin", 1.45, 0.45, 0.6, "dull"],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
 	"turned": ["moulded", 1.7, 0.0, 0.6],
-	"penny": ["tin", 1.1, 0.6, 0.6],
+	"penny": ["steel", 0.72, 0.85, 0.35],
 	"feather": ["", 0.75, 0.0, 0.0, "leaf"],
 	"dew": ["", 0.05, 0.0, 0.0, "glass:#dff2f0:0.35"],
 	"nectar": ["", 0.06, 0.0, 0.0, "glow:#ffae1a:0.75"],
@@ -46,7 +46,7 @@ const MATERIALS := {
 	"roller_onyx": ["roller", 1.0, 0.0, 0.8, "shade:#cfc6bd"],
 	"matchhead_onyx": ["stone", 0.85, 0.0, 1.4, "shade:#d8ccc4"],
 	"matchwood_onyx": ["matchwood", 1.0, 0.0, 0.8, "shade:#b39c86"],
-	"wax": ["moulded", 1.1, 0.0, 0.12, "wax"],
+	"wax": ["moulded", 1.15, 0.0, 0.45, "wax"],
 	"gum": ["", 0.12, 0.0, 0.0, "wet"],
 }
 static var _materials: Dictionary = {}
@@ -82,7 +82,7 @@ static func material(kind: String) -> Material:
 		"leaf":
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.backlight_enabled = true
-			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.8, 0.62, 0.34) if kind in ["wingskin", "wax"] else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
+			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.80, 0.74, 0.54) if kind == "wingskin" else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
 		"plastic":   # thin moulded plastic: light comes through it
 			m.backlight_enabled = true
 			m.backlight = Color(option[1])
@@ -200,7 +200,7 @@ static func pickup(id: String, model: Node3D, flat: bool) -> Node3D:
 	elif LYING.has(id):
 		model.basis = Basis(Quaternion(Vector3.UP, LYING[id]))
 		if id == "pencil":      # rests on its struts at one end and its point at the other
-			model.basis = Basis(Vector3.RIGHT, -0.15) * model.basis
+			model.basis = Basis(Vector3.RIGHT, -0.131) * model.basis
 	var box := bounds(model)
 	model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
 	holder.set_meta("size", box.size)
@@ -215,7 +215,15 @@ static func bounds(model: Node3D) -> AABB:
 		while node != model:
 			at = node.transform * at
 			node = node.get_parent()
-		var one: AABB = model.transform * at * mi.mesh.get_aabb()
+		# From the vertices themselves: the box of a turned box is too big, and
+		# whatever was set down by it would hover.
+		var points := ArrayMesh.new()
+		for s in range(mi.mesh.get_surface_count()):
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = model.transform * at * mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			points.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, arrays)
+		var one := points.get_aabb()
 		box = one if box.size == Vector3.ZERO else box.merge(one)
 	return box
 
