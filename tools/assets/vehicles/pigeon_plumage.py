@@ -194,7 +194,7 @@ def wing(coat, cards, skin, skin_w, side):
                 along = unit(along - n * (along @ n))
                 along = unit(along + np.cross(n, along) * rng.normal(0, .07))
                 r = base + n * (max(humps(i)[0], 0) + .0006)
-                e = base + along * long * rng.uniform(.90, 1.14) * (1 - .42 * step(.72, 1.0, a))
+                e = base + along * long * rng.uniform(.90, 1.14) * (1 - .42 * step(.72, 1.0, a)) * (1 - .30 * (1 - step(-.10, .10, a)) * (over < 0))
                 # How far must each end rise to clear what is already there?
                 lift = -1.0
                 for t in (.3, .5, .7, .85, 1.0):
@@ -214,7 +214,7 @@ def wing(coat, cards, skin, skin_w, side):
                 w0 = skin_w[near].mean(0)
                 w1 = w0 * (1 - .75 * c) + load(s) * .75 * c
                 lay = lead(s) if over > 0 else -lead(s)
-                coat.feather(r, e, n, lay, wide * rng.uniform(.80, 1.02), w0, w1, paint(a, rng.uniform(.90, 1.08)), pale, curl=.0, camber=.05,
+                coat.feather(r, e, n, lay, wide * rng.uniform(.80, 1.02), w0, w1, paint(a, rng.uniform(.90, 1.08)), pale if over > 0 else -.9 * (1 - float(step(-.06, .22, a))), curl=.0, camber=.05,
                              tilt=.14, blunt=1.75, rows=17, cols=9, splits=int(rng.random() < .35))
 
     def upper(bar, light):
@@ -224,7 +224,8 @@ def wing(coat, cards, skin, skin_w, side):
         return paint
 
     def lower(smoke):
-        return lambda a, tone: (lambda t, x: mix(mix(LINING, SMOKE, smoke + .25 * float(step(.7, 1, a))), EDGE, step(.86, .98, t) * .7) * tone)
+        grey = lambda a: 1 - float(step(-.06, .20, a))            # by the flank they take the body's colour
+        return lambda a, tone: (lambda t, x: mix(mix(mix(LINING, mix(BLUE, PALE, .55), .85 * grey(a)), SMOKE, smoke + .25 * float(step(.7, 1, a))), EDGE, step(.86, .98, t) * .7) * tone)
 
     #        chord  long  wide  gap    paint
     cover([(1.00, .060, .021, .0085, upper(1.0, .5), .7), (.78, .046, .019, .0085, upper(0, .45), .8), (.58, .036, .018, .0085, upper(1.0, .4), .8),

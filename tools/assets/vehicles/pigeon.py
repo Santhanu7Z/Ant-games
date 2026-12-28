@@ -251,7 +251,7 @@ def body_colour(p, nor):
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
     back = np.clip(nor[:, 1], 0, 1)
     c = mix(BLUE, PALE, np.clip(-nor[:, 1], 0, 1) * .5)
-    c = mix(c, PALE, back * (1 - step(.02, .06, z)) * .55)
+    c = mix(c, PALE, back * (1 - step(.0, .034, z)) * .55)
     c = mix(c, RUMP, back * np.exp(-((z + .055) / .02) ** 2))
     c = mix(c, SLATE * 1.35, step(.045, .08, z))
     mottle = np.sin(x * 160 + z * 110) * np.sin(y * 170 - z * 230)
@@ -310,7 +310,7 @@ def paint(part):
             r = max(np.hypot(off[:, 1], off[:, 2]).max(), 1e-6)
             uv[side] = np.c_[off[:, 2], off[:, 1]] / r * .5 + .5
             # a little larger and prouder than modelled, so it reads at race distance
-            p[side] = mid + off * np.array([.8, 1.95, 1.95]) + np.array([np.sign(mid[0]) * .0009, 0, 0])
+            p[side] = mid + off * np.array([.8, 1.95, 1.95]) + np.array([np.sign(mid[0]) * .0002, 0, 0])
         neck = np.zeros(n)
         bare[:] = 1
     part["colour"] = np.c_[np.clip(colour, 0, 1), np.clip(neck, 0, 1)]
@@ -467,10 +467,10 @@ def feet(part):
 
     for s, sign in (("_L", 1.0), ("_R", -1.0)):
         knee, ankle, toe = SOLE[BONE["shin" + s]], SOLE[BONE["foot" + s]], SOLE[BONE["toe" + s]]
-        mid = knee + (ankle - knee) * .48 * (1 - SHANK / np.linalg.norm(ankle - knee))
+        mid = knee + (ankle - knee) * .60 * (1 - SHANK / np.linalg.norm(ankle - knee))
         feathered = mix(BLUE, PALE, .35)
         # a feathered thigh that closes round the bare shank
-        tube(part, [knee + [0, .014, .004], knee, mid, mid + (ankle - knee) * .06], [.0135, .0115, .0052, .0022],
+        tube(part, [knee + [0, .014, .004], knee, mid, mid + (ankle - knee) * .06], [.0135, .0112, .0058, .0029],
              ["thigh" + s, "shin" + s, "shin" + s, "shin" + s], lambda t: (feathered * (1 - .15 * t), 1.0), 14, 16, bare=0.0)
         tube(part, [knee + (ankle - knee) * .4, ankle + (knee - ankle) * .22, ankle, toe], [.0030, .0027, .0033, .0036],
              ["shin" + s, "shin" + s, "foot" + s, "toe" + s], plates(11), 45, 14)

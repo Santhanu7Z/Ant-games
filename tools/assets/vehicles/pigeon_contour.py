@@ -40,6 +40,7 @@ def contour(coat, skins, eyes, thigh_bones):
     pos, nor, full, tints = (np.concatenate(v) for v in zip(*(scatter(skin, rng) for skin in skins)))
     arm = np.arange(len(pos)) >= DENSE
     size = size_at(pos) * np.where(np.arange(len(pos)) >= DENSE, .62, 1.0)
+    size = size * (1 - .50 * step(.2, .9, full[:, thigh_bones].sum(1)))        # small and tight down the thigh
     leg = full[:, thigh_bones].sum(1) * (1 - step(.030, .044, pos[:, 1]))
     thigh = full[:, thigh_bones].sum(1)
     seam = np.clip(4 * thigh * (1 - thigh), 0, 1)           # where thigh meets belly: short, so none is dragged
@@ -67,12 +68,12 @@ def contour(coat, skins, eyes, thigh_bones):
         around = near(p, size[i] * .42)
         dead[around[np.linalg.norm(pos[around] - p, axis=1) < size[i] * .37]] = True
         flow = mix(np.array([0.0, -.22, -1.0]), np.array([0.0, -1.0, -.25]), min(1.0, leg[i] * 1.4))
-        flow = flow + rng.normal(0, .045, 3)
+        flow = flow + rng.normal(0, .022, 3)
         flow = flow - n * (flow @ n)
         if np.linalg.norm(flow) < .15:       # the very front, where they part
             flow = np.array([np.sign(p[0]) * .3, -1.0, 0]) - n * (np.array([np.sign(p[0]) * .3, -1.0, 0]) @ n)
         flow = unit(flow)
-        lift = long * rng.uniform(.035, .06) * (.6 if arm[i] else 1.0) * (2.3 - 1.5 * sleek[i])
+        lift = long * rng.uniform(.035, .06) * (.6 if arm[i] else 1.0) * (1.5 - .7 * sleek[i])
         end = p + flow * long
         there = near(end, .010)
         there = there[nor[there] @ n > .1] if len(there) else there
@@ -83,14 +84,16 @@ def contour(coat, skins, eyes, thigh_bones):
                 w_tip = full[i]
         else:
             drop, w_tip = 0.0, full[i]
-        tone, warm = rng.uniform(.95, 1.05), rng.uniform(-.015, .015)
+        tone, warm = rng.uniform(.97, 1.03), rng.uniform(-.015, .015)
         tint = base[i] * tone * (1 + np.array([warm, 0, -warm]))
         rim = mix(tint, PALE, .16 * (1 - neck[i]) * (1 - .6 * sleek[i]))
         colour = lambda t, x: mix(mix(tint * 1.05, tint, step(.3, .7, t)), rim, step(.80, .97, t + .10 * x * x))
         wide = long * rng.uniform(.78, .88) * (1 - .24 * sleek[i])
         fine = long > .012
         coat.feather(p + n * long * .012, end, n, np.array([1.0, 0, 0]), wide, full[i], w_tip, colour, curl=drop / long, camber=.08,
-                     tilt=rng.normal(0, .015 + .03 * sleek[i]), blunt=1.8, deep=.62 - .22 * sleek[i], rows=10 if fine else 7, cols=7 if fine else 5)
+                     tilt=rng.normal(0, .008 + .02 * sleek[i]), blunt=1.8, deep=.62 - .22 * sleek[i], rows=10 if fine else 7, cols=7 if fine else 5)
+        # Shaded mostly by the body under it, so the coat reads as one soft form.
+        coat.out["nor"][-1] = unit(coat.out["nor"][-1] * .38 + n * .62)
         coat.out["colour"][-1][:, 3] = np.clip(neck[i] * rng.uniform(.82, 1.1), 0, 1)
         coat.out["uv2"][-1][:, 0] = rng.uniform(.04, .44)          # marks a contour feather, and gives it its own number
         laid += 1

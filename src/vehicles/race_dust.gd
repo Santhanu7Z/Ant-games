@@ -125,9 +125,9 @@ func gust(at: Vector3, ahead: Vector3) -> void:
 		p.emission_ring_radius = 7.0
 		p.emission_ring_inner_radius = 2.0
 		p.emission_ring_height = 0.4
-		p.direction = -ahead + Vector3.UP * (0.05 if kind == 0 else 0.22)      # low, under the bird's face
+		p.direction = -ahead + Vector3.UP * (0.05 if kind == 0 else 0.10)      # low, under the bird's face
 		p.spread = 62.0
-		p.flatness = 0.9 if kind == 0 else 0.3
+		p.flatness = 0.9 if kind == 0 else 0.8
 		p.initial_velocity_min = 12.0
 		p.initial_velocity_max = 34.0
 		p.damping_min = 14.0
@@ -142,14 +142,14 @@ func gust(at: Vector3, ahead: Vector3) -> void:
 			p.damping_max = 14.0
 			p.scale_amount_curve = null
 			p.scale_amount_min = 0.5
-			p.scale_amount_max = 1.5
+			p.scale_amount_max = 1.1
 			p.angular_velocity_min = -500.0
 			p.angular_velocity_max = 500.0
 			p.particle_flag_rotate_y = true
 			p.color = Color.WHITE
 			var tones := Gradient.new()
 			tones.offsets = PackedFloat32Array([0.0, 0.35, 0.36, 0.7, 0.71, 1.0])
-			tones.colors = PackedColorArray([Color("#6f8b34"), Color("#8fae45"), Color("#b0793a"), Color("#8a5426"), Color("#c9ced6"), Color("#eceff2")])
+			tones.colors = PackedColorArray([Color("#6f8b34"), Color("#8fae45"), Color("#b0793a"), Color("#8a5426"), Color("#8f8a80"), Color("#a39c8f")])
 			p.color_initial_ramp = tones
 		p.global_position = Vector3(at.x, 0.4 + Course.BASE, at.z)
 		p.emitting = true
@@ -158,10 +158,19 @@ func gust(at: Vector3, ahead: Vector3) -> void:
 static func _scrap() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ring := [Vector3(0, 0, -0.5), Vector3(0.2, 0.06, -0.15), Vector3(0.17, 0.05, 0.2), Vector3(0, 0, 0.5), Vector3(-0.17, 0.05, 0.2), Vector3(-0.2, 0.06, -0.15)]
-	for i in range(6):
-		for p: Vector3 in [Vector3.ZERO, ring[i], ring[(i + 1) % 6]]:
-			st.add_vertex(p)
+	# A small curled leaf or down feather, soft edged and cupped.
+	const ROWS := 12
+	var at := func(i: int, k: int) -> Vector3:
+		var t := float(i) / ROWS
+		var wide := 0.17 * pow(sin(minf(1.0, t * 1.04 + 0.02) * PI), 0.7)
+		var x := (k - 2) * 0.5
+		return Vector3(x * wide, 0.30 * (t - 0.45) * (t - 0.45) + 0.09 * x * x * sin(t * PI), t - 0.5)
+	st.set_smooth_group(0)
+	for i in range(ROWS):
+		for k in range(4):
+			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1)]:
+				st.add_vertex(at.call(i + q.x, k + q.y))
+	st.index()
 	st.generate_normals()
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true

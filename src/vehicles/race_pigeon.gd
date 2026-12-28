@@ -56,12 +56,12 @@ void fragment() {
 	float sheen = 0.0;
 	if (kind < 2 && !bare) {
 		if (kind == 1 && !FRONT_FACING) {
-			base = mix(base, vec3(0.36, 0.39, 0.45), UV2.y);      // a rock dove is white under the wing
+			base = mix(base, vec3(0.36, 0.39, 0.45), max(UV2.y, 0.0));      // a rock dove is white under the wing
 		}
 		vec3 g = texture(grain, UV).rgb;
 		bool contour = kind == 1 && UV2.x > 0.02;      // body feathers carry their own number
 		if (contour) {
-			g.b = 0.40 + (UV2.x - 0.04) * 0.5;
+			g.b = 0.46 + (UV2.x - 0.04) * 0.2;
 		}
 		base *= g.r * 1.2;
 		rough = g.g;
@@ -74,8 +74,8 @@ void fragment() {
 		vec3 hue = mix(vec3(0.02, 0.17, 0.11), vec3(0.15, 0.035, 0.17), clamp(turn, 0.0, 1.0));
 		float glint = COLOR.a * smoothstep(0.0, 0.5, COLOR.a + (g.r - 0.75) * 0.9) * (0.35 + 0.65 * smoothstep(0.55, 1.0, g.r + (g.b - 0.5) * 0.5));
 		base = mix(base, hue, min(1.0, glint * 1.15));
-		rough = mix(rough, 0.42, glint);
-		specular = mix(specular, 0.45, glint);
+		rough = mix(rough, 0.52, glint);
+		specular = mix(specular, 0.26, glint);
 	} else if (kind == 3) {
 		// Orange iris, black pupil, a pale ring of bare lid and one catch of sky.
 		vec2 p = (UV - 0.5) * 2.0;
@@ -86,7 +86,7 @@ void fragment() {
 		base = mix(base, vec3(0.20, 0.17, 0.17), smoothstep(0.74, 0.79, r));
 		base = mix(base, vec3(1.0), 1.0 - smoothstep(0.09, 0.13, length(p - vec2(0.17, 0.24))));
 		// A heavy lid, lower toward the bill, and the shadow under it.
-		float lid = p.y - (0.40 - 0.34 * p.x);
+		float lid = p.y - (0.30 - 0.40 * p.x);
 		base *= mix(0.35, 1.0, smoothstep(0.0, -0.45, lid));
 		base = mix(base, vec3(0.045, 0.05, 0.062), smoothstep(-0.02, 0.03, lid));
 		rough = r < 0.74 && lid < 0.0 ? 0.05 : 0.6;
@@ -105,7 +105,7 @@ void fragment() {
 	EMISSION = base * (kind == 3 || bare ? vec3(kind == 3 ? 0.22 : 0.03) : mix(0.07, 0.50, below * below) * vec3(1.55, 1.0, 0.55));
 	// Low sun shows through the flight feathers.
 	if (kind == 1 && UV2.x < 0.02) {
-		BACKLIGHT = (base * 1.1 + 0.16) * vec3(1.0, 0.60, 0.28) * (0.25 + 0.75 * UV.y);
+		BACKLIGHT = (base * 1.1 + 0.16) * vec3(1.0, 0.60, 0.28) * (0.25 + 0.75 * UV.y) * clamp(1.0 + UV2.y, 0.0, 1.0);
 	}
 }
 """
@@ -172,12 +172,15 @@ func _pose(at: float, sweep: float, neck: float, talons: float, gape: float, gla
 		_turn("Wing_001" + side[0], Vector3.UP, side[1] * sweep * 0.45)
 		_turn("Wing_002" + side[0], Vector3.UP, side[1] * sweep * 0.35)
 		_turn("thigh" + side[0], Vector3.RIGHT, -talons * 0.5)
-		_turn("thigh" + side[0], Vector3.BACK, side[1] * talons * 0.22)      # clear of each other
+		_turn("thigh" + side[0], Vector3.BACK, side[1] * talons * 0.10)      # clear of each other
 		_turn("foot" + side[0], Vector3.RIGHT, -talons * 0.1)
+		for toe in ["t_middle", "t_ring", "t_index"]:      # hooked to strike
+			_turn(toe + "_002" + side[0], Vector3.RIGHT, talons * 0.35)
+			_turn(toe + "_003" + side[0], Vector3.RIGHT, talons * 0.35)
 	neck -= 0.45          # the rig rests with its head hung; a pigeon carries it high
 	_turn("neck_001", Vector3.RIGHT, neck * 0.55)
 	_turn("neck_002", Vector3.RIGHT, neck * 0.45)
-	_turn("head", Vector3.RIGHT, neck * 0.2)
+	_turn("head", Vector3.RIGHT, neck * 0.2 - 0.30 * smoothstep(0.4, 0.9, neck))      # bowed low, it still looks ahead
 	_turn("neck_002", Vector3.UP, glance * 0.5)
 	_turn("head", Vector3.UP, glance * 0.5)
 	_turn("beak_001_B", Vector3.RIGHT, gape * 0.45)
@@ -239,7 +242,7 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		_pitch = lerpf(-0.65, 0.12, flare)
 		roll = 0.55 * sin(smoothstep(0.05, 0.92, u) * PI) - stage * 0.34 * flare
 		# Wings drawn back for the stoop, then thrown up and open, talons first.
-		_pose(lerpf(LEVEL, RAISED, flare), lerpf(1.0, 0.0, flare), 0.75 * flare, flare, 0.3 + 0.5 * flare, stage * 0.8 * flare)
+		_pose(lerpf(LEVEL, RAISED, flare), lerpf(1.0, 0.0, flare), 0.75 * flare, flare, 0.4 + 0.75 * flare, stage * 0.8 * flare)
 	elif t < LIFT:
 		if t < TAKE:
 			_perch = prey.global_position - face * REACH
@@ -258,7 +261,7 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		# The first stroke is the gust; on the ground it keeps the wings raised.
 		var wings := _beat((t - GUST) * 3.6) if beating > 0.5 else RAISED + 0.05 * sin(t * 9.0)
 		# The bill gapes on the way down and shuts on him.
-		var gape := 0.8 * (1.0 - smoothstep(TAKE - 0.04, TAKE, t)) + 0.42 * smoothstep(TAKE - 0.04, TAKE, t)
+		var gape := 1.15 * (1.0 - smoothstep(TAKE - 0.04, TAKE, t)) + 0.42 * smoothstep(TAKE - 0.04, TAKE, t)
 		_pose(wings, 0.0, lerpf(0.75, 0.15, down) + peck * 1.15 - gulp * 0.2, 1.0 - down, gape, stage * (0.8 * (1.0 - down) - 0.55 * smoothstep(TAKE - 0.05, TAKE + 0.2, t)))
 		_left = global_position
 	else:
