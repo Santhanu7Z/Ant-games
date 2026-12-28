@@ -1,55 +1,30 @@
 """The first race's pigeon: assets/models/vehicles/pigeon.glb and its feather
-maps pigeon_{body,vane}_{n,d}.png.
+maps, from the owner's skinned model in source/White_Pigeon.glb.
 
-    blender --background --python tools/assets/vehicles/pigeon.py
+    python3 tools/assets/vehicles/pigeon.py          (needs numpy)
 
-Written in Godot axes (x right, y up, -z forward, 1 unit = 1 cm). Three
-objects so the game can flap it: body, wing_l and wing_r, each wing with its
-origin at the shoulder. Plumage colour is painted per vertex; the maps carry
-feather relief (_n), and value and roughness (_d, red and green). Surfaces are
-named plumage (body skin maps), vane (single feather maps), bare and eye.
+What it does to the source:
+  * turns it to face -z, scales its wingspan to 54 cm (1 unit = 1 cm) and puts
+    the origin in the middle of the body; the 75-bone rig is kept
+  * repairs metarigAction.004, whose keys were written as offsets from the rest
+    pose instead of bone transforms (played as they are, the bird collapses to
+    a point), and drops the flight path keyed on the armature itself
+  * paints rock dove colours (vertex colour, alpha = neck iridescence), writes
+    feather-map UVs, and marks bill and legs as bare in UV2.x
+  * drops the file's lights, empty and icosphere
 """
+import json
 import math
 import os
-import random
 import struct
 import zlib
-import bpy
 import numpy as np
 
-DIR = os.path.join(os.path.dirname(__file__), "../../../assets/models/vehicles")
-SHOULDER = (3.6, 2.4, -2.5)
-RNG = random.Random(7)
-
-
-def lin(text):
-    out = []
-    for i in (1, 3, 5):
-        c = int(text[i:i + 2], 16) / 255
-        out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
-    return np.array(out)
-
-
-BLUE, PALE, SLATE, BAR = lin("#737c8e"), lin("#949ba8"), lin("#484e5c"), lin("#24262d")
-RUMP, CORAL, HORN, CERE = lin("#d6d6d2"), lin("#b8504a"), lin("#332c2e"), lin("#d9d0c8")
-AMBER, RIM, BLACK, CLAW, LID = lin("#e8780f"), lin("#a8320c"), lin("#060505"), lin("#3b2c27"), lin("#b9a09a")
-
-
-def V(*a):
-    return np.array(a, float)
-
-
-def unit(a):
-    return a / (np.linalg.norm(a) + 1e-12)
-
-
-def mix(a, b, t):
-    return a + (b - a) * min(1.0, max(0.0, t))
-
-
-def ramp(a, b, x):
-    t = min(1.0, max(0.0, (x - a) / (b - a)))
-    return t * t * (3 - 2 * t)
+HERE = os.path.dirname(__file__)
+DIR = os.path.join(HERE, "../../../assets/models/vehicles")
+SOURCE = os.path.join(HERE, "source/White_Pigeon.glb")
+SPAN = 54.0
+CENTRE = np.array([0.0, 0.065, 0.0])     # in the rig's own units
 
 
 def spline(points, t):
@@ -64,319 +39,8 @@ def spline(points, t):
     return 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3)
 
 
-# -- the body's shape ---------------------------------------------------------
-# tail stock, belly, deep breast, a thick neck, round head, forehead
 PATH = [[0, 1.2, 11.5], [0, .5, 7.5], [0, -.4, 2.5], [0, -.2, -2.5], [0, 1.9, -6.0], [0, 4.9, -8.4], [0, 7.2, -10.1], [0, 7.75, -11.5], [0, 7.45, -12.9]]
 RADII = [[1.3, .8], [3.3, 2.8], [4.9, 4.7], [4.95, 5.0], [3.5, 3.6], [2.45, 2.55], [2.25, 2.3], [1.95, 1.95], [.55, .55]]
-
-
-def skin(t, a):
-    """A point on the body and the direction out of it. a = pi/2 is the back."""
-    c = spline(PATH, t)
-    rx, ry = spline(RADII, t)
-    ahead = unit(spline(PATH, min(1, t + .01)) - spline(PATH, max(0, t - .01)))
-    side = unit(np.cross(V(0, 1, 0), ahead))
-    up = np.cross(ahead, side)
-    p = c + side * math.cos(a) * rx + up * math.sin(a) * ry
-    return p, unit(side * math.cos(a) / rx + up * math.sin(a) / ry)
-
-
-def body_tone(p, a):
-    belly = max(0.0, -math.sin(a))
-    back = max(0.0, math.sin(a))
-    c = mix(BLUE, PALE, belly * .55)
-    c = mix(c, SLATE, ramp(-5.5, -9.5, p[2]))                              # head and neck
-    c = mix(c, PALE, back * ramp(-6.0, -2.0, p[2]) * .5)                   # mantle
-    c = mix(c, RUMP, back ** 2 * math.exp(-((p[2] - 6.0) / 2.1) ** 2))     # the rock dove's white rump
-    c = mix(c, SLATE, ramp(8.0, 11.0, p[2]))
-    mottle = math.sin(p[0] * 1.9 + p[2] * 1.3) * math.sin(p[1] * 2.1 - p[2] * 2.7)
-    return c * (1.0 + .09 * mottle)
-
-
-class Mesh:
-    def __init__(self):
-        self.verts, self.cols, self.uvs, self.faces, self.mats = [], [], [], [], []
-
-    def grid(self, rows, cols, uvs, mat, closed=False):
-        """rows of points; uvs match. closed rows are stitched end to end."""
-        ids = []
-        for row, col, uv in zip(rows, cols, uvs):
-            ids.append([])
-            for p, c, t in zip(row, col, uv):
-                ids[-1].append(len(self.verts))
-                self.verts.append(p)
-                self.cols.append(c)
-                self.uvs.append(t)
-        n = len(ids[0])
-        for i in range(len(ids) - 1):
-            for j in range(n if closed else n - 1):
-                k = (j + 1) % n
-                self.faces.append([ids[i][j], ids[i][k], ids[i + 1][k], ids[i + 1][j]])
-                self.mats.append(mat)
-
-    def loft(self, path, radii, colour, mat="bare", rows=16, sides=14, v=1.0):
-        rs, cs, us = [], [], []
-        for i in range(rows + 1):
-            t = i / rows
-            c = spline(path, t)
-            rx, ry = spline(radii, t)
-            ahead = unit(spline(path, min(1, t + .02)) - spline(path, max(0, t - .02)))
-            ref = V(0, 1, 0) if abs(ahead[1]) < .9 else V(0, 0, 1)
-            side = unit(np.cross(ref, ahead))
-            up = np.cross(ahead, side)
-            angles = [math.tau * j / sides for j in range(sides + 1)]
-            row = [c + side * math.cos(a) * max(rx, .015) + up * math.sin(a) * max(ry, .015) for a in angles]
-            rs.append(row)
-            cs.append([colour(t, a, p) for a, p in zip(angles, row)])
-            us.append([(j / sides, t * v) for j in range(sides + 1)])
-        self.grid(rs, cs, us, mat)
-
-    def feather(self, root, tip, width, tone, normal=None, droop=.4, cup=.18, point=.5, notch=1.0, seg=20):
-        """One vane with a rounded or pointed end, an uneven edge and a few splits.
-        tone(t, s): colour at t along it and s across it (-1 leading, 1 trailing)."""
-        along = tip - root
-        normal = V(0, 1, 0) if normal is None else unit(normal)
-        side = unit(np.cross(normal, along))
-        if side[0] * root[0] < 0:
-            side = -side
-        splits = [(RNG.uniform(.35, .85), RNG.choice((-1, 1)), RNG.uniform(.18, .38)) for _ in range(3)]
-        rs, cs, us = [], [], []
-        for i in range(seg + 1):
-            t = i / seg
-            end = max(0.0, (t - .72) / .28)
-            w = width * .5 * (.42 + .58 * min(1.0, t * 3.2)) * (1 - end ** 2 * (.55 + .45 * point)) ** (.5 + point * .5)
-            w = max(w, width * .03)
-            c = root + along * t - normal * droop * t * t
-            row, col, uv = [], [], []
-            for s in (-1.0, -.66, -.2, 0.0, .2, .66, 1.0):
-                # Edges: a fine uneven fringe, and barbs that have parted.
-                k = 1.0
-                if abs(s) == 1.0:
-                    k -= notch * .07 * RNG.random()
-                    for at, which, deep in splits:
-                        if which == s and abs(t - at) < .5 / seg:
-                            k -= deep * notch
-                edge = 1.15 if (s * side[0] if abs(side[0]) > .3 else s) > 0 else .85
-                row.append(c + side * s * w * k * edge - normal * cup * width * (abs(s) ** 2 - .3) * .5 + normal * (.05 if s == 0 else 0))
-                col.append(tone(t, s) * (1.0 + .05 * s))
-                uv.append((.5 + s * .5, t))
-            rs.append(row)
-            cs.append(col)
-            us.append(uv)
-        self.grid(rs, cs, us, "vane")
-
-    def build(self, name, origin=(0, 0, 0)):
-        data = bpy.data.meshes.new(name)
-        local = [v - np.array(origin) for v in self.verts]
-        data.from_pydata([(float(v[0]), float(-v[2]), float(v[1])) for v in local], [], self.faces)
-        attr = data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-        for i, c in enumerate(self.cols):
-            attr.data[i].color = (*[float(min(1.0, max(0.0, x))) for x in c], 1.0)
-        layer = data.uv_layers.new(name="UVMap")
-        names = sorted(set(self.mats))
-        for name_ in names:
-            mat = bpy.data.materials.get(name_) or bpy.data.materials.new(name_)
-            mat.use_nodes = True
-            mat.use_backface_culling = False
-            tree = mat.node_tree
-            if "Color Attribute" not in tree.nodes:
-                col = tree.nodes.new("ShaderNodeVertexColor")
-                col.layer_name = "Col"
-                tree.links.new(col.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"])
-            tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.8
-            data.materials.append(mat)
-        for poly, mat in zip(data.polygons, self.mats):
-            poly.use_smooth = True
-            poly.material_index = names.index(mat)
-            for loop, vertex in zip(poly.loop_indices, poly.vertices):
-                u, v = self.uvs[vertex]
-                layer.data[loop].uv = (u, 1.0 - v)
-        obj = bpy.data.objects.new(name, data)
-        obj.location = (origin[0], -origin[2], origin[1])
-        bpy.context.scene.collection.objects.link(obj)
-
-
-# -- parts --------------------------------------------------------------------
-def torso(m):
-    rows, sides = 110, 72
-    rs, cs, us = [], [], []
-    for i in range(rows + 1):
-        t = i / rows
-        row, col, uv = [], [], []
-        for j in range(sides + 1):
-            a = -math.pi / 2 + math.tau * j / sides    # the seam runs under the belly
-            p, out = skin(t, a)
-            # Plumage is never a smooth egg: low swells where the tracts lie.
-            p = p + out * (.11 * math.sin(a * 7 + t * 31) * math.sin(t * 57 - a * 3) + .06 * math.sin(a * 17) * math.sin(t * 90)) * ramp(.93, .8, t)
-            row.append(p)
-            col.append(body_tone(p, a))
-            uv.append((j / sides, t))
-        rs.append(row)
-        cs.append(col)
-        us.append(uv)
-    m.grid(rs, cs, us, "plumage")
-    # Loose contour feathers break the outline at breast, flank, rump and belly.
-    for t0, t1, count, length, width, lo, hi in ((.14, .30, 26, 4.2, 1.5, .15, math.pi - .15), (.28, .44, 22, 2.6, 1.3, -1.3, -.2),
-                                                  (.28, .44, 22, 2.6, 1.3, math.pi + .2, math.pi + 1.3), (.12, .24, 14, 3.0, 1.2, -2.7, -.45)):
-        for i in range(count):
-            t = RNG.uniform(t0, t1)
-            a = lo + (hi - lo) * (i + RNG.random()) / count
-            root, out = skin(t, a)
-            back, out2 = skin(max(0, t - length / 34), a)
-            tone = body_tone(root, a) * RNG.uniform(.94, 1.08)
-            m.feather(root - out * .12, back + out2 * RNG.uniform(.18, .42), width, lambda u, s, tone=tone: tone * (.95 + .14 * u),
-                      normal=out, droop=.15, cup=.3, point=.35, seg=8)
-
-
-def tail(m):
-    for i in sorted(range(12), key=lambda i: -abs(i - 5.5)):
-        f = (i - 5.5) / 5.5
-        root = V(f * 1.3, 1.5 - abs(f) * .45, 8.0)
-        tip = V(f * 6.6 + RNG.uniform(-.2, .2), 1.0 - abs(f) * .9, 19.0 - abs(f) ** 2 * 2.2 + RNG.uniform(-.35, .2))
-        m.feather(root, tip, 2.9, lambda t, s: mix(mix(BLUE, SLATE, t), BAR, ramp(.70, .76, t) * ramp(.97, .93, t)), droop=.25, point=.15)
-    for above, length in ((.55, 6.0), (-.55, 4.5)):
-        for i in range(7):
-            f = (i - 3) / 3
-            root = V(f * 1.8, 1.4 + above * 1.6, 7.4)
-            m.feather(root, root + V(f * 1.4, -above * 1.1, length - abs(f)), 2.2,
-                      lambda t, s, a=above: mix(RUMP if a > 0 else PALE, SLATE, ramp(.3, .9, t)), point=.3, seg=10)
-
-
-def head(m):
-    # Upper and lower mandible: a slim dark bill, tip bent down a little.
-    m.loft([[0, 7.25, -12.3], [0, 7.05, -13.6], [0, 6.65, -14.7], [0, 6.15, -15.25]], [[.82, .55], [.5, .38], [.3, .24], [.02, .02]],
-           lambda t, a, p: mix(lin("#5a4c4a"), HORN, t * 1.6), rows=24, sides=18)
-    m.loft([[0, 6.55, -12.4], [0, 6.38, -13.6], [0, 6.2, -14.6]], [[.64, .34], [.36, .22], [.04, .03]],
-           lambda t, a, p: mix(lin("#8a706a"), HORN, t), rows=16, sides=14)
-    for side in (-1.0, 1.0):
-        # The cere: two soft pale swellings over the nostril slits.
-        m.loft([[side * .34, 7.62, -12.3], [side * .36, 7.73, -12.95], [side * .17, 7.45, -13.75]], [[.2, .12], [.4, .29], [.04, .04]],
-               lambda t, a, p: CERE * (1.0 + .08 * math.sin(p[2] * 23) * math.sin(p[1] * 29)), rows=16, sides=14)
-        m.loft([[side * .70, 7.34, -12.8], [side * .55, 7.3, -13.5]], [[.05, .07], [.02, .02]], lambda t, a, p: BLACK, rows=6, sides=8)
-        # Eye: a domed amber iris, darker at its edge, black pupil, a bright
-        # catch of sky, and the bare ring of skin round it.
-        t = .835
-        p, out = skin(t, .42 if side > 0 else math.pi - .42)
-        look = unit(out + V(0, 0, -.32))
-        u = unit(np.cross(V(0, 1, 0), look))
-        w = np.cross(look, u)
-
-        def disc(radius, dome, lift, colour, mat="eye", inner=0.0):
-            rs, cs, us = [], [], []
-            for i in range(9):
-                r = inner + (1 - inner) * i / 8
-                row = [p + look * (lift + dome * math.sqrt(max(0, 1 - (r * .96) ** 2))) + (u * math.cos(math.tau * j / 32) + w * math.sin(math.tau * j / 32)) * radius * r for j in range(33)]
-                rs.append(row)
-                cs.append([colour(r, j) for j in range(33)])
-                us.append([(j / 32, r) for j in range(33)])
-            m.grid(rs, cs, us, mat)
-
-        disc(.74, .34, .02, lambda r, j: mix(AMBER * (1.0 + .25 * math.sin(j * 2.7) * math.sin(j * 1.3)), RIM, ramp(.55, 1.0, r)))
-        disc(.30, .12, .34, lambda r, j: BLACK)
-        ring = [p + look * .12 + (u * math.cos(math.tau * i / 40) + w * math.sin(math.tau * i / 40)) * .80 for i in range(41)]
-        m.loft(ring, [[.15, .15]] * 41, lambda t, a, q: LID * (1.0 + .2 * math.sin(t * 190)), rows=60, sides=10)
-        # A heavy upper lid, lowered toward the bill: it is hunting.
-        brow = [p + look * (.30 - .16 * x * x) + u * x * .86 + w * (.56 - .12 * x * x + .14 * x * side) for x in (-1.0, -.5, 0, .5, 1.0)]
-        m.loft(brow, [[.04, .04], [.13, .10], [.16, .12], [.13, .10], [.04, .04]], lambda t, a, q: SLATE * .9, mat="plumage", rows=18, sides=10, v=.03)
-
-
-def leg(m, side):
-    hip, ankle, foot = V(side * 2.0, -3.4, .8), V(side * 2.35, -5.7, 1.5), V(side * 2.4, -7.5, -.1)
-    # feathered thigh
-    m.loft([V(side * 1.7, -2.0, .4), hip, ankle], [[1.7, 1.7], [1.25, 1.25], [.55, .55]], lambda t, a, p: mix(BLUE, SLATE, t), mat="plumage", rows=18, sides=18, v=.2)
-
-    def scales(t, a, p):
-        seam = .5 + .5 * math.cos(t * 62)
-        return CORAL * (.78 + .34 * (1 - seam ** 6)) * (1.0 + .12 * math.sin(p[0] * 17 + p[1] * 13))
-
-    m.loft([ankle, (ankle + foot) / 2 + V(0, 0, -.12), foot], [[.50, .50], [.40, .46], [.50, .46]], scales, rows=40, sides=16)
-    for toe, length in (((side * .55, -.12, -1.0), 3.3), ((0, -.18, -1.0), 3.7), ((side * -.62, -.12, -.95), 3.1), ((side * -.15, -.12, 1.0), 2.2)):
-        d = unit(V(*toe))
-        k1 = foot + d * length * .38 + V(0, .28, 0)
-        k2 = foot + d * length * .72 + V(0, .10, 0)
-        end = foot + d * length + V(0, -.32, 0)
-        # swollen at each joint, thin between
-        m.loft([foot, (foot + k1) / 2, k1, (k1 + k2) / 2, k2, (k2 + end) / 2, end], [[.46, .42], [.30, .29], [.39, .37], [.25, .24], [.31, .30], [.21, .20], [.23, .21]], scales, rows=36, sides=12)
-        hook = [end - d * .1, end + d * .55 + V(0, .02, 0), end + d * .95 + V(0, -.34, 0), end + d * 1.05 + V(0, -.82, 0)]
-        m.loft(hook, [[.20, .22], [.15, .18], [.08, .10], [.01, .01]], lambda t, a, p: mix(CLAW, BLACK, t), rows=14, sides=10)
-
-
-def wing(sign):
-    m = Mesh()
-    s0 = V(sign * SHOULDER[0], SHOULDER[1], SHOULDER[2])
-
-    def at(out, back, up=0.0):
-        """out from the shoulder, back from the leading edge line; the wing is cambered."""
-        edge = float(np.interp(out, [0, 5, 10.5, 15], [-.3, -1.5, -1.2, .6]))
-        chord = float(np.interp(out, [0, 5, 10.5, 15], [9.0, 8.2, 6.4, 3.0]))
-        c = min(1.0, max(0.0, back / chord))
-        camber = 1.5 * math.sin(math.pi * c ** .6) * max(.25, 1 - out / 22)
-        rise = 1.1 * math.sin(min(out, 15) / 15 * math.pi * .8)
-        return s0 + V(sign * out, rise + camber + up, edge + back)
-
-    def arm(out, back):
-        chord = float(np.interp(out, [0, 5, 10.5, 15.1], [4.0, 3.6, 2.7, .7]))
-        c = min(1.0, back / chord)
-        thick = (1.0 - .75 * min(out, 15.5) / 15.5) * .8 * math.sin(math.pi * min(1.0, c * .85 + .02) ** .5)
-        return thick * .55 + .1
-
-    # Primaries, outermost last so each lies over its inner neighbour.
-    for i in range(9, -1, -1):
-        f = i / 9                    # 0 the outermost
-        root = at(10.2 + 3.9 * (1 - f), .5 + f * 1.6, -.28 + .045 * i)
-        length = [27.0, 27.4, 26.9, 25.6, 23.9, 22.0, 20.0, 18.2, 16.6, 15.4][i]
-        tip = s0 + V(sign * (length - SHOULDER[0] * .2) * (1.0 - .012 * f), .9 - .35 * f + RNG.uniform(-.12, .12), 1.2 + 9.4 * f ** .85)
-        m.feather(root, tip, 2.75 - (.55 if i < 2 else 0), lambda t, s: mix(mix(BLUE, SLATE, ramp(.25, .65, t)), BAR, ramp(.55, .9, t) + max(0, -s) * .25),
-                  droop=.5 - .3 * f, point=.75 - .5 * f, seg=26)
-    # Secondaries, each carrying the second black bar near its end.
-    for i in range(11):
-        f = i / 10
-        out = .4 + 10.0 * f
-        root = at(out, 3.2, -.30 + .02 * i)
-        tip = at(out * 1.04 + .3, 0, -.5) + V(0, 0, float(np.interp(out, [0, 5, 10.5], [10.4, 10.6, 9.2])) + RNG.uniform(-.3, .3))
-        m.feather(root, tip, 2.45, lambda t, s: mix(mix(PALE, BLUE, t), BAR, ramp(.52, .60, t) * ramp(.82, .76, t) + ramp(.90, .98, t) * .8), droop=.35, point=.2)
-    # Greater and median coverts: two staggered rows of small feathers, the
-    # first dark bar running across the greater ones.
-    for count, back, length, width, up, bar in ((15, 1.7, 4.9, 1.9, .10, 1.0), (17, .8, 3.3, 1.5, .22, 0.0), (19, .2, 2.0, 1.15, .32, 0.0)):
-        for i in range(count):
-            out = .2 + 12.6 * (i + .5) / count + RNG.uniform(-.15, .15)
-            end = back + length + RNG.uniform(-.25, .25)
-            root = at(out, back, arm(out, back) + up)
-            tip = at(out + .7, end, arm(out, end) * .5 + up - .1)
-            m.feather(root, tip, width, lambda t, s, bar=bar, k=RNG.uniform(.93, 1.07): mix(mix(PALE, BLUE, .25 + t * .3) * k, BAR, bar * ramp(.40, .52, t) * ramp(1.02, .92, t)),
-                      droop=.05, cup=.08, point=.25, notch=.35, seg=10)
-    # The alula, a small dark thumb at the wrist.
-    for i in range(3):
-        root = at(10.6 + i * .4, .1, .5)
-        m.feather(root, root + V(sign * (3.6 - i * .6), -.1, 1.3 + i * .5), .9, lambda t, s: SLATE, point=.8, seg=10)
-    # The arm: a thick rounded leading edge thinning into the coverts, over and under.
-    for face in (1.0, -1.0):
-        rs, cs, us = [], [], []
-        for i in range(31):
-            out = -.5 + 15.6 * i / 30
-            chord = float(np.interp(out, [0, 5, 10.5, 15.1], [4.0, 3.6, 2.7, .7]))
-            row, col, uv = [], [], []
-            for j in range(13):
-                c = j / 12
-                thick = face * (1.0 - .75 * out / 15.5) * .8 * math.sin(math.pi * min(1.0, c * .85 + .02) ** .5)
-                row.append(at(max(0, out), c * chord, thick * .55 + .1) + V(sign * min(0, out), 0, 0))
-                col.append(mix(SLATE, mix(BLUE, PALE, c), ramp(0, .35, c)) if face > 0 else mix(PALE, RUMP, c * .5))
-                uv.append((c * .28 + .1, .25 + out / 34))
-            rs.append(row)
-            cs.append(col)
-            us.append(uv)
-        m.grid(rs, cs, us, "plumage")
-    m.build("wing_l" if sign < 0 else "wing_r", tuple(s0))
-
-
-def body():
-    m = Mesh()
-    torso(m)
-    tail(m)
-    head(m)
-    leg(m, -1.0)
-    leg(m, 1.0)
-    m.build("body")
 
 
 # -- maps ---------------------------------------------------------------------
@@ -454,11 +118,348 @@ def vane_maps(w=256, h=1024):
     maps("pigeon_vane", height, value, .78 - .2 * shaft, 1.6)
 
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def lin(text):
+    out = []
+    for i in (1, 3, 5):
+        c = int(text[i:i + 2], 16) / 255
+        out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    return np.array(out)
+
+
+BLUE, PALE, SLATE, BAR = lin("#677085"), lin("#858d9d"), lin("#424857"), lin("#1c1e25")
+RUMP, CORAL, HORN, CERE = lin("#d6d6d2"), lin("#c2534c"), lin("#2e282a"), lin("#e2dad2")
+
+
+def step(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def mix(a, b, t):
+    t = np.clip(np.asarray(t, float), 0, 1)
+    return a + (b - a) * (t[..., None] if t.ndim else t)
+
+
+# -- reading ------------------------------------------------------------------
+raw = open(SOURCE, "rb").read()
+jlen = struct.unpack("<I", raw[12:16])[0]
+G = json.loads(raw[20:20 + jlen])
+BIN = raw[20 + jlen + 8:]
+NODES = G["nodes"]
+TYPES = {5126: ("<f4", 4), 5123: ("<u2", 2), 5121: ("<u1", 1), 5125: ("<u4", 4)}
+COUNT = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+
+
+def read(i):
+    a = G["accessors"][i]
+    view = G["bufferViews"][a["bufferView"]]
+    n = COUNT[a["type"]]
+    dtype, size = TYPES[a["componentType"]]
+    start = view.get("byteOffset", 0) + a.get("byteOffset", 0)
+    stride = view.get("byteStride", size * n)
+    out = np.stack([np.frombuffer(BIN, dtype, n, start + k * stride) for k in range(a["count"])])
+    if a.get("normalized"):
+        out = out / np.iinfo(out.dtype).max
+    return out
+
+
+def qmul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return np.array([aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+                     aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz])
+
+
+def matrix(t, q, s):
+    x, y, z, w = q
+    m = np.eye(4)
+    m[:3, :3] = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                          [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                          [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]) * np.asarray(s, float)
+    m[:3, 3] = t
+    return m
+
+
+def rest(node):
+    return (np.array(node.get("translation", [0, 0, 0]), float), np.array(node.get("rotation", [0, 0, 0, 1]), float),
+            np.array(node.get("scale", [1, 1, 1]), float))
+
+
+PARENT = {c: i for i, n in enumerate(NODES) for c in n.get("children", [])}
+RIG = next(i for i, n in enumerate(NODES) if n.get("name") == "metarig")
+
+
+def world(i, top=None):
+    m = np.eye(4)
+    while i is not None and i != top:
+        m = matrix(*rest(NODES[i])) @ m
+        i = PARENT.get(i)
+    return m
+
+
+# -- the new frame ------------------------------------------------------------
+skin = G["skins"][0]
+joints = skin["joints"]
+NAMES = np.array([NODES[n]["name"] for n in joints])
+ibm = read(skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+to_rig = np.linalg.inv(world(RIG))
+posed = np.array([to_rig @ world(n) @ ibm[k] for k, n in enumerate(joints)])
+
+
+def load(prim):
+    a = prim["attributes"]
+    pos = read(a["POSITION"]).astype(float)
+    nor = read(a["NORMAL"]).astype(float)
+    j = read(a["JOINTS_0"]).astype(int)
+    w = read(a["WEIGHTS_0"]).astype(float)
+    w /= w.sum(1, keepdims=True)
+    m = np.einsum("vk,vkij->vij", w, posed[j])
+    bind = np.einsum("vij,vj->vi", m, np.c_[pos, np.ones(len(pos))])[:, :3]
+    nor = np.einsum("vij,vj->vi", m[:, :3, :3], nor)
+    nor /= np.linalg.norm(nor, axis=1, keepdims=True) + 1e-12
+    dom = NAMES[j[np.arange(len(j)), w.argmax(1)]]
+    return {"pos": bind, "nor": nor, "j": j, "w": w, "dom": dom, "idx": read(prim["indices"]).ravel().astype(int),
+            "name": G["materials"][prim["material"]]["name"]}
+
+
+parts = [load(p) for p in G["meshes"][0]["primitives"]]
+width = max(p["pos"][:, 0].max() for p in parts) - min(p["pos"][:, 0].min() for p in parts)
+K = SPAN / width
+D = np.diag([-K, K, -K, 1.0])            # half a turn: the rig faces +z
+D[:3, 3] = -D[:3, :3] @ CENTRE
+
+# Leading and trailing edge of the open wing, by distance from the middle.
+wing = np.concatenate([p["pos"] for p in parts if p["name"] in ("wing", "feeathers")])
+wing = wing[(np.abs(wing[:, 0]) > .03) & (wing[:, 2] > -.075)]
+EDGES = np.linspace(.03, .34, 14)
+MIDS = (EDGES[1:] + EDGES[:-1]) / 2
+LEAD, TRAIL = [], []
+for lo, hi in zip(EDGES, EDGES[1:]):
+    z = wing[(np.abs(wing[:, 0]) >= lo) & (np.abs(wing[:, 0]) < hi), 2]
+    LEAD.append(np.percentile(z, 98) if len(z) else 0.0)
+    TRAIL.append(np.percentile(z, 2) if len(z) else 0.0)
+
+
+def wing_colour(p):
+    """Pale grey wing, two black bars across the inner half, dark flight feathers."""
+    x = np.abs(p[:, 0])
+    lead, trail = np.interp(x, MIDS, LEAD), np.interp(x, MIDS, TRAIL)
+    f = np.clip((lead - p[:, 2]) / np.maximum(lead - trail, .01), 0, 1)
+    c = mix(mix(BLUE, PALE, step(.05, .3, f)), SLATE, step(.20, .29, x))
+    inner = 1 - step(.175, .215, x)
+    bars = step(.40, .45, f) * (1 - step(.60, .65, f)) + step(.72, .77, f) * (1 - step(.91, .95, f))
+    c = mix(c, BAR, bars * inner)
+    return mix(c, BAR, step(.90, .99, f) * .8 + step(.245, .31, x) * .85)
+
+
+def body_colour(p, nor):
+    x, y, z = p[:, 0], p[:, 1], p[:, 2]
+    back = np.clip(nor[:, 1], 0, 1)
+    c = mix(BLUE, PALE, np.clip(-nor[:, 1], 0, 1) * .5)
+    c = mix(c, PALE, back * (1 - step(.02, .06, z)) * .55)
+    c = mix(c, RUMP, back * np.exp(-((z + .055) / .02) ** 2))
+    c = mix(c, SLATE, step(.045, .08, z))
+    mottle = np.sin(x * 160 + z * 110) * np.sin(y * 170 - z * 230)
+    neck = step(.022, .042, z) * (1 - step(.066, .084, z)) * step(.055, .08, y)
+    return c * (1 + .09 * mottle)[:, None], neck
+
+
+def components(part):
+    key = {}
+    weld = np.array([key.setdefault(tuple(np.round(p, 5)), len(key)) for p in part["pos"]])
+    up = list(range(len(key)))
+
+    def find(a):
+        while up[a] != a:
+            up[a] = up[up[a]]
+            a = up[a]
+        return a
+
+    for tri in part["idx"].reshape(-1, 3):
+        a, b, c = (find(weld[v]) for v in tri)
+        up[b] = a
+        up[find(c)] = a
+    return np.array([find(weld[v]) for v in range(len(weld))])
+
+
+def paint(part):
+    p, nor, dom = part["pos"], part["nor"], part["dom"]
+    n = len(p)
+    colour, neck = body_colour(p, nor)
+    uv, bare = np.zeros((n, 2)), np.zeros(n)
+    name = part["name"]
+    if name == "feeathers":
+        labels = components(part)
+        for label in np.unique(labels):
+            m = labels == label
+            q = p[m]
+            mid = q.mean(0)
+            _, _, axes = np.linalg.svd(q - mid, full_matrices=False)
+            along, across = (q - mid) @ axes[0], (q - mid) @ axes[1]
+            # the root is the end nearer the breast
+            ends = [q[along.argmin()], q[along.argmax()]]
+            heart = np.array([mid[0] * .5, .07, .03])
+            if np.linalg.norm(ends[0] - heart) > np.linalg.norm(ends[1] - heart):
+                along = -along
+            t = (along - along.min()) / max(np.ptp(along), 1e-6)
+            uv[m] = np.c_[.5 + across / max(np.abs(across).max(), 1e-6) * .5, t]
+            if abs(mid[0]) < .05 and mid[2] < -.05:      # tail
+                c = mix(BLUE, SLATE, t)
+                colour[m] = mix(c, BAR, step(.68, .76, t) * (1 - step(.93, .98, t)))
+                neck[m] = 0
+            elif abs(mid[0]) > .035:
+                colour[m] = wing_colour(q) * (.93 + .14 * ((label * 0.6180339) % 1.0)) * (.9 + .16 * t)[:, None]
+                neck[m] = 0
+            else:
+                colour[m] *= (.92 + .16 * t)[:, None]
+    elif name == "wing":
+        arm = step(.045, .075, np.abs(p[:, 0]))
+        colour = mix(colour, wing_colour(p), arm)
+        neck *= 1 - arm
+        uv = np.c_[np.abs(p[:, 0]) * 2.2 + .08, .30 + (.05 - p[:, 2]) * 2.0]
+    elif name == "body":
+        # plumage map: around the body's long axis, and from tail to head
+        a = np.arctan2(p[:, 1] - (.06 + .5 * np.clip(p[:, 2], 0, None)), p[:, 0])
+        uv = np.c_[(a + math.pi / 2) / math.tau % 1.0, np.clip((p[:, 2] + .10) / .21, 0, 1)]
+        legs = np.array([d.startswith(("t_", "toe", "foot", "shin")) and not d.startswith(("tongue", "t_feather")) for d in dom])
+        legs &= p[:, 1] < .05
+        colour[legs] = CORAL * (1 + .14 * np.sin(p[legs, 1] * 1900 + p[legs, 2] * 1300))[:, None]
+        # The bill is the wedge under the blunt forehead; draw it out to a point.
+        line = .0925 + (p[:, 2] - .089) * .75
+        bill = (p[:, 2] > .0885) & (p[:, 1] < line) & (p[:, 1] > .075)
+        colour[bill] = HORN
+        cere = (p[:, 2] > .093) & (p[:, 1] >= line - .002) & (p[:, 1] < line + .0065) & (np.abs(p[:, 0]) < .0085) & (p[:, 1] > .08)
+        colour[cere] = CERE
+        out = np.array([0.0, -.62, .78])
+        along = np.clip(((p - [0.0, .092, .09]) @ out) / .019, 0, 1)
+        p[bill] += out * (along[bill] ** 2 * .007)[:, None]
+        bill = bill | cere
+        bare[legs | bill] = 1
+        neck[legs | bill] = 0
+    else:                                                # the two eyes
+        for side in (p[:, 0] < 0, p[:, 0] >= 0):
+            mid = p[side].mean(0)
+            off = p[side] - mid
+            r = max(np.hypot(off[:, 1], off[:, 2]).max(), 1e-6)
+            uv[side] = np.c_[off[:, 2], off[:, 1]] / r * .5 + .5
+            # a little larger and prouder than modelled, so it reads at race distance
+            p[side] = mid + off * np.array([1.0, 2.15, 2.15]) + np.array([np.sign(mid[0]) * .0016, 0, 0])
+        neck = np.zeros(n)
+        bare[:] = 1
+    part["colour"] = np.c_[np.clip(colour, 0, 1), np.clip(neck, 0, 1)]
+    part["uv"] = uv
+    part["uv2"] = np.c_[bare, np.zeros(n)]
+
+
+def unwrap(part):
+    """Cut the plumage map's seam so no triangle stretches across it."""
+    idx = part["idx"].copy().reshape(-1, 3)
+    extra, again = [], {}
+    n = len(part["pos"])
+    for tri in idx:
+        u = part["uv"][tri, 0]
+        if u.max() - u.min() <= .5:
+            continue
+        for k in range(3):
+            if part["uv"][tri[k], 0] < .5:
+                if tri[k] not in again:
+                    again[tri[k]] = n + len(extra)
+                    extra.append(tri[k])
+                tri[k] = again[tri[k]]
+    part["idx"] = idx.ravel()
+    for key in ("pos", "nor", "j", "w", "colour", "uv", "uv2"):
+        part[key] = np.concatenate([part[key], part[key][extra]])
+    part["uv"][n:, 0] += 1.0
+
+
+# -- writing ------------------------------------------------------------------
+def write():
+    blob = bytearray()
+    views, accessors = [], []
+
+    def put(array, kind, ctype, bounds=False):
+        array = np.ascontiguousarray(array, TYPES[ctype][0])
+        while len(blob) % 4:
+            blob.append(0)
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": array.nbytes})
+        blob.extend(array.tobytes())
+        acc = {"bufferView": len(views) - 1, "componentType": ctype, "count": len(array), "type": kind}
+        if bounds:
+            flat = array.reshape(len(array), -1)
+            acc["min"], acc["max"] = [float(v) for v in flat.min(0)], [float(v) for v in flat.max(0)]
+        accessors.append(acc)
+        return len(accessors) - 1
+
+    turn = D[:3, :3] / K
+    prims = []
+    for i, part in enumerate(parts):
+        pos = part["pos"] @ D[:3, :3].T + D[:3, 3]
+        prims.append({"material": i, "indices": put(part["idx"], "SCALAR", 5125), "attributes": {
+            "POSITION": put(pos, "VEC3", 5126, True), "NORMAL": put(part["nor"] @ turn.T, "VEC3", 5126),
+            "TEXCOORD_0": put(part["uv"], "VEC2", 5126), "TEXCOORD_1": put(part["uv2"], "VEC2", 5126),
+            "COLOR_0": put(part["colour"], "VEC4", 5126), "JOINTS_0": put(part["j"], "VEC4", 5121), "WEIGHTS_0": put(part["w"], "VEC4", 5126)}})
+
+    keep = [RIG] + joints
+    remap = {old: new for new, old in enumerate(keep)}
+    nodes = []
+    for old in keep:
+        node = {"name": NODES[old]["name"]}
+        t, q, s = rest(NODES[old])
+        if old == RIG:
+            t, q, s = D[:3, 3], np.array([0.0, 1.0, 0.0, 0.0]), np.full(3, K)
+        node.update(translation=[float(v) for v in t], rotation=[float(v) for v in q], scale=[float(v) for v in s])
+        kids = [remap[c] for c in NODES[old].get("children", []) if c in remap]
+        if kids:
+            node["children"] = kids
+        nodes.append(node)
+    nodes.append({"name": "body", "mesh": 0, "skin": 0})
+    world_new = [D @ to_rig @ world(n) for n in joints]
+    inverse = np.array([np.linalg.inv(m).T for m in world_new]).reshape(-1, 16)
+
+    anim = G["animations"][0]
+    channels, samplers = [], []
+    for ch in anim["channels"]:
+        old, path = ch["target"]["node"], ch["target"]["path"]
+        if old == RIG or old not in remap:
+            continue
+        s = anim["samplers"][ch["sampler"]]
+        keys = read(s["output"]).astype(float)
+        t, q, scale = rest(NODES[old])
+        if path == "rotation":
+            out = np.array([qmul(q, k) for k in keys])
+            out /= np.linalg.norm(out, axis=1, keepdims=True)
+        elif path == "translation":
+            out = t + (keys * scale) @ matrix((0, 0, 0), q, (1, 1, 1))[:3, :3].T
+        else:
+            out = keys * scale
+        channels.append({"sampler": len(samplers), "target": {"node": remap[old], "path": path}})
+        samplers.append({"input": put(read(s["input"]).ravel(), "SCALAR", 5126, True), "interpolation": "LINEAR",
+                         "output": put(out, "VEC4" if path == "rotation" else "VEC3", 5126)})
+
+    doc = {"asset": {"version": "2.0", "generator": "Ant Games tools/assets/vehicles/pigeon.py"}, "scene": 0,
+           "scenes": [{"nodes": [0, len(nodes) - 1]}], "nodes": nodes,
+           "meshes": [{"name": "body", "primitives": prims}],
+           "materials": [{"name": p["name"], "doubleSided": True, "pbrMetallicRoughness": {"metallicFactor": 0.0, "roughnessFactor": 0.8}} for p in parts],
+           "skins": [{"joints": [remap[n] for n in joints], "inverseBindMatrices": put(inverse, "MAT4", 5126), "skeleton": 0}],
+           "animations": [{"name": anim["name"], "channels": channels, "samplers": samplers}]}
+    doc["bufferViews"], doc["accessors"], doc["buffers"] = views, accessors, [{"byteLength": len(blob)}]
+    text = json.dumps(doc, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    blob.extend(b"\0" * (-len(blob) % 4))
+    with open(os.path.join(DIR, "pigeon.glb"), "wb") as out:
+        out.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)))
+        out.write(struct.pack("<I4s", len(text), b"JSON") + text)
+        out.write(struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+    print("bones", len(joints), "channels", len(channels), "scale", round(K, 2))
+    every = np.concatenate([p["pos"] for p in parts]) @ D[:3, :3].T + D[:3, 3]
+    print("cm min", every.min(0).round(1), "max", every.max(0).round(1))
+
+
 body_maps()
 vane_maps()
-body()
-wing(-1.0)
-wing(1.0)
-bpy.ops.export_scene.gltf(filepath=os.path.join(DIR, "pigeon.glb"), export_format="GLB", export_yup=True, export_animations=False, export_colors=True, export_tangents=True)
-print("wrote pigeon")
+for part in parts:
+    paint(part)
+    if part["name"] == "body":
+        unwrap(part)
+write()

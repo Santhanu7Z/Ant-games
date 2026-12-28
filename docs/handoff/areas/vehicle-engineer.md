@@ -1,5 +1,21 @@
 # vehicle-engineer
 
+## 27 December · Claude · Owner's skinned pigeon (supersedes the entry below)
+**No independent blind judge was run: this session cannot start another agent.** Scores are the author's own, so they are not a gate. By them all three views still FAIL (8 needed everywhere).
+
+| View | light | colour | materials | form | comp. | density | clean | appeal | wow | identity | craft |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mid-dive (0.9 s) | 7 | 8 | 7 | 8 | 8 | 7 | 7 | 7 | 8 | 8 | 7 |
+| Peck (1.75 s) | 7 | 8 | 7 | 7 | 7 | 7 | 7 | 7 | 8 | 8 | 7 |
+| Full wing (free camera) | 7 | 8 | 7 | 8 | 7 | 7 | 7 | 7 | 7 | 8 | 7 |
+
+- DONE: model normalised (54 cm across, faces -z, 75 bones) and coloured by `tools/assets/vehicles/pigeon.py`; flight driven by seeking `metarigAction_004`, with bone offsets for sweep, talons, neck and bill; warm fill light on the bird only; camera fits bird and Pip during the stoop; LODs off.
+- Source defects worked around: the clip's keys were offsets from the rest pose (played raw, the bird collapses to a point); no textures; no author or licence (see CREDITS.md).
+- Godot drops unchanging tracks, so `reset_bone_poses()` must precede every seek or bone offsets accumulate.
+- Weak: bird is cool and flat on its shaded side; thrust toes read as a red tangle; eye and bill small at race distance; head hangs low in the peck; at 0.75 s the bird is still small. Rest span is 54 cm but bill to tail is only about 20 cm (a real pigeon is about 33).
+- NEXT STEP: independent judge on captures from `tools/race_shots.sh race=1 pigeon=1 at=0.9,1.25,1.75 --yard-quality=2`; then lighting and toes.
+- Captured in software Vulkan with other textures at reduced compression locally (not committed).
+
 ## 27 December · Claude · Living pigeon (from 1042214)
 Self-scored against `.claude/agents/visual-judge.md`. **Not an independent judge, and all three frames FAIL (every score must be 8).**
 

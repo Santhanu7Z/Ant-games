@@ -55,10 +55,20 @@ func witness(t: float, bird: Node3D, pip: Vector3, ahead: Vector3) -> void:
 	var height := lerpf(18.0, 9.0, smoothstep(0.55, 0.95, t))
 	var eye: Vector3 = pip - ahead * (36.0 + behind) + Vector3.UP * height + ahead.cross(Vector3.UP) * bird.stage * 13.0
 	var seen: Vector3 = bird.focus(t).lerp(pip, 0.25) + Vector3.UP * 8.0
+	var lens := 60.0
+	# Coming down, hold the bird and Pip's cart together and fill the frame with
+	# them: aim between the two and close the lens to what they span.
+	var dive := smoothstep(0.4, 0.62, t) * (1.0 - smoothstep(0.95, 1.2, t))
+	if dive > 0.0:
+		var up: Vector3 = (bird.global_position - eye).normalized()
+		var down: Vector3 = (pip - eye).normalized()
+		var between: Vector3 = eye + (up + down).normalized() * eye.distance_to(pip)
+		seen = seen.lerp(between, dive)
+		lens = lerpf(lens, clampf(rad_to_deg(up.angle_to(down)) * 1.35 + 10.0, 30.0, 62.0), dive)
 	var from := global_transform
 	var to := Transform3D(Basis.IDENTITY, eye).looking_at(seen, Vector3.UP)
 	global_transform = from.interpolate_with(to, hold)
-	fov = lerpf(fov, 60.0, hold)
+	fov = lerpf(fov, lens, hold)
 
 func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	_clock += dt

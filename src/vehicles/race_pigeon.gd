@@ -1,11 +1,12 @@
 extends Node3D
-## The first race's pigeon: assets/models/vehicles/pigeon.glb, built by
-## tools/assets/vehicles/pigeon.py. Times are seconds since the ambush.
+## The first race's pigeon: assets/models/vehicles/pigeon.glb, the owner's
+## skinned bird prepared by tools/assets/vehicles/pigeon.py. Times are seconds
+## since the ambush.
 ##
 ## It stoops down the line of the sun, so its real shadow is on the road before
-## anything can be seen of the bird. Then: flare and gust, landing on the road,
-## one peck, and away with Onyx in its bill. The wings and neck bend in the
-## vertex shader, so shadows bend with them.
+## much can be seen of the bird. Then: flare and gust, landing on the road, one
+## peck, and away with Onyx in its bill. The flap is the model's own animation,
+## sought by hand; sweep, talons, neck and bill are bone offsets laid on top.
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Ambush = preload("res://src/vehicles/race_ambush.gd")
 const GUST: float = Ambush.GUST_AT
@@ -13,111 +14,81 @@ const TAKE: float = Ambush.TAKE_AT
 const LIFT := 2.45          # legs push off
 const GONE := 4.6
 const HIGH := 170.0         # cm up the sun's ray when the shadow first shows
-const STAND := 7.9          # body above the road when its feet are on it
-const NECK := Vector3(0, 1.5, -5.0)     # the neck bends about here ...
-const BILL := Vector3(0, 6.1, -14.7)    # ... and this is where it holds things
-const WING_SPAN := 24.0
+const STAND := 6.4          # body above the road when its feet are on it
+const REACH := 5.0          # how far ahead of its feet the bill comes down
+# Seconds into metarigAction_004: one full beat from the top, and two held poses.
+const BEAT_FROM := 0.4
+const BEAT_LENGTH := 1.4
+const RAISED := 1.8
+const LEVEL := 0.72
+const BIRD_LAYER := 1 << 10  # the ambush's fill light reaches only the bird
 
 var victim := -1
 var gusted := false
 var sun := Vector3(0.35, 0.72, -0.6).normalized()    # towards the light
+## Which side of the road the camera takes: +1 or -1 along ahead x up.
+var stage := 0.0
+var stage_lane := 0.0      # Pip's lane when it struck
 var _model: Node3D
-var _wings: Array[Node3D] = []
-var _skins: Array[ShaderMaterial] = []
+var _skeleton: Skeleton3D
+var _player: AnimationPlayer
+var _fill: DirectionalLight3D
 var _meal: Node3D
 var _perch := Vector3.ZERO
 var _facing := 0.0
 var _left := Vector3.ZERO       # where it took off
 var _pitch := 0.0
-var _neck := 0.0
-## Which side of the road the camera takes: +1 or -1 along ahead x up.
-var stage := 0.0
-var stage_lane := 0.0      # Pip's lane when it struck
 
 const FEATHERS := """
 shader_type spatial;
 render_mode cull_disabled;
-uniform int kind = 0;         // 0 body skin, 1 single vane, 2 bill and legs, 3 eye
-uniform bool neck_here = false;
+uniform int kind = 0;         // 0 body and arm skin, 1 flight and contour feathers, 3 eye
 uniform sampler2D grain : hint_default_white, filter_linear_mipmap_anisotropic;   // value, roughness
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic;
-uniform float bend = 0.0;     // the hand lags behind the arm, radians at the tip
-uniform float fold = 0.0;     // the hand swept back at the wrist
-uniform float neck = 0.0;     // bowed forward and down
-uniform float flutter = 0.0;
-varying vec3 at;
-varying vec3 rest;
-void vertex() {
-	rest = VERTEX;
-	float side = VERTEX.x < 0.0 ? -1.0 : 1.0;
-	float out_ = abs(VERTEX.x);
-	if (neck != 0.0) {
-		float a = neck * smoothstep(-3.6, -9.0, VERTEX.z);
-		vec2 q = VERTEX.yz - vec2(1.5, -5.0);
-		VERTEX.yz = vec2(1.5, -5.0) + vec2(q.x * cos(a) + q.y * sin(a), q.y * cos(a) - q.x * sin(a));
-		NORMAL.yz = vec2(NORMAL.y * cos(a) + NORMAL.z * sin(a), NORMAL.z * cos(a) - NORMAL.y * sin(a));
-	}
-	if (fold != 0.0) {
-		float a = fold * smoothstep(7.0, 15.0, out_);
-		vec2 q = vec2(out_ - 9.0, VERTEX.z);
-		q = vec2(q.x * cos(a) - q.y * sin(a) * 0.4, q.y * cos(a) + max(q.x, 0.0) * sin(a));
-		VERTEX.x = side * (q.x + 9.0);
-		VERTEX.z = q.y;
-		out_ = abs(VERTEX.x);
-	}
-	if (bend != 0.0 || flutter != 0.0) {
-		float s = out_ / 24.0;
-		float a = bend * s;
-		VERTEX.y += out_ * sin(a) * 0.75;
-		VERTEX.x *= mix(1.0, cos(a), 0.8);
-		NORMAL.xy = vec2(NORMAL.x * cos(a) - side * NORMAL.y * sin(a), NORMAL.y * cos(a) + side * NORMAL.x * sin(a));
-		// Air spills off the trailing edge feather by feather.
-		VERTEX.y += flutter * smoothstep(2.0, 11.0, VERTEX.z) * s * sin(TIME * 46.0 + floor(VERTEX.x * 0.8) * 1.9);
-	}
-	at = VERTEX;
-}
+
 void fragment() {
 	vec3 base = COLOR.rgb;
-	float rough = 0.6;
-	if (kind < 2) {
+	float rough = 0.7;
+	float specular = 0.18;
+	bool bare = UV2.x > 0.5;
+	if (kind < 2 && !bare) {
 		vec2 g = texture(grain, UV).rg;
-		base *= g.r * 1.18;
+		base *= g.r * 1.2;
 		rough = g.g;
 		NORMAL_MAP = texture(relief, UV).rgb;
-		NORMAL_MAP_DEPTH = kind == 0 ? 0.9 : 0.6;
-	}
-	float specular = 0.18;
-	if (kind == 0 && neck_here) {
+		NORMAL_MAP_DEPTH = kind == 0 ? 0.8 : 0.55;
 		// The collar: green low down, violet above, shifting with the view and
-		// broken up feather by feather. It fades into the grey at both ends.
-		float collar = smoothstep(-6.2, -8.0, rest.z) * (1.0 - smoothstep(-9.6, -11.0, rest.z));
+		// broken up feather by feather.
 		float edge = 1.0 - abs(dot(NORMAL, VIEW));
-		float turn = smoothstep(2.5, 7.5, rest.y) + edge * 0.7 - 0.35;
-		vec3 hue = mix(vec3(0.02, 0.17, 0.12), vec3(0.11, 0.045, 0.17), clamp(turn, 0.0, 1.0));
-		float glint = collar * (0.55 + 0.45 * texture(grain, UV).r);
-		base = mix(base, hue, glint * 0.82);
+		float turn = smoothstep(0.25, 0.85, COLOR.a) * 0.4 + edge * 0.9 - 0.1;
+		vec3 hue = mix(vec3(0.02, 0.17, 0.12), vec3(0.12, 0.045, 0.19), clamp(turn, 0.0, 1.0));
+		float glint = COLOR.a * (0.55 + 0.45 * g.r);
+		base = mix(base, hue, glint * 0.85);
 		rough = mix(rough, 0.42, glint);
 		specular = mix(specular, 0.45, glint);
-	}
-	if (kind == 2) {
-		rough = 0.55;
+	} else if (kind == 3) {
+		// Orange iris, black pupil, a pale ring of bare lid and one catch of sky.
+		vec2 p = (UV - 0.5) * 2.0;
+		float r = length(p);
+		float fleck = 0.85 + 0.3 * fract(sin(atan(p.y, p.x) * 41.0) * 93.7);
+		base = mix(vec3(0.82, 0.19, 0.004) * fleck, vec3(0.34, 0.03, 0.002), smoothstep(0.45, 0.72, r));
+		base = mix(vec3(0.004), base, smoothstep(0.30, 0.35, r));
+		base = mix(base, vec3(0.50, 0.38, 0.34), smoothstep(0.72, 0.77, r));
+		base = mix(base, vec3(0.9), 1.0 - smoothstep(0.07, 0.11, length(p - vec2(0.16, 0.2))));
+		rough = r < 0.72 ? 0.08 : 0.6;
+		specular = 0.5;
+	} else {
+		rough = 0.5;
 		specular = 0.3;
 	}
-	if (kind == 3) {
-		rough = 0.07;
-		specular = 0.6;
-		EMISSION = COLOR.rgb * 0.16;
-	}
 	ALBEDO = base;
-	// Sky and road bounce light back into the soft underside.
-	if (kind != 3) {
-		EMISSION = base * 0.09;
-	}
 	ROUGHNESS = rough;
 	SPECULAR = specular;
+	// Warm light bounced off the road, so the shaded side still reads.
+	EMISSION = base * (kind == 3 ? 0.18 : 0.07) * vec3(1.15, 1.0, 0.85);
 	// Low sun shows through the flight feathers.
 	if (kind == 1) {
-		BACKLIGHT = base * vec3(0.45, 0.34, 0.26) * step(0.5, abs(at.x) / 9.0);
+		BACKLIGHT = base * vec3(0.55, 0.40, 0.28);
 	}
 }
 """
@@ -125,53 +96,79 @@ void fragment() {
 func _ready() -> void:
 	_model = Kit.part("pigeon")
 	add_child(_model)
-	_dress(_model)
-	for id in ["wing_l", "wing_r"]:
-		_wings.append(_model.find_child(id, true, false))
+	_skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
+	_player = _model.find_children("*", "AnimationPlayer", true, false)[0]
+	_player.play(_player.get_animation_list()[0])
+	_player.pause()
+	_dress()
 	visible = false
 	for light in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
 		if light.shadow_enabled:
 			sun = light.global_basis.z.normalized()
+	# A soft warm fill from the camera's side, on the bird and nothing else.
+	_fill = DirectionalLight3D.new()
+	_fill.light_color = Color(1.0, 0.80, 0.56)
+	_fill.light_energy = 0.95
+	_fill.light_specular = 0.2
+	_fill.light_cull_mask = BIRD_LAYER
+	_fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(_fill)
 
 ## Swap the model's plain surfaces for the feather shader, by surface name.
-## Wings and body have their own copies, because they bend differently.
-func _dress(model: Node3D) -> void:
+func _dress() -> void:
 	var shader := Shader.new()
 	shader.code = FEATHERS
-	const KINDS := {"plumage": 0, "vane": 1, "bare": 2, "eye": 3}
+	const KINDS := {"body": 0, "wing": 0, "feeathers": 1, "Material_001": 3, "Material.001": 3}
 	const MAPS := {0: "pigeon_body", 1: "pigeon_vane"}
-	for mesh in model.find_children("*", "MeshInstance3D", true, false):
-		mesh.extra_cull_margin = 30.0
-		var wing: bool = str(mesh.name).begins_with("wing")
+	for mesh in _model.find_children("*", "MeshInstance3D", true, false):
+		mesh.layers |= BIRD_LAYER
+		mesh.extra_cull_margin = 40.0
 		for i in mesh.mesh.get_surface_count():
-			var kind: int = KINDS.get(mesh.mesh.surface_get_name(i), 2)
+			var kind: int = KINDS.get(mesh.mesh.surface_get_name(i), 0)
 			var material := ShaderMaterial.new()
 			material.shader = shader
 			material.set_shader_parameter("kind", kind)
-			material.set_shader_parameter("neck_here", not wing)
 			if MAPS.has(kind):
 				material.set_shader_parameter("grain", load(Kit.DIR + MAPS[kind] + "_d.png"))
 				material.set_shader_parameter("relief", load(Kit.DIR + MAPS[kind] + "_n.png"))
-			material.set_meta("wing", wing)
 			mesh.set_surface_override_material(i, material)
-			_skins.append(material)
 
-## lift: shoulder angle. bend: how far the hand trails it. fold: 0 open.
-func _pose(lift: float, bend: float, fold: float, sweep: float, flutter: float, neck: float) -> void:
-	_neck = neck
-	for i in range(_wings.size()):
-		var side := -1.0 if i == 0 else 1.0
-		_wings[i].rotation = Vector3(sweep * 0.25, -side * sweep, side * lift)
-	for m in _skins:
-		var wing: bool = m.get_meta("wing")
-		m.set_shader_parameter("bend", bend if wing else 0.0)
-		m.set_shader_parameter("fold", fold if wing else 0.0)
-		m.set_shader_parameter("flutter", flutter if wing else 0.0)
-		m.set_shader_parameter("neck", 0.0 if wing else neck)
+## Turn a bone by `angle` about an axis of the rig (+x its left, +y up, +z
+## ahead), on top of whatever the animation has set this frame.
+func _turn(bone: String, axis: Vector3, angle: float) -> void:
+	var i := _skeleton.find_bone(bone)
+	if i < 0 or is_zero_approx(angle):
+		return
+	var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(i)).basis.get_rotation_quaternion()
+	var now := _skeleton.get_bone_global_pose(i).basis.get_rotation_quaternion()
+	_skeleton.set_bone_pose_rotation(i, above.inverse() * Quaternion(axis, angle) * now)
+
+## at: seconds into the animation. sweep: wings drawn back. neck: bowed.
+## talons: legs thrown forward. gape: bill open.
+func _pose(at: float, sweep: float, neck: float, talons: float, gape: float) -> void:
+	# The importer drops tracks that never change (legs, neck, bill), so the
+	# offsets below would pile up frame on frame without this.
+	_skeleton.reset_bone_poses()
+	_player.seek(at, true)
+	for side in [["_L", 1.0], ["_R", -1.0]]:
+		_turn("Wing" + side[0], Vector3.UP, side[1] * sweep * 0.65)
+		_turn("Wing_001" + side[0], Vector3.UP, side[1] * sweep * 0.45)
+		_turn("Wing_002" + side[0], Vector3.UP, side[1] * sweep * 0.35)
+		_turn("thigh" + side[0], Vector3.RIGHT, -talons * 0.5)
+		_turn("foot" + side[0], Vector3.RIGHT, -talons * 0.1)
+	neck -= 0.45          # the rig rests with its head hung; a pigeon carries it high
+	_turn("neck_001", Vector3.RIGHT, neck * 0.55)
+	_turn("neck_002", Vector3.RIGHT, neck * 0.45)
+	_turn("head", Vector3.RIGHT, neck * 0.2)
+	_turn("beak_001_B", Vector3.RIGHT, gape * 0.45)
+
+## The time of a point in the beat: 0 wings up, 0.5 wings down.
+func _beat(beats: float) -> float:
+	return BEAT_FROM + fposmod(beats, 1.0) * BEAT_LENGTH
 
 func bill() -> Vector3:
-	var q := BILL - NECK
-	return global_transform * (NECK + Vector3(0, q.y * cos(_neck) + q.z * sin(_neck), q.z * cos(_neck) - q.y * sin(_neck)))
+	var i := _skeleton.find_bone("beak_002_T")
+	return _skeleton.global_transform * _skeleton.get_bone_global_pose(i).origin
 
 ## Where it lands, or means to.
 func perch() -> Vector3:
@@ -180,7 +177,7 @@ func perch() -> Vector3:
 ## Where the camera should look: the shadow first, then the bird itself.
 func focus(t: float) -> Vector3:
 	# The eye lifts to meet the bird as it comes out of the sun.
-	return _perch.lerp(global_position, 0.5 * smoothstep(GUST * 0.4, GUST * 0.85, t))
+	return _perch.lerp(global_position, 0.5 * smoothstep(GUST * 0.25, GUST * 0.7, t))
 
 func fly(t: float, drivers: Array[Node3D]) -> void:
 	visible = t < GONE
@@ -195,7 +192,7 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 	if stage == 0.0:
 		stage = 1.0 if stage_lane <= 0.0 else -1.0
 	# It lands three-quarters on to the camera, so the eye and bill are in view.
-	var face := (-ahead * cos(0.9) - right * stage * sin(0.9)).normalized()
+	var face := (-ahead * cos(0.95) + right * stage * sin(0.95)).normalized()
 	var swing := PI + wrapf(atan2(-face.x, -face.z) - atan2(ahead.x, ahead.z), -PI, PI)
 	var roll := 0.0
 	if t < GUST:
@@ -211,11 +208,11 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		var flare := smoothstep(0.80, 0.99, u)
 		_pitch = lerpf(-0.65, 0.75, flare)
 		roll = 0.55 * sin(smoothstep(0.05, 0.92, u) * PI)
-		# Wings shut for the stoop, then thrown open and up.
-		_pose(lerpf(0.25, 1.05, flare), lerpf(-0.1, 0.7, flare), lerpf(1.25, 0.0, flare), lerpf(0.55, -0.15, flare), 0.25 + 0.35 * flare, -0.35 * flare)
+		# Wings drawn back for the stoop, then thrown up and open, talons first.
+		_pose(lerpf(LEVEL, RAISED, flare), lerpf(1.0, 0.0, flare), -0.15 * flare, flare, 0.3 + 0.5 * flare)
 	elif t < LIFT:
 		if t < TAKE:
-			_perch = prey.global_position - face * 9.0
+			_perch = prey.global_position - face * REACH
 		var down := smoothstep(GUST, TAKE - 0.18, t)
 		var from := pip.global_position + ahead * 9.0
 		from = Vector3(from.x, 15.0 + prey.global_position.y, from.z)
@@ -224,15 +221,15 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		# It comes down turning, to face him.
 		turn += swing
 		roll = 0.35 * sin(down * PI)
-		var beat := (t - GUST) * TAU * 4.4
 		var beating := 1.0 - smoothstep(TAKE - 0.25, TAKE, t)
-		var settle := 1.0 - beating
 		var peck := smoothstep(TAKE - 0.16, TAKE, t) * (1.0 - smoothstep(TAKE + 0.06, TAKE + 0.42, t))
 		var gulp := smoothstep(TAKE + 0.25, TAKE + 0.5, t)
-		_pitch = lerpf(0.75, 0.0, down) - peck * 0.30 + gulp * 0.12
+		_pitch = lerpf(0.75, 0.0, down) - peck * 0.55 + gulp * 0.12
 		# The first stroke is the gust; on the ground it keeps the wings raised.
-		_pose(lerpf(0.95 * cos(beat), 0.62 + 0.08 * sin(t * 9.0), settle), lerpf(0.75 * sin(beat), 0.35, settle),
-			0.55 * settle, 0.1 * settle, lerpf(0.6, 0.12, settle), lerpf(-0.35, 0.25, down) + peck * 0.72 - gulp * 0.45)
+		var wings := _beat((t - GUST) * 3.6) if beating > 0.5 else RAISED + 0.05 * sin(t * 9.0)
+		# The bill gapes on the way down and shuts on him.
+		var gape := 0.8 * (1.0 - smoothstep(TAKE - 0.04, TAKE, t)) + 0.3 * smoothstep(TAKE - 0.04, TAKE, t)
+		_pose(wings, 0.0, lerpf(-0.15, 0.15, down) + peck * 1.7 - gulp * 0.2, 1.0 - down, gape)
 		_left = global_position
 	else:
 		var w := t - LIFT
@@ -241,12 +238,15 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		var climb := maxf(0.0, w - 0.15)
 		# Straight over the camera's shoulder and out: it leaves the way it faces.
 		global_position = _left - Vector3.UP * crouch - ahead * (10.0 * climb + 16.0 * climb * climb) + Vector3.UP * (13.0 * climb + 11.0 * climb * climb)
-		var beat := climb * TAU * 4.8
 		var up := smoothstep(0.0, 0.25, climb)
 		_pitch = lerpf(0.05, 0.45, up)
 		roll = -0.25 * smoothstep(0.5, 1.4, climb)
-		_pose(lerpf(0.65, 0.15 + 0.95 * cos(beat), up), lerpf(0.35, 0.8 * sin(beat), up), 0.45 * (1.0 - up), 0.0, 0.5 * up, -0.2)
+		_pose(RAISED if climb <= 0.0 else _beat(climb * 3.8), 0.0, -0.1, 0.0, 0.3)
 	global_basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, _pitch) * Basis(Vector3.BACK, roll)
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var from := cam.global_position - global_position
+		_fill.look_at_from_position(global_position + from.normalized() * 30.0 - Vector3.UP * 8.0, global_position)
 	_carry(t, prey)
 
 ## Onyx goes from his seat to the bill. His cart is left where it stood.
