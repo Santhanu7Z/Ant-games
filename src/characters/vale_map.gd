@@ -40,11 +40,11 @@ static func _cord() -> ArrayMesh:
 			var t := float(i) / STEPS
 			var angle := TAU * 7.0 * t + PI * ply
 			var radial := Vector3(cos(angle), 0, sin(angle))
-			var centre := Vector3.UP * (t - 0.5) + radial * 0.0019
+			var centre := Vector3.UP * (t - 0.5) + radial * 0.0025
 			for j in SIDES:
 				var normal := radial.rotated(Vector3.UP, TAU * j / SIDES)
 				mesh_builder.set_normal(normal)
-				mesh_builder.set_color(Color("ffdfa0") if ply == 0 else Color("fff6df"))
+				mesh_builder.set_color(Color("865022") if ply == 0 else Color("fff6df"))
 				mesh_builder.add_vertex(centre + normal * 0.0022)
 				if i < STEPS:
 					var a := base + i * SIDES + j
@@ -62,7 +62,7 @@ func setup(rig: Skeleton3D, motion: Blender, life: SkeletonModifier3D) -> void:
 	var thread := _silk(Color("ffe8c2"))
 	thread.vertex_color_use_as_albedo = true
 	thread.roughness = 0.36
-	thread.emission_energy_multiplier = 0.29
+	thread.emission_energy_multiplier = 0.12
 	silk.surface_set_material(0, thread)
 	for route in ROUTES:
 		_threads.append(_piece(silk))

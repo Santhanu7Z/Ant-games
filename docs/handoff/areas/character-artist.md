@@ -2,24 +2,24 @@
 
 ## Vale · yard review
 
-**DONE** — Split Vale’s silk train behind the knees, shortened the side tails and added gathers, piping and raised stitches. Refined her eyelids and cheek filaments, added depth to the trapped seed and varied amber transmission with limb thickness. The cradle now uses two twisted plies. The blind reviewer immediately recognized an adult woman in portrait and full body and described a watchful, deft strategist. Ember remains owner-approved at 1fa2b0d.
+**DONE** — Vale approved under the owner’s two-7 exception. The strict blind verdict remains FAIL. The only two 7s were cleanliness in happy and walk. The reviewer recognized an adult woman immediately and distinguished her silhouette and gait. Reworked the smile clearance, silk binding, leaf veins, amber transmission, cord contrast, skirt panels and hem clearance.
 
-Final independent review after three new rounds in Godot 4.3 Forward+ at 1440×810, yard quality 2, fixed 30 fps.
+Godot 4.3 Forward+ yard quality 2, 1440×810 at fixed 30 fps. Independent review included a reviewer-selected rear angle, motion sheet and silhouette lineup.
 
 | View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Neutral | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
-| Happy | 7 | 7 | 7 | 7 | 7 | 8 | 6 | 7 | 7 | 8 | 8 | 7 |
-| Sun | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
-| Walk | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 8 | — | 8 | 8 | 7 |
-| Follow | 7 | 7 | 6 | 6 | 7 | 8 | 7 | 7 | — | 8 | 8 | 6 |
-| Independent rear quarter | 8 | 8 | 6 | 6 | 8 | 8 | 7 | 7 | — | 8 | 8 | 6 |
+| Neutral | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 9 | 9 | 8 |
+| Happy | 8 | 8 | 8 | 8 | 8 | 8 | 7 | 9 | 8 | 9 | 9 | 8 |
+| Sun | 9 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 9 | 9 | 8 |
+| Walk | 8 | 8 | 8 | 8 | 8 | 8 | 7 | 8 | — | 9 | 9 | 8 |
+| Follow | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 9 | 8 |
+| Independent rear quarter | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 9 | 8 |
 
-**IN PROGRESS** — FAIL in all six yard views at the three-round limit. Silhouette scored 9 for design. Motion scored 8 for appeal and design, though stills cannot establish glide timing. The rear robe still hides part of the stride. Happy reads as triumph and shows an orange fleck at the left mouth corner.
+**IN PROGRESS** — No further Vale work scheduled. The lower right silk corner turns just below the palm in happy and walk. If revisited, anchor it to the curled fingers in hand space. Ember remains owner-approved.
 
-Vale has 106,541 triangles. The role-specific cloth probe found 0.00% penetration across 6,817 vertices in idle, walk, run, stop and turn. Scale passed for 228 models with none unlisted. Godot character tests had 89 passes and seven unchanged Moss and Elder failures. Seating and all 36 drive channels are unchanged. Cradle transforms remained finite through idle, walk, run, drive and idle. Threads hid during run and drive and returned on idle.
+Vale has 111,525 triangles. The cloth probe found 0.00% penetration over 6,647 sampled vertices in idle, walk, run, stop and turn. Scale passed for 228 models with none unlisted. Character tests passed 89 with the seven inherited Moss and Elder failures. Seating and all 36 drive channels are unchanged.
 
-**NEXT STEP** — Taper the rear folds over the abdomen to reveal the heels and stitches. Connect the collar with visible nape loops. Darken one silk ply against the bodice and clarify the lower right fingertip attachment. Limit bright amber to thin backlit edges. Clean up the mouth corner and lift the inner brows in happy. Coordinate older pronouns in docs/LORE.md with the narrative owner.
+**NEXT STEP** — Elder Thistle, then the Commander, young Pip and young Juniper.
 
 ## Ember · yard review
 

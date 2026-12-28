@@ -85,7 +85,7 @@ class Vale(Body):
             d = d - 0.0055 * smooth(0.004, -0.004, edge)
             # Blend shallow dimples into the mask under the moving lip corners.
             corner = (a[:, 0] - 0.037)**2 + (a[:, 1]+0.097)**2
-            d += 0.005 * np.exp(-corner/0.00020) * smooth(-0.055, -0.10, q[:, 2])
+            d += 0.0018 * np.exp(-corner/0.00020) * smooth(-0.055, -0.10, q[:, 2])
             lower_lip = (q[:, 1] + 0.115 - 3.5 * q[:, 0]**2) / 0.009
             d -= 0.003 * np.exp(-lower_lip**2 - (q[:, 0]/0.033)**4) * smooth(-0.055, -0.10, q[:, 2])
             if carve:
@@ -124,7 +124,7 @@ class Vale(Body):
                 col = mix(col, srgb("#ffe5a2"), front * mark * 0.60)
             # Warm contact shade where the paired pincers meet the cheek.
             base = np.linalg.norm((q[:, :2] - [0.057, -0.106])/[0.022, 0.019], axis=1)
-            col *= (1 - 0.68 * front * np.exp(-base*base))[:, None]
+            col *= (1 - 0.86 * front * np.exp(-base*base))[:, None]
             # The seed and its tuft sit behind the curved rear surface.
             back = smooth(0.055, 0.115, q[:, 2])
             tuft = np.exp(-((q[:, 0]/0.008)**2 + ((q[:, 1]-0.052)/0.019)**2))
@@ -182,6 +182,13 @@ class Vale(Body):
             self.both(sweep([root, root + [0.011, 0.003, -0.012],
                              root + [0.025 - 0.004*i, 0.016 + 0.003*i, -0.024]],
                             [0.0042, 0.0028, 0.0004], ink, HUSK, "lid_u_r", sides=8))
+
+    def _mouth(self):
+        super()._mouth()
+        # Allow for the chord between the smile and open-mouth morphs
+        # crossing the curved cheek. Keep lip and opening together.
+        for part in self.mouth:
+            part.move(t=(0, 0, -0.0025))
 
     def _pincers(self):
         # Dark inner cutting edges on translucent honey tips.
@@ -241,7 +248,7 @@ class Vale(Body):
                                    caps=False, up=(0, 1, 0), squash=(0.64, 1.15)))
         self.cape = []
         # Three long panels of different length fall from the sash: a full one on her right, a slip on her left, a train behind.
-        for k, (a0, wide, ln, flare, seed) in enumerate(((1.50, 1.12, 0.535, 0.135, 1), (-1.40, 0.88, 0.420, 0.112, 2), (np.pi, 2.20, 0.564, 0.137, 3))):
+        for k, (a0, wide, ln, flare, seed) in enumerate(((1.50, 1.12, 0.535, 0.135, 1), (-1.40, 0.88, 0.420, 0.112, 2), (np.pi, 1.96, 0.529, 0.149, 3))):
             rear = k == 2
 
             def place(s, v, a0=a0, wide=wide, ln=ln, flare=flare, seed=seed, rear=rear):
@@ -255,9 +262,10 @@ class Vale(Body):
                 if rear:
                     # Rise from the sash over the tip of the upturned abdomen.
                     # Keep the peak above it before the first swinging joint.
-                    hood = np.exp(-(s * 1.32)**2)
+                    hood = np.exp(-(s * 1.48)**2)
                     r += (0.255 * smooth(0.0, 0.18, v) + 0.052 * np.exp(-((v-0.19)/0.15)**2)) * hood
                     y += 0.213 * np.sin(np.pi * np.clip(v/0.26, 0, 1)) * hood
+                    y += 0.13 * smooth(0.29, 1.0, v) * hood
                     y += v*v * (0.127 * smooth(-0.86, 0.32, s) - 0.020)
                     pleat += 0.020 * np.cos(19*s + 1.8*v) * smooth(0.02, 0.20, v)
                     pleat += 0.034 * np.sin(14*s - v*3.2) * smooth(0.10, 0.45, v)
@@ -276,7 +284,7 @@ class Vale(Body):
                 # its embroidery share the same cut and skinning.
                 if not rear:
                     return place(s, v)
-                slit = -0.05 + 0.66 * smooth(0.25, 0.83, v)
+                slit = -0.05 + 0.77 * smooth(0.21, 0.72, v)
                 x = side * (slit + (1-slit) * (s+1)*0.5)
                 p = place(x, v)
                 p[:, 2] += side * 0.006 * (1-s) * 0.5
@@ -297,7 +305,7 @@ class Vale(Body):
             # A second, shorter bias-cut layer falls from the same spring chain.
             def cut_length(s, rear=rear, seed=seed):
                 length = 0.53 + 0.13*s + 0.034*np.sin(7*s + seed)
-                return length - 0.13*np.exp(-((s+0.05)/0.45)**2) if rear else length
+                return 0.33 + 0.26*s*s + 0.09*s + 0.035*np.cos(11*s) if rear else length
 
             def overlay(u, v):
                 s = 2*u - 1
@@ -315,10 +323,12 @@ class Vale(Body):
 
             def border(uv):
                 u, v = uv.T
-                base = mix(np.tile(SILK, (len(u), 1)), JADE, 0.15 + 0.79*smooth(0.66, 0.95, v))
+                base = mix(np.tile(SILK, (len(u), 1)), JADE, 0.07 + 0.89*smooth(0.42, 0.92, v))
                 s = u*2 - 1
                 fold = np.sin(17*s + 2*np.sin(3*s + v) - 3.1*v + seed)
                 base *= (0.78 + 0.22*fold)[:, None]
+                petal = np.sin(19*s + 4*v)**2 + ((v-0.675)/0.102)**2
+                base = mix(base, THREAD, 0.84*smooth(0.65, 0.12, petal))
                 trim = smooth(0.92, 0.985, v) + 0.55*np.exp(-((v-0.83)/0.022)**2)
                 return mix(base, srgb("#d3b878"), trim)
 
@@ -354,12 +364,19 @@ class Vale(Body):
 
     def _collar(self):
         """Two living leaves folded and stitched, as her people build: high on her right, low on her left."""
-        for az0, az1, h, hue in ((0.35, 3.05, 0.150, LEAF_G), (-0.30, -2.70, 0.085, LEAF_G * 0.85)):
+        # The folded leaf bases tuck into a silk binding anchored to the chest.
+        phi = np.linspace(0, 2*np.pi, 73)
+        for i in range(3):
+            height = 1.144 + 0.008*i - 0.013*np.cos(phi)
+            band, _ = self.around(phi, height, 0.022)
+            self.body.append(sweep(band, [0.009]*len(phi), (JADE, THREAD, LEAF_G)[i],
+                                   CLOTH, "chest", sides=7, caps=False, up=(0, 1, 0)))
+        for az0, az1, h, hue in ((0.35, 3.19, 0.150, LEAF_G), (-0.30, -3.11, 0.085, LEAF_G * 0.85)):
             def fold(u, v, az0=az0, az1=az1, h=h):
                 a = az0 + (az1 - az0) * u
                 q, d = self.around(a, np.full(len(u), 1.172), 0.012)
                 tall = h * np.sin(np.pi * np.clip(u * 0.92 + 0.04, 0, 1)) ** 0.55
-                return q + d * (0.018 + 0.080 * v ** 1.2 + 0.028 * np.sin(np.pi * v) * smooth(0.44, 0.83, v))[:, None] + np.outer(tall * v - 0.020, (0, 1, 0)) - np.outer(0.012 * v ** 4, (0, 1, 0))
+                return q + d * (0.003 + 0.095 * v ** 1.2 + 0.028 * np.sin(np.pi * v) * smooth(0.44, 0.83, v))[:, None] + np.outer(tall * v - 0.020, (0, 1, 0)) - np.outer(0.012 * v ** 4, (0, 1, 0))
 
             def dye(uv, hue=hue):
                 s = uv[:, 1]
@@ -368,11 +385,18 @@ class Vale(Body):
                 c = mix(c, hue * 1.8 + 0.02, vein * 0.5)
                 return mix(c, srgb("#8a6a2a"), smooth(0.93, 1.0, s) * 0.8)
             self.body.append(sheet(fold, 40, 12, 0.0055, dye, LEAF, "chest"))
-        # Silk stitches hold the two leaves in front and behind.
-        for a in (3.35,):
+            # Raised branching ribs follow the leaf surface out from the binding.
+            for rib in range(1, 8):
+                t = np.linspace(0, 1, 9)
+                path = fold(rib/9 + 0.115*t, 0.04 + t*0.87)
+                path[:, 1] += 0.003
+                self.body.append(sweep(path, 0.0028 - 0.0023*t, srgb("#84b568"),
+                                       LEAF, "chest", sides=5, up=(0, 1, 0)))
+        # Silk stitches bind the leaves at the nape.
+        for a in (np.pi,):
             for i in range(4):
-                q, d = self.around(np.array([a - 0.16, a + 0.16]), np.array([1.158 + 0.010 * i, 1.166 + 0.010 * i]), 0.024 + 0.010 * i * 0.5)
-                self.body.append(sweep(list(q), [0.0036, 0.0036], THREAD, CLOTH, "chest", sides=5))
+                q, d = self.around(np.array([a - 0.16, a + 0.16]), np.array([1.158 + 0.010 * i, 1.166 + 0.010 * i]), 0.028 + 0.012 * i)
+                self.body.append(sweep(list(q), [0.0045, 0.0045], THREAD, CLOTH, "chest", sides=5))
 
     def _shuttle(self):
         """Tools of a weaver at the sash: a thorn needle, a bobbin of silk, a knotted map-string with a bead for each colony."""

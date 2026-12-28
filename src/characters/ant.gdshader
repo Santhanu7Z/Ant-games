@@ -308,9 +308,9 @@ void fragment() {
 			honey *= mix(0.78, 1.17, taper) * mix(vec3(1.0), transmission, 0.73 * limb);
 			col *= mix(vec3(1.0), transmission, 0.54 * limb);
 			col *= mix(vec3(0.68, 0.47, 0.36), vec3(1.0), taper);
-			col = mix(col, honey * (0.52 + 0.5 * COLOR.g), 0.42 * body);
+			col = mix(col, honey * (0.52 + 0.5 * COLOR.g), 0.32 * body);
 			col += vec3(0.20, 0.115, 0.032) * inclusion * body;
-			EMISSION += honey * body * ao * (0.15 + 0.24 * side_light + thin * 0.70);
+			EMISSION += honey * body * ao * (0.105 + 0.18 * side_light + thin * 0.44 * side_light);
 			// Project a suspended seed below the rear crown. The deeper soft
 			// shadow travels farther than the seed when the camera moves.
 			vec2 shift = clamp(view_dir_flat(VIEW) - NORMAL.xy, vec2(-0.8), vec2(0.8));
@@ -324,7 +324,7 @@ void fragment() {
 			col = mix(col, vec3(0.12, 0.041, 0.008), absorb);
 			EMISSION *= 1.0 - absorb;
 			EMISSION += vec3(0.135, 0.068, 0.013) * seed * mask * side_light;
-			BACKLIGHT = honey * 0.57 * (1.0 - absorb);
+			BACKLIGHT = honey * 0.26 * (1.0 - absorb);
 			CLEARCOAT_ROUGHNESS = 0.34;
 			ROUGHNESS = clamp(ROUGHNESS + 0.16 * wear, 0.30, 0.57);
 			RIM *= 0.32;
