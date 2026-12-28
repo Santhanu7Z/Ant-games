@@ -453,7 +453,12 @@ def seed_ladder(m, h):
     for i in range(13):
         p = (path[i//2] + path[(i+1)//2]) * .5 + front * .16
         reach = .445 + .024 * math.sin(i * 2.4)
-        strand([p - side * reach, p + UP * (.035 * math.sin(i)), p + side * reach], .048, "#814329")
+        rung_start = len(m.f)
+        m.twig(p - side * reach, p + side * reach, .049, "#814329", 10, 12, .024, 1, col2="#522c15", ends="#d9ae73")
+        # The cut twig and its knots must sway with the ladder.
+        for face in range(rung_start, len(m.f)):
+            m.m[face] = "plant"
+            m.uv[face] = [NEUTRAL] * len(m.f[face])
         for sign in (-1, 1):
             peg = p + side * sign * reach
             strand([peg - side * .02, peg, peg + side * .02], .052, "#db9944")
@@ -506,7 +511,7 @@ def seed_ladder(m, h):
         strand([lip + d * (.29 - .165*t*t) - UP*.36*t for t in np.linspace(-.08,1,15)], .020, "#693616")
     for j in range(10):
         r = .29 - .165*(j/9)**2
-        strand([lip-UP*j*.039+(side*math.cos(a)+front*math.sin(a))*(r+.033*math.cos(a*6+j*math.pi))
+        strand([lip-UP*(j*.039+.013*math.sin(a*3+j*.42))+(side*math.cos(a)+front*math.sin(a))*(r+.033*math.cos(a*6+j*math.pi)+.016*math.sin(a*3+j*.39))
                 for a in np.linspace(0,TAU,97)], .020, "#da8830" if j%3 else "#ad4f25")
     # A pair of twisted reeds binds the cut uprights at the rim.
     for phase in (0, math.pi):

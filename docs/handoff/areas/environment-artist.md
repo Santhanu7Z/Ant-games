@@ -262,3 +262,15 @@ Godot 4.3 Forward+ quality 2 at 1280×720, wait=0. Use ground at (1.55, 0.29, -0
 |Hill, finer filaments at 56479e8|8|8|7|7|8|8|7|7|8|8|FAIL|
 
 After the clover rebuild, 54 checks passed without script errors and 206 models passed scale. The dummy renderer still logs null meshes.
+
+### Hill and oak review · visual gate open
+
+S4 keeps the fixed calibration camera and six separated heads. The lift has cut twig rungs, loose fibres, twisted rope, a bound rim and alternating over-under basket reeds. The rungs use the plant shader to follow the stalk in wind. Violets have sculpted anthers and raised nectar guides. The second bloom catches the sun. A closer oak study at (-164, 72, -181) toward (-218, 109, -261), 59°, failed and is unsuitable as the opening camera.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|Hill S4, 1280×720|8|8|7|7|8|8|7|8|8|8|FAIL|
+|Oak platform study|7|7|6|6|7|7|6|7|8|6|FAIL|
+|Back, ground review at 640×360|8|8|8|8|8|8|8|—|9|8|PASS|
+
+Escalation after repeated failures. S4 still shows pointed grass at bottom centre, hard clover margins on the right and stippled fine filaments. The oak needs less luminous awnings, sculpted fungus undersides and readable landings. Home and nest regression sign-off remains open. Preserve the approved workshop and ground cameras. Godot 4.3 Forward+ quality 2 hill capture logged no errors. Environment, wake, dandelion hill, pond mirror and shared materials passed 54/54 with no script errors. Headless dummy rendering logged 81 null mesh parameters. Scale passed 206/206.

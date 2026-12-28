@@ -220,9 +220,9 @@ const SPECIMENS = [
 	["dandelion", 22.5, 2.0, 1.0], ["dandelion", -13.5, 12.0, 1.0], ["dandelion", 6.6, -34.4, 0.9], ["dandelion", 21.4, -17.0, 0.45],
 	["daisy_b", 13.6, 11.8, 0.36], ["daisy_b", 15.6, 11.4, 0.43], ["daisy_a", 18.8, 12.0, 0.35], ["daisy_b", 12.2, 9.4, 0.34], ["violet", 11.6, 13.2, 0.84], ["violet", 12.5, 12.5, 0.61], ["violet", 14.6, 12.6, 0.65], ["violet", 16.8, 12.2, 0.72], ["violet", 13.2, 10.6, 0.68],
 	# Fixed yaw on the hill keeps seed heads clear of their neighbours as they sway.
-	["dandelion_puff", 17.5, 7.0, 0.78, 0.0], ["dandelion_puff", 19.0, 4.2, 1.15, 2.0],
-	["dandelion_puff", 11.4, 6.55, 0.99, 2.2, "dandelion_harvest"], ["dandelion_puff", 21.0, 9.6, 0.93, 0.0],
-	["dandelion_puff", 12.6, 8.6, 0.50, 2.0], ["dandelion_puff", 23.6, 11.6, 1.38, 0.0],
+	["dandelion_puff", 17.5, 7.0, 0.72, 0.0], ["dandelion_puff", 19.0, 4.2, 1.04, 2.0],
+	["dandelion_puff", 11.8, 6.55, 0.91, 2.2, "dandelion_harvest"], ["dandelion_puff", 21.0, 9.6, 1.06, 0.0],
+	["dandelion_puff", 12.6, 8.6, 0.50, 2.0], ["dandelion_puff", 25.8, 11.6, 1.28, 0.0],
 	["dandelion", 16.0, 4.4, 0.62], ["dandelion", 13.0, 6.0, 0.55],
 	["dandelion_puff", -20.0, -3.4, 1.0], ["dandelion_puff", 24.5, -34.5, 1.0], ["dandelion_puff", 34.5, -5.6, 1.0],
 	["shrooms_a", -4.6, -7.6, 0.62], ["plum_a", -3.6, -12.9, 0.7], ["plum_a", 4.9, -13.6, 0.8], ["shrooms_a", 4.5, 6.4, 0.7], ["broad_a", -5.4, 1.2, 0.8], ["plum_a", -5.2, 8.0, 0.8],

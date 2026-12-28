@@ -84,7 +84,8 @@ func _carpet() -> void:
 		elif roll < 0.93:
 			low.add(_pick(["clover_low_a", "clover_low_b"]), _pose(p, rng.randf_range(0.8, 1.9), 0.2, 0.1, 0.5), _tint())
 		else:
-			low.add(_m("grass_c"), _pose(p, rng.randf_range(0.5, 1.2), 0.3), _tint(1.0))
+			var cut := lerpf(0.24, 1.0, smoothstep(2.0, 5.0, p.distance_to(Vector2(11, 13))))
+			low.add(_m("grass_c"), _pose(p, rng.randf_range(0.5, 1.2) * cut, 0.3), _tint(1.0))
 	instances += low.flush(self)
 
 func _borders() -> void:
