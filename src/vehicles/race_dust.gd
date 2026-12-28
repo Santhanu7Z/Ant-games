@@ -12,16 +12,8 @@ static var _puff: Mesh
 
 static func puff() -> Mesh:
 	if _puff == null:
-		var ramp := GradientTexture2D.new()
-		var g := Gradient.new()
-		g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-		g.colors = PackedColorArray([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0.0)])
-		ramp.gradient = g
-		ramp.fill = GradientTexture2D.FILL_RADIAL
-		ramp.fill_from = Vector2(0.5, 0.5)
-		ramp.fill_to = Vector2(0.5, 0.0)
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = ramp
+		m.albedo_texture = _wisp()
 		m.vertex_color_use_as_albedo = true
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -29,7 +21,7 @@ static func puff() -> Mesh:
 		m.roughness = 1.0
 		m.metallic_specular = 0.0
 		m.backlight_enabled = true
-		m.backlight = Color(0.9, 0.72, 0.45)
+		m.backlight = Color(0.36, 0.31, 0.24)
 		m.proximity_fade_enabled = true
 		m.proximity_fade_distance = 0.35
 		var quad := QuadMesh.new()
@@ -37,6 +29,23 @@ static func puff() -> Mesh:
 		quad.material = m
 		_puff = quad
 	return _puff
+
+## A torn wisp, not a disc: noise eats into a soft round fall-off.
+static func _wisp() -> Texture2D:
+	const SIZE := 128
+	var noise := FastNoiseLite.new()
+	noise.seed = 4
+	noise.frequency = 0.022
+	noise.fractal_octaves = 4
+	var image := Image.create(SIZE, SIZE, true, Image.FORMAT_RGBA8)
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var r := Vector2(x - SIZE * 0.5, y - SIZE * 0.5).length() / (SIZE * 0.5)
+			var n := noise.get_noise_2d(x, y) * 0.5 + 0.5
+			var a := clampf((1.0 - r) * 1.5 - (1.0 - n) * 1.05 + 0.12, 0.0, 1.0) * (1.0 - smoothstep(0.7, 1.0, r))
+			image.set_pixel(x, y, Color(1, 1, 1, a * 0.9))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 func _cloud(amount: int, life: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
@@ -108,7 +117,7 @@ func burst(at: Vector3, strength: float) -> void:
 ## with scraps of leaf and down in it.
 func gust(at: Vector3, ahead: Vector3) -> void:
 	for kind in range(2):
-		var p := _cloud(150 if kind == 0 else 70, 1.5 if kind == 0 else 2.4)
+		var p := _cloud(170 if kind == 0 else 70, 1.5 if kind == 0 else 2.4)
 		p.one_shot = true
 		p.explosiveness = 0.86
 		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
@@ -116,16 +125,16 @@ func gust(at: Vector3, ahead: Vector3) -> void:
 		p.emission_ring_radius = 9.0
 		p.emission_ring_inner_radius = 2.0
 		p.emission_ring_height = 0.4
-		p.direction = -ahead + Vector3.UP * (0.12 if kind == 0 else 0.5)
+		p.direction = -ahead + Vector3.UP * (0.05 if kind == 0 else 0.5)
 		p.spread = 62.0
-		p.flatness = 0.75 if kind == 0 else 0.3
+		p.flatness = 0.9 if kind == 0 else 0.3
 		p.initial_velocity_min = 12.0
 		p.initial_velocity_max = 34.0
 		p.damping_min = 14.0
 		p.damping_max = 24.0
-		p.scale_amount_min = 2.0
-		p.scale_amount_max = 5.0
-		p.color = Color(0.86, 0.72, 0.52, 0.42)
+		p.scale_amount_min = 3.0
+		p.scale_amount_max = 7.5
+		p.color = Color(0.86, 0.77, 0.64, 0.5)
 		if kind == 1:
 			p.mesh = _scrap()
 			p.gravity = Vector3(0, -7.0, 0)

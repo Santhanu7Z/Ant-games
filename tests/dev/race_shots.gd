@@ -5,6 +5,8 @@ extends SceneTree
 ##   ... d=60,700,1300                                      places on the lap, in cm
 ##   yard=0 leaves the garden out; field=1 keeps the rivals close; race=2 is without Onyx
 ##   from=-6,4,3 to=0,1,0 fov=50                           free camera, measured from Pip
+##   "views=30,5,30>0,0,0>40;-9,2,4>0,-3,0>30" about=bird  extra free cameras for every moment, from>to>fov,
+##                                                         along the road, measured from the bird or Pip
 ## Nothing is drawn while it plays: RenderingServer.render_loop_enabled is off
 ## between shots, which needs --fixed-fps (the .sh passes it).
 const Build = preload("res://src/build_design.gd")
@@ -61,6 +63,18 @@ func run() -> void:
 				if race.sim.elapsed - start > marks[i] - 1.0:
 					await process_frame
 		await _shoot("%s_%d.png" % [opts.out, i])
+		if opts.has("views"):
+			var race_eye := root.get_camera_3d()
+			var n := 0
+			for view in str(opts.views).split(";"):
+				var bits := view.split(">")
+				opts.from = bits[0]
+				opts.to = bits[1]
+				opts.fov = bits[2]
+				await _shoot("%s_%d%s.png" % [opts.out, i, char(97 + n)])
+				n += 1
+			opts.erase("from")
+			race_eye.make_current()
 	quit()
 
 func _play() -> void:
@@ -96,6 +110,8 @@ func _shoot(path: String) -> void:
 		var me = race.sim.bodies[0]
 		var ahead := Course.tangent(me.distance)
 		var turned := Transform3D(Basis(Course.normal(me.distance), Vector3.UP, -ahead), Course.point(me.distance, me.lane))
+		if opts.get("about", "") == "bird" and is_instance_valid(race._pigeon):
+			turned.origin = race._pigeon.global_position
 		cam.look_at_from_position(turned * _vec(opts.from), turned * _vec(opts.get("to", "0,1,0")))
 		cam.make_current()
 	paused = true

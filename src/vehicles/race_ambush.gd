@@ -4,7 +4,7 @@ extends RefCounted
 ## carpenter. He is dead and does not come back. Everybody else pulls up while
 ## Ember drives on. If Pip is not leading, no pigeon comes and she wins anyway.
 const Course = preload("res://src/vehicles/race_course.gd")
-const RANGE := 45.0         # cm short of the finish
+const RANGE := 75.0         # cm short of the finish: room for the bird before the arch
 ## Seconds after the shadow appears. Pip drives on until the wings open.
 const GUST_AT := 0.9
 const TAKE_AT := 1.7
@@ -50,7 +50,7 @@ func effort(sim, who: int) -> float:
 			return 1.6
 		# Over the second half she closes on whoever leads, to be right behind at the end.
 		return 1.0 + 0.4 * clampf(_gap(sim, body) / 60.0, 0.0, 1.0)
-	if at >= 0.0 and waits(sim, who):
+	if at >= 0.0 and who != victim and waits(sim, who):
 		return 0.0
 	var ember = sim.bodies.filter(func(b): return b.rider == WINNER)
 	if body.rider == PREY:
@@ -80,7 +80,7 @@ func chase(sim, who: int, dt: float) -> void:
 	if at >= 0.0 and body.rider == WINNER:
 		body.lane = move_toward(body.lane, _side * 4.5, 7.0 * dt)    # round the bird
 	if body.rider == WINNER or (body.rider == PREY and at < 0.0):
-		var push := 9.0 if at >= 0.0 else (4.0 if body.rider == WINNER else 24.0) * clampf(_gap(sim, body) / 60.0, 0.0, 1.0)
+		var push := 9.0 if at >= 0.0 else (4.0 * clampf(_gap(sim, body) / 60.0, 0.0, 1.0) if body.rider == WINNER else 26.0 * clampf(_gap(sim, body) / 14.0, 0.0, 1.0))
 		body.distance = minf(body.distance + push * dt, sim.goal)
 
 ## Called when a cart has moved: keeps it off the line until Ember is across.

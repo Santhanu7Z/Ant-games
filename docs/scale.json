@@ -80,7 +80,7 @@
     ["environment/foliage", "mushroom*", "height", 0.8, 6, "lawn mushroom"],
     ["environment/rocks", "acorn", "longest", 1.5, 3.2, "acorn"],
     ["environment/rocks", "leaf_dry*", "longest", 1.5, 9, "small dry leaf"],
-    ["vehicles/pigeon", "body", "longest", 50.0, 58.0, "rock pigeon wingspan, the whole skinned bird"],
+    ["vehicles/pigeon", "body", "longest", 60.0, 72.0, "rock pigeon wingspan, the whole skinned bird"],
     ["vehicles/wheel_button", "button", "height", 0.6, 1.2, "small shirt button"],
     ["vehicles/wheel_cap", "*", "height", 2.6, 3.3, "crown bottle cap"],
     ["vehicles/wheel_washer", "*", "height", 0.6, 2.4, "steel washer"],

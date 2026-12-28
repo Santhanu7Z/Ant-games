@@ -14,8 +14,8 @@ const TAKE: float = Ambush.TAKE_AT
 const LIFT := 2.45          # legs push off
 const GONE := 4.6
 const HIGH := 170.0         # cm up the sun's ray when the shadow first shows
-const STAND := 6.4          # body above the road when its feet are on it
-const REACH := 5.0          # how far ahead of its feet the bill comes down
+const STAND := 7.8          # body above the road when its feet are on it
+const REACH := 6.1          # how far ahead of its feet the bill comes down
 # Seconds into metarigAction_004: one full beat from the top, and two held poses.
 const BEAT_FROM := 0.4
 const BEAT_LENGTH := 1.4
@@ -84,8 +84,11 @@ void fragment() {
 	ALBEDO = base;
 	ROUGHNESS = rough;
 	SPECULAR = specular;
-	// Warm light bounced off the road, so the shaded side still reads.
-	EMISSION = base * (kind == 3 ? 0.18 : 0.07) * vec3(1.15, 1.0, 0.85);
+	// Warm light bounced off the sunlit road and lawn: strongest on what faces
+	// down, so the shaded side keeps its form instead of going flat and blue.
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	float below = 0.5 - 0.5 * dot(NORMAL, up);
+	EMISSION = base * (kind == 3 ? vec3(0.22) : mix(0.07, 0.50, below * below) * vec3(1.55, 1.0, 0.55));
 	// Low sun shows through the flight feathers.
 	if (kind == 1) {
 		BACKLIGHT = base * vec3(0.55, 0.40, 0.28);
@@ -107,8 +110,8 @@ func _ready() -> void:
 			sun = light.global_basis.z.normalized()
 	# A soft warm fill from the camera's side, on the bird and nothing else.
 	_fill = DirectionalLight3D.new()
-	_fill.light_color = Color(1.0, 0.80, 0.56)
-	_fill.light_energy = 0.95
+	_fill.light_color = Color(1.0, 0.76, 0.48)
+	_fill.light_energy = 1.5
 	_fill.light_specular = 0.2
 	_fill.light_cull_mask = BIRD_LAYER
 	_fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
@@ -144,8 +147,8 @@ func _turn(bone: String, axis: Vector3, angle: float) -> void:
 	_skeleton.set_bone_pose_rotation(i, above.inverse() * Quaternion(axis, angle) * now)
 
 ## at: seconds into the animation. sweep: wings drawn back. neck: bowed.
-## talons: legs thrown forward. gape: bill open.
-func _pose(at: float, sweep: float, neck: float, talons: float, gape: float) -> void:
+## talons: legs thrown forward. gape: bill open. glance: head turned to its left.
+func _pose(at: float, sweep: float, neck: float, talons: float, gape: float, glance: float = 0.0) -> void:
 	# The importer drops tracks that never change (legs, neck, bill), so the
 	# offsets below would pile up frame on frame without this.
 	_skeleton.reset_bone_poses()
@@ -155,20 +158,28 @@ func _pose(at: float, sweep: float, neck: float, talons: float, gape: float) -> 
 		_turn("Wing_001" + side[0], Vector3.UP, side[1] * sweep * 0.45)
 		_turn("Wing_002" + side[0], Vector3.UP, side[1] * sweep * 0.35)
 		_turn("thigh" + side[0], Vector3.RIGHT, -talons * 0.5)
+		_turn("thigh" + side[0], Vector3.BACK, side[1] * talons * 0.22)      # clear of each other
 		_turn("foot" + side[0], Vector3.RIGHT, -talons * 0.1)
 	neck -= 0.45          # the rig rests with its head hung; a pigeon carries it high
 	_turn("neck_001", Vector3.RIGHT, neck * 0.55)
 	_turn("neck_002", Vector3.RIGHT, neck * 0.45)
 	_turn("head", Vector3.RIGHT, neck * 0.2)
+	_turn("neck_002", Vector3.UP, glance * 0.5)
+	_turn("head", Vector3.UP, glance * 0.5)
 	_turn("beak_001_B", Vector3.RIGHT, gape * 0.45)
 
 ## The time of a point in the beat: 0 wings up, 0.5 wings down.
 func _beat(beats: float) -> float:
 	return BEAT_FROM + fposmod(beats, 1.0) * BEAT_LENGTH
 
+func _at(bone: String) -> Vector3:
+	return _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).origin
+
 func bill() -> Vector3:
-	var i := _skeleton.find_bone("beak_002_T")
-	return _skeleton.global_transform * _skeleton.get_bone_global_pose(i).origin
+	return _at("beak_002_T")
+
+func head() -> Vector3:
+	return _at("head")
 
 ## Where it lands, or means to.
 func perch() -> Vector3:
@@ -204,12 +215,12 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		_facing = turn
 		turn += swing
 		# Off the ray at the very end, to hang over the road in front of him.
-		global_position = (spot + sun * up / maxf(0.2, sun.y)).lerp(spot + Vector3.UP * up, smoothstep(0.86, 1.0, u))
+		global_position = (spot + sun * up / maxf(0.2, sun.y)).lerp(spot + Vector3.UP * up, smoothstep(0.70, 1.0, u))
 		var flare := smoothstep(0.80, 0.99, u)
 		_pitch = lerpf(-0.65, 0.75, flare)
 		roll = 0.55 * sin(smoothstep(0.05, 0.92, u) * PI)
 		# Wings drawn back for the stoop, then thrown up and open, talons first.
-		_pose(lerpf(LEVEL, RAISED, flare), lerpf(1.0, 0.0, flare), -0.15 * flare, flare, 0.3 + 0.5 * flare)
+		_pose(lerpf(LEVEL, RAISED, flare), lerpf(1.0, 0.0, flare), 0.55 * flare, flare, 0.3 + 0.5 * flare)
 	elif t < LIFT:
 		if t < TAKE:
 			_perch = prey.global_position - face * REACH
@@ -222,14 +233,14 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		turn += swing
 		roll = 0.35 * sin(down * PI)
 		var beating := 1.0 - smoothstep(TAKE - 0.25, TAKE, t)
-		var peck := smoothstep(TAKE - 0.16, TAKE, t) * (1.0 - smoothstep(TAKE + 0.06, TAKE + 0.42, t))
+		var peck := smoothstep(TAKE - 0.20, TAKE - 0.02, t) * (1.0 - smoothstep(TAKE - 0.02, TAKE + 0.13, t))
 		var gulp := smoothstep(TAKE + 0.25, TAKE + 0.5, t)
-		_pitch = lerpf(0.75, 0.0, down) - peck * 0.55 + gulp * 0.12
+		_pitch = lerpf(0.75, 0.0, down) - peck * 0.42 + gulp * 0.12
 		# The first stroke is the gust; on the ground it keeps the wings raised.
 		var wings := _beat((t - GUST) * 3.6) if beating > 0.5 else RAISED + 0.05 * sin(t * 9.0)
 		# The bill gapes on the way down and shuts on him.
 		var gape := 0.8 * (1.0 - smoothstep(TAKE - 0.04, TAKE, t)) + 0.3 * smoothstep(TAKE - 0.04, TAKE, t)
-		_pose(wings, 0.0, lerpf(-0.15, 0.15, down) + peck * 1.7 - gulp * 0.2, 1.0 - down, gape)
+		_pose(wings, 0.0, lerpf(0.55, 0.15, down) + peck * 1.15 - gulp * 0.2, 1.0 - down, gape, -stage * 0.55 * smoothstep(TAKE - 0.05, TAKE + 0.2, t))
 		_left = global_position
 	else:
 		var w := t - LIFT
@@ -243,6 +254,11 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		roll = -0.25 * smoothstep(0.5, 1.4, climb)
 		_pose(RAISED if climb <= 0.0 else _beat(climb * 3.8), 0.0, -0.1, 0.0, 0.3)
 	global_basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, _pitch) * Basis(Vector3.BACK, roll)
+	if t >= TAKE - 0.18 and t < LIFT:
+		# Its weight is on its feet: whatever the body does, the soles stay down.
+		var sole := minf(_at("toe_L").y, _at("toe_R").y)
+		global_position.y += (_perch.y + 0.55 - sole) * smoothstep(TAKE - 0.18, TAKE, t)
+		_left = global_position
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
 		var from := cam.global_position - global_position

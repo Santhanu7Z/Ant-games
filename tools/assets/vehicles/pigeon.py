@@ -4,13 +4,15 @@ maps, from the owner's skinned model in source/White_Pigeon.glb.
     python3 tools/assets/vehicles/pigeon.py          (needs numpy)
 
 What it does to the source:
-  * turns it to face -z, scales its wingspan to 54 cm (1 unit = 1 cm) and puts
+  * turns it to face -z, scales its wingspan to 66 cm (1 unit = 1 cm) and puts
     the origin in the middle of the body; the 75-bone rig is kept
   * repairs metarigAction.004, whose keys were written as offsets from the rest
     pose instead of bone transforms (played as they are, the bird collapses to
     a point), and drops the flight path keyed on the armature itself
   * paints rock dove colours (vertex colour, alpha = neck iridescence), writes
     feather-map UVs, and marks bill and legs as bare in UV2.x
+  * replaces the webbed legs with scaled toes and claws on the same toe bones,
+    and moves every contour feather as one piece, so none is stretched
   * drops the file's lights, empty and icosphere
 """
 import json
@@ -23,7 +25,7 @@ import numpy as np
 HERE = os.path.dirname(__file__)
 DIR = os.path.join(HERE, "../../../assets/models/vehicles")
 SOURCE = os.path.join(HERE, "source/White_Pigeon.glb")
-SPAN = 54.0
+SPAN = 66.0             # a rock dove measures 62 to 72 cm
 CENTRE = np.array([0.0, 0.065, 0.0])     # in the rig's own units
 
 
@@ -127,7 +129,7 @@ def lin(text):
     return np.array(out)
 
 
-BLUE, PALE, SLATE, BAR = lin("#677085"), lin("#858d9d"), lin("#424857"), lin("#1c1e25")
+BLUE, PALE, SLATE, BAR = lin("#6d7180"), lin("#918f97"), lin("#45464f"), lin("#1e1d22")
 RUMP, CORAL, HORN, CERE = lin("#d6d6d2"), lin("#c2534c"), lin("#2e282a"), lin("#e2dad2")
 
 
@@ -241,13 +243,18 @@ for lo, hi in zip(EDGES, EDGES[1:]):
     TRAIL.append(np.percentile(z, 2) if len(z) else 0.0)
 
 
-def wing_colour(p):
+def wing_colour(p, whole=None):
     """Pale grey wing, two black bars across the inner half, dark flight feathers."""
     x = np.abs(p[:, 0])
     lead, trail = np.interp(x, MIDS, LEAD), np.interp(x, MIDS, TRAIL)
     f = np.clip((lead - p[:, 2]) / np.maximum(lead - trail, .01), 0, 1)
     c = mix(mix(BLUE, PALE, step(.05, .3, f)), SLATE, step(.20, .29, x))
     inner = 1 - step(.175, .215, x)
+    if whole is not None:       # a feather is nearly all bar or not at all: clean bands
+        x = np.abs(whole[:, 0])
+        inner = 1 - step(.175, .215, x)
+        lead, trail = np.interp(x, MIDS, LEAD), np.interp(x, MIDS, TRAIL)
+        f = np.clip((lead - whole[:, 2]) / np.maximum(lead - trail, .01), 0, 1)
     bars = step(.40, .45, f) * (1 - step(.60, .65, f)) + step(.72, .77, f) * (1 - step(.91, .95, f))
     c = mix(c, BAR, bars * inner)
     return mix(c, BAR, step(.90, .99, f) * .8 + step(.245, .31, x) * .85)
@@ -309,7 +316,7 @@ def paint(part):
                 colour[m] = mix(c, BAR, step(.68, .76, t) * (1 - step(.93, .98, t)))
                 neck[m] = 0
             elif abs(mid[0]) > .035:
-                colour[m] = wing_colour(q) * (.93 + .14 * ((label * 0.6180339) % 1.0)) * (.9 + .16 * t)[:, None]
+                colour[m] = wing_colour(q, mid + (q - mid) * .3) * (.93 + .14 * ((label * 0.6180339) % 1.0)) * (.9 + .16 * t)[:, None]
                 neck[m] = 0
             else:
                 colour[m] *= (.92 + .16 * t)[:, None]
@@ -322,9 +329,6 @@ def paint(part):
         # plumage map: around the body's long axis, and from tail to head
         a = np.arctan2(p[:, 1] - (.06 + .5 * np.clip(p[:, 2], 0, None)), p[:, 0])
         uv = np.c_[(a + math.pi / 2) / math.tau % 1.0, np.clip((p[:, 2] + .10) / .21, 0, 1)]
-        legs = np.array([d.startswith(("t_", "toe", "foot", "shin")) and not d.startswith(("tongue", "t_feather")) for d in dom])
-        legs &= p[:, 1] < .05
-        colour[legs] = CORAL * (1 + .14 * np.sin(p[legs, 1] * 1900 + p[legs, 2] * 1300))[:, None]
         # The bill is the wedge under the blunt forehead; draw it out to a point.
         line = .0925 + (p[:, 2] - .089) * .75
         bill = (p[:, 2] > .0885) & (p[:, 1] < line) & (p[:, 1] > .075)
@@ -335,8 +339,8 @@ def paint(part):
         along = np.clip(((p - [0.0, .092, .09]) @ out) / .019, 0, 1)
         p[bill] += out * (along[bill] ** 2 * .007)[:, None]
         bill = bill | cere
-        bare[legs | bill] = 1
-        neck[legs | bill] = 0
+        bare[bill] = 1
+        neck[bill] = 0
     else:                                                # the two eyes
         for side in (p[:, 0] < 0, p[:, 0] >= 0):
             mid = p[side].mean(0)
@@ -371,6 +375,108 @@ def unwrap(part):
     for key in ("pos", "nor", "j", "w", "colour", "uv", "uv2"):
         part[key] = np.concatenate([part[key], part[key][extra]])
     part["uv"][n:, 0] += 1.0
+
+
+# -- feathers and feet --------------------------------------------------------
+BONE = {n: k for k, n in enumerate(NAMES)}
+SOLE = np.array([(to_rig @ world(n))[:3, 3] for n in joints])
+
+
+def settle_feathers(part):
+    """One weight for a whole feather. Those over the flank stay with the body
+    when the wing lifts, instead of hanging from it."""
+    labels = components(part)
+    for label in np.unique(labels):
+        m = labels == label
+        mid = part["pos"][m].mean(0)
+        if abs(mid[0]) < .048 and mid[2] > -.075 and mid[1] > .05:
+            part["j"][m], part["w"][m] = [BONE["spine_004"], 0, 0, 0], [1, 0, 0, 0]
+            continue
+        total = np.zeros(len(NAMES))
+        np.add.at(total, part["j"][m].ravel(), part["w"][m].ravel())
+        top = np.argsort(-total)[:4]
+        part["j"][m], part["w"][m] = top, total[top] / total[top].sum()
+
+
+def tube(part, points, radii, bones, paint_at, rings, sides=12, flat=1.0, bare=1.0):
+    """Skinned tube through `points`; `bones` holds one bone name for each."""
+    n = len(points) - 1
+    base = len(part["pos"])
+    path = np.array([spline(points, i / (rings - 1)) for i in range(rings)])
+    tangent = np.gradient(path, axis=0)
+    tangent /= np.linalg.norm(tangent, axis=1, keepdims=True)
+    side = np.cross([0.0, 1.0, 0.0] if abs(tangent[0][1]) < .8 else [0.0, 0.0, 1.0], tangent[0])
+    pos, nor, col, uv, j, w = [], [], [], [], [], []
+    for i in range(rings):
+        t = i / (rings - 1)
+        side = side - tangent[i] * (side @ tangent[i])
+        side /= np.linalg.norm(side)
+        up = np.cross(tangent[i], side)
+        r = float(np.interp(t * n, range(n + 1), radii))
+        shade, swell = paint_at(t)
+        k = min(int(t * n), n - 1)
+        blend = float(step(.25, .75, t * n - k))
+        for s in range(sides):
+            a = math.tau * s / sides
+            d = side * math.cos(a) + up * math.sin(a)
+            pos.append(path[i] + (side * math.cos(a) + up * math.sin(a) * flat) * r * swell)
+            nor.append(d)
+            # paler and padded below, darker plates on top
+            col.append(np.r_[shade * (1.0 + .10 * math.sin(a) * bare), 0.0])
+            uv.append([.2 + .25 * s / sides, .30 + .2 * t])
+            j.append([BONE[bones[k]], BONE[bones[k + 1]], 0, 0])
+            w.append([1 - blend, blend, 0, 0])
+    tris = []
+    for i in range(rings - 1):
+        for s in range(sides):
+            a, b = base + i * sides + s, base + i * sides + (s + 1) % sides
+            tris += [[a, b, b + sides], [a, b + sides, a + sides]]
+    pos, nor, tris = np.array(pos), np.array(nor), np.array(tris)
+    first = tris[0] - base
+    if np.cross(pos[first[1]] - pos[first[0]], pos[first[2]] - pos[first[0]]) @ nor[first[0]] < 0:
+        tris = tris[:, ::-1]
+    part["idx"] = np.concatenate([part["idx"], tris.ravel()])
+    for key, more in (("pos", pos), ("nor", nor), ("colour", np.clip(col, 0, 1)), ("uv", uv), ("uv2", np.tile([bare, 0.0], (len(pos), 1))), ("j", j), ("w", w)):
+        part[key] = np.concatenate([part[key], np.array(more, part[key].dtype)])
+
+
+def feet(part):
+    dom = np.r_[part["dom"], [""] * (len(part["pos"]) - len(part["dom"]))]
+    old = np.array([d.startswith(("t_ring", "t_index", "t_middle", "t_thumb", "toe", "foot")) for d in dom])
+    old |= np.array([d.startswith("shin") for d in dom]) & (part["pos"][:, 1] < .024)
+    tris = part["idx"].reshape(-1, 3)
+    part["idx"] = tris[~old[tris].any(1)].ravel()
+
+    def plates(count, claw=2.0):
+        def at(t):
+            if t > claw:
+                return HORN * 1.1, 1.0
+            ring = .5 + .5 * math.cos(math.tau * t * count)
+            return CORAL * (.72 + .34 * ring ** .5), .95 + .07 * ring
+        return at
+
+    for s, sign in (("_L", 1.0), ("_R", -1.0)):
+        knee, ankle, toe = SOLE[BONE["shin" + s]], SOLE[BONE["foot" + s]], SOLE[BONE["toe" + s]]
+        mid = knee + (ankle - knee) * .48
+        feathered = mix(BLUE, PALE, .35)
+        # a feathered thigh that closes round the bare shank
+        tube(part, [knee + [0, .014, .004], knee, mid, mid + (ankle - knee) * .06], [.0135, .0115, .0052, .0022],
+             ["thigh" + s, "shin" + s, "shin" + s, "shin" + s], lambda t: (feathered * (1 - .15 * t), 1.0), 14, 16, bare=0.0)
+        tube(part, [knee + (ankle - knee) * .4, ankle + (knee - ankle) * .22, ankle, toe], [.0030, .0029, .0036, .0040],
+             ["shin" + s, "shin" + s, "foot" + s, "toe" + s], plates(11), 45, 14)
+        for name, splay, r in (("t_middle", 0.0, .0026), ("t_ring", .0040, .0024), ("t_index", -.0040, .0024), ("t_thumb", 0.0, .0022)):
+            chain = [n for n in ("%s_00%d%s" % (name, k, s) for k in (1, 2, 3)) if n in BONE]
+            line = [SOLE[BONE[n]].copy() for n in chain]
+            run = line[-1] - line[-2]
+            run[1] = 0.0
+            run /= np.linalg.norm(run)
+            pad = line[-1] + run * .0085
+            claw = pad + run * .0055 - [0, .0036, 0]
+            line = [toe] + line + [pad, claw]
+            for k in range(len(line)):                  # spread, so no toe lies on another
+                line[k] = line[k] + [sign * splay * k / (len(line) - 1), .0012 if 0 < k < len(line) - 1 else 0.0, 0]
+            thick = [r * 1.15] + [r * f for f in np.linspace(1.06, .80, len(line) - 2)] + [r * .10]
+            tube(part, line, thick, ["toe" + s] + chain + [chain[-1]] * 2, plates(2.6 * len(line), 1 - .92 / (len(line) - 1)), 12 * len(line), 12, .9)
 
 
 # -- writing ------------------------------------------------------------------
@@ -462,4 +568,7 @@ for part in parts:
     paint(part)
     if part["name"] == "body":
         unwrap(part)
+        feet(part)
+    elif part["name"] == "feeathers":
+        settle_feathers(part)
 write()
