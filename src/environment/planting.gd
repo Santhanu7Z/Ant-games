@@ -109,6 +109,7 @@ func _borders() -> void:
 			var size := rng.randf_range(0.62, 0.95) + minf(d - 1.9, 5.0) * 0.07
 			if p.y > 6.0:
 				size *= 0.72
+			size *= lerpf(0.41, 1.0, smoothstep(2.6, 6.2, p.distance_to(Vector2(12, 14))))
 			tall.add(_pick(["clover_a", "clover_b", "clover_a", "clover_c"]), _pose(p, size, 0.15, 0.12), _tint())
 		else:
 			var size := rng.randf_range(0.6, 0.95) + minf(d - 1.9, 6.0) * 0.08
@@ -116,6 +117,7 @@ func _borders() -> void:
 			# changing which plants are sampled elsewhere in the yard.
 			var foot := Geometry2D.get_closest_point_to_segment(p, Vector2(8.6, 14.6), Vector2(11.4, 6.55))
 			size *= lerpf(0.22, 1.0, smoothstep(0.50, 1.65, foot.distance_to(p)))
+			size *= lerpf(0.24, 1.0, smoothstep(4.5, 9.0, p.distance_to(Vector2(14, 15))))
 			tall.add(_pick(["grass_a", "grass_b"]), _pose(p, size, 0.15, 0.1), _tint(1.0))
 	# Broad leaves break up the clover; plum rosettes and fungi gather in their own drifts.
 	for i in int(520 * density):
@@ -303,7 +305,7 @@ func _drifting_seeds() -> void:
 	## Seeds let go from the heads on dandelion hill and cross the settlement on the breeze.
 	var p := GPUParticles3D.new()
 	p.name = "Seeds"
-	p.amount = 46
+	p.amount = 24
 	p.lifetime = 26.0
 	p.preprocess = 26.0
 	p.position = Vector3(18, 9.0, 7.0)
