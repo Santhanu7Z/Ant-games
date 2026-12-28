@@ -89,22 +89,6 @@ vec4 pick(int kind, vec2 uv) {
 	return kind == 2 ? texture(bark_map, uv) : texture(skin_map, uv);
 }
 
-// Overlapping shallow hammer impressions. The stroke centres jitter in rest space.
-float hammer_marks(vec3 p) {
-	vec3 cell = floor(p);
-	vec3 f = fract(p);
-	float pit = 1.0;
-	for (int i = 0; i < 8; i++) {
-		vec3 corner = vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2));
-		vec3 seed = fract((cell + corner) * vec3(0.1031, 0.1030, 0.0973));
-		seed += dot(seed, seed.yzx + 33.33);
-		vec3 offset = fract((seed.xxy + seed.yzz) * seed.zyx) - 0.5;
-		vec3 delta = f - corner - offset * 0.55;
-		pit = min(pit, dot(delta, delta));
-	}
-	return smoothstep(0.01, 0.47, pit) - 0.5;
-}
-
 void fragment() {
 	int kind = clamp(int(kind_wear), 0, 9);
 	float wear = clamp((fract(kind_wear) - 0.05) / 0.9, 0.0, 1.0);
@@ -318,39 +302,54 @@ void fragment() {
 			BACKLIGHT = vec3(0.0);
 			EMISSION = COLOR.rgb * vec3(1.18, 1.86, 1.15) + flash.rgb * flash.a;
 		} else {
-			// Small pits in hammered metal, locked to the sculpt and filtered at distance.
-			vec3 stamp = rest * 42.0;
-			float relief = hammer_marks(stamp) * (1.0 - smoothstep(0.38, 1.1, length(fwidth(stamp))));
 			// Ember reserves shell wear for the hand-beaten cuirass.
 			bool copper = kind == 0 && wear > 0.5;
 			bool metal = copper || kind == 3;
 			if (metal) {
-				float strength = copper ? 0.43 : 0.49;
-				vec3 slope = ca * dFdx(relief) + cb * dFdy(relief);
-				NORMAL = normalize(NORMAL + slope * strength * inversesqrt(max(dot(ca,ca) + dot(cb,cb), 1e-12)));
-				ROUGHNESS = (copper ? 0.45 : 0.60) + relief * 0.14;
-				METALLIC = copper ? 0.76 : 0.46;
-				col *= vec3(0.82, 1.02, 1.12) * (1.0 + relief * 0.55);
-				if (!copper) {
-					col *= 0.52 + d.b * 0.62;
+				// Sculpted dents carry the highlight. Keep the grain in the roughness.
+				ROUGHNESS = (copper ? 0.43 : 0.52) + 0.12 * (d.b - 0.5);
+				METALLIC = copper ? 0.72 : 0.62;
+				col *= vec3(0.85, 0.94, 0.98);
+				if (copper || wear > 0.7) {
+					// The raised lip wears bright beside the soot-filled groove.
+					float lip = copper ? 0.013 : 0.008;
+					float cut = surf.x - lip;
+					float aa = clamp(fwidth(cut), 0.0008, 0.003);
+					float scuff = textureLod(skin_map, surf.yx * 14.0, detail_lod(surf.yx * 14.0, textureSize(skin_map, 0))).b;
+					float rim = 1.0 - smoothstep(0.001, 0.003 + aa, abs(cut + (scuff - 0.5) * 0.006));
+					float groove = 1.0 - smoothstep(0.001, 0.006 + aa, abs(cut - 0.005));
+					float nick = smoothstep(0.32, 0.68, scuff);
+					col *= 1.0 - groove * 0.42;
+					col = mix(col, copper ? vec3(0.64, 0.235, 0.063) : vec3(0.38, 0.22, 0.09), rim * (0.12 + 0.54 * nick));
+					ROUGHNESS -= rim * 0.13;
+					EMISSION += col * 0.16 * rim;
 				}
 			} else if (kind == 0) {
 				METALLIC = 0.06;
 				ROUGHNESS = 0.64;
 				if (wear > 0.08 && wear < 0.46) {
-					float limb = (wear - 0.12) / 0.30 + 0.018 * relief;
+					float limb = (wear - 0.12) / 0.30 + 0.01 * (d.b - 0.5);
 					float gap = min(abs(limb - 0.27), abs(limb - 0.83));
 					float width = max(fwidth(limb), 0.003);
 					float heat = (1.0 - smoothstep(0.0, 0.016 + width, gap)) * min(1.0, 0.022 / width);
 					col *= 0.68 + 0.32 * smoothstep(0.012, 0.038, gap);
-					EMISSION += vec3(1.35, 0.23, 0.016) * heat * ao;
+					EMISSION += vec3(0.43, 0.07, 0.006) * heat * ao;
 				} else {
-					EMISSION += vec3(0.065, 0.023, 0.013) * facing * ao;
+					EMISSION += vec3(0.13, 0.076, 0.052) * facing * smoothstep(-0.65, 0.9, dot(NORMAL, vec3(-0.62, 0.60, 0.50))) * ao;
 				}
 			} else if (kind == 1 || kind == 6) {
 				BACKLIGHT *= 0.03;
 				RIM *= 0.22;
-				col *= 0.64 + 0.44 * d.b;
+				col *= 0.44 + 0.74 * d.b;
+				if (kind == 1) {
+					vec2 thread = surf * vec2(490.0, 440.0);
+					float fade = 1.0 - smoothstep(1.2, 3.5, length(fwidth(thread)));
+					col *= 1.0 + 0.36 * cos(thread.x) * sin(thread.y) * fade;
+				}
+				if (kind == 6) {
+					float ply = dot(surf, vec2(330.0, 146.0));
+					col *= 1.0 + 0.24 * sin(ply) * (1.0 - smoothstep(1.0, 3.0, fwidth(ply)));
+				}
 			}
 			// Only the charred match carries a heat mask in the husk channel.
 			if (kind == 8) {
@@ -366,7 +365,7 @@ void fragment() {
 				float sky = smoothstep(0.10, 0.42, ray.y) * (1.0 - smoothstep(0.46, 0.78, ray.y));
 				float strip = smoothstep(0.76, 0.98, dot(ray, normalize(vec3(-0.6, 0.5, -0.6))));
 				vec3 tint = copper ? vec3(1.0, 0.56, 0.28) : vec3(0.32, 0.33, 0.39);
-				EMISSION += tint * (sky * 0.26 + strip * 0.32) * ao * (1.0 + relief * 0.7);
+				EMISSION += tint * (sky * 0.12 + strip * 0.24) * ao;
 			}
 		}
 		col = clamp(col, vec3(0.0), vec3(1.0));

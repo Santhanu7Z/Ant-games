@@ -2,20 +2,22 @@
 
 ## Ember · yard review
 
-**DONE** — Three further independent blind reviews in Godot 4.3 Forward+ at 1440×810, yard quality 2. Ember now has rolled plate channels, overlapping knee guards, refitted greaves, copper and dark iron finishes, coal lines on her limbs, a rougher match head and thicker trophy ties. The final reviewer identified the fifth silhouette and confirmed the stinger connects to the abdomen from the independent rear angle.
+**DONE** — Three more blind review rounds in Godot 4.3 Forward+ at 1440×810, yard quality 2. Sculpted impact dents and rolled edges, shaded the worn lips separately from the recesses, reshaped the grip and compressed the cord beneath it. Added loose fibres, changed the scorch transition, folded the mantle under its trophies, spread the pincers and swept the sting outward. Adjusted only Ember’s walking arm poses. The reviewer identified the fifth silhouette and passed the idle and walk strips.
 
 | View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Neutral | 7 | 7 | 6 | 7 | 8 | 8 | 7 | 8 | 7 | 8 | 8 | 6 |
-| Fierce | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 6 |
-| Sun | 8 | 8 | 7 | 7 | 8 | 8 | 7 | 8 | — | 8 | 8 | 7 |
-| Walk | 8 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | — | 8 | 8 | 7 |
-| Follow | 8 | 7 | 7 | 7 | 8 | 8 | 7 | 7 | — | 8 | 8 | 7 |
-| Independent rear quarter | 8 | 8 | 7 | 7 | 7 | 8 | 7 | 7 | — | 8 | 8 | 7 |
+| Neutral | 7 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | 7 | 8 | 8 | 7 |
+| Fierce | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 8 | 7 | 8 | 8 | 7 |
+| Sun | 6 | 7 | 7 | 8 | 7 | 8 | 5 | 8 | 6 | 8 | 8 | 7 |
+| Walk | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | — | 8 | 8 | 7 |
+| Follow | 6 | 7 | 7 | 8 | 7 | 8 | 5 | 8 | — | 8 | 8 | 7 |
+| Independent rear quarter | 8 | 8 | 7 | 8 | 7 | 8 | 8 | 8 | — | 8 | 8 | 7 |
+| Sun repeat | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | 7 | 8 | 8 | 7 |
+| Follow repeat | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | — | 8 | 8 | 7 |
 
-**IN PROGRESS** — FAIL at the three-round limit. Portrait materials and craft went from 6 to 7 and back to 6 across reviewers. A white flare obscured the face at yard (0, −19) even with clearcoat off in round one. Both scored portraits at (0, 5.5) are clear. The original flare remains unresolved. The Ember mantle probe sampled 4,818 vertices with 0.00% penetration in idle, walk, run, stop and turn. All 228 models passed scale with none unlisted. Character tests passed 89 with seven unchanged Moss and Elder failures. Ember has 114,859 triangles. Blender still reports 0.015 sprint leg overreach. Seating values and all 38 drive channels match b73160b.
+**IN PROGRESS** — FAIL after three rounds. Portrait materials and craft scored 6, 7 and 7. Bright flares obscured the staff and skull in the original sun and follow views at yard (0, −19). The same reviewer scored two unobstructed repeats at (0, 5.5) on the same build. The flare remains unresolved. The role-adapted mantle probe measured 0.00% penetration across 5,315 vertices in idle, walk, run, stop and turn. Scale passed all 228 models with none unlisted. Character tests passed 89 with seven inherited Moss and Elder failures matching baseline. Ember has 114,583 triangles. Blender still reports 0.015 sprint leg overreach. All 38 drive channels and seating values match 697bd20.
 
-**NEXT STEP** — Sculpt dents and worn edges into the metal to replace the spotted finish. Articulate the match grip and pose the lower hands deliberately. Separate the stinger from the mantle in follow view and the match from the crown in rear quarter. Hold Vale until Ember passes.
+**NEXT STEP** — Escalate the repeated material and craft misses. The existing dents disappear at yard scale. Test larger asymmetric hammer strikes and darker scorched iron instead of the blue shoulder finish. Separate the trophy materials, roughen the rear skull plates and improve scar lighting. Recheck the small dark mark on the upper grip finger. Leave the yard unchanged. Vale awaits Ember’s pass.
 
 ## Onyx · yard review
 
