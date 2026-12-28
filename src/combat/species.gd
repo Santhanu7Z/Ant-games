@@ -35,7 +35,7 @@ const DATA := {
 		"sight": 7.5, "fov": 120.0, "hearing": 1.6, "leash": 18.0, "patrol": 6.0,
 		"reach": 2.1, "arc": 60.0, "commit": 3.3, "advance": 1.9,
 		"windup": 0.7, "strike": 0.5, "impact": 0.17, "recover": 1.15, "pause": 0.8,
-		"walk_ref": 0.92, "run_ref": 3.08, "gloss": 0.8, "chain": "seg",
+		"walk_ref": 0.92, "run_ref": 3.08, "gloss": 0.45, "chain": "seg",
 		"dead_eye": 1.0, "rests": [["head", 0.35, 1.2], ["seg0", 0.2, 1.4], ["seg3", 0.0, 1.4], ["seg5", 0.0, 1.4], ["seg7", 0.0, 1.4], ["seg9", 0.0, 1.4], ["seg11", 0.0, 1.4], ["seg13", 0.0, 1.4], ["seg15", 0.0, 1.2]],
 	},
 }
