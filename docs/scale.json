@@ -127,7 +127,7 @@
     ["vehicles/part_band_drive", "static", "longest", 1.4, 2.4, "twig cradle and rubber band"],
     ["vehicles/part_windup_motor", "spin_x", "longest", 0.4, 2.0, "clockwork key and wheels"],
     ["vehicles/part_honey_coat", "*", "longest", 0.9, 1.6, "honey on a wheel"],
-    ["vehicles/part_honey", "*", "longest", 0.8, 1.8, "dab of honey on a leaf scrap"],
+    ["vehicles/part_honey", "*", "longest", 1.2, 2.2, "shard of honeycomb, six cells 5 mm across"],
     ["vehicles/part_paperclip_side", "*", "longest", 1.0, 2.4, "paperclip, bent"],
     ["vehicles/part_wrap_sail", "static", "longest", 2.0, 4.2, "twig yard"],
     ["vehicles/part_wrap_sail", "sheets", "longest", 1.5, 5.0, "cords from the sail to the hull"],

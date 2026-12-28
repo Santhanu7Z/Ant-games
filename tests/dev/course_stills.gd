@@ -3,6 +3,7 @@ extends SceneTree
 ##   tools/course_stills.sh out=build/s who=onyx at=60 "views=-4,2,-5>0,1,0>45;..."   a rival's build with its driver
 ##   ... finds=bottle_cap,pencil,seed_propeller,honey                                  finds lying in a row across the road
 ##   ... who=onyx,ember                                                                several, `gap` cm apart
+##   ... driver=0 leaves the seat empty (Onyx, Mint and Vale have no model of their own here yet)
 ## views: from>to>fov, along the road, measured from the first subject (for finds, every find in turn).
 const Track = preload("res://src/vehicles/race_track.gd")
 const Course = preload("res://src/vehicles/race_course.gd")
@@ -53,6 +54,8 @@ func run() -> void:
 		cart.global_transform = spot
 		cart.rotate_y(float(opts.yaw))
 		cart.visual().run_drive(0.0, 0.0, 0.0, 1.0, 0.75)
+		if opts.get("driver", "1") == "0":
+			continue
 		var ant = preload("res://src/ant_model.gd").new()
 		ant.role = "pip" if ids[i] == "starter" else ids[i]
 		cart.rider_mount().add_child(ant)

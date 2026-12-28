@@ -9,7 +9,7 @@ uniform sampler2D earth : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D earth_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 
-uniform sampler2D stone_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D stone_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D stone_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D moss : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 
@@ -106,15 +106,15 @@ void fragment() {
 		float chipped = slab.z - (wear - 0.5) * 0.05;
 		joint = 1.0 - smoothstep(0.030, 0.052, chipped);
 		rim = (1.0 - smoothstep(0.045, 0.115, chipped)) * (1.0 - joint);
-		vec2 turned = mat2(vec2(cos(own.x * 6.28), sin(own.x * 6.28)), vec2(-sin(own.x * 6.28), cos(own.x * 6.28))) * UV * 0.8 + own * 7.0;
+		vec2 turned = mat2(vec2(cos(own.x * 6.28), sin(own.x * 6.28)), vec2(-sin(own.x * 6.28), cos(own.x * 6.28))) * UV * 0.36 + own * 7.0;
 		vec3 face = texture(stone_map, turned).rgb;
-		float tone = dot(face, vec3(0.3, 0.6, 0.1));
+		float tone = face.r;
 		vec3 hue = mix(vec3(0.40, 0.33, 0.27), vec3(0.33, 0.32, 0.35), step(0.45, own.y));
 		hue = mix(hue, vec3(0.45, 0.29, 0.20), step(0.80, own.y));
-		vec3 flag = hue * (0.62 + 0.42 * own.x) * (0.55 + tone * 1.3);
+		vec3 flag = hue * (0.62 + 0.42 * own.x) * (0.35 + tone * 1.55);
 		flag = mix(flag, flag * vec3(0.62, 0.60, 0.50), smoothstep(0.52, 0.72, big.r) * 0.7);          // damp and lichen
 		flag = mix(flag, vec3(0.52, 0.47, 0.30), smoothstep(0.66, 0.72, fine) * smoothstep(0.5, 0.65, big.g) * 0.55);
-		flag *= 1.0 + rim * 0.30;
+		flag *= (0.90 + 0.22 * smoothstep(0.42, 0.62, texture(noise, UV * 9.0 + own).g)) * (1.0 + rim * 0.25);
 		vec3 green = texture(moss, UV * 1.3).rgb * 0.9;
 		vec3 bed = mix(vec3(0.10, 0.065, 0.04), green, smoothstep(0.38, 0.58, big.g));
 		float creep = smoothstep(0.55, 0.75, big.g + (0.10 - slab.z) * 1.6) * (1.0 - smoothstep(0.05, 0.16, slab.z));
@@ -133,7 +133,7 @@ void fragment() {
 	vec3 n = mix(texture(dirt_n, UV).rgb, texture(earth_n, UV * 1.35).rgb, verge * 0.8);
 	n = mix(n, vec3(clamp(slab_n.xy + fall * vec2(1.0, -1.0), 0.0, 1.0), slab_n.z), stone);
 	NORMAL_MAP = n;
-	NORMAL_MAP_DEPTH = mix(1.0, 0.45, max(dust, rut * 0.5)) * mix(1.0, 0.6, mud) * mix(1.0, 0.25, plank) * mix(1.0, 0.9, stone);
+	NORMAL_MAP_DEPTH = mix(1.0, 0.45, max(dust, rut * 0.5)) * mix(1.0, 0.6, mud) * mix(1.0, 0.25, plank) * mix(1.0, 1.0, stone);
 	float puddle = mud * smoothstep(0.50, 0.62, big.r);
 	AO = 1.0 - stone * joint * 0.6;
 	ROUGHNESS = mix(mix(mix(0.92, 0.80, rut), 0.68, max(stone, plank)), mix(0.42, 0.10, puddle), mud);

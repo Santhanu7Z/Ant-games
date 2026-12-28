@@ -26,7 +26,7 @@ import numpy as np
 HERE = os.path.dirname(__file__)
 DIR = os.path.join(HERE, "../../../assets/models/vehicles")
 SOURCE = os.path.join(HERE, "source/White_Pigeon.glb")
-SPAN = 66.0             # a rock dove measures 62 to 72 cm
+SPAN = 65             # a rock dove measures 62 to 72 cm
 CENTRE = np.array([0.0, 0.065, 0.0])     # in the rig's own units
 
 

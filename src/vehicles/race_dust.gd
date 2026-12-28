@@ -32,15 +32,15 @@ static func puff() -> Mesh:
 
 ## A torn wisp, not a disc: noise eats into a soft round fall-off.
 static func _wisp() -> Texture2D:
-	const SIZE := 128
+	const PIXELS := 128
 	var noise := FastNoiseLite.new()
 	noise.seed = 4
 	noise.frequency = 0.022
 	noise.fractal_octaves = 4
-	var image := Image.create(SIZE, SIZE, true, Image.FORMAT_RGBA8)
-	for y in range(SIZE):
-		for x in range(SIZE):
-			var r := Vector2(x - SIZE * 0.5, y - SIZE * 0.5).length() / (SIZE * 0.5)
+	var image := Image.create(PIXELS, PIXELS, true, Image.FORMAT_RGBA8)
+	for y in range(PIXELS):
+		for x in range(PIXELS):
+			var r := Vector2(x - PIXELS * 0.5, y - PIXELS * 0.5).length() / (PIXELS * 0.5)
 			var n := noise.get_noise_2d(x, y) * 0.5 + 0.5
 			var a := clampf((1.0 - r) * 1.5 - (1.0 - n) * 1.05 + 0.12, 0.0, 1.0) * (1.0 - smoothstep(0.7, 1.0, r))
 			image.set_pixel(x, y, Color(1, 1, 1, a * 0.9))

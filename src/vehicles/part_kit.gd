@@ -15,7 +15,7 @@ const MATERIALS := {
 	"matchwood": ["matchwood", 1.0, 0.0, 0.8],
 	"matchhead": ["stone", 0.95, 0.0, 1.2],
 	"button": ["moulded", 0.9, 0.0, 0.6, "gloss"],
-	"cappaint": ["cappaint", 1.0, 0.85, 0.9],
+	"cappaint": ["cappaint", 1.35, 0.7, 0.9],
 	"brightedge": ["", 0.32, 0.45, 0.0],
 	"steel": ["steel", 1.1, 0.6, 0.7],
 	"samara": ["samara", 1.0, 0.0, 0.8, "leaf"],
@@ -38,7 +38,8 @@ const MATERIALS := {
 	"feather": ["", 0.75, 0.0, 0.0, "leaf"],
 	"dew": ["", 0.05, 0.0, 0.0, "glass:#dff2f0:0.35"],
 	"nectar": ["", 0.06, 0.0, 0.0, "glow:#ffae1a:0.75"],
-	"honey": ["", 0.04, 0.0, 0.0, "honey:#ffffff:0.86"],
+	"wax": ["moulded", 1.0, 0.0, 0.5, "leaf"],
+	"honey": ["", 0.04, 0.0, 0.0, "honey"],
 	"gum": ["", 0.12, 0.0, 0.0, "wet"],
 }
 static var _materials: Dictionary = {}
@@ -68,7 +69,7 @@ static func material(kind: String) -> StandardMaterial3D:
 		"leaf":
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.backlight_enabled = true
-			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.8, 0.62, 0.34) if kind == "wingskin" else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
+			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.8, 0.62, 0.34) if kind in ["wingskin", "wax"] else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
 		"plastic":   # thin moulded plastic: light comes through it
 			m.backlight_enabled = true
 			m.backlight = Color(option[1])
@@ -111,19 +112,17 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.metallic = 0.8
 			m.metallic_specular = 0.7
 		"honey":     # light goes in and comes out again
-			m.albedo_color = Color(Color(option[1]), float(option[2]))
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-			m.backlight_enabled = true
-			m.backlight = Color(0.65, 0.28, 0.02)
+			m.backlight_enabled = true     # solid, its depth is painted in: overlapping clear skins sort badly
+			m.backlight = Color(0.42, 0.29, 0.02)
 			m.emission_enabled = true
-			m.emission = Color("#e0760a")
-			m.emission_energy_multiplier = 0.14
-			m.metallic_specular = 0.8
+			m.emission = Color("#ffb000")
+			m.emission_energy_multiplier = 0.1
+			m.metallic_specular = 0.5
 			m.clearcoat_enabled = true
 			m.clearcoat = 1.0
 			m.clearcoat_roughness = 0.03
-			m.rim_enabled = true
-			m.rim = 0.35
+			m.subsurf_scatter_enabled = true
+			m.subsurf_scatter_strength = 0.3
 		"glass", "glow":
 			m.albedo_color = Color(Color(option[1]), float(option[2]))
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

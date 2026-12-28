@@ -907,28 +907,43 @@ def melted(balls, step=.014):
 
 
 def honey_dab(p):
-    """A thick drop on a scrap of leaf: it bulges, sags to one side and runs
-    over the edge into a hanging bead."""
-    leaf = [[V(x * (.43 * (1 - z * z) ** .5 + .001), .03 + .09 * x * x + .05 * z * z - .10 * max(0, z) ** 3, z * .48) for x in np.linspace(-1, 1, 16)] for z in np.linspace(-.99, .99, 26)]
-    p.grid(leaf, "leaf", (1, 1, 1), closed=False)
-    # A wide low puddle, wandering at the edge, with one thin run and a bead.
-    v, f = melted([(0, .055, -.06, .40, .20, .36), (.15, .05, .06, .24, .15, .22), (-.17, .05, -.02, .24, .15, .24), (.05, .05, -.24, .24, .14, .18), (-.08, .05, .14, .24, .14, .20), (.21, .05, -.13, .16, .12, .15)]
-                  + [(-.10 - .02 * t, .050 - .02 * t, .22 + .24 * t, .105 - .042 * t, .09, .12) for t in np.linspace(0, 1, 7)]
-                  + [(-.12, .02 - .15 * t, .475, .062 - .012 * t, .08, .060 - .012 * t) for t in np.linspace(0, 1, 7)]
-                  + [(-.12, -.155, .475, .078, .092, .076)])
-    # It lies on the leaf, it does not soak through it.
-    lz = v[:, 2] / .48
-    half = .43 * np.sqrt(np.clip(1 - lz * lz, .001, 1))
-    bed = .034 + .09 * (v[:, 0] / half) ** 2 + .05 * lz * lz - .10 * np.maximum(0, lz) ** 3
-    on = (np.abs(v[:, 0]) < half) & (lz < .85)
-    v[:, 1] = np.where(on, np.maximum(v[:, 1], bed), v[:, 1])
-    thin, deep = lin("#ffb021"), lin("#a84a04")
-    thick = np.clip((v[:, 1] - .06) / .09, 0, 1) * (v[:, 2] < .36) + (v[:, 1] < -.10) * .6
-    p.add(v, f, np.zeros((len(f), f.shape[1], 2)), "honey", thin + (deep - thin) * (thick[:, None] ** .8))
-    for i in range(9):      # air caught in it
-        t, q = p.rng.random() * TAU, p.rng.uniform(.03, .17)
-        rr = p.rng.uniform(.006, .014)
-        p.blob(V(q * math.cos(t), p.rng.uniform(.09, .17), q * math.sin(t)), V(rr, rr, rr), "dew", (1, 1, 1), 10, 6)
+    """A shard broken off a honeycomb, cells 5 mm across as bees build them.
+    Some brim over, one runs down the side into a puddle, one is still sealed."""
+    turn = np.arange(36) / 36 * TAU
+    hexed = np.cos(math.pi / 6) / np.cos((turn % (TAU / 6)) - math.pi / 6)      # corner at angle 0
+    apart = .455
+    cells = [(0, 0), (1, 0), (0, -1), (1, -1), (-1, 0), (-1, 1)]
+    state = ["full", "full", "sealed", "full", "full", "empty"]
+    tall = [.34, .29, .39, .36, .30, .19]
+    ring = lambda c, r, y, soft=0.0: np.stack([c[0] + r * (hexed * (1 - soft) + soft) * np.cos(turn), np.broadcast_to(y, 36), c[1] + r * (hexed * (1 - soft) + soft) * np.sin(turn)], 1)
+    wax, old, thin, deep = lin("#f0bf62"), lin("#a8651f"), lin("#ffc22a"), lin("#c06a06")
+    for (q, r), kind, h in zip(cells, state, tall):
+        c = (q * apart * .866 - .12, (r + q * .5) * apart - .12)
+        ph = p.rng.random(3) * TAU
+        torn = h + .018 * np.sin(turn * 3 + ph[0]) + .012 * np.sin(turn * 7 + ph[1]) + .007 * np.sin(turn * 13 + ph[2])
+        out, wall = apart / math.sqrt(3), .036
+        rows = [ring(c, out * .98, 0.0, .12), ring(c, out * (1.0 + .012 * np.sin(turn * 5 + ph[1])), torn * .5, .12), ring(c, out, torn - .018, .12), ring(c, out - wall * .5, torn, .1),
+                ring(c, out - wall, torn - .016, .2), ring(c, out - wall * 1.15, torn - .07, .3), ring(c, out - wall * 1.2, .03, .35), ring(c, .001, .02, .35)]
+        shade = [old * .8, wax * .9, wax * 1.05, wax * 1.2, wax, old * 1.1, old * .55, old * .4]
+        p.grid(rows, "wax", np.stack([np.broadcast_to(k, (36, 3)) for k in shade]), flip=_flip(rows), uvscale=(2, 1))
+        if kind == "empty":
+            continue
+        inner, level = out - wall * 1.1, {"full": h + .004, "low": h * .62, "sealed": h - .012}[kind]
+        swell = {"full": .050, "low": -.03, "sealed": .040}[kind]
+        rows, cols = [], []
+        for k in np.linspace(1, 0, 11):
+            rows.append(ring(c, max(inner * k, .001), level + swell * (1 - k ** 2.4) - .02 * k ** 8, .25))
+            cols.append(np.broadcast_to(wax * (.85 + .2 * k) if kind == "sealed" else thin + (deep - thin) * (1 - k ** 3), (36, 3)))
+        p.grid(rows, "wax" if kind == "sealed" else "honey", np.array(cols), flip=_flip(rows))
+    # One cell has let go: a tongue down the broken face, and the puddle it feeds.
+    x, z = apart * .866 - .12, .5 * apart - .12
+    balls = [(x + .01 * t, .262 - .012 * t, z + .02 + .215 * t, .17 - .05 * t, .06, .12) for t in np.linspace(0, 1, 5)]
+    balls += [(x + .02 - .03 * t, .25 - .24 * t, z + .235 + .03 * t, .11 - .03 * math.sin(t * math.pi) + .07 * t * t, .06, .050 + .06 * t ** 3) for t in np.linspace(0, 1, 8)]
+    balls += [(x, .0, z + .28, .25, .062, .15), (x + .17, .0, z + .20, .14, .055, .13), (x - .20, .0, z + .24, .13, .045, .09), (x + .06, .0, z + .37, .13, .045, .09)]
+    v, f = melted(balls)
+    v[:, 1] = np.maximum(v[:, 1], .002)
+    thick = np.clip(v[:, 1] / .055, 0, 1)[:, None] ** 2 * .8
+    p.add(v, f, np.zeros((len(f), f.shape[1], 2)), "honey", thin * 1.05 + (deep - thin) * thick)
 
 
 def burr(p, c=(0, 0, 0), r=.13, spines=95, keep=None):

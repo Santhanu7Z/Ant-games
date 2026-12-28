@@ -27,9 +27,9 @@ static func graded(yard: Environment) -> Environment:
 	environment.fog_density *= 0.42
 	environment.fog_light_color = Color("#c99f86")
 	environment.volumetric_fog_density *= 0.45
-	environment.tonemap_exposure *= 0.92
-	environment.adjustment_contrast = 1.18
-	environment.adjustment_saturation = 1.32
+	environment.tonemap_exposure *= 0.84
+	environment.adjustment_contrast = 1.15
+	environment.adjustment_saturation = 1.24
 	return environment
 
 ## Rivals between the lens and the player fade away, so nothing hides him.
