@@ -36,6 +36,11 @@ void fragment() {
 		float haze = 1.0 - smoothstep(0.63, 1.0, t);
 		iris = mix(iris, vec3(0.46, 0.53, 0.51) * (0.74 + 0.36 * pool + 0.1 * ray), haze * 0.88);
 	}
+	// Thistle's eyes retain a clear outer iris around the cloudy centre.
+	if (abs(abs(COLOR.a - 0.5) - 0.375) < 0.01) {
+		float mist = 1.0 - smoothstep(0.41, 0.93, t);
+		iris = mix(iris, vec3(0.31, 0.45, 0.49) * (0.7 + 0.48 * pool), 0.60 * mist);
+	}
 	// Rounder whites: warm and bright by the iris, rosy at the corners, shaded by the upper lid.
 	vec3 ball = white.rgb * mix(vec3(1.08, 1.05, 1.0), vec3(0.88, 0.72, 0.67), smoothstep(0.035, 0.095, abs(UV.x)));
 	float lid_shade = smoothstep(0.012, 0.050, UV.y);

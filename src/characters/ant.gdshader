@@ -22,6 +22,7 @@ uniform vec4 skin_through : source_color = vec4(0.0); // cast resin: light carri
 uniform bool juniper = false;
 uniform bool lacquer = false;
 uniform bool ember = false;
+uniform bool thistle = false;
 uniform bool weaver = false;
 uniform bool felt = false;
 instance uniform float crest = 0.0;
@@ -71,8 +72,24 @@ float detail_lod(vec2 uv, ivec2 size) {
 	return log2(max(1.0, length(footprint)));
 }
 
+// A short torn fibre per cell, in the shell's rest coordinates. Vary the
+// orientation and centre so the cheek never reads as continuous wood grain.
+float pulp_fibre(vec2 uv) {
+	vec2 cell = floor(uv);
+	vec3 h = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	h += dot(h, h.yzx + 33.33);
+	vec3 seed = fract((h.xxy + h.yzz) * h.zyx);
+	float angle = seed.x * 3.141593;
+	vec2 axis = vec2(cos(angle), sin(angle));
+	vec2 p = fract(uv) - 0.5 - (seed.yz - 0.5) * 0.38;
+	float along = dot(p, axis);
+	float across = dot(p, vec2(-axis.y, axis.x)) + 0.035 * sin(along * 12.0);
+	float dist = length(vec2(max(abs(along) - 0.21, 0.0), across));
+	return (1.0 - smoothstep(0.017, 0.105, dist)) * (seed.y - 0.38);
+}
+
 vec4 pick(int kind, vec2 uv) {
-	if (juniper || lacquer || ember || weaver) {
+	if (juniper || lacquer || ember || weaver || thistle) {
 		if (kind == 2) {
 			return textureLod(bark_map, uv, detail_lod(uv, textureSize(bark_map, 0)));
 		}
@@ -102,7 +119,7 @@ void fragment() {
 	if (kind == 1 || kind == 6) {
 		vec2 uv = surf * s;
 		// Sculpted knots have no sheet UVs. Zero anisotropic gradients can produce NaNs.
-		if ((juniper || lacquer || ember || weaver) && kind == 1) {
+		if ((juniper || lacquer || ember || weaver || thistle) && kind == 1) {
 			d = all(equal(uv, vec2(0.0))) ? vec4(0.5) : textureLod(weave_map, uv, detail_lod(uv, textureSize(weave_map, 0)));
 		} else {
 			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv);
@@ -114,7 +131,7 @@ void fragment() {
 		vec2 n = d.xy * 2.0 - 1.0;
 		bend = (T * n.x - B * n.y) * m;
 		near = clamp(1.5 - length(fwidth(uv)) * 2.0, 0.0, 1.0);
-	} else if (kind != 9 && !(juniper && kind == 8)) {
+	} else if (kind != 9 && !((juniper || thistle) && kind == 8)) {
 		// Triplanar in the rest pose; the slope is carried into view space by the surface's own motion.
 		vec3 n = normalize(rest_n);
 		vec3 w = pow(abs(n), vec3(5.0));
@@ -284,6 +301,50 @@ void fragment() {
 			EMISSION += col * vec3(0.41, 0.50, 0.61) * ao;
 			SPECULAR *= 0.42;
 			ROUGHNESS = max(ROUGHNESS, 0.62 + d.b * 0.14);
+		}
+	}
+	if (thistle) {
+		// Matte dried petals and down. Fine strands have no stable texture
+		// gradients at distance, so rely on their painted root-to-tip colour.
+		if (any(isnan(NORMAL)) || any(isinf(NORMAL))) {
+			NORMAL = VIEW;
+		}
+		if (any(isnan(col)) || any(isinf(col))) {
+			col = COLOR.rgb;
+		}
+		CLEARCOAT = 0.0;
+		ROUGHNESS = kind == 0 ? 0.61 : 0.80;
+		SPECULAR = kind == 0 ? 0.22 : 0.08;
+		RIM = 0.035;
+		float sky = smoothstep(-0.72, 0.88, dot(NORMAL, vec3(-0.45, 0.80, 0.39)));
+		BACKLIGHT = kind == 4 ? COLOR.rgb * 0.24 : vec3(0.0);
+		col = clamp(col, vec3(0.0), vec3(0.94));
+		EMISSION = flash.rgb * flash.a + col * vec3(0.69, 0.63, 0.60) * (0.26 + sky) * ao;
+		if (kind == 0) {
+			// Crossed pulp fibres follow the shell through the skinning pass.
+			vec2 pulp_uv = rest.xy + vec2(0.42, -0.31) * rest.z;
+			float detail = 1.0 - smoothstep(0.003, 0.012, length(fwidth(pulp_uv)));
+			vec2 warp = sin(pulp_uv.yx * 57.0 + sin(pulp_uv * 89.0));
+			vec2 pulp = pulp_uv + warp * 0.004;
+			vec4 grain = pick(0, mat2(vec2(0.34, 2.9), vec2(-1.2, 0.8)) * pulp);
+			vec2 loose = mat2(vec2(1.34, 1.75), vec2(-1.75, 1.34)) * pulp;
+			vec4 down = textureLod(yarn_map, loose, detail_lod(loose, textureSize(yarn_map, 0)));
+			float fibre = smoothstep(0.49, 0.78, down.b);
+			float fleck = detail * fibre * smoothstep(0.0, 0.85, warp.x);
+			float gold = smoothstep(0.19, 0.40, COLOR.g - COLOR.b) * smoothstep(0.34, 0.64, COLOR.r);
+			float lint = pulp_fibre(pulp_uv * 41.0) + 0.68 * pulp_fibre(pulp_uv * 66.0 + vec2(3.7, 1.2));
+			col *= 1.0 + detail * lint * 0.78;
+			EMISSION += col * max(lint, 0.0) * detail * 0.72;
+			float tooth = clamp(grain.b - 0.53, -0.35, 0.35);
+			col *= 1.0 + detail * tooth * 1.12 + fleck * 0.35;
+			gold *= 1.0 - fleck * 0.48;
+			col *= mix(vec3(0.64, 0.59, 0.53), vec3(1.12, 1.0, 0.88), sky);
+			EMISSION += (vec3(0.15, 0.10, 0.055) * sky * sky + vec3(0.40, 0.29, 0.17) * edge
+					+ vec3(0.66, 0.34, 0.07) * gold) * ao;
+			ROUGHNESS -= 0.24 * gold;
+		} else if (kind == 4) {
+			BACKLIGHT *= 0.42;
+			col *= mix(0.56, 0.93, sky);
 		}
 	}
 	if (weaver) {

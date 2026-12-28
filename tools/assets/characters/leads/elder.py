@@ -12,8 +12,11 @@ GONE = {"arm1_l", "arm2_l", "hand_l", "fing1_l", "fing2_l", "thumb_l"}
 
 class Thistle(Body):
     skin = "bone"
-    style = dict(hold="staff", low="folded", left="relaxed", idle_len=6.0, stoop=17, lean=5, energy=0.25, stride=0.66, tempo=0.72, sway=0.7, bob=0.5, width=0.020, toe=16,
-                 stand={"+head": (-4, 0, 3), "foot_r": (0.030, 0, 0.030), "foot_r_a": (0, -14)})
+    style = dict(thistle=True, hold="staff", low="folded", left="relaxed", idle_len=6.0, stoop=17, lean=5, energy=0.25, stride=0.66, tempo=0.72, sway=0.7, bob=0.5, width=0.020, toe=16,
+                 stand={"grip_r": 0.73, "low_r": (0.22, 0.14, -0.76), "low_l": (0.10, -0.10, -0.86),
+                        "low_r_f": (-0.67, -0.17, -0.72), "low_l_f": (-0.64, 0.45, -0.54), "low_l_n": (-0.14, 0.89, 0.36),
+                        "low_r_p": (1, 0.15, 0.2), "low_l_p": (1, 0.15, 0.2),
+                        "+head": (1, 0, 3), "foot_r": (0.030, 0, 0.030), "foot_r_a": (0, -14)})
 
     def __init__(self):
         super().__init__(spec(scale=1.375, detail=0.66, torso_tris=8000, head_tris=13000, head_pad=0.10, nose=True,
@@ -24,15 +27,18 @@ class Thistle(Body):
             worn="#d8c8a4", setae=False,
             plates=dict(arm1=((0, 0.0150), (0.12, 0.0175), (0.36, 0.0180), (0.70, 0.0125), (0.86, 0.0135), (0.94, 0.0225), (1, 0.0180)),
                         arm2=((0, 0.0150), (0.08, 0.0180), (0.28, 0.0185), (0.62, 0.0130), (1, 0.0130)),
-                        leg1=((0, 0.0195), (0.10, 0.0255), (0.36, 0.0285), (0.70, 0.0180), (0.86, 0.0180), (0.94, 0.0285), (1, 0.0220)),
-                        leg2=((0, 0.0185), (0.07, 0.0220), (0.24, 0.0230), (0.55, 0.0165), (0.82, 0.0145), (1, 0.0150))),
-            eye=dict(x=0.074, y=0.002, r=0.120, a=0.058, up=0.036, dn=0.029, slant=-0.12, iris="#9fb4b8", white="#ddd6c4", lid=0.24, scowl=-0.08, iris_size=0.052, socket="#6b5338", rim_shade=0.60),
+                        leg1=((0, 0.0195), (0.10, 0.0255), (0.36, 0.0335), (0.70, 0.0230), (0.86, 0.0210), (0.94, 0.0225), (1, 0.0170)),
+                        leg2=((0, 0.0185), (0.07, 0.0195), (0.24, 0.0310), (0.55, 0.0205), (0.82, 0.0145), (1, 0.0150))),
+            eye=dict(x=0.074, y=0.002, r=0.120, a=0.058, up=0.036, dn=0.029, slant=-0.12, iris="#9fb4b8", white="#ddd6c4", lid=0.10, scowl=-0.08, iris_size=0.042, socket="#6b5338", rim_shade=0.38),
             brow=dict(r=0.0100, len=0.050, y=0.064, drop=0.026, tilt=0.012, col="#cfc6b2", bristle=True),
-            mouth=dict(y=-0.092, w=0.044, curve=0.012, smirk=0.003, lip=0.0046, lip_col="#7a6048"),
-            antenna=(0.150, 0.210, 0.200), ant_dir=((0.40, 1, -0.05), (0.95, 0.35, 0.15), (0.55, -0.95, 0.20)), ant_r=0.80,
+            mouth=dict(y=-0.092, w=0.044, curve=0.012, smirk=0.003, lip=0.0039, lip_col="#916750"),
+            antenna=(0.150, 0.210, 0.200), ant_dir=((0.40, 1, -0.05), (0.78, 0.50, 0.31), (0.24, -0.95, 0.22)), ant_r=0.80,
             shell="#97805c", face="#a88f68", dark="#5a4730", accent="#e0a63a"))
         # He lost the left upper arm long ago.
         self.body = [p for p in self.body if not {b for b, _ in p.weights} <= GONE]
+        # Leave the sign of the eye channel intact for left/right gaze.
+        for eye in self.eyes:
+            eye.c[:, 3] = 0.125 + 0.75 * eye.c[:, 3]
         self.hair = self._beard()
         self._stump()
         self._robe()
@@ -70,6 +76,17 @@ class Thistle(Body):
         for path in CRACKS:
             for u, v in zip(path[:-1], path[1:]):
                 d = np.minimum(d, capsule(q, u, v, 0.0) + 0.0025 * noise(p, 70, 5))
+        # Trace the repairs on the curved shell in projection.
+        for side, path in ((1, [(0.04,0.15), (0.025,0.074), (0.065,0.038), (0.056,-0.01), (0.081,-0.023), (0.075,-0.048), (0.102,-0.083)]),
+                           (1, [(0.056,-0.01), (0.014,-0.025), (0.010,-0.052)]),
+                           (1, [(0.065,0.038), (0.107,0.042), (0.146,0.010)]),
+                           (-1, [(-0.157,-0.05), (-0.114,-0.04), (-0.092,-0.064), (-0.075,-0.061)]),
+                           (-1, [(0.012,0.122), (0.035,0.079), (0.008,0.056), (0.025,0.034)])):
+            flat = q.copy()
+            flat[:, 0] += 0.003*np.sin(156*q[:, 1] + q[:, 0]*72)
+            flat[:, 2] = np.minimum(0, side*q[:, 2]-0.042)
+            for u, v in zip(path, path[1:]):
+                d = np.minimum(d, capsule(flat, vec(*u, 0), vec(*v, 0), 0))
         g = p - vec(*self.s["gaster_c"])
         w = np.abs(noise(g, 11, 6)) / 11 + 0.02 * smooth(0.02, -0.02, g[:, 2])
         return np.minimum(d, np.where(p[:, 1] < 0.88, w * 0.8 + 0.0008, 9.0))
@@ -89,10 +106,9 @@ class Thistle(Body):
                 d = groove(d, np.where((q[:, 2] < -0.05) & (a[:, 0] < 0.075) & (q[:, 1] > 0.06), q[:, 1] - 0.094 - k + 1.6 * a[:, 0] ** 2, 1), 0.0030, 0.0035)
             for u, v in ((vec(0.040, -0.062, -0.160), vec(0.068, -0.104, -0.126)), (vec(0.126, -0.004, -0.108), vec(0.152, 0.016, -0.074)), (vec(0.128, -0.016, -0.106), vec(0.156, -0.020, -0.066))):
                 d = groove(d, capsule(a, u, v, 0.0) - 0.0005, 0.0030, 0.0040)
-            for z in (0.050, 0.100):
-                d = groove(d, q[:, 2] - z + 0.25 * q[:, 1], 0.0050, 0.006)
+            d += 0.0024 * noise(q, 23, 4) * smooth(0, 0.12, q[:, 2])
             w = self.cracks(p)
-            return d - 0.0022 * np.exp(-(w / 0.0036) ** 2)
+            return d + 0.0030 * np.exp(-(w / 0.0045) ** 2)
         return f
 
     def paint(self, base, top=1.18, bottom=0.72):
@@ -103,8 +119,37 @@ class Thistle(Body):
             col = mix(col, srgb("#c9b48a"), smooth(0.2, 0.9, noise(p, 6, 2)) * 0.45)
             w = self.cracks(p)
             col = mix(col, srgb("#4a3822"), smooth(0.012, 0.004, w) * 0.6)
-            return mix(col, GOLD, smooth(0.0046, 0.0026, w))
+            return mix(col, GOLD, smooth(0.0064, 0.0018, w))
         return f
+
+    def _hand(self, w, bone, k):
+        first = len(self.body)
+        super()._hand(w, bone, k)
+        # Slight knuckle swell, then taper into the bound staff.
+        # Flatten the palm into the wrap and narrow it at the wrist.
+        for part in self.body[first:first+2]:
+            offset = part.v[:, 1] - w[1]
+            side = 1 if part.weights[0][0].endswith("_r") else -1
+            part.v[:, 0] = side*w[0] + (part.v[:, 0]-side*w[0])*0.83
+            part.v[:, 2] *= 0.75 + 0.25*smooth(-0.014, -0.061, offset)
+            part.n = grid_normals(part.v, part.f)
+            part.rest, part.rest_n = part.v.copy(), part.n.copy()
+        for part in self.body[first+2:]:
+            name = part.weights[0][0]
+            if not name.startswith(("fing", "thumb")):
+                continue
+            rings = part.v.reshape(-1, 9, 3)
+            centre = rings[:, :8].mean(axis=1, keepdims=True)
+            t = np.linspace(0, 1, len(rings))[:, None, None]
+            scale = 0.93 + 0.12*np.cos(5.5*t)
+            if name.startswith("fing2"):
+                scale -= 0.29*t**2
+            if name.startswith("thumb"):
+                centre[:, :, 1] -= 0.016 * t[:, :, 0]
+                centre[:, :, 2] += 0.018 * t[:, :, 0]**2
+            rings[:] = centre + (rings-centre)*scale
+            part.n = grid_normals(part.v, part.f)
+            part.rest, part.rest_n = part.v.copy(), part.n.copy()
 
     def _beard(self):
         """Long fine setae from under the chin and jaw, white as thistledown, thinning to nothing."""
@@ -118,11 +163,15 @@ class Thistle(Body):
             ln = (0.250 - 0.130 * abs(a) ** 1.4) * rng.uniform(0.70, 1.10)
             d = vec(a * 0.30, -0.85, -0.52 + 0.35 * row)
             d /= np.linalg.norm(d)
-            wave = np.outer(0.0060 * np.sin(t * 7 + a * 4 + rng.uniform(-0.5, 0.5)) * t, (1, 0, 0.4))
+            # Locks share a bend at the root and separate into fine curls.
+            phase = a * 8 + row * 2
+            curl = t*t * rng.uniform(0.007, 0.026)
+            angle = phase + t * rng.uniform(5.0, 10.0)
+            wave = np.stack([curl*np.sin(angle), 0.004*t*np.cos(angle), curl*np.cos(angle)], 1)
             path = p - d * 0.006 + np.outer(t * ln, d) + np.outer(t ** 2 * ln, vec(-a * 0.42, -0.10, 0.10)) + wave
-            part = sweep(list(path), list(rng.uniform(0.0030, 0.0046) * (1 - t ** 1.6) + 0.0004), DOWN, HUSK, "head", sides=5, caps=False)
+            part = sweep(list(path), list(rng.uniform(0.0019, 0.0051) * (1 - t ** 1.3) + 0.00028), DOWN, HUSK, "head", sides=5, caps=False)
             v = part.suv[:, 1] / part.suv[:, 1].max()
-            part.c[:, :3] = mix(np.tile(srgb("#8f8068"), (len(v), 1)), DOWN * rng.uniform(0.85, 1.12), smooth(0.0, 0.45, v))
+            part.c[:, :3] = mix(np.tile(srgb("#8f8068"), (len(v), 1)), DOWN * rng.uniform(0.62, 1.13), smooth(0.0, 0.45, v))
             part.c[:, 3] = 0.45 + 0.55 * smooth(0, 0.4, v)
             out.append(part)
         # Eyebrows droop past the corners of his eyes.
@@ -181,19 +230,28 @@ class Thistle(Body):
                 W["robe%d_2" % (i + 1)] = (1 - up) * ring * low[0] * low[1] * (1 - low[2])
                 W["robe%d_3" % (i + 1)] = (1 - up) * ring * low[0] * low[1] * low[2]
             return list(W.items())
-        gc = vec(*self.s["gaster_c"])
+
+        def part_front(a, y):
+            # Shape a continuous opening on both layers, from belt to hem.
+            az = (a + np.pi) % (2*np.pi) - np.pi
+            clearance = 0.96 * smooth(0.89, 0.71, y)
+            return az + np.sign(az)*clearance * np.maximum(0, 1 - abs(az)/1.75)
 
         def girth(a, y):
             """Radius of the robe at an angle and height; belled out over the abdomen behind."""
             back = 0.5 - 0.5 * np.cos(a)
             r = np.interp(y, (0.15, 0.40, 0.62, 0.80, 0.90, 0.98, 1.08), (0.225, 0.205, 0.180, 0.135, 0.092, 0.108, 0.104))
+            # Bell out the front panels over the forward knee during a stride.
+            r += 0.042 * smooth(0.52, 0.89, np.cos(a)) * smooth(0.874, 0.72, y)
+            # Carry the train over the tip of the abdomen before it falls.
+            r += 0.093 * back**8 * np.exp(-((y - 0.785)/0.081)**2)
             return r + back ** 2.2 * 0.175 * np.exp(-((y - 0.66) / 0.17) ** 2) + back ** 2 * 0.075 * smooth(0.70, 0.40, y)
         cols = [DRIED, TAN, PLUM, SAGE, srgb("#c4b08a"), srgb("#94705e")]
         # (rows from the hem upwards so the upper tier overlaps) top, length, petals, width, lift
-        for row, (y0, ln, count, wide, lift) in enumerate(((0.480, 0.320, 13, 0.78, 0.000), (0.640, 0.300, 13, 0.76, 0.012), (0.790, 0.290, 12, 0.80, 0.022), (0.905, 0.250, 11, 0.86, 0.030))):
+        for row, (y0, ln, count, wide, lift) in enumerate(((0.48, 0.151, 13, 0.78, 0.000), (0.640, 0.267, 13, 0.76, 0.012), (0.790, 0.290, 12, 0.80, 0.022), (0.905, 0.250, 11, 0.86, 0.030))):
             for k in range(count):
                 a0 = 2 * np.pi * (k + 0.5 * (row % 2)) / count + rng.normal(0, 0.04)
-                if abs((a0 + np.pi) % (2 * np.pi) - np.pi) < 0.20 and row < 3:
+                if abs((a0 + np.pi) % (2 * np.pi) - np.pi) < 0.40:
                     continue                                     # the robe parts in front so his feet show
                 L, W, tw = ln * rng.uniform(0.88, 1.12), wide * rng.uniform(0.9, 1.1), rng.normal(0, 0.05)
                 hue, s0 = cols[rng.integers(len(cols))] * rng.uniform(0.85, 1.1), rng.integers(99)
@@ -202,25 +260,87 @@ class Thistle(Body):
                     s = u * 2 - 1
                     half = 0.5 * W * np.sin(np.pi * np.clip(0.18 + 0.70 * v, 0, 1)) ** 0.6
                     a = a0 + s * half + tw * v
-                    y = y0 - L * v + 0.035 * s ** 2 * v ** 2 * (1 if True else 0) + 0.004 * np.sin(s * 7 + s0)
-                    r = girth(a, y) + lift + 0.012 + 0.012 * np.cos(s * np.pi / 2) + 0.018 * v ** 3 + 0.0040 * np.sin(s * 9 + s0) * v
+                    y = y0 - L * v + (0.060 * s**2 + 0.047*s*np.sin(s0) + 0.014*np.sin(13*s+s0)) * v**3 + 0.004 * np.sin(s * 7 + s0)
+                    a = part_front(a, y)
+                    r = girth(a, y) + lift + 0.012 + 0.012 * np.cos(s * np.pi / 2) + (0.035 + 0.027*np.sin(s0)) * v ** 4 + 0.0040 * np.sin(s * 9 + s0) * v
                     return np.stack([r * np.sin(a), y, 0.010 - r * np.cos(a)], 1)
 
                 def dye(uv, hue=hue, s0=s0):
                     s, v = uv[:, 0] * 2 - 1, uv[:, 1]
                     vein = np.exp(-((np.abs(np.sin(s * 8 + 0.4 * np.sin(v * 5 + s0)))) / 0.20) ** 2)
-                    c = np.tile(hue, (len(uv), 1)) * (0.72 + 0.35 * v)[:, None]
+                    c = np.tile(hue, (len(uv), 1)) * (0.34 + 0.71 * v)[:, None]
                     c = mix(c, hue * 0.55, vein * 0.45)
                     c = mix(c, srgb("#6a4a30"), smooth(0.86, 1.0, v + 0.05 * np.sin(s * 11 + s0)) * 0.7)
                     return mix(c, srgb("#6a4a30"), smooth(0.86, 1.0, np.abs(s)) * 0.35)
-                self.cape.append(sheet(petal, 13, 13, 0.0045, dye, LEAF, lambda uv, p: weigh(p)))
+                self.cape.append(sheet(petal, 10, 10, 0.0045, dye, LEAF, lambda uv, p: weigh(p)))
         # Under-robe of plain cloth closes the gaps between petals.
         def under(u, v):
             a = 0.24 + (2 * np.pi - 0.48) * u
-            y = 0.95 - 0.73 * v
+            y = 0.95 - 0.55 * v
+            a = part_front(a, y)
             r = girth(a, y) - 0.002 + 0.006 * np.sin(a * 17) * v
             return np.stack([r * np.sin(a), y, 0.010 - r * np.cos(a)], 1)
-        self.cape.append(sheet(under, 64, 20, 0.0040, lambda uv: np.tile(srgb("#5a4a38"), (len(uv), 1)), CLOTH, lambda uv, p: weigh(p)))
+        self.cape.append(sheet(under, 52, 17, 0.0040, lambda uv: np.tile(srgb("#5a4a38"), (len(uv), 1)), CLOTH, lambda uv, p: weigh(p)))
+        # Overlapping sash across the gathered tops of the back petals.
+        def sash(u, v):
+            a = u*2*np.pi
+            y = 0.912 - 0.119*v + 0.009*np.sin(3*a + v)
+            r = girth(a, y) + 0.042 + 0.005*np.sin(15*v + a)
+            return np.stack([r*np.sin(a), y, 0.010-r*np.cos(a)], 1)
+        self.cape.append(sheet(sash, 46, 8, 0.005, lambda uv: mix(np.tile(PLUM, (len(uv), 1)),
+                               TAN, smooth(0.33, 0.48, abs(uv[:, 1]-0.5))), CLOTH, lambda uv, p: weigh(p)))
+        # A broad, pleated bract bridges the waist and the upturned abdomen.
+        # Curve outwards above its apex before the tip drops over the train.
+        def bract(u, v):
+            s = u*2 - 1
+            a = np.pi + s*(0.79 - 0.25*v + 0.095*np.sin(np.pi*v))
+            lift = np.sin(np.pi*v)
+            y = 0.925 - 0.258*v + 0.076*lift + 0.068*s*s*v*v
+            r = girth(a, y) + 0.062 + 0.053*lift*(1-s*s)
+            r += 0.024*np.cos(15*s + 2*v)*lift
+            return np.stack([r*np.sin(a), y, 0.010-r*np.cos(a)], 1)
+
+        def bract_dye(uv):
+            s, v = uv[:, 0]*2-1, uv[:, 1]
+            rib = np.exp(-((np.abs(s)-0.03)/0.045)**2)
+            c = mix(np.tile(PLUM*0.72, (len(v), 1)), TAN, smooth(0.25, 0.94, v))
+            fold = (0.78 + 0.20*np.cos(8*s + 2*v)) * smooth(0, 0.6, v)
+            c *= (0.55 + 0.6*fold)[:, None]
+            edge = smooth(0.80, 0.98, v + 0.06*np.sin(13*s))
+            return mix(c, DRIED, 0.63*np.maximum(rib, edge))
+
+        for side in (-1, 1, 0):
+            def flap(u, v, side=side):
+                s = u*2-1
+                x = 0.57*side + s*(0.40 + 0.10*np.sin(np.pi*v))
+                p = bract(0.5+0.5*x, v*(1-0.12*abs(side)-0.09*s*s))
+                p[:, 1] += (1-abs(side))*0.021*np.sin(v*np.pi)
+                p[:, 2] += (1-abs(side))*0.023*v + 0.009*s*s*v
+                return p
+            self.cape.append(sheet(flap, 12, 16, 0.006, bract_dye, LEAF, lambda uv, p: weigh(p)))
+
+        # The seed husk hangs from the front knot above the parted skirt.
+        def apron(u, v):
+            s = u*2 - 1
+            w = 0.098 + 0.025*np.sin(np.pi*v) - 0.068*v**3
+            y = 0.875 - 0.245*v + 0.098*s*s*v*v
+            reach = 0.162 + 0.145*smooth(0, 0.45, v) + 0.038*np.sin(v*np.pi)
+            return np.stack([s*w, y, -reach + 0.030*s*s - 0.010*np.cos(8*s+v)], 1)
+        self.cape.append(sheet(apron, 15, 17, 0.005, bract_dye, LEAF, lambda uv, p: weigh(p)))
+        # Two folded front petals travel with the thighs beneath the sprung skirt.
+        # Anchor their tops at the sash so they overlap as his feet pass.
+        for side, thigh in ((1, "leg1_r"), (-1, "leg1_l")):
+            def facing(u, v, side=side):
+                s = u*2-1
+                width = 0.105 + 0.027*np.sin(np.pi*v) - 0.052*v**4
+                x = side*(0.068 + 0.050*v + s*width)
+                y = 0.864 - (0.464 + side*0.020)*v + 0.050*v*v*s*s
+                z = -0.152 - 0.048*np.sin(np.pi*v) + 0.065*s*v + 0.021*np.sin(7*s+v)
+                return np.stack([x, y, z], 1)
+            def attached(uv, p, thigh=thigh):
+                leg = smooth(0.06, 0.48, uv[:, 1])
+                return [("hips", 1-leg), (thigh, leg)]
+            self.cape.append(sheet(facing, 10, 15, 0.005, bract_dye, LEAF, attached))
         # Shoulder tier over a wrapped yoke.
         chest = self.chest_sdf()
 
@@ -328,8 +448,15 @@ class Thistle(Body):
         parts.append(sheet(petal, 21, 25, 0.0050, white, LEAF, "hand_r"))
         parts += wrap(vec(-0.004, -0.10, 0.003), vec(0.004, 0.09, 0), 0.0265, 0.0260, 11, 0.0075, CORD, "hand_r", seed=4, spill=False)
         parts += wrap(vec(0.018, y1 - 0.05, 0.0), vec(0.030, y1 + 0.02, 0), 0.0220, 0.0210, 5, 0.0065, GOLD * 0.8, "hand_r", seed=7, spill=False)
+        # Bend the crook away from the drooping antenna above his fist.
+        for part in parts:
+            y = part.v[:, 1]
+            t = np.clip((y - 0.10)/0.32, 0, 1)
+            part.v[:, 0] += 0.245 * t*t*(3-2*t)
+            part.n[:, 1] -= part.n[:, 0] * (6*0.245/0.32) * t*(1-t)
+            part.n /= np.maximum(np.linalg.norm(part.n, axis=1, keepdims=True), 1e-8)
         in_hand(self, parts)
 
 
 CRACKS = [[vec(0.020, 0.150, -0.060), vec(0.034, 0.108, -0.128), vec(0.020, 0.078, -0.150), vec(0.038, 0.052, -0.156)], [vec(0.034, 0.108, -0.128), vec(0.072, 0.092, -0.118), vec(0.110, 0.074, -0.090)],
-          [vec(-0.150, 0.010, -0.060), vec(-0.128, -0.036, -0.100), vec(-0.098, -0.052, -0.128), vec(-0.076, -0.098, -0.120)], [vec(-0.128, -0.036, -0.100), vec(-0.130, -0.076, -0.070)]]
+          [vec(-0.150, 0.010, -0.060), vec(-0.128, -0.036, -0.100), vec(-0.098, -0.052, -0.128), vec(-0.095, -0.080, -0.120)], [vec(-0.128, -0.036, -0.100), vec(-0.130, -0.076, -0.070)]]

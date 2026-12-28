@@ -212,6 +212,21 @@ class Clips:
             else:
                 p["low" + s] = (0.36, -0.62, -0.28 - 0.36 * f)
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.1, -0.7, -0.6), (-1, 0, 0), (0.8, -0.1, 0.9)
+        if y.get("thistle"):
+            # Keep both lower hands folded in front of the belled petals.
+            for side in ("_l", "_r"):
+                key = "low" + side
+                p[key] = (0.06, -0.04, -0.85)
+                p[key + "_f"] = (-0.95, 0.06, -0.35)
+                p[key + "_p"] = (1, 0.16, 0.05)
+            p["grip_r"] = 0.73
+            add(p, "low_r", (0.05, 0.11, 0))
+            add(p, "low_l", (0, -0.11, 0))
+            if held:
+                add(p, "arm_r", (0.12, -0.04, -0.05*c))
+            add(p, "hips", (0.015*s1, -0.009, 0))
+            add(p, "chest", (-9, 0, -5*c))
+            add(p, "head", (5, 0, 2*c))
         if "match_grip" in y and not run:
             # Keep the lower fist folded in while the upper arm swings wide.
             add(p, "hips", (0.018 * s1, 0.005 * ph, 0))

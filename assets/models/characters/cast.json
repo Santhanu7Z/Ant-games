@@ -552,8 +552,8 @@
   "eye_yaw": 0.4295,
   "height": 2.053,
   "hold": "staff",
-  "iris": 0.052,
-  "lid": 0.24,
+  "iris": 0.042,
+  "lid": 0.1,
   "lid_travel": 0.4988,
   "rank": false,
   "seat": {
@@ -582,7 +582,7 @@
    2.472
   ],
   "tempo": 0.72,
-  "tris": 124282
+  "tris": 114170
  },
  "ember": {
   "balls": [

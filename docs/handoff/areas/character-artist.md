@@ -1,5 +1,24 @@
 # character-artist
 
+## Elder Thistle · yard review
+
+**DONE** — Approved under the owner’s two-7 exception. Strict verdict FAIL. A shadow crosses the eyes in walk. In the reviewer’s rear angle the staff and petal overlap an antenna. All other applicable scores reached 8 or 9. Revised the shell repairs, clouded eyes, beard, staff grip, walk and folded petal robe.
+
+Independent review in Godot 4.3 Forward+ at 1440×810, quality 2, fixed 30 fps. Motion and lineup support a distinct silhouette and gait.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 9 | 9 | 8 |
+| Happy | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 9 | 9 | 8 |
+| Sun | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 9 | 8 |
+| Walk | 7 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 9 | 8 |
+| Follow | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 9 | 8 |
+| Independent rear quarter | 8 | 8 | 8 | 8 | 7 | 8 | 8 | 8 | — | 9 | 9 | 8 |
+
+**IN PROGRESS** — 114,170 triangles. Character tests passed 90 with six inherited Moss failures. All 228 models passed scale with none unlisted. Seat and 36 drive channels unchanged. The role-specific spring cloth probe sampled 5,131 vertices with zero intersections for all five movements. An extra probe covering attached panels as well found 0.71% contact against the Body mesh, mostly at waist and chest attachments, deepest 0.029 cm. The Body mesh includes costume pieces. The whole robe cannot be called intersection-free.
+
+**NEXT STEP** — The Commander, then young Pip and young Juniper.
+
 ## Vale · yard review
 
 **DONE** — Vale approved under the owner’s two-7 exception. The strict blind verdict remains FAIL. The only two 7s were cleanliness in happy and walk. The reviewer recognized an adult woman immediately and distinguished her silhouette and gait. Reworked the smile clearance, silk binding, leaf veins, amber transmission, cord contrast, skirt panels and hem clearance.
