@@ -87,7 +87,7 @@ func _ready() -> void:
 		add_child(pool)
 		pool.look_at_from_position(Vector3(8.9, 3.0, -5.6), Vector3(7.69, 0.98, -4.87))
 		pool.light_color = Color("#ffdf9b")
-		pool.light_energy = 5.8
+		pool.light_energy = 7.1
 		pool.spot_angle = 24.0
 		pool.spot_range = 3.7
 		pool.shadow_enabled = true
@@ -102,8 +102,8 @@ func _ready() -> void:
 		var axis := -pool.transform.basis.z
 		var side := axis.cross(Vector3.UP).normalized()
 		var beam := QuadMesh.new()
-		beam.material = kit.shader("shaft", {"noise_tex": kit.texture("noise"), "strength": 0.083})
-		var frame := Basis(side * 0.86, axis * 2.24, side.cross(axis))
+		beam.material = kit.shader("shaft", {"noise_tex": kit.texture("noise"), "strength": 0.21})
+		var frame := Basis(side * 1.08, axis * 2.24, side.cross(axis))
 		kit.place(self, beam, Transform3D(frame, pool.position + axis * 1.08), 18.0, false)
 		_spores(Transform3D(Basis.IDENTITY, pool.position + axis * 1.90), true)
 	_collision()
@@ -153,7 +153,7 @@ func _nest_light() -> void:
 
 func _spores(at: Transform3D, sawdust := false) -> void:
 	var p := GPUParticles3D.new()
-	p.amount = 19 if sawdust else 30
+	p.amount = 33 if sawdust else 30
 	p.lifetime = 9.0
 	p.preprocess = 9.0
 	p.transform = at

@@ -278,8 +278,11 @@ def workshop():
 
     # Woven back wall with hanging tools.
     for i in range(7):
+        rail = len(m.v)
         y = .35 + i * .27
         m.twig(P["bl"] * (1 - y / 3) + T["bl"] * y / 3 - v3(.15, 0, 0), P["br"] * (1 - y / 3.2) + T["br"] * y / 3.2 + v3(.15, g.uniform(-.06, .06), 0), .05, PEEL if i % 3 == 1 else BARK, 8, 14, .02, 1, col2=BARK2)
+        for v in m.v[rail:]:
+            v[1] += .065 * math.sin(v[0] * 1.4 + i * 1.72)
     for i in range(6):
         x = -2.1 + i * .82
         m.twig((x, .1, -2.12 + .02 * (i % 2)), (x + g.uniform(-.1, .1), 2.25, -2.22 + .08 * (i % 2)), .042, BARK, 8, 10, .04, 1, col2=BARK2)
@@ -414,13 +417,13 @@ def shaving(m, g):
 
 def tools(m, z):
     """Hand tools hung on the back wall."""
-    m.twig((-.25, 1.0, z + .12), (-.15, 1.95, z + .1), .04, PEEL, 8, 8, .02, 0, col2=PEEL2)
+    m.twig((-.43, 1.0, z + .12), (-.15, 1.95, z + .1), .04, PEEL, 8, 8, .02, 0, col2=PEEL2)
     m.blob((-.13, 1.98, z + .12), (.22, .13, .13), "stone", "#8c8f98", "#6a6c74", 16, 10, .15, facet=.3)
     m.wrap((-.14, 1.92, z + .11), (0, 1, 0), .06, 5, .018)
-    m.tube([v3(.35, .75, z + .12), v3(.38, 1.5, z + .1), v3(.40, 2.15, z + .1)], [.008, .028, .024], "metal", "#e8e4da", "#d0ccc4", 10, 10)
+    m.tube([v3(.15, .75, z + .12), v3(.28, 1.5, z + .1), v3(.40, 2.15, z + .1)], [.008, .028, .024], "metal", "#e8e4da", "#d0ccc4", 10, 10)
     m.tube([v3(.40, 2.12, z + .1), v3(.35, 2.22, z + .1), v3(.40, 2.34, z + .1), v3(.45, 2.22, z + .1), v3(.40, 2.12, z + .1)], .014, "metal", "#e8e4da", None, 8, 14)
     m.tube([v3(.40, 2.26, z + .12), v3(.62, 1.7, z + .16), v3(.55, 1.2, z + .14), v3(.75, .9, z + .16)], .016, "thread", "#c9473a", None, 5, 16)
-    m.twig((.95, 1.35, z + .1), (.98, 1.72, z + .1), .045, PEEL, 8, 6, .02, 0, col2=PEEL2)
+    m.twig((.82, 1.35, z + .1), (.98, 1.72, z + .1), .045, PEEL, 8, 6, .02, 0, col2=PEEL2)
     for i in range(9):
         t0, t1 = i / 9, (i + 1) / 9
         a, b = v3(.98 + .72 * t0, 1.78 + .10 * math.sin(t0 * 3), z + .1), v3(.98 + .72 * t1, 1.78 + .10 * math.sin(t1 * 3), z + .1)
@@ -431,6 +434,17 @@ def tools(m, z):
         r = .20 + .012 * (i % 3)
         c = v3(1.95, 1.72 - .01 * i, z + .10 + .022 * i)
         m.tube([c + v3(math.cos(k / 12 * TAU) * r, math.sin(k / 12 * TAU) * r * 1.15, 0) for k in range(13)], .024, "thread", YELLOW, YELLOW2, 6, 26, caps=False)
+
+    # Cross two strands in front of each handle, looping behind the top rails.
+    ties = Mesh(17)
+    for x, y in ((-.19, 1.80), (.39, 1.97), (.96, 1.66)):
+        for slant in (-1, 1):
+            path = []
+            for t in np.linspace(0, TAU, 45):
+                path.append(v3(x + .104 * math.cos(t), y + .090 * slant * math.cos(t),
+                               z - .03 + (.225 + .024 * slant) * math.sin(t)))
+            ties.tube(path, .019, "thread", YELLOW, YELLOW2, 8, 48, caps=False)
+    m.add(ties, (0, 0, 0))
 
 
 def hut(seed, r, h, tall):

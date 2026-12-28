@@ -199,10 +199,13 @@ func _stones() -> void:
 		for surface in shape.get_surface_count():
 			var vertices: PackedVector3Array = shape.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
 			for vertex in vertices:
+				# The petiole can dig into the dirt before the blade touches.
+				if absf(vertex.z) > 0.42:
+					continue
 				var point := pose * vertex
 				clearance = minf(clearance, point.y - kit.height(point.x, point.z))
 		if is_finite(clearance):
-			pose.origin.y -= clearance + 0.012
+			pose.origin.y -= clearance + 0.034
 		rock.add(shape, pose, Color.WHITE)
 		var leaf := shape.create_trimesh_shape()
 		leaf.backface_collision = true
