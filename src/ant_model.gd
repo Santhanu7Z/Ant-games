@@ -55,6 +55,9 @@ func _ready() -> void:
 	var eyes: MeshInstance3D
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		match str(mesh.name):
+			"Lenses":
+				mesh.material_override = Library.material("juniper_lens")
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			"Eyes":
 				mesh.material_override = Library.material("ant_eye")
 				mesh.set_instance_shader_parameter(&"iris_size", info.iris)

@@ -8,6 +8,7 @@
     ["characters/pip", "Cape", "height", 0.62, 0.72, "skinned leaf half-cape, separate from body for appearance slots"],
     ["characters/pip", "Hair", "height", 0.10, 0.14, "swept crest including buried roots, 1.2 mm tall"],
     ["characters/juniper", "Eyes", "width", 0.38, 0.45, "paired eyes"],
+    ["characters/juniper", "Lenses", "width", 0.28, 0.32, "paired resin goggle lenses"],
     ["characters/juniper", "Mouth", "width", 0.12, 0.16, "smile"],
     ["characters/juniper", "Prop", "longest", 0.68, 0.8, "hand tool"],
     ["characters/ember", "Eyes", "width", 0.4, 0.49, "paired eyes"],

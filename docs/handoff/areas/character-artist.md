@@ -2,19 +2,19 @@
 
 ## Juniper · yard review
 
-**DONE** — Owner chose visible medium-length bristles for Juniper, superseding the older hairless direction. Swept temple locks and two overlapping crown rows cover the back through the nape. Goggles sit above the fringe. Revised the chestnut finish, eyelids, arm poses and sash. Rendered five 1440×810 yard views and an extra rear close-up in Godot 4.3 Forward+ quality 2.
+**DONE** — The owner chose a full medium bob for Juniper, overriding the older hairless direction. A continuous curved surface now carries the rear locks, with separate tapered tips and combed side strands. Transparent resin domes sit inside the goggle rims. The free hand has a wider finger spread. Captured the five requested views and an extra rear close-up in the Godot 4.3 Forward+ yard at 1440×810, quality 2. The follow capture uses a closer 52° camera to clear the bunting. Gameplay cameras are unchanged.
 
-| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Identity | Visible design | Craft |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Neutral | 7 | 7 | 7 | 7 | 8 | 8 | 7 | 8 | 8 | 8 | 7 |
-| Happy | 7 | 7 | 7 | 7 | 8 | 8 | 7 | 9 | 8 | 8 | 7 |
-| Sun | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 |
-| Walk | 8 | 7 | 8 | 8 | 7 | 8 | 8 | 8 | 8 | 8 | 8 |
-| Follow | 7 | 7 | 7 | 7 | 8 | 8 | 7 | 8 | 8 | 8 | 7 |
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Visible design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 7 | 7 | 7 | 6 | 8 | 8 | 7 | 7 | 6 | 8 | 8 | 7 |
+| Happy | 7 | 7 | 7 | 6 | 8 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
+| Sun | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | 6 | 8 | 8 | 7 |
+| Walk | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | — | 8 | 8 | 7 |
+| Follow | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | — | 8 | 8 | 7 |
 
-**IN PROGRESS** — Blind review FAIL. Only the sun view passed. The reviewer confirmed full rear coverage. Criterion 9 did not apply. Lineup and motion recognition remain unverified. The Juniper sash probe reached 0.00% for idle, walk, run, stop and turn. Scale passed all 227 models. Character checks had 89 passes and the same seven Moss/Elder failures as 9e6d968.
+**IN PROGRESS** — Blind review FAIL on all five stills. The reviewer confirmed length and full rear coverage. Lineup and motion recognition remain unverified. Juniper sash probe 0.00% for idle, walk, run, stop and turn. Scale passed 228 entries including the paired lenses. Character checks had 89 passes and the same seven Moss/Elder failures as 9e6d968.
 
-**NEXT STEP** — The overlapping tubes still show steps and a sharp lighting change near the ends. Test continuous curved locks with finer individual bristles along the edges. Improve lens reflections, the happy mouth and raised palm. Recheck the walk against a quieter yard backdrop. Keep Onyx pending Juniper approval.
+**NEXT STEP** — Repeated issues for the lead after several rounds. Rebuild the free hand around a purposeful tool grip, fit the lower eyelids to the eye surface and give the mouth a recessed interior. Vary the width and overlap of rear locks. Review hard yard shadows, saturated backgrounds and the trail edge with the environment owner. Onyx remains pending Juniper approval.
 
 ## State
 - **Crown tuft, 26 December (Astra)**. Pip alone has 50 swept, tapered setae with amber ends. One cached, single-surface mesh follows the head bone. The body, staff, bristle brows and animations stay unchanged. The additional geometry is 6,000 triangles per Pip. The runtime mesh is separate from the GLB, so inspect in Godot. All 66 character checks passed including the stem clearance check (0.0253 cm in bind pose). Forward+ studio render inspected. Judge to check motion and the 100 px silhouette before approval.

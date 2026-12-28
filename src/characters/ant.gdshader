@@ -250,9 +250,13 @@ void fragment() {
 		ROUGHNESS = max(ROUGHNESS, kind == 3 ? 0.48 : 0.52);
 		SPECULAR *= 0.65;
 		if (kind == 8) {
-			RIM = 0.05;
-			ROUGHNESS = 0.78;
-			EMISSION += COLOR.rgb * vec3(0.32, 0.43, 0.54);
+			// Filter fine longitudinal fibres as the camera pulls back.
+			float strand = 6.28318 * (surf.x * 158.0 + sin(surf.x * 76.0 + surf.y * 2.0));
+			float fibre = sin(strand) * (1.0 - smoothstep(0.7, 3.0, fwidth(strand)));
+			col *= (0.74 + 0.16 * fibre);
+			RIM = 0.025;
+			ROUGHNESS = 0.81;
+			EMISSION += COLOR.rgb * vec3(0.46, 0.58, 0.65) * (1.0 + 0.12 * fibre);
 		} else if (kind == 5 && COLOR.b > COLOR.r) {
 			// The cool glass bevel and its narrow sky reflection.
 			ROUGHNESS = 0.21;

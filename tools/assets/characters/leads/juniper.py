@@ -21,8 +21,8 @@ class Juniper(Body):
     skin = "juniper"
     style = dict(hold="tool", tool_reach=0.82, left="hip", low="hips", idle_len=2.9, lean=8, energy=1.25, stride=0.96, tempo=1.1, width=0.032, sway=1.2,
                  stand={"+hips": (0.022, -0.012, 0.0), "+hips_r": (0, 6, -5), "+chest": (0, -6, 6), "+neck": (0, 2, -2), "+head": (2, 0, 5),
-                        "arm_l": (0.67, 0.04, -0.38), "arm_l_f": (0.78, 0.56, -0.34), "arm_l_n": (-0.5, 0.83, 0.2), "grip_l": 0.12, "arm_l_p": (0.30, -1, 0.12), "low_r": (0.28, -0.65, -0.46), "low_r_f": (-0.9, 0.0, -0.4), "low_r_n": (-0.1, 1, 0.1), "low_r_p": (1, -0.4, 0.2),
-                        "low_l": (0.32, -0.69, -0.16), "low_l_f": (-0.9, -0.4, 0.1), "low_l_n": (0.1, 0, 1), "low_l_p": (1, 0, 0.6),
+                        "arm_l": (0.71, -0.10, -0.32), "arm_l_f": (0.67, 0.70, -0.21), "arm_l_n": (-0.36, 0.61, -0.79), "grip_l": 0.19, "arm_l_p": (0.30, -1, 0.12), "low_r": (0.28, -0.65, -0.46), "low_r_f": (-0.9, 0.0, -0.4), "low_r_n": (-0.1, 1, 0.1), "low_r_p": (1, -0.4, 0.2),
+                        "low_l": (0.41, -0.58, -0.37), "low_l_f": (-0.9, -0.4, 0.1), "low_l_n": (0.1, 0, 1), "low_l_p": (1, 0, 0.6),
                         "foot_r": (0.020, 0, 0.0), "foot_r_a": (0, -8), "foot_l": (0.075, 0, -0.075), "foot_l_a": (0, -30)})
 
     def __init__(self):
@@ -39,16 +39,17 @@ class Juniper(Body):
                         leg2=((0, 0.0195), (0.07, 0.0240), (0.24, 0.0290), (0.52, 0.0195), (0.80, 0.0150), (1, 0.0160))),
             limbs=dict(arm1=(0.0190, 0.0200, 0.0180, 0.0175, 0.0190), arm2=(0.0190, 0.0215, 0.0190, 0.0155, 0.0150),
                        leg1=(0.0250, 0.0310, 0.0290, 0.0225, 0.0225), leg2=(0.0215, 0.0265, 0.0225, 0.0165, 0.0165)),
-            eye=dict(x=0.082, y=0.004, r=0.128, a=0.070, up=0.055, dn=0.040, lower_arc=-0.14, slant=0.08, iris="#399a68", iris_size=0.043, lid=0.02, scowl=0.0, cock=0.012, socket="#774834", rim_shade=0.78),
+            eye=dict(x=0.082, y=0.004, r=0.128, a=0.070, up=0.055, dn=0.040, lower_arc=0.17, slant=0.08, iris="#399a68", iris_size=0.043, lid=0.02, scowl=0.0, cock=0.012, socket="#774834", rim_shade=0.78),
             brow=dict(r=0.0070, len=0.054, y=0.078, drop=0.018, tilt=-0.009, col="#462218"),
-            mouth=dict(y=-0.098, w=0.046, curve=0.016, smirk=0.004, lip=0.0032, lip_col="#934439"),
+            mouth=dict(y=-0.098, w=0.046, curve=0.016, smirk=0.004, lip=0.0024, lip_col="#7f4937"),
             antenna=(0.130, 0.165, 0.150), ant_dir=((0.18, 1, 0.25), (0.62, 1.0, 0.42), (1.0, 0.15, -0.10)), ant_r=0.92,
             shell="#78503d", face="#916043", dark="#2a130a", accent="#137f86"))
         # Sink the painted tongue toward the lower lip of the smile.
         uv = self.mouth[0].uv
-        uv[:, 1] += 0.22 * (1 - uv[:, 1]**2)
+        uv[:, 1] += 0.36 * (1 - uv[:, 1]**2)
         self._pegs()
         self._wrap_top()
+        self.lenses = []
         self._goggles()
         self._freckles()
         self._belt()
@@ -74,24 +75,47 @@ class Juniper(Body):
             radius = width * (0.92 + 0.10 * np.sin(t * 5)) * (1 - 0.98 * smooth(0.79, 1, t))
             colour = srgb("#642f20") * shade * rng.uniform(0.82, 1.14)
             strand = sweep(self.head_c + path, radius, colour, HUSK, "head", sides=4, caps=False)
-            strand.c[:, :3] = mix(strand.c[:, :3], srgb("#d88539"), 0.19 * np.repeat(smooth(0.64, 1, t), 5))
+            strand.c[:, :3] = mix(strand.c[:, :3], srgb("#d88539"), 0.065 * np.repeat(smooth(0.64, 1, t), 5))
             self.body.append(strand)
 
-        # Staggered rows flow from the crown into a tapered fan over the nape.
-        for layer in range(2):
-            for j in range(32):
-                u = (j + 0.5 * layer) / 15.75 - 1
-                wave = np.sin(15*u + layer)
-                h = 0.015 * layer + 0.005 * wave
-                z = 0.213 + h - 0.074 * u**2
-                end = -0.276 + 0.068 * u**2 + 0.028 * layer + 0.016 * wave + rng.uniform(-0.005, 0.005)
-                lock([(0.115*u, 0.128-0.024*u*u, -0.048),
-                      (0.137*u, 0.191+h-0.042*u*u, -0.018),
-                      (0.161*u, 0.176+h-0.056*u*u, 0.108-0.05*u*u),
-                      (0.186*u+0.020*(1-u*u), 0.075+0.038*wave, z-0.014+0.006*wave),
-                      (0.197*u-0.009*(1-u*u), -0.042+0.031*wave, z+0.008*wave),
-                      (0.184*u-0.017*(1-u*u)+0.005*wave, -0.145+0.018*wave, z-0.016),
-                      (0.161*u+0.007*(1-u*u)+0.009*wave, end, z+0.013)], 0.015-0.002*layer, 0.68+0.38*layer+0.31*wave)
+        # One continuous combed surface keeps adjacent locks from cutting
+        # through each other. UVs follow the flow from the crown to each tip.
+        def nape(u, v):
+            x = 2 * u - 1
+            wave = np.sin(23*x + 1.6*np.sin(6*x) + 0.7*v)
+            h = 0.004 * wave + 0.002 * np.cos(49*x)
+            z = 0.237 - 0.086*x*x + h
+            end = -0.246 + 0.057*x*x + 0.008*wave + 0.002*np.sin(61*x)
+            guides = np.array([
+                (0.108*x, 0.122-0.026*x*x, -0.071+0*x),
+                (0.141*x, 0.215+h-0.057*x*x, -0.009+0*x),
+                (0.168*x, 0.189+h-0.065*x*x, 0.119-0.052*x*x),
+                (0.19*x+0.019*(1-x*x), 0.079+0.008*wave, z-0.017),
+                (0.2*x-0.006*(1-x*x), -0.034+0.012*wave, z),
+                (0.186*x-0.018*(1-x*x), -0.151+0.009*wave, z-0.023),
+                (0.162*x+0.003*wave, end, z-0.005)])
+            tangent = np.gradient(guides, axis=0)
+            i = np.minimum((v*6).astype(int), 5)
+            j = np.arange(len(x))
+            f = (v*6-i)[:, None]
+            a, b = guides[i, :, j], guides[i+1, :, j]
+            p = a + (b-a)*f*f*(3-2*f)
+            return self.head_c + p + f*(1-f)*((1-f)*tangent[i, :, j]-f*tangent[i+1, :, j])
+
+        def tones(uv):
+            x = 2*uv[:, 0]-1
+            tone = 0.97 + 0.19*np.sin(23*x+1.6*np.sin(6*x)) + 0.09*np.sin(59*x)
+            return srgb("#743821") * tone[:, None]
+
+        back = sheet(nape, 87, 27, 0.009, tones, HUSK, "head")
+        back.suv /= back.suv.max(axis=0)
+        self.body.append(back)
+        for u in np.linspace(0.03, 0.97, 18):
+            v = np.linspace(0.75, 1, 7)
+            path = nape(np.full_like(v, u), v)
+            path[:, 2] += np.linspace(-0.008, 0.012, 7)
+            path[:, 1] -= rng.uniform(0.012, 0.038) * ((v-0.75)*4)**2
+            self.body.append(sweep(path, np.linspace(0.005, 0.0003, 7), srgb("#773820"), HUSK, "head", sides=5, caps=False))
 
         for side in (-1, 1):
             # Side locks arc under the strap, then turn inward along the cheek.
@@ -121,7 +145,7 @@ class Juniper(Body):
         # A wash of rosewood stain under the burnt pinpricks. Keep the figure visible.
         x, y, z = q.T
         flush = np.exp(-((x - 0.097) / 0.049) ** 2 - ((y + 0.060) / 0.032) ** 2)
-        return col * (1 + (flush * smooth(-0.04, -0.12, z))[:, None] * vec(0.44, -0.30, -0.04))
+        return col * (1 + (flush * smooth(-0.04, -0.12, z))[:, None] * vec(0.31, -0.23, -0.03))
 
     def chest_sdf(self, grow=0.0):
         ny, head = self.neck_y, self.pos("head")
@@ -194,7 +218,7 @@ class Juniper(Body):
             x, y, z = p.T
             figure = x + 0.033 * np.sin(y * 18 + z * 11) + 0.015 * np.sin(z * 27 - y * 9)
             grain = np.sin(figure * 136 + 0.8 * np.sin(figure * 52)) + 0.45 * np.sin(figure * 260)
-            col = g(p, n) * (1 + 0.065 * grain[:, None])
+            col = g(p, n) * (1 + 0.095 * grain[:, None])
             return col
         return f
 
@@ -228,6 +252,26 @@ class Juniper(Body):
                 n = vec(np.cos(phi), 0, np.sin(phi))
                 o = a + (b - a) * u + n * np.interp(u, t, r)
                 self.both(sweep([o, o + vec(0.001, 0.006, -0.001)], [0.0021, 0.001], PALE, WOOD, bone, sides=4))
+
+    def _hand(self, w, bone, k):
+        # Fan only the free hand. The right fingers stay fitted to the drill.
+        first = len(self.body)
+        super()._hand(w, bone, k)
+        if bone != "hand":
+            return
+        for part in self.body[first:]:
+            joint = part.weights[0][0]
+            if joint not in ("fing1_l", "fing2_l", "thumb_l"):
+                continue
+            offset = part.v - w * [-1, 1, 1]
+            spread = smooth(0.065, 0.158, -offset[:, 1] / k)
+            if joint == "thumb_l":
+                part.v[:, 2] -= 0.023 * k * smooth(0.026, 0.090, -offset[:, 1] / k)
+            else:
+                part.v[:, 2] += spread * offset[:, 2] * 0.55
+                part.v[:, 0] += spread * (offset[:, 2] + 0.036*k) * 0.29
+            part.n = grid_normals(part.v, part.f)
+            part.rest, part.rest_n = part.v.copy(), part.n.copy()
 
     def _pegs(self):
         """Pale dowels through every hinge, cut flush but never quite."""
@@ -379,11 +423,13 @@ class Juniper(Body):
             # Leather cup, wire rim with a twisted join, domed lens.
             self.body.append(sweep([o - n * 0.052, o - n * 0.008, o + n * 0.006], [r * 1.02, r * 1.05, r * 0.96], HIDE * 0.8, CLOTH, "head", sides=22, caps=False))
             self.body.append(torus(o + n * 0.006, n, r, 0.0056, BRASS, METAL, "head", sides=9, n=26, wave=lambda t: 0.018 * np.sin(t * 5 + sx)))
-            # Clear centres reveal the brow. Only model the bevel and curved sky reflection.
+            # Domed resin with a polished bevel.
             basis = frame(n, (0, 1, 0))
             self.body.append(torus(o + n * 0.007, n, r * 0.87, 0.0038, srgb("#598382"), GLOSS, "head", sides=8, n=36))
+            lens = blob(vec(0, 0, 0), vec(0.043, 0.014, 0.043), srgb("#355e68"), GLOSS, "head", 28, 10)
+            self.lenses.append(lens.move(basis, o + n * 0.006))
             arc = np.linspace(1.22, 2.52, 13)
-            reflection = o + n * 0.026 + 0.033 * (np.outer(np.cos(arc), basis[:, 0]) + np.outer(np.sin(arc), basis[:, 2]))
+            reflection = o + n * 0.016 + 0.033 * (np.outer(np.cos(arc), basis[:, 0]) + np.outer(np.sin(arc), basis[:, 2]))
             self.body.append(sweep(reflection, 0.0006 + 0.0036 * np.sin(np.linspace(0, np.pi, len(arc))), srgb("#bce5df"), GLOSS, "head", sides=6))
             self.body.append(sweep([o + n * 0.006 + vec(0.050 * sx, 0.004, 0.004), o + vec(0.066 * sx, 0.004, 0.012)], [0.0085, 0.0070], BRASS, METAL, "head", sides=7))
         a, b = (self.on_head(np.array([x]), np.array([0.146]), 0.036, head)[0][0] + vec(0, 0, -0.038) for x in (-0.020, 0.020))

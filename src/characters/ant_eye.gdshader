@@ -59,7 +59,7 @@ void fragment() {
 	SPECULAR = 0.6;
 	CLEARCOAT = 1.0;
 	CLEARCOAT_ROUGHNESS = 0.03;
-	if (lower_arc < 0.0) {
+	if (lower_arc != 0.24) {
 		// Keep the painted catchlights clear of broad sun reflections.
 		SPECULAR = 0.18;
 		ROUGHNESS = 0.31;
