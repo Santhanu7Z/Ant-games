@@ -49,6 +49,8 @@ func _ready() -> void:
 		if p[0] in ["workshop", "nest"]:
 			# Keep the thimble dimples and mushroom gills visible on approach.
 			piece.lod_bias = 8.0
+		if p[0] == "workshop" and kit.quality == 2:
+			_workshop_contacts(piece)
 		if p[0] in ["fence", "lamp", "rack"]:
 			piece.create_trimesh_collision()
 			piece.get_child(0).add_to_group(StringName("settlement_" + str(p[0])))
@@ -82,13 +84,34 @@ func _ready() -> void:
 		# Light leaking through the gap in the leaf canopy falls on the axle.
 		var pool := SpotLight3D.new()
 		add_child(pool)
-		pool.look_at_from_position(Vector3(8.9, 3.0, -5.6), Vector3(7.8, 0.68, -5.0))
+		pool.look_at_from_position(Vector3(8.9, 3.0, -5.6), Vector3(7.69, 0.98, -4.87))
 		pool.light_color = Color("#ffdf9b")
 		pool.light_energy = 3.2
-		pool.spot_angle = 32.0
+		pool.spot_angle = 24.0
 		pool.spot_range = 3.7
 		pool.shadow_enabled = true
 	_collision()
+
+func _workshop_contacts(bench: MeshInstance3D) -> void:
+	# Soft occlusion under the broad rims, projected onto both the soil
+	# and raised moss. Local coordinates match settlement.py's workshop.
+	var shade := GradientTexture2D.new()
+	shade.width = 128
+	shade.height = 128
+	shade.fill = GradientTexture2D.FILL_RADIAL
+	shade.fill_from = Vector2(0.5, 0.5)
+	shade.fill_to = Vector2(1.0, 0.5)
+	shade.gradient = Gradient.new()
+	shade.gradient.offsets = PackedFloat32Array([0.0, 0.63, 0.81, 1.0])
+	shade.gradient.colors = PackedColorArray([Color("180d08ed"), Color("180d08da"), Color("210e0840"), Color("210e0800")])
+	for foot: Vector3 in [Vector3(-2.35, 0.56, 0.25), Vector3(2.62, 1.32, -1.28), Vector3(2.95, 0.43, -0.42)]:
+		var contact := Decal.new()
+		contact.texture_albedo = shade
+		contact.size = Vector3(foot.y * 2.0, 0.34, foot.y * 2.0)
+		contact.position = Vector3(foot.x, 0.02, foot.z)
+		contact.distance_fade_enabled = true
+		contact.distance_fade_begin = 12.0
+		bench.add_child(contact)
 
 func _gobos() -> void:
 	## Branches that only cast shadow. They hang on the line between the sun and the spot they shade.

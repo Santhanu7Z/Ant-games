@@ -8,7 +8,7 @@ const VIEWS = {
 	"rear": [Vector3(0.29,1.75,4.25), Vector3(0,1.03,1.50), 39.0],
 	"home": [Vector3(0,1.9,6), Vector3(0,1.6,-10), 68.0],
 	"nest": [Vector3(-3.6,1.2,-2.6), Vector3(-11,1.6,-5.0), 60.0],
-	"workshop": [Vector3(11.5,1.7,-1.5), Vector3(8,1.2,-5.5), 50.0],
+	"workshop": [Vector3(8.74,2.36,-0.43), Vector3(8.22,1.34,-5.45), 53.0],
 	"hill": [Vector3(8.6,1.2,14.6), Vector3(18,5.4,6.5), 60.0],
 	"pond": [Vector3(-19,1,-10.5), Vector3(-26,0.6,-20), 55.0],
 	"icecream": [Vector3(-17,1.2,-25), Vector3(-25,3.2,-34), 55.0],

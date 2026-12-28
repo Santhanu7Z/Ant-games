@@ -168,7 +168,7 @@ func _create(name: String) -> Material:
 		"metal":
 			p.merge({"roughness": 0.34, "metallic": 0.85, "normal_strength": 0.1, "triplanar": true, "uv_scale": 0.3, "contrast": 0.4})
 		"steel":
-			p.merge({"roughness": 0.39, "metallic": 0.84, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 0.95})
+			p.merge({"roughness": 0.48, "metallic": 0.81, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 0.95})
 		"button":
 			p.merge({"roughness": 0.34, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.5, "contrast": 0.35, "scratched": 0.94})
 		"plaster":

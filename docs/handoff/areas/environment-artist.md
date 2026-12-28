@@ -199,3 +199,15 @@ Godot 4.3 Forward+ quality 2, 960×540 and independent path at 640×360. All fra
 |Path|8|8|7|7|6|8|7|—|8|7|
 
 Escalating repeated failures per the judge rubric. The workshop rack still obscures the distant road sign. Recompose the view to separate their silhouettes and keep the button inside frame. The hill needs hand-shaped foreground leaves and a clear lane to the picking perch. The low trail needs worn transitions between puddle, grit and road. S1 needs irregular pennants and a stronger focal point beyond them. Preserve the S2 fungus comb despite the suggested central passage. Sculpt the foreground glowcaps and vary the root arch instead. The wide camera at (4, 8.1, 16) looking at (-203, 185, -265), vertical FOV 73°, remains unapproved. Test a side angle that projects the tree colony against the sky and moves the house away from the crown.
+
+### WIP • visual gate open after workshop reframe
+
+Remote checkpoint 8872587 includes 055894a. The new local S3 camera is (8.74, 2.36, -0.43) facing (8.22, 1.34, -5.45), 53° vertical FOV. A backed shelf clears the road lettering from the rack, the axle turns toward the player, the spool moves left and quality 2 adds floor contact shade. The sign itself stays put. A west-side wide trial from (-69, 9, 64) failed with overbright foreground seeds and small platforms. Retain the existing wide as a candidate only.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Workshop|7|8|7|7|7|8|7|7|9|8|
+|Independent path before contact shade|7|8|7|7|7|8|7|—|8|7|
+|West wide trial|6|7|6|6|7|7|7|6|6|6|
+
+All failed. The judge still found the thimble brighter than the axle, thin roof seams, square bench edges and overlapping approach posts. Next geometry pass should thicken roof edges and open the player sightline. Godot 4.3 passed 54 checks, zero script errors. Scale passed 206 models. Workshop rendered at 960×540 Forward+ quality 2 with 1,370 calls.

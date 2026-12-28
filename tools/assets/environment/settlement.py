@@ -259,7 +259,7 @@ def workshop():
     spool(m, (-2.35, 0, .25), .72, YELLOW)
     button(m, (2.95, .50, -.42), .52, rot("y", 24) @ rot("x", 70), "#3f7f9c")
     button(m, (3.72, .44, -1.45), .46, rot("y", 62) @ rot("x", 66), "#e6d6b4")
-    button(m, (-1.95, .42, -1.62), .45, rot("y", 20) @ rot("x", 72), "#c9473a")
+    button(m, (-2.28, .42, -1.62), .45, rot("y", 20) @ rot("x", 72), "#c9473a")
     thimble(m, (2.62, 0, -1.28), .84)
     for i in range(5):
         m.twig((-2.75 + .13 * (i % 3), .12 + .16 * (i // 3), -1.6), (-2.6 + .13 * (i % 3), .12 + .16 * (i // 3), .1 - .1 * i), .075, PEEL if i % 2 else BARK, 9, 9, .03, 1, col2=BARK2)
@@ -272,12 +272,24 @@ def workshop():
         m.wrap(foot, UP, .144 * size, 2, .009 * size)
     # A half-bound axle and its loose matching wheel.
     axle = v3(-.42, top + .36, .03)
-    button(m, axle, .36, rot("y", 66) @ rot("x", 90), "#ba4430")
-    end = axle + v3(.95, -.312, .42)
+    button(m, axle, .36, rot("y", 55) @ rot("x", 90), "#ba4430")
+    end = axle + v3(.85, -.312, .595)
     m.twig(axle, end, .052, PEEL, 10, 8, .01, 0, col2=PEEL2)
     m.wrap(axle * .84 + end * .16, end - axle, .057)
     button(m, (.92, top + .046, -.22), .36, rot("x", 0), "#ba4430")
-    spool(m, (-1.02, top, -.27), .39, "#39938b")
+    spool(m, (-1.29, top, .24), .39, "#39938b")
+    # Offcuts lashed to the rear uprights keep small parts on the shelf.
+    # Build separately so the plank grain does not reseed the shavings.
+    back = Mesh(59)
+    for j in range(6):
+        y = 1.06 + .257 * j
+        back.plank((-2.94 + .032 * math.sin(j), y, -2.32),
+                   (-.30 + .065 * math.cos(4*j), y + .032, -2.38),
+                   .281, .075, "wood", "#976343", "#543420", v3(0, 0, 1), .012, 15)
+        for x in (-2.65, -.52):
+            back.blob((x, y + .02, -2.301 if x < -1 else -2.327),
+                      (.028, .027, .029), "wood", "#543420", None, 9, 5, .13)
+    m.add(back)
     shavings_start = len(m.v)
     for i in range(33):
         shaving(m, g)
