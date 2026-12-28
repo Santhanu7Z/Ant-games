@@ -13,9 +13,9 @@
 | Follow | 7 | 7 | 7 | 7 | 7 | 8 | 8 | 8 | — | 8 | 8 | 7 |
 | Independent rear quarter | 8 | 8 | 7 | 7 | 7 | 8 | 8 | 7 | — | 8 | 8 | 7 |
 
-**IN PROGRESS** — FAIL at three rounds. Portrait materials scored 7, 6 and 6. Craft scored 7, 6 and 7. The final silhouette scored 8, motion appeal 7 and motion design 8. Dark slivers remain on the fingertips despite removing the wrap under the fist. A flare still occurred in the second reviewer’s independent yard view. The role-adapted probe sampled 5,241 mantle vertices with 0.00% penetration in idle, walk, run, stop and turn. All 228 models passed scale with none unlisted. The character suite passed 89 with the same seven inherited Moss and Elder failures. Ember has 114,505 triangles and Blender reports 0.015 sprint leg overreach. All 38 drive channels and seating values match 950c43f.
+**OWNER APPROVED** — Ember accepted at 1fa2b0d. The owner overrode the visual gate. Independent result remains FAIL after three rounds. Portrait materials scored 7, 6 and 6. Craft scored 7, 6 and 7. The final silhouette scored 8, motion appeal 7 and motion design 8. Dark slivers remain on the fingertips despite removing the wrap under the fist. A flare still occurred in the second reviewer’s independent yard view. The role-adapted probe sampled 5,241 mantle vertices with 0.00% penetration in idle, walk, run, stop and turn. All 228 models passed scale with none unlisted. The character suite passed 89 with the same seven inherited Moss and Elder failures. Ember has 114,505 triangles and Blender reports 0.015 sprint leg overreach. All 38 drive channels and seating values match 950c43f.
 
-**NEXT STEP** — Escalate the stalled material and craft scores. Check fingertip mesh overlap with the match hidden. Bake the burn across the pale eyelid and brow, separate polished shell from scorched cavities on hands and cheeks, and test sharper edge reflections under yard light. Revisit weight transfer and free-hand spacing in the march. Keep Vale pending Ember’s pass.
+**NEXT STEP** — Ember is closed by owner approval. Proceed to Vale.
 
 ## Onyx · yard review
 
