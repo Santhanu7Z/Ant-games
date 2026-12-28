@@ -20,7 +20,7 @@ def lin(text):
     return np.array(out)
 
 
-BLUE, PALE, SLATE, BAR = lin("#66748c"), lin("#94a0b2"), lin("#3a4152"), lin("#15161c")
+BLUE, PALE, SLATE, BAR = lin("#6b7587"), lin("#969fae"), lin("#3a4152"), lin("#15161c")
 LINING, SMOKE, EDGE = lin("#b9bdc4"), lin("#6d747f"), lin("#a9adb5")
 
 
@@ -139,11 +139,12 @@ def wing(coat, cards, skin, skin_w, side):
     lead = lambda s: unit(tip(s + .03) - tip(s - .03))            # outward, toward the leading edge
     ahead = np.array([side * .35, .1, -.9])
 
+    first = len(coat.out["pos"])
     # Quills. Ten primaries fan from the hand, then the secondaries, then tertials against the flank.
-    for s in np.linspace(-.13, 1, QUILLS + 3):
+    for s in np.linspace(-.07, 1, QUILLS + 2):
         r, e = root(s), tip(s)
         outer = float(step(.60, .92, s))
-        e = r + (e - r) * (1.0 + .16 * outer + .10 * step(.02, -.13, s)) * rng.uniform(.985, 1.015)
+        e = r + (e - r) * (1.0 + .16 * outer + .10 * (1 - step(-.07, .02, s))) * rng.uniform(.985, 1.015)
         tone = rng.uniform(.92, 1.08)
         dark = .30 + .70 * float(step(.42, .75, s))
         coat.feather(r, e, up(s), lead(s), .031 - .004 * outer, load(s), load(s),
@@ -176,26 +177,38 @@ def wing(coat, cards, skin, skin_w, side):
                 near = np.argsort(((skin - base) ** 2).sum(1))[:10]
                 humps.append(((skin[near] - base) @ n).max())
             humps = Curve(np.arange(count + 1), np.array(humps)[:, None], 2.5)
+            laid = np.concatenate(coat.out["pos"][first:])
+            plan = []
             for i in range(count + 1):
                 a = np.clip((i + .5 * (k % 2)) / count + rng.uniform(-.1, .1) / count, -.01, 1.0)
                 s = behind(a)
                 n = unit(up(s)) * over
                 base = front(a) * (1 - c) + back(a) * c
-                near = np.argsort(((skin - base) ** 2).sum(1))[:10]
-                high = humps(i)[0]                                # on the skin, not in it
                 along = unit(tip(s) - root(s))
                 along = unit(along - n * (along @ n))
-                reach_by = long * rng.uniform(.94, 1.06) * (1 - .42 * step(.72, 1.0, a))
-                r = base + n * (max(high, 0) + .0006 + .0007 * k)
-                e = base + along * reach_by
-                # The tip rests on the quills' plane, a hair higher for every row in front.
-                plane = (root(s) - e) @ n
-                e = e + n * (max(plane, -.004) + .0052 + .0011 * k)
+                r = base + n * (max(humps(i)[0], 0) + .0006)
+                e = base + along * long * rng.uniform(.94, 1.06) * (1 - .42 * step(.72, 1.0, a))
+                # How far must each end rise to clear what is already there?
+                lift = -1.0
+                for t in (.3, .5, .7, .85, 1.0):
+                    q = r + (e - r) * t
+                    d = laid - q
+                    h = d @ n
+                    over_it = (np.linalg.norm(d - h[:, None] * n, axis=1) < .0045) & (np.abs(h) < .008)
+                    if over_it.any():
+                        lift = max(lift, (np.quantile(h[over_it], .95) + .0008) / t)
+                plan.append((a, s, n, base, r, e, lift if lift > -1 else .002))
+            rise = np.minimum(np.array([q[-1] for q in plan]), .012)                # neighbours rise together, so the row stays a row
+            rise = np.maximum(np.maximum(rise, np.r_[rise[1:], rise[-1]]), np.r_[rise[0], rise[:-1]])
+            rise = Curve(np.arange(count + 1), rise[:, None], 1.8)
+            for i, (a, s, n, base, r, e, _) in enumerate(plan):
+                e = e + n * rise(i)[0]
+                near = np.argsort(((skin - base) ** 2).sum(1))[:10]
                 w0 = skin_w[near].mean(0)
                 w1 = w0 * (1 - .75 * c) + load(s) * .75 * c
                 lay = lead(s) if over > 0 else -lead(s)
-                coat.feather(r, e, n, lay, wide, w0, w1, paint(a, rng.uniform(.92, 1.08)), pale, curl=.02, camber=.05,
-                             tilt=.16, blunt=2.0, rows=13, cols=7)
+                coat.feather(r, e, n, lay, wide, w0, w1, paint(a, rng.uniform(.90, 1.10)), pale, curl=.0, camber=.05,
+                             tilt=.14, blunt=2.0, rows=13, cols=7)
 
     def upper(bar, light):
         def paint(a, tone):
@@ -209,7 +222,7 @@ def wing(coat, cards, skin, skin_w, side):
     #        chord  long  wide  gap    paint
     cover([(1.00, .060, .021, .0085, upper(1.0, .5), .7), (.78, .046, .019, .0085, upper(0, .45), .8), (.58, .036, .018, .0085, upper(1.0, .4), .8),
            (.40, .029, .016, .0080, upper(0, .35), .9), (.22, .024, .014, .0075, upper(0, .3), .9), (.05, .021, .013, .0070, upper(0, .3), .9)], 1.0)
-    cover([(1.00, .052, .021, .0085, lower(.60), 0.0), (.74, .042, .019, .0085, lower(.34), 0.0), (.50, .034, .017, .0085, lower(.16), 0.0),
+    cover([(1.00, .046, .021, .0085, lower(.60), 0.0), (.74, .042, .019, .0085, lower(.34), 0.0), (.50, .034, .017, .0085, lower(.16), 0.0),
            (.28, .027, .015, .0080, lower(.06), 0.0), (.07, .021, .013, .0075, lower(0), 0.0)], -1.0)
 
 

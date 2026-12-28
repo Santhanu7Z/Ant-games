@@ -57,6 +57,31 @@ vec3 paving(vec2 x, out vec2 way) {
 	return vec3(cell + near_cell, edge);
 }
 
+// The same map twice, turned and offset, mixed by broad noise: no repeat to see.
+vec3 broken(sampler2D map, vec2 uv, float which) {
+	vec2 other = mat2(vec2(0.819, 0.574), vec2(-0.574, 0.819)) * uv * 0.83 + vec2(0.37, 0.71);
+	return mix(texture(map, uv).rgb, texture(map, other).rgb, which);
+}
+
+// Small stones bedded in the road, each a worn, tilted oval in a cell of its
+// own. rgb: colour, a: how much of a stone; and its lean.
+vec4 pebbles(vec2 uv, float share, out vec2 lean) {
+	vec2 cell = floor(uv);
+	vec2 own = seed(cell + 1.3);
+	vec2 two = seed(cell + 8.1);
+	vec2 d = uv - cell - 0.36 - 0.28 * two;
+	float t = own.y * 6.2832;
+	vec2 q = mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t))) * d;
+	float size = 0.20 + 0.15 * two.x;
+	float r = length(q * vec2(1.0, 1.25 + 0.5 * two.y)) / size;
+	r += 0.10 * sin(atan(q.y, q.x) * 3.0 + t * 5.0);
+	float there = step(1.0 - share, own.x) * (1.0 - smoothstep(0.88, 1.0, r));
+	vec3 hue = mix(vec3(0.16, 0.145, 0.14), vec3(0.42, 0.385, 0.34), two.y * two.y);
+	hue = mix(hue, vec3(0.36, 0.22, 0.14), step(0.74, fract(own.y * 7.3)));
+	lean = normalize(d + 0.0001) * smoothstep(0.25, 1.0, r) * 0.42 * there;
+	return vec4(hue * (1.12 - 0.42 * smoothstep(0.45, 1.0, r)), there);
+}
+
 void vertex() {
 	more = CUSTOM0;
 }
@@ -68,20 +93,44 @@ void fragment() {
 	float dust = smoothstep(0.30, 0.75, COLOR.g + (big.g - 0.5) * 0.5 + (fine - 0.5) * 0.35);
 	float rut = smoothstep(0.25, 0.8, COLOR.b + (fine - 0.5) * 0.4);
 	float verge = smoothstep(0.35, 0.65, COLOR.a + (fine - 0.5) * 0.5 + (big.r - 0.5) * 0.3);
-	vec3 trodden = texture(dirt, UV).rgb;
-	vec3 loose = texture(earth, UV * 1.35).rgb * 1.25;
+	float which = smoothstep(0.42, 0.58, texture(noise, UV * vec2(0.31, 0.27) + 0.6).g);
+	vec3 trodden = broken(dirt, UV, which);
+	vec3 loose = broken(earth, UV * 1.35, which) * 1.2;
 	// Damp hollows, pale crowns and the odd paler scuff, so it never reads as cloth.
 	float worn = texture(noise, UV * vec2(0.09, 0.05) + 0.3).r;
 	vec3 c = mix(trodden, loose, clamp(verge * 0.8 + (1.0 - rut) * 0.25 * big.g, 0.0, 1.0));
-	c *= mix(vec3(1.0), vec3(1.16, 1.05, 0.92), rut * 0.7);
-	c *= mix(vec3(0.52, 0.47, 0.46), vec3(1.12, 1.0, 0.90), smoothstep(0.36, 0.60, worn + (fine - 0.5) * 0.22));
-	c = mix(vec3(dot(c, vec3(0.35, 0.5, 0.15))), c, 0.78);
+	c *= mix(vec3(1.0), vec3(0.66, 0.62, 0.62), rut * 0.8);          // wheels have pressed it dark and damp
+	c *= mix(vec3(0.46, 0.44, 0.45), vec3(1.10, 1.02, 0.94), smoothstep(0.36, 0.60, worn + (fine - 0.5) * 0.22));
+	c = mix(vec3(dot(c, vec3(0.35, 0.5, 0.15))), c, 0.56);
+	// Moss creeping in where nobody drives, and crumbs of dead leaf.
+	float quiet = smoothstep(0.58, 0.70, big.g + (fine - 0.5) * 0.16 + (abs(UV.x) - 1.6) * 0.05) * (1.0 - rut) * (1.0 - dust) * (1.0 - mud);
+	c = mix(c, broken(moss, UV * 1.3, which) * 0.75, quiet * 0.85);
+	float crumbs = smoothstep(0.66, 0.70, texture(noise, UV * 3.1 + 0.2).g) * smoothstep(0.45, 0.60, big.r);
+	c = mix(c, vec3(0.30, 0.17, 0.07), crumbs * 0.7);
 	c = mix(c, vec3(0.60, 0.40, 0.22) * (0.75 + fine * 0.5), dust * 0.62);
 	c = mix(c, c * vec3(0.30, 0.24, 0.20), mud * 0.9);
 	// Gravel: separate small stones, pale and dark.
 	float grit = texture(noise, UV * 5.3).g;
 	float gravel = more.r * (1.0 - verge);
-	c = mix(c, mix(vec3(0.20, 0.18, 0.16), vec3(0.66, 0.62, 0.55), smoothstep(0.35, 0.7, grit)), gravel * 0.85);
+	// Two sizes of it, thick on the gravel and thinly bedded elsewhere. Far off
+	// they blend to their mean, so nothing shimmers.
+	float far = smoothstep(0.25, 1.1, length(fwidth(UV)) * 9.0);
+	vec2 lean_a;
+	vec2 lean_b;
+	float loose_here = clamp(gravel * 1.1, 0.0, 1.0);
+	vec4 small_ones = pebbles(UV * 9.0, mix(0.10, 1.0, loose_here), lean_a);
+	vec2 lean_c;
+	vec4 more_ones = pebbles(UV * 7.3 + 0.47, mix(0.06, 0.9, loose_here), lean_c);
+	vec4 large_ones = pebbles(UV * 4.1 + 9.2, mix(0.05, 0.40, loose_here), lean_b);
+	vec3 bedding = mix(c, vec3(0.17, 0.145, 0.12) * (0.7 + 0.6 * fine), loose_here);
+	vec3 stones = mix(bedding, small_ones.rgb, small_ones.a);
+	stones = mix(stones, more_ones.rgb, more_ones.a);
+	lean_a = mix(lean_a, lean_c, more_ones.a);
+	stones = mix(stones, large_ones.rgb * 1.1, large_ones.a);
+	vec3 mean = mix(c, vec3(0.265, 0.235, 0.205) * (0.8 + 0.4 * big.r), loose_here);
+	float bare = (1.0 - verge) * (1.0 - UV2.x) * (1.0 - UV2.y) * (1.0 - dust * 0.8);
+	c = mix(c, mix(stones, mean, far), bare);
+	vec2 bumps = mix(lean_a * (1.0 - large_ones.a) + lean_b, vec2(0.0), far) * bare;
 	// Fallen leaves: broad patches of tan and rust.
 	vec2 blotch = texture(noise, UV * 0.55).rg;
 	vec3 leaf = mix(vec3(0.42, 0.20, 0.07), vec3(0.66, 0.46, 0.16), smoothstep(0.4, 0.62, blotch.g));
@@ -130,7 +179,8 @@ void fragment() {
 	vec3 wood = vec3(0.45, 0.28, 0.14) * (0.75 + texture(noise, vec2(UV.x * 0.15, floor(board) * 0.31)).g * 0.6 + 0.12 * sin(UV.x * 23.0 + floor(board)));
 	c = mix(c, mix(wood, vec3(0.06, 0.04, 0.02), gap), plank);
 	ALBEDO = c * (0.84 + big.g * 0.32);
-	vec3 n = mix(texture(dirt_n, UV).rgb, texture(earth_n, UV * 1.35).rgb, verge * 0.8);
+	vec3 n = mix(broken(dirt_n, UV, which), broken(earth_n, UV * 1.35, which), verge * 0.8);
+	n = vec3(clamp(mix(n.xy, vec2(0.5), loose_here * bare * 0.8) + bumps * vec2(1.0, -1.0), 0.0, 1.0), n.z);
 	n = mix(n, vec3(clamp(slab_n.xy + fall * vec2(1.0, -1.0), 0.0, 1.0), slab_n.z), stone);
 	NORMAL_MAP = n;
 	NORMAL_MAP_DEPTH = mix(1.0, 0.45, max(dust, rut * 0.5)) * mix(1.0, 0.6, mud) * mix(1.0, 0.25, plank) * mix(1.0, 1.0, stone);

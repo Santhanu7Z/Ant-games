@@ -169,7 +169,7 @@ def button_wheel(p, r=.34):
         q = np.linalg.norm(v[:, 1:], axis=1)
         a = np.arctan2(v[:, 1], v[:, 2])
         patchy = np.clip(.72 + .3 * np.sin(a * 5 + 1) + .2 * np.sin(a * 13), 0, 1)
-        front = v[:, 0] > 0
+        front = np.abs(v[:, 0]) > r * .06          # both faces: the back is what the race camera sees
         k = np.exp(-((q - r * .735) / (r * .040)) ** 2) * front * .75 * patchy
         k = np.maximum(k, (q > r * .97) * np.exp(-((v[:, 0] - .002) / .016) ** 2) * .42 * patchy)
         o = r * .41
@@ -230,22 +230,32 @@ def cap_wheel(p, r=.36):
     for i, (x, rr, am) in enumerate(prof):
         rows.append(ring(x, rr, am))
         low = (1 - wave) * min(1, am / .06)
-        cols.append(red * (1 - low[:, None] * .55) + dirty * low[:, None] * .55)
+        k = low[:, None] * np.clip((.03 - x) / .10, 0, 1) * (.35 + .65 * np.clip(np.sin(a * 4 + 2) * np.sin(a * 9) + .55, 0, 1))[:, None]
+        cols.append((red * (1 - low[:, None] * .55) + dirty * low[:, None] * .55) * (1 - k) + lin("#6b3a1c") * k)
     p.grid(rows, "cappaint", np.array(cols), uvscale=(4, 1), vlen=np.linspace(0, 1, len(prof)), flip=True)
     # Cut edge: rolled over, rubbed to bright metal.
     lip = [(-.074, r * .990, .108), (-.081, r * .9925, .110), (-.086, r * .989, .110), (-.0875, r * .981, .110), (-.085, r * .972, .110), (-.079, r * .966, .110)]
-    p.grid([ring(*q) for q in lip], "brightedge", bare, uvscale=(6, .2), flip=True)
+    grit = np.clip(.5 + .5 * np.sin(a * 5 + 1) * np.sin(a * 13) + .3 * np.sin(a * 37), 0, 1)[:, None]
+    worn = lin("#c9cccb") * (1 - grit * .8) + lin("#7a3b17") * grit * .8
+    p.grid([ring(*q) for q in lip], "steel", np.repeat(worn[None], len(lip), 0), uvscale=(6, .2), flip=True)
     inner = [(-.079, r * .966, .110), (-.055, r * .944, .098), (-.020, r * .915, .064), (.015, r * .890, .028), (.045, r * .862, .004), (.060, r * .82, 0)]
     p.grid([ring(*q) for q in inner], "brightedge", lin("#b9b2a2"), uvscale=(4, .6), flip=True)
     liner = [(.052, r * .84, 0), (.046, r * .80, 0), (.050, r * .74, 0), (.058, r * .68, 0), (.058, .001, 0)]
     p.grid([ring(*q) for q in liner], "button", lin("#d9c9a8"), uvscale=(3, 1), flip=True)
     # Raised cream ring and daisy on the face.
-    p.lathe([(.090, r * .70), (.104, r * .69), (.104, r * .63), (.092, r * .62)], "button", color=lin("#f1dfb6"), sides=120)
+    # printed, so it is no thicker than paint, and a hair off centre.
+    slip = V(0, .012 * r, -.009 * r)
+    first = len(p.chunks)
+    p.lathe([(.094, r * .70), (.0975, r * .695), (.0995, r * .63), (.0975, r * .62)], "enamel", sides=160, tile=.9)
     for i in range(7):
         t = i / 7 * math.tau
         M = np.stack([V(1, 0, 0), V(0, math.cos(t), math.sin(t)), V(0, -math.sin(t), math.cos(t))], 1)
-        p.blob(V(.100, math.cos(t) * r * .33, math.sin(t) * r * .33), V(.011, r * .19, r * .10), "button", lin("#f7ebce"), 24, 9, axes=M)
-    p.blob(V(.103, 0, 0), V(.022, r * .12, r * .12), "button", lin("#e0a02c"), 24, 9)
+        mid, b = V(0, math.cos(t) * r * .35, math.sin(t) * r * .35), np.arange(40) / 40 * math.tau
+        petal = lambda x, k: V(x, 0, 0) + mid + (M @ np.stack([0 * b, np.cos(b) * r * .20 * k, np.sin(b) * r * .108 * k * (1 + .22 * np.cos(b))], 0)).T
+        rows = np.array([petal(.0960, 1.0), petal(.0998, .985), petal(.1000, .5), petal(.1000, .01)])
+        p.grid(rows, "enamel", (1, 1, 1), uvs=np.concatenate([rows, rows[:, :1]], 1)[..., 1:] * .9)
+    p.lathe([(.0998, r * .10), (.1002, r * .09), (.1003, .001)], "enamel", color=lin("#e0a02c"), sides=40, tile=.9)
+    p.chunks[first:] = [(v + slip, f, u, m, c) for v, f, u, m, c in p.chunks[first:]]
 
 
 def crown_cap(p):
@@ -279,7 +289,19 @@ def tube_cap(p, r=.42, w=.56):
     h = w / 2
     prof = [(-h, .001), (-h, r * .78), (-h * 1.0, r * .93), (-h * .94, r), (-h * .86, r), (-h * .3, r * .985), (h * .3, r * .97), (h * .74, r * .955), (h * .84, r * .95), (h * .95, r * .90), (h, r * .80), (h * .97, r * .60), (h * .92, r * .57), (h * .92, .001)]
     c = lin("#7db4d8")
-    p.lathe(prof, "plastic", color=c, sides=n * 6, radial=rib, tile=.6)
+    p.lathe(prof, "roller", color=c, sides=n * 8, radial=rib, tile=.9)
+    out = []
+    for v, f, u, m, k in p.chunks:          # dirt packed in the grooves, ridges rubbed pale, a moulding seam
+        q, t = np.linalg.norm(v[:, 1:], axis=1), np.arctan2(v[:, 1], v[:, 2])
+        full = r * np.interp(v[:, 0], [-h * .86, h * .74], [1.0, .955])
+        on = (np.abs(v[:, 0]) < h * .80) & (q > r * .85)
+        patchy = np.clip(.55 + .5 * np.sin(t * 3 + 1 + v[:, 0] * 5) * np.sin(t * 7 - v[:, 0] * 9), .1, 1)
+        low = (on * np.clip((1 - q / full) / .035, 0, 1) * patchy)[:, None]
+        high = (on * np.clip(1 - (1 - q / full) / .010, 0, 1) * .45)[:, None]
+        k = k * (1 - low * .9) + lin("#4a3322") * low * .9
+        k = k * (1 - high) + lin("#dfe6e8") * high
+        out.append((v, f, u, m, k))
+    p.chunks = out
     p.soil((0, 0, 0), r * .93, r * 1.06, "#7a5536")
     p.lathe([(h * .93, r * .54), (h * 1.05, r * .52), (h * 1.05, r * .44), (h * .93, r * .42)], "paint", color=lin("#c4502f"), sides=40)
     p.twig(V(-h - .10, 0, 0), V(h + .09, .004, 0), .055, 0, .95, 12)
@@ -342,11 +364,11 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
         return wing * grow * np.sqrt(np.clip(1 - (max(0, s - .60) / .40) ** 2.4, .0, 1))
     def at(s, k, lift=0.0):
         w = width(s)
-        torn = 1 + (.035 * math.sin(s * 47 + ph[0]) + .025 * math.sin(s * 101 + ph[1])) * k ** 6
+        torn = 1 + (.030 * math.sin(s * 19 + ph[0]) + .020 * math.sin(s * 43 + ph[1]) * math.sin(s * 7) - .16 * math.exp(-((s - .47) / .010) ** 2) - .11 * math.exp(-((s - .71) / .007) ** 2)) * k ** 5
         y = wing * (.10 * k * k * (.4 + s) + .035 * math.sin(k * 4 + s * 7 + ph[2]) * k + .22 * s * s * (.5 - k))
         bow = -.10 * wing * math.sin(s * math.pi)
         return root + d * (.06 + s * length + .10 * wing * k * (1 - s)) + e * (bow - .03 + k * w * 1.20 * torn) + n * (y + lift)
-    S = 1 - (1 - np.linspace(0, .995, 70)) ** 1.5
+    S = 1 - (1 - np.linspace(0, .998, 190)) ** 1.5
     K = np.linspace(0, 1, 18)
     rows = [[at(s, k) for k in K] for s in S]
     base, edge, brown = lin("#fff3d2"), lin("#f0cf8e"), lin("#b97a3c")
@@ -371,10 +393,10 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
     # Seed: plump, ribbed, flattened where its twin broke off.
     seed = V(.120, .066, .088) * big
     p.blob(root + d * .055 * big + e * .012, seed, "samara", lin("#d2904c") * tone, 28, 18, .03, axes=M)
-    for j in range(7):
-        ang = (j - 3) * .36
+    for j in range(9):
+        ang = (j - 4) * .29 + p.rng.normal(0, .07)
         q = []
         for u in np.linspace(.25, 2.9, 12):
             q.append(root + d * .055 * big + e * .012 + (d * -math.cos(u) * seed[0] + (n * math.cos(ang) * seed[1] + e * math.sin(ang) * seed[2]) * math.sin(u)) * 1.02)
-        p.tube(q, .0055 * big, "samara", lin("#8a5224") * tone, 4, ends=False)
+        p.tube(q, .0030 * big * p.rng.uniform(.6, 1.2), "samara", lin("#a56a34") * tone, 4, ends=False)
 

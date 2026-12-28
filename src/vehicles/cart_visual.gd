@@ -98,6 +98,8 @@ func build(value: Dictionary) -> void:
 					_movers.append([node, _motion(str(node.name), p.id), p.key])
 					if moving == "sail":
 						_sails.append(node)
+	if design.has("finish"):
+		Kit.dress(self, str(design.finish))
 	if livery != null:
 		var flag := Kit.part("pennon")
 		flag.position = Vector3(-0.66, 0.45, float(Assembly.Catalogue.part(design.base).size.z) * 0.46)   # behind the driver, never across him

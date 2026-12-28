@@ -233,7 +233,7 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		global_position = (spot + sun * up / maxf(0.2, sun.y)).lerp(spot + Vector3.UP * up, smoothstep(0.70, 1.0, u))
 		var flare := smoothstep(0.80, 0.99, u)
 		_pitch = lerpf(-0.65, 0.12, flare)
-		roll = 0.55 * sin(smoothstep(0.05, 0.92, u) * PI) - stage * 0.46 * flare
+		roll = 0.55 * sin(smoothstep(0.05, 0.92, u) * PI) - stage * 0.34 * flare
 		# Wings drawn back for the stoop, then thrown up and open, talons first.
 		_pose(lerpf(LEVEL, RAISED, flare), lerpf(1.0, 0.0, flare), 0.75 * flare, flare, 0.3 + 0.5 * flare, stage * 0.8 * flare)
 	elif t < LIFT:
@@ -246,7 +246,7 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		global_position = from.lerp(land, down) + Vector3.UP * sin(down * PI) * 1.5
 		# It comes down turning, to face him.
 		turn += swing
-		roll = 0.35 * sin(down * PI) - stage * 0.46 * (1.0 - down)
+		roll = 0.35 * sin(down * PI) - stage * 0.34 * (1.0 - down)
 		var beating := 1.0 - smoothstep(TAKE - 0.25, TAKE, t)
 		var peck := smoothstep(TAKE - 0.20, TAKE - 0.02, t) * (1.0 - smoothstep(TAKE - 0.02, TAKE + 0.13, t))
 		var gulp := smoothstep(TAKE + 0.25, TAKE + 0.5, t)

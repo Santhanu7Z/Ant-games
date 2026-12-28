@@ -307,12 +307,20 @@ def hexrod(p, y0, y1, r, tint, gnaw=(), bare="#e0b57c", mat="pencil", axis=1, si
 def ferrule(p, y, r, eraser=True):
     prof = [(0, 1.0), (.012, 1.10), (.03, 1.12), (.045, 1.05), (.060, 1.12), (.075, 1.05), (.090, 1.12), (.12, 1.10), (.15, 1.10), (.155, 1.0)]
     ring = lambda yy, rr, n=28: np.stack([rr * np.cos(np.arange(n) / n * TAU), np.full(n, yy), rr * np.sin(np.arange(n) / n * TAU)], 1)
-    solid(p, [ring(y + a, r * b) for a, b in prof], "tin", lin("#d8b36a"))
+    prof = [(0, 1.0), (.012, 1.10), (.03, 1.12), (.042, 1.12), (.050, 1.03), (.060, 1.03), (.068, 1.12), (.088, 1.12), (.096, 1.03), (.106, 1.03), (.114, 1.12), (.14, 1.11), (.15, 1.10), (.155, 1.0)]
+    rows = [ring(y + a, r * b, 60) for a, b in prof]
+    t = np.arange(60) / 60 * TAU
+    for q, (h, b) in zip(rows, prof):
+        q *= 1 - ((.10 * np.exp(-((t - 1.2) / .30) ** 2) + .07 * np.exp(-((t - 3.9) / .22) ** 2)) * math.exp(-((h - .09) / .06) ** 2))[:, None] * V(1, 0, 1)
+    tones = [lin("#e2bd6c") * (1.12 if b > 1.08 else .50) * (.9 + .15 * np.sin(t * 3 + h * 40))[:, None] for h, b in prof]
+    solid(p, rows, "tin", np.array(tones))
     if eraser:
         rows = [ring(y + .14 + h, r * k) for h, k in ((0, .98), (.05, 1.0), (.10, .97), (.125, .85), (.138, .55))]
         for q in rows:
             q *= 1 + p.rng.normal(0, .012, (28, 1)) * V(1, 0, 1)
-        solid(p, rows, "rubber", lin("#d98b80"))
+        t = np.arange(28) / 28 * TAU
+        tones = [lin("#d98b80") * (1 - w * .75 * np.clip(.55 + .6 * np.sin(t * 2 + 1) * np.sin(t * 5), 0, 1))[:, None] for w in (.2, .3, .6, .9, 1.0)]
+        solid(p, rows, "rubber", np.array(tones))
 
 
 def stub(p, y0, y1, tip, r, paint, bites):
@@ -333,15 +341,26 @@ def stub(p, y0, y1, tip, r, paint, bites):
             bare = np.maximum(bare, ss(1.0 - d, .25, .6))
         return k, bare
     rows, cols = [], []
-    corner = ss(np.cos(a * 6 + math.pi), .93, 1.0)
+    corner = ss(np.cos(a * 6 + math.pi), .90, 1.0)
+    rubs = [(p.rng.integers(6) * TAU / 6 + TAU / 12, p.rng.uniform(y0, y1), p.rng.uniform(.015, .09) ** 1.0, p.rng.uniform(.10, .26)) for _ in range(26)]
+    dings = [(p.rng.uniform(0, TAU), p.rng.uniform(y0, y1 * .98), p.rng.uniform(.012, .034), p.rng.uniform(.06, .16)) for _ in range(20)]
     for t in np.linspace(0, 1, 110):
         yy = y0 + (edge - y0) * t
         k, bare = bitten(yy)
-        rub = corner * ss(np.sin(yy * 23 + a * 2) + .6 * np.sin(yy * 61), .5, 1.0) * .8
+        rub, grey = corner * .18, np.zeros(n)
+        for ra, ry, ly, la in rubs:       # corners knocked back to the wood, each a different size
+            d = ((yy - ry) / ly) ** 2 + (((a - ra + math.pi) % TAU - math.pi) / la) ** 2 + .35 * np.sin(yy * 90 + a * 14)
+            rub = np.maximum(rub, ss(1.15 - d, 0, .22))
+        for ra, ry, ly, la in dings:
+            d = np.hypot((yy - ry) / ly, ((a - ra + math.pi) % TAU - math.pi) / la)
+            k = k - r * .045 * np.clip(1.1 - d, 0, 1)
+            grey = np.maximum(grey, np.clip(1.2 - d, 0, 1))
+        k = k - .004 * rub
+        worn = (.90 + .10 * np.sin(yy * 7 + a * 2) * np.sin(a * 5 - yy * 3) - .30 * grey)[:, None]
         m = np.clip(np.maximum(bare, rub), 0, 1)[:, None]
         k = np.where(yy > edge - .004, k - .003, k)      # lacquer has a thickness
         rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))
-        cols.append(red * (1 - m) + lin("#e3bd84") * m)
+        cols.append(red * worn * (1 - m) + lin("#e3bd84") * m)
     solid(p, rows, "pencil", np.array(cols), vlen=np.linspace(0, 1.6, 110), caps=False)
     lead = tip - .20
     rows, cols = [], []
@@ -354,10 +373,14 @@ def stub(p, y0, y1, tip, r, paint, bites):
     ys = np.linspace(lead, tip - .03, 9)
     solid(p, [np.stack([cone(q) * np.cos(a), np.full(n, q), cone(q) * np.sin(a)], 1) for q in ys], "graphite", lin("#34323a"))
     # Maker's stamp in worn foil on one flat side: figures and a star.
+    for ang in (TAU / 12, TAU / 12 * 5, TAU / 12 * 9):       # so that it reads whichever way it rolls
+        _stamp(p, r, y0, y1, ang)
+
+
+def _stamp(p, r, y0, y1, ang):
     flat = r * math.cos(math.pi / 6) + .0016
-    ang = TAU / 12 * 1
     out, across = V(math.cos(ang), 0, math.sin(ang)), V(math.sin(ang), 0, -math.cos(ang))
-    foil = lin("#4a3524")
+    foil = lin("#5a2f14")
     def stroke(pts, w=.011):
         for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
             q0, q1 = [out * flat + across * z + V(0, x, 0) for x, z in ((x0, z0), (x1, z1))]
@@ -569,8 +592,11 @@ def band_frame(p):
 def band_stub(p):
     """Turning part, axis X: pencil stub, wound band, matchstick crank."""
     q = type(p)(3)
-    hexrod(q, -.40, .36, .172, "#3f7fa6", [(-.30, .10), (.26, .08)], sides=42)
-    ferrule(q, .35, .172, False)
+    hexrod(q, -.40, .36, .180, "#2f7a4c", [(-.30, .10), (.26, .08)], sides=84)
+    for y0, y1, tint in ((-.405, -.400, "#e6bd84"), (-.36, -.335, "#e8c45a"), (-.325, -.315, "#e8c45a")):      # sawn end, gold bands
+        hexrod(q, y0, y1 + .001, .182 if y0 > -.4 else .176, tint, step=(y1 - y0) / 2, sides=84)
+    solid(q, [np.stack([k * np.cos(np.arange(20) / 20 * TAU), np.full(20, y), k * np.sin(np.arange(20) / 20 * TAU)], 1) for y, k in ((-.40, .05), (-.425, .045))], "graphite", lin("#2c2a30"))
+    ferrule(q, .35, .180, False)
     for v, f, uv, m, c in q.chunks:
         p.chunks.append((np.stack([v[:, 1], -v[:, 0], v[:, 2]], 1), f + p.n, uv, m, c))
     p.n += q.n
@@ -837,7 +863,7 @@ def motor_body(p):
             a = np.arange(40) / 40 * TAU
             q = (np.abs(np.cos(a)) ** 6 + np.abs(np.sin(a)) ** 6) ** (-1 / 6)
             rows.append(np.stack([np.full(40, x + dx), .235 + .215 * k * q * np.sin(a), .33 * k * q * np.cos(a)], 1))
-        solid(p, rows, "plastic", colour, uvscale=(2, .3))
+        solid(p, rows, "housing", (1, 1, 1), uvscale=(2, .3))
     plate(-.20, red)
     plate(.20, red)
     for y, z in ((.06, -.27), (.06, .27), (.40, -.27), (.40, .27)):
@@ -883,67 +909,6 @@ def honey_coat(p):
     for i in range(5):
         t = i * 1.31 + .4
         p.blob(V(.085, math.cos(t) * .30, math.sin(t) * .30), V(.022, .045 + .01 * i % .03, .032), "nectar", (1, 1, 1), 12, 8)
-
-
-def melted(balls, step=.014):
-    """One smooth skin round ellipsoids (x, y, z, rx, ry, rz) that run together."""
-    import bpy
-    data = bpy.data.metaballs.new("m")
-    data.resolution, data.render_resolution, data.threshold = step, step, .12
-    ob = bpy.data.objects.new("m", data)
-    bpy.context.scene.collection.objects.link(ob)
-    for x, y, z, rx, ry, rz in balls:
-        e = data.elements.new(type="ELLIPSOID")
-        e.co, e.radius, e.stiffness = (x, y, z), 1.0, 2.0
-        e.size_x, e.size_y, e.size_z = rx, ry, rz
-    bpy.context.view_layer.update()
-    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    me.calc_loop_triangles()
-    v = np.array([q.co[:] for q in me.vertices], float)
-    f = np.array([t.vertices[:] for t in me.loop_triangles], int)
-    bpy.data.objects.remove(ob)
-    print("melted", len(v), v.min(0), v.max(0))
-    return v, f
-
-
-def honey_dab(p):
-    """A shard broken off a honeycomb, cells 5 mm across as bees build them.
-    Some brim over, one runs down the side into a puddle, one is still sealed."""
-    turn = np.arange(36) / 36 * TAU
-    hexed = np.cos(math.pi / 6) / np.cos((turn % (TAU / 6)) - math.pi / 6)      # corner at angle 0
-    apart = .455
-    cells = [(0, 0), (1, 0), (0, -1), (1, -1), (-1, 0), (-1, 1)]
-    state = ["full", "full", "sealed", "full", "full", "empty"]
-    tall = [.34, .29, .39, .36, .30, .19]
-    ring = lambda c, r, y, soft=0.0: np.stack([c[0] + r * (hexed * (1 - soft) + soft) * np.cos(turn), np.broadcast_to(y, 36), c[1] + r * (hexed * (1 - soft) + soft) * np.sin(turn)], 1)
-    wax, old, thin, deep = lin("#f0bf62"), lin("#a8651f"), lin("#ffc22a"), lin("#c06a06")
-    for (q, r), kind, h in zip(cells, state, tall):
-        c = (q * apart * .866 - .12, (r + q * .5) * apart - .12)
-        ph = p.rng.random(3) * TAU
-        torn = h + .018 * np.sin(turn * 3 + ph[0]) + .012 * np.sin(turn * 7 + ph[1]) + .007 * np.sin(turn * 13 + ph[2])
-        out, wall = apart / math.sqrt(3), .036
-        rows = [ring(c, out * .98, 0.0, .12), ring(c, out * (1.0 + .012 * np.sin(turn * 5 + ph[1])), torn * .5, .12), ring(c, out, torn - .018, .12), ring(c, out - wall * .5, torn, .1),
-                ring(c, out - wall, torn - .016, .2), ring(c, out - wall * 1.15, torn - .07, .3), ring(c, out - wall * 1.2, .03, .35), ring(c, .001, .02, .35)]
-        shade = [old * .8, wax * .9, wax * 1.05, wax * 1.2, wax, old * 1.1, old * .55, old * .4]
-        p.grid(rows, "wax", np.stack([np.broadcast_to(k, (36, 3)) for k in shade]), flip=_flip(rows), uvscale=(2, 1))
-        if kind == "empty":
-            continue
-        inner, level = out - wall * 1.1, {"full": h + .004, "low": h * .62, "sealed": h - .012}[kind]
-        swell = {"full": .050, "low": -.03, "sealed": .040}[kind]
-        rows, cols = [], []
-        for k in np.linspace(1, 0, 11):
-            rows.append(ring(c, max(inner * k, .001), level + swell * (1 - k ** 2.4) - .02 * k ** 8, .25))
-            cols.append(np.broadcast_to(wax * (.85 + .2 * k) if kind == "sealed" else thin + (deep - thin) * (1 - k ** 3), (36, 3)))
-        p.grid(rows, "wax" if kind == "sealed" else "honey", np.array(cols), flip=_flip(rows))
-    # One cell has let go: a tongue down the broken face, and the puddle it feeds.
-    x, z = apart * .866 - .12, .5 * apart - .12
-    balls = [(x + .01 * t, .262 - .012 * t, z + .02 + .215 * t, .17 - .05 * t, .06, .12) for t in np.linspace(0, 1, 5)]
-    balls += [(x + .02 - .03 * t, .25 - .24 * t, z + .235 + .03 * t, .11 - .03 * math.sin(t * math.pi) + .07 * t * t, .06, .050 + .06 * t ** 3) for t in np.linspace(0, 1, 8)]
-    balls += [(x, .0, z + .28, .25, .062, .15), (x + .17, .0, z + .20, .14, .055, .13), (x - .20, .0, z + .24, .13, .045, .09), (x + .06, .0, z + .37, .13, .045, .09)]
-    v, f = melted(balls)
-    v[:, 1] = np.maximum(v[:, 1], .002)
-    thick = np.clip(v[:, 1] / .055, 0, 1)[:, None] ** 2 * .8
-    p.add(v, f, np.zeros((len(f), f.shape[1], 2)), "honey", thin * 1.05 + (deep - thin) * thick)
 
 
 def burr(p, c=(0, 0, 0), r=.13, spines=95, keep=None):

@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from kit import V, Part, reset
 from build_parts import finish, place, simple
+import comb as C
 import junk as J
 import parts as P
 
@@ -53,7 +54,8 @@ BUILD = {
     "cap_tub": lambda: simple("part_bottle_cap_seat", 333, P.cap_tub, None, reach=.3, strength=.8),
     "toy_brick": lambda: simple("part_toy_brick", 324, lambda p: J.toy_block(p, (1.0, .44, .93)), None, reach=.2, strength=.6),
     "windup_motor": lambda: two("part_windup_motor", 325, lambda p: (J.motor_body(p), p.grow(1.7)), lambda p: (J.motor_key(p), p.grow(2.0)), "spin_x", V(.42, .425, .22), reach=.25),
-    "honey": lambda: [simple("part_honey_coat", 327, J.honey_coat, None, strength=0.0), simple("part_honey", 328, J.honey_dab, None, reach=.15, strength=.5)],
+    "honey": lambda: [simple("part_honey_coat", 327, J.honey_coat, None, strength=0.0), simple("part_honey", 328, C.honeycomb, None, reach=.15, strength=.5)],
+    "tube_cap": lambda: simple("part_tube_cap", 9, P.tube_cap, None, reach=.15, strength=.8),
     "burr": lambda: [simple("part_burr", 329, lambda p: J.burr(p, r=.25), None, reach=.08)],
     "rubber_band": lambda: simple("part_rubber_band", 331, lambda p: (J.rubber_band(p), p.grow(V(2.2, 1.3, 2.2))), 0.0),
 }

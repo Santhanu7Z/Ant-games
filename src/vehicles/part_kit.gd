@@ -15,14 +15,14 @@ const MATERIALS := {
 	"matchwood": ["matchwood", 1.0, 0.0, 0.8],
 	"matchhead": ["stone", 0.95, 0.0, 1.2],
 	"button": ["moulded", 0.9, 0.0, 0.6, "gloss"],
-	"cappaint": ["cappaint", 1.35, 0.7, 0.9],
+	"cappaint": ["cappaint", 1.7, 0.7, 0.9, "dull"],
 	"brightedge": ["", 0.32, 0.45, 0.0],
 	"steel": ["steel", 1.1, 0.6, 0.7],
 	"samara": ["samara", 1.0, 0.0, 0.8, "leaf"],
 	"wingskin": ["wingskin", 1.0, 0.0, 0.6, "leaf"],
 	"cedar": ["cedar", 1.0, 0.0, 0.8],
 	"graphite": ["moulded", 1.1, 0.0, 0.8, "metal"],
-	"foil": ["", 0.5, 0.0, 0.0],
+	"foil": ["", 0.42, 0.0, 0.0],
 	"earth": ["earth", 1.0, 0.0, 1.0],
 	"stone": ["stone", 1.0, 0.0, 1.0],
 	"cloth": ["painted", 0.95, 0.0, 0.3, "leaf"],
@@ -31,23 +31,34 @@ const MATERIALS := {
 	"wrap": ["wrap", 1.0, 0.0, 1.0, "film"],
 	"rubber": ["painted", 1.25, 0.0, 0.5],
 	"pencil": ["moulded", 1.05, 0.0, 0.7, "gloss"],
-	"tin": ["tin", 1.0, 0.7, 0.6],
+	"tin": ["tin", 1.45, 0.45, 0.6, "dull"],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
 	"turned": ["moulded", 1.7, 0.0, 0.6],
 	"penny": ["tin", 1.1, 0.6, 0.6],
 	"feather": ["", 0.75, 0.0, 0.0, "leaf"],
 	"dew": ["", 0.05, 0.0, 0.0, "glass:#dff2f0:0.35"],
 	"nectar": ["", 0.06, 0.0, 0.0, "glow:#ffae1a:0.75"],
+	"enamel": ["enamel", 1.2, 0.6, 0.8, "dull"],
+	"housing": ["housing", 1.0, 0.8, 0.9],
+	"housing_onyx": ["housing_onyx", 1.0, 0.8, 0.9],
+	"roller": ["roller", 1.0, 0.0, 0.8],
+	"roller_onyx": ["roller", 1.0, 0.0, 0.8, "shade:#a39a94"],
+	"matchwood_onyx": ["matchwood", 1.0, 0.0, 0.8, "shade:#93806f"],
 	"wax": ["moulded", 1.0, 0.0, 0.5, "leaf"],
-	"honey": ["", 0.04, 0.0, 0.0, "honey"],
 	"gum": ["", 0.12, 0.0, 0.0, "wet"],
 }
 static var _materials: Dictionary = {}
 static var _scenes: Dictionary = {}
 
-static func material(kind: String) -> StandardMaterial3D:
+static func material(kind: String) -> Material:
 	if _materials.has(kind):
 		return _materials[kind]
+	if kind == "honey":
+		var honey := ShaderMaterial.new()
+		honey.shader = preload("res://src/vehicles/honey.gdshader")
+		honey.resource_name = kind
+		_materials[kind] = honey
+		return honey
 	var spec: Array = MATERIALS.get(kind, ["", 0.8, 0.0, 0.0])
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
@@ -93,6 +104,9 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.rim = 1.0
 			m.rim_tint = 0.0
 			m.metallic_specular = 0.9
+			m.albedo_color.a = 0.62      # the road has to show through the sail
+		"dull":      # handled and dusty: the low sun must not blow it out
+			m.metallic_specular = 0.22
 		"shade":
 			m.albedo_color = Color(option[1])
 		"tint":
@@ -111,18 +125,6 @@ static func material(kind: String) -> StandardMaterial3D:
 		"metal":
 			m.metallic = 0.8
 			m.metallic_specular = 0.7
-		"honey":     # light goes in and comes out again
-			m.backlight_enabled = true     # solid, its depth is painted in: overlapping clear skins sort badly
-			m.backlight = Color(0.42, 0.29, 0.02)
-			m.emission_enabled = true
-			m.emission = Color("#ffb000")
-			m.emission_energy_multiplier = 0.1
-			m.metallic_specular = 0.5
-			m.clearcoat_enabled = true
-			m.clearcoat = 1.0
-			m.clearcoat_roughness = 0.03
-			m.subsurf_scatter_enabled = true
-			m.subsurf_scatter_strength = 0.3
 		"glass", "glow":
 			m.albedo_color = Color(Color(option[1]), float(option[2]))
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -132,8 +134,18 @@ static func material(kind: String) -> StandardMaterial3D:
 				m.emission_enabled = true
 				m.emission = Color("#e27a08")
 				m.emission_energy_multiplier = 0.55
+	m.resource_name = kind
 	_materials[kind] = m
 	return m
+
+## The same part in one owner's colours: swaps surfaces that have a version
+## of their own, such as housing for housing_onyx.
+static func dress(model: Node3D, owner: String) -> void:
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		for i in range(mi.mesh.get_surface_count()):
+			var kind: String = mi.mesh.surface_get_material(i).resource_name
+			if MATERIALS.has(kind + "_" + owner):
+				mi.set_surface_override_material(i, material(kind + "_" + owner))
 
 static func has(id: String) -> bool:
 	return ResourceLoader.exists(DIR + id + ".glb")
@@ -155,7 +167,7 @@ static func part(id: String) -> Node3D:
 	return _scenes[id].instantiate()
 
 ## How a find lies when it is put down: wheels flat, long things on their side.
-const LYING := {"pencil": Vector3.FORWARD, "cocktail_stick": Vector3.FORWARD, "feather": Vector3.FORWARD, "wrap_sail": Vector3.BACK}
+const LYING := {"pencil": Vector3.FORWARD, "cocktail_stick": Vector3.FORWARD, "feather": Vector3.FORWARD, "wrap_sail": Vector3.BACK, "seed_propeller": Vector3.BACK}
 
 ## A find lying on the ground: the same model that goes on the cart, at the
 ## same size, set down on y = 0. Its extent is in the "size" meta value.

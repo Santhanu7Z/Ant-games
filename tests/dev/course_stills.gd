@@ -68,7 +68,7 @@ func run() -> void:
 	for i in range(40):
 		await process_frame
 	var n := 0
-	for spot in (spots if opts.has("finds") else spots.slice(0, 1)):
+	for spot: Transform3D in (spots if opts.has("finds") else spots.slice(0, 1)):
 		for view in str(opts.views).split(";"):
 			var bits := view.split(">")
 			cam.fov = float(bits[2])

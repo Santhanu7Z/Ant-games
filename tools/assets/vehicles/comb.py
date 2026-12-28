@@ -1,0 +1,144 @@
+"""The honey find: a shard broken off a honeycomb, cells 5 mm across as bees
+build them. Wax and honey are each remeshed into one soft continuous skin."""
+import math
+import bpy
+import numpy as np
+from kit import V, lin, smooth as ss
+
+TAU = math.tau
+APART = .345                        # centre to centre: .52 cm
+CELLS = [((0, 0), .36), ((1, 0), .30), ((0, -1), .42), ((1, -1), .38), ((-1, 0), .33), ((-1, 1), .20), ((0, 1), .24)]
+EMPTY, SEALED, RUNS = (-1, 1), (0, -1), (0, 1)
+
+
+def at(cell):
+    q, r = cell
+    return np.array([q * APART * .866 - .02, (r + q * .5) * APART - .06])
+
+
+def hexagon(c, r, y, soft, n=48, wave=0.0):
+    a = np.arange(n) / n * TAU
+    k = math.cos(math.pi / 6) / np.cos(a % (TAU / 6) - math.pi / 6)
+    k = k * (1 - soft) + soft
+    return np.stack([c[0] + r * k * np.cos(a), np.broadcast_to(y, n) + wave, c[1] + r * k * np.sin(a)], 1)
+
+
+def shell(rings):
+    """Closed surface through rings, fanned shut at both ends."""
+    n = len(rings[0])
+    v = np.concatenate(rings + [rings[0].mean(0)[None], rings[-1].mean(0)[None]])
+    f = []
+    for i in range(len(rings) - 1):
+        for s in range(n):
+            a, b = i * n + s, i * n + (s + 1) % n
+            f += [[a, b, b + n], [a, b + n, a + n]]
+    e = len(rings) * n
+    for s in range(n):
+        f += [[(s + 1) % n, s, e], [e - n + s, e - n + (s + 1) % n, e + 1]]
+    return v, f
+
+
+def fuse(shells, voxel, rounds):
+    """Union, by voxels, then relaxed."""
+    v, f, base = [], [], 0
+    for a, b in shells:
+        v.append(a)
+        f += [[i + base for i in t] for t in b]
+        base += len(a)
+    me = bpy.data.meshes.new("fuse")
+    me.from_pydata(np.concatenate(v).tolist(), [], f)
+    ob = bpy.data.objects.new("fuse", me)
+    bpy.context.scene.collection.objects.link(ob)
+    m = ob.modifiers.new("r", "REMESH")
+    m.mode, m.voxel_size = "VOXEL", voxel
+    m = ob.modifiers.new("s", "SMOOTH")
+    m.iterations, m.factor = rounds, .5
+    ob.modifiers.new("d", "DECIMATE").ratio = .32
+    out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    out.calc_loop_triangles()
+    v = np.array([q.co[:] for q in out.vertices])
+    f = np.array([t.vertices[:] for t in out.loop_triangles])
+    bpy.data.objects.remove(ob)
+    # Outward faces: the signed volume must be positive.
+    if np.einsum("ij,ij->i", v[f[:, 0]], np.cross(v[f[:, 1]], v[f[:, 2]])).sum() < 0:
+        f = f[:, ::-1]
+    return v, f
+
+
+def lumps(v, scale, seed):
+    """Smooth pseudo-noise, -1..1."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(len(v))
+    for k in range(7):
+        d = rng.normal(0, 1, 3)
+        out += np.sin(v @ (d / np.linalg.norm(d)) * scale * (1 + .35 * k) + rng.uniform(0, 6)) / 7
+    return out * 1.7
+
+
+def add(p, v, f, mat, colour):
+    n = np.zeros_like(v)
+    face = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    for k in range(3):
+        np.add.at(n, f[:, k], face)
+    n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
+    uv = np.stack([v[f][..., 0] * 1.6 + v[f][..., 2] * .4, v[f][..., 1] * 1.6 + v[f][..., 2] * 1.3], -1)
+    p.add(v, f, uv, mat, colour(v, n))
+
+
+def honeycomb(p):
+    out = APART / math.sqrt(3) + .020
+    walls = []
+    a = np.arange(48) / 48 * TAU
+    for (cell, h), ph in zip(CELLS, range(9)):
+        c, inner = at(cell), out - .046
+        torn = .018 * np.sin(a * 2 + ph) + .012 * np.sin(a * 5 + ph * 2)      # bitten, not sawn
+        walls.append(shell([hexagon(c, out * .95, 0, .15), hexagon(c, out, .06, .12), hexagon(c, out, h - .02, .12, wave=torn), hexagon(c, out - .012, h, .2, wave=torn),
+                            hexagon(c, inner + .010, h, .3, wave=torn), hexagon(c, inner, h - .03, .3, wave=torn), hexagon(c, inner, .05, .35), hexagon(c, .02, .045, .35)]))
+        if cell == SEALED:
+            walls.append(shell([hexagon(c, inner + .02, h - .07, .3)] + [hexagon(c, max((inner + .01) * k, .004), h - .035 + .035 * (1 - k * k), .4) for k in (1, .8, .55, .3, .02)]))
+    v, f = fuse(walls, .0115, 3)
+    bump = lumps(v, 34, 5) * .5 + lumps(v, 80, 6) * .3
+    v = v + np.stack([lumps(v, 13, 1), lumps(v, 13, 2) * .5, lumps(v, 13, 3)], 1) * .006 * np.clip(v[:, 1:2] / .05, 0, 1)
+    pale, amber, old = lin("#fbe9bd"), lin("#e6bf7a"), lin("#8a5a26")
+
+    def wax(q, n):
+        t = np.clip(q[:, 1] / .34 + bump * .16, 0, 1)[:, None]
+        c = (old * (1 - ss(t, 0, .30)) + amber * ss(t, 0, .30)) * (1 - ss(t, .25, .95)) + pale * ss(t, .25, .95)
+        grime = ss(lumps(q, 21, 8), .25, .8)[:, None] * .35
+        return c * (1 - grime) + old * grime
+    add(p, v, f, "wax", wax)
+    # Each filled cell: its own pool, tucked into the wax all round and swollen in the middle.
+    amberlight = lambda q, n: np.ones_like(q)
+    inner = out - .030
+    pools = []
+    for cell, h in CELLS:
+        if cell in (EMPTY, SEALED):
+            continue
+        c, level = at(cell), h - .030
+        dome = [hexagon(c, inner, level - .06, .35), hexagon(c, inner, level - .012, .35)]
+        dome += [hexagon(c, max(inner * k, .003), level + .058 * (1 - k ** 2.6), .35 + .65 * (1 - k)) for k in (.93, .82, .66, .48, .3, .14, .01)]
+        if cell == RUNS:
+            pools.append(shell(dome))
+        else:
+            q, g = fuse([shell(dome)], .011, 4)
+            add(p, q, g, "honey", amberlight)
+    # The one that has run over: a sheet down the broken face, spreading where it lands.
+    c, h = at(RUNS), dict(CELLS)[RUNS]
+    path = [(.0, h - .02, .085, .035), (.10, h + .004, .095, .034), (.165, h - .002, .092, .036), (.215, h - .06, .080, .036), (.232, h - .13, .072, .034), (.250, .07, .086, .038), (.285, .030, .125, .034), (.33, .012, .15, .028)]
+    path = np.array(path)
+    t = np.linspace(0, len(path) - 1, 40)
+    path = np.stack([np.interp(t, np.arange(len(path)), path[:, k]) for k in range(4)], 1)
+    for _ in range(3):
+        path[1:-1] = (path[:-2] + path[1:-1] * 2 + path[2:]) / 4
+    rings = []
+    b = np.arange(28) / 28 * TAU
+    step = np.gradient(path[:, :2], axis=0)
+    step /= np.linalg.norm(step, axis=1, keepdims=True)
+    for (z, y, w, th), (dz, dy) in zip(path, step):
+        rings.append(np.stack([c[0] + np.cos(b) * w, y + np.sin(b) * th * dz, c[1] + z - np.sin(b) * th * dy], 1))
+    pools.append(shell(rings))
+    for dx, dz, rx, rz, y in ((0, .40, .27, .15, .045), (.17, .34, .15, .13, .036), (-.19, .36, .15, .10, .032), (.07, .50, .15, .09, .030)):
+        pools.append(shell([np.stack([c[0] + dx + np.cos(b) * rx * k, np.full(28, hh), c[1] + dz + np.sin(b) * rz * k], 1) for k, hh in ((.9, .0), (1, .006), (.93, y * .55), (.78, y * .85), (.5, y), (.02, y * 1.05))]))
+    v, f = fuse(pools, .0105, 7)
+    v[:, 1] = np.maximum(v[:, 1], .001)
+    add(p, v, f, "honey", amberlight)

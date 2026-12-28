@@ -116,12 +116,8 @@ def vane_maps(w=256, h=1024):
     rng = np.random.default_rng(5)
     q = v * 400 - np.abs(x) * 60 + np.interp(v, np.linspace(0, 1, 40), rng.random(40)) * 2.5
     barbs = np.sin(q * math.tau / 2.6)
-    parted = np.zeros_like(u)
-    for at in rng.uniform(.3, .9, 7):
-        side = rng.choice((-1, 1))
-        parted += np.exp(-((q - (at * 400 - 50)) / 2.4) ** 2) * np.clip((x * side - rng.uniform(.3, .6)) * 3, 0, 1)
-    height = .10 * barbs * np.clip(1 - np.abs(x) ** 4, 0, 1) + 1.3 * shaft - .5 * parted
-    value = .93 + .035 * barbs - .3 * parted + .12 * shaft - .10 * np.abs(x) ** 3
+    height = .10 * barbs * np.clip(1 - np.abs(x) ** 4, 0, 1) + 1.3 * shaft 
+    value = .93 + .035 * barbs + .12 * shaft - .10 * np.abs(x) ** 3
     maps("pigeon_vane", height, value, .78 - .2 * shaft, 1.6)
 
 

@@ -82,7 +82,7 @@ func witness(t: float, bird: Node3D, pip: Vector3, ahead: Vector3) -> void:
 		var down: Vector3 = (pip - eye).normalized()
 		var between: Vector3 = eye + (up + down).normalized() * eye.distance_to(pip)
 		seen = seen.lerp(between, dive)
-		lens = lerpf(lens, clampf(rad_to_deg(up.angle_to(down)) * 1.2 + 13.0, 30.0, 66.0), dive)
+		lens = lerpf(lens, clampf(rad_to_deg(up.angle_to(down)) * 1.2 + 17.0, 32.0, 68.0), dive)
 	var from := global_transform
 	var to := Transform3D(Basis.IDENTITY, eye).looking_at(seen, Vector3.UP)
 	global_transform = from.interpolate_with(to, hold)
