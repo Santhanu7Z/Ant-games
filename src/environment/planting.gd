@@ -290,9 +290,10 @@ func _near_ground() -> void:
 				var worn := (1.0 - smoothstep(0.08, 0.69, lane)) * (1.0 - smoothstep(0.35, 0.75, broad.b))
 				pose.basis.y *= lerpf(0.22, 0.70, press) * (1.0 - 0.76 * worn)
 				pose.origin.y -= lerpf(0.008, 0.009, press)
-				if near.b > 0.53 and worn < 0.42 and not Layout.on_course(p):
+				if near.b > 0.44 and worn < 0.52 and not Layout.on_course(p):
 					var chips := pose
-					chips.basis.y *= 1.45
+					chips.origin.y += 0.009
+					chips.basis.y *= 2.2
 					earth.add(kit.mesh(&"rocks", "crumbs_c"), chips, Color(0.93, 0.88, 0.82))
 				var v := rng.randf_range(0.84, 1.10) * lerpf(1.02, 0.88, press) * (1.0 - 0.15 * worn)
 				earth.add(kit.mesh(&"rocks", "plates_a" if rng.randf() < 0.5 else "plates_b"), pose, Color(v, v, v))

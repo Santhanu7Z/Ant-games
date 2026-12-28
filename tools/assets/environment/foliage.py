@@ -73,7 +73,7 @@ def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb
     m = Mesh(seed)
     g = m.rng
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
-    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, *((12, 26) if na > 20 else (6, 7) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
+    stem(m, [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top], 0.03 * L + 0.018, 0.022 * L + .012, *((16, 34) if na > 20 else (10, 14) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
     if na > 20:  # fine hairs that catch the light on the big foreground stems
         g2 = np.random.default_rng(seed + 900)
         path = curve([v3(0, -.05, 0), v3(-lean * h * .12, h * .45, 0), top], 40)
@@ -278,7 +278,15 @@ def moss_cushion(seed, radius, hairs):
         x, z, e = r * math.cos(a), r * math.sin(a), .02
         n = unit(v3(high(x - e, z) - high(x + e, z), 2 * e, high(x, z - e) - high(x, z + e)))
         return v3(x, high(x, z) - .004, z), unit(n + UP * .3)
-    moss_tufts(m, place, hairs, .012, ("#607b2d", "#a3af47"), .16, .72)
+    # Raised whorls above a low velvet nap, with several leaflets per shoot.
+    moss_tufts(m, place, hairs - 192, .016, ("#607b2d", "#a3af47"), .19, .72)
+    for i in range(48):
+        base, normal = place()
+        length = g.uniform(.024, .060)
+        for j in range(4):
+            angle = j * TAU / 4 + i * 2.4
+            axis = unit(normal + v3(math.cos(angle), 0, math.sin(angle)) * .65)
+            moss_tufts(m, lambda: (base, axis), 1, length, ("#48601d", "#abb953"), .21, .72)
     return m
 
 
@@ -343,7 +351,7 @@ def ray_petals(m, n, L, w, tilt, col0, col1, lift):
             q = (u - .5) * 2
             half = w * (.42 + .58 * math.sin(min(1, v * 1.25) * math.pi / 2)) * (1 - max(0, (v - .74) / .26) ** 2.6 * .82)
             x, z = q * half, l * v * (1 - .035 * (v > .97) * (abs(q) < .3))
-            y = .32 * half * q * q + .009 * math.cos(u * 6 * TAU) * v + roll * x + l * (.30 * math.sin(v * math.pi * .55) - bow * v ** 2.4) + lift
+            y = .51 * half * q * q + .07 * q * v ** 3 - .11 * l * v ** 9 + .009 * math.cos(u * 6 * TAU) * v + roll * x + l * (.30 * math.sin(v * math.pi * .55) - bow * v ** 2.4) + lift
             y, z = y * math.cos(t) + z * math.sin(t), z * math.cos(t) - y * math.sin(t)
             return v3(x * cy + z * sy, y, -x * sy + z * cy)
         # A fluted ray with fine longitudinal ribs and warmer pollen near its root.
@@ -602,7 +610,7 @@ def mushroom(seed, h, cap, col, col2):
     r = cap
     m.lathe([(h * .17, -.1), (h * .135, h * .12), (h * .11, h * .4), (h * .10, h * .66), (h * .12, h * .82)], "cap", "#d8c8a6", 12, rough=.05 * h, seed=seed,
             col_fn=lambda a, y, rr, n: mix("#a08c6a", "#efe3c6", min(1, max(0, .25 + y / h + .5 * n + .12 * math.sin(a * 9)))))
-    prof = [(h * .1, h * .835), (r * .6, h * .815), (r * .93, h * .775), (r, h * .765), (r * 1.01, h * .80), (r * .97, h * .86), (r * .88, h * .925), (r * .74, h * .985), (r * .56, h * 1.03), (r * .36, h * 1.062), (r * .16, h * 1.08), (.001, h * 1.085)]
+    prof = [(h * .1, h * .835), (r * .6, h * .815), (r * .93, h * .775), (r * .975, h * .754), (r * 1.01, h * .80), (r * .97, h * .86), (r * .88, h * .925), (r * .74, h * .985), (r * .56, h * 1.03), (r * .36, h * 1.062), (r * .16, h * 1.08), (.001, h * 1.085)]
     q = seed * 1.7
 
     def cf(a, y, rr, n):
@@ -613,7 +621,9 @@ def mushroom(seed, h, cap, col, col2):
         c = mix(c, mix(col, "#2a1210", .5), .45 * t * t)
         worn = max(0, 1 - (y / h - .765) / .035) * (.5 + .5 * math.sin(a * 5 + q) * math.sin(a * 11 + 2 * q))
         return mix(c, "#f0d8b0", min(.55, worn))
-    m.lathe(prof, "cap", col, 30, rough=.03, seed=seed, col_fn=cf, wave=lambda a, y: (.035 * math.sin(a * 3 + q) + .02 * math.sin(a * 8 + q) - .06 * max(0, math.sin(a * 2.0 + q)) ** 14) * (1 if y < h * .9 else .4))
+    # Roll the cap margin into the underside with a rounded return.
+    rolled = prof[:3] + [(r * .955, h * .759), prof[3], (r * .994, h * .761), (r * 1.007, h * .78)] + prof[4:]
+    m.lathe(rolled, "cap", col, 56, rough=.022, seed=seed, col_fn=cf, wave=lambda a, y: (.035 * math.sin(a * 3 + q) + .02 * math.sin(a * 8 + q) - .06 * max(0, math.sin(a * 2.0 + q)) ** 14) * (1 if y < h * .9 else .4))
     n = 34
     for i in range(n):  # gills
         a = i / n * TAU
