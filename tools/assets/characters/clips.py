@@ -57,6 +57,8 @@ class Clips:
         p.update(LOW[y["low"]])
         if y["hold"] and (self.prop if prop is None else prop):
             p.update(HOLD[y["hold"]])
+            if "match_grip" in y:
+                p["grip_r"] = y["match_grip"]
             if y.get("salute"):
                 # Leave room inside the fist for the bound nail shaft.
                 p["grip_r"] = 0.46
@@ -194,6 +196,11 @@ class Clips:
             else:
                 p["low" + s] = (0.36, -0.62, -0.28 - 0.36 * f)
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.1, -0.7, -0.6), (-1, 0, 0), (0.8, -0.1, 0.9)
+        if "match_grip" in y and not run:
+            # Keep the lower fist folded in while the upper arm swings wide.
+            p["arm_l"] = (0.60, -0.61, -0.18 + 0.38 * c)
+            p["low_l"] = (0.18, -0.24, -0.47 - 0.16 * c)
+            p["low_l_f"] = (-0.42, -0.74, -0.24)
         if y.get("salute") and not run:
             p["low_l"] = (0.64, -0.42, -0.19 - 0.32 * c)
             p["low_r"] = (0.44, -0.46, -0.34 + 0.34 * c)

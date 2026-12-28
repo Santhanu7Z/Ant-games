@@ -21,6 +21,7 @@ uniform vec4 skin_dust : source_color = vec4(0.42, 0.33, 0.24, 0.0); // settles 
 uniform vec4 skin_through : source_color = vec4(0.0); // cast resin: light carried through the body, and how much
 uniform bool juniper = false;
 uniform bool lacquer = false;
+uniform bool ember = false;
 uniform bool felt = false;
 instance uniform float crest = 0.0;
 uniform bool gem = false; // resin is a clear stone centred on its rest origin, not burning coal
@@ -70,7 +71,7 @@ float detail_lod(vec2 uv, ivec2 size) {
 }
 
 vec4 pick(int kind, vec2 uv) {
-	if (juniper || lacquer) {
+	if (juniper || lacquer || ember) {
 		if (kind == 2) {
 			return textureLod(bark_map, uv, detail_lod(uv, textureSize(bark_map, 0)));
 		}
@@ -100,7 +101,7 @@ void fragment() {
 	if (kind == 1 || kind == 6) {
 		vec2 uv = surf * s;
 		// Sculpted knots have no sheet UVs. Zero anisotropic gradients can produce NaNs.
-		if ((juniper || lacquer) && kind == 1) {
+		if ((juniper || lacquer || ember) && kind == 1) {
 			d = all(equal(uv, vec2(0.0))) ? vec4(0.5) : textureLod(weave_map, uv, detail_lod(uv, textureSize(weave_map, 0)));
 		} else {
 			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv);
@@ -282,6 +283,26 @@ void fragment() {
 			EMISSION += col * vec3(0.41, 0.50, 0.61) * ao;
 			SPECULAR *= 0.42;
 			ROUGHNESS = max(ROUGHNESS, 0.62 + d.b * 0.14);
+		}
+	}
+	if (ember) {
+		// Oxidised copper and soot scatter highlights across the beaten plates.
+		ROUGHNESS = max(ROUGHNESS, kind == 0 ? 0.49 : 0.56);
+		SPECULAR *= 0.52;
+		if (kind == 7) {
+			CLEARCOAT = 0.0;
+			col *= 0.23;
+			BACKLIGHT = vec3(0.0);
+			EMISSION = COLOR.rgb * vec3(1.25, 2.1, 1.2) + flash.rgb * flash.a;
+		} else {
+			float sky = 0.6 + 0.4 * max(NORMAL.y, 0.0);
+			EMISSION += (COLOR.rgb * vec3(0.72, 0.84, 0.91) + vec3(0.027, 0.016, 0.015)) * sky * ao;
+			if (kind == 1) {
+				BACKLIGHT *= 0.18;
+				col *= 0.76 + 0.22 * d.b;
+			} else if (kind == 3) {
+				METALLIC = 0.55;
+			}
 		}
 	}
 	if (lacquer) {

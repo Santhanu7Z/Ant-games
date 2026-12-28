@@ -2,6 +2,8 @@
 
 Two rules from the project owner: **Pip must look seriously cool**, and **every named character has a unique design**. A recoloured or rescaled copy of another character fails.
 
+For existing and future women in the cast, check that viewers can identify them as women at a glance in both a full-body view and a face close-up. Choose proportions, posture, facial contours and clothing that suit each individual. Preserve distinct body types, species traits and silhouettes.
+
 Base materials for each lead are in `docs/STYLE_GUIDE.md`: the cast look like superb stop-motion puppets with ant anatomy.
 
 Who they are comes from `docs/STORY.md`, which wins over this file. Everyone in the cast is an adult.
@@ -38,7 +40,7 @@ Stocky, russet, low centre of gravity. Broad flat head, heavy lids, half smile. 
 Old, pale brown, stooped, shell worn smooth and cracked, the cracks filled with gold resin. Long drooping antennae, clouded gentle eyes. Acorn-cap hat, layered robe of dried petals and thistledown, tall staff bearing the white petal of the truce. One arm missing; he never says how.
 
 ## Ember, fire ants: warlord, central enemy
-The most frightening person in the garden. Tall, sharp, deep red to black, shell like banked coals with hot orange light in the seams. Swept crown of thorn spikes, a burn scar over one pale eye, long hooked mandibles. Armour hammered from bottle-cap metal and struck-match heads, a mantle of trophies taken from other colonies, barbed stinger held high. Still when others fidget; moves in straight lines.
+The most frightening person in the garden. Her fitted copper cuirass opens into flared hip guards. Swept outer eyelids echo her thorn crown. Tall, sharp, deep red to black, shell like banked coals with hot orange light in the seams. Swept crown of thorn spikes, a burn scar over one pale eye, short, stout pincers at the front corners of her mouth. Armour hammered from bottle-cap metal and struck-match heads, a mantle of trophies taken from other colonies, barbed stinger held high. Still when others fidget; moves in straight lines.
 
 ## Onyx, carpenter ants: champion racer
 **Story:** leads the carpenters of the rotting wooden deck until the pigeon eats him in the first race. The player should like and respect him by then, so give him dignity and warmth, not menace.

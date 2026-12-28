@@ -1,5 +1,22 @@
 # character-artist
 
+## Ember · yard review
+
+**DONE** — Three blind review rounds in the Godot 4.3 Forward+ yard at 1440×810, quality 2. Short hinged pincers clear the mouth. The new fitted copper plates, flared hip guards, swept outer lids and tapered chin keep the crown and burn scar distinct. The grip fits a narrower bound match. Stitches and trophies move with the mantle. Before reading the sheet, the final reviewer described a “severe fire-ant warrior queen” and found her face and front silhouette clearly feminine. The rear silhouette was more ambiguous. The owner wants the same first-impression check for existing and future women in the cast.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 6 | 7 | 5 | 6 | 8 | 8 | 6 | 8 | 7 | 9 | 8 | 5 |
+| Fierce | 6 | 7 | 5 | 6 | 8 | 8 | 6 | 7 | 7 | 9 | 8 | 5 |
+| Sun | 6 | 7 | 6 | 7 | 8 | 8 | 7 | 8 | — | 9 | 8 | 6 |
+| Walk | 7 | 7 | 6 | 7 | 8 | 8 | 7 | 8 | — | 9 | 8 | 6 |
+| Follow | 7 | 7 | 5 | 7 | 8 | 8 | 6 | 7 | — | 8 | 8 | 5 |
+| Independent rear quarter | 8 | 8 | 5 | 6 | 7 | 8 | 6 | 7 | — | 8 | 8 | 5 |
+
+**IN PROGRESS** — FAIL at the three-round limit. Design passes all five views. The mantle probe adapted from tests/dev/cloth_probe.gd sampled 3,069 cloth vertices and measured 0.00% inside during idle, walk, run, stop and turn. Scale passed all 228 models with none unlisted. Character tests passed 89 with the same seven Moss and Elder failures. Blender reports 0.015 sprint leg overreach. Ember has 114,325 triangles. Seat data matches b6d4406. Restored original drive-loop samples after export to eliminate rounding drift and verified all 38 channels byte for byte.
+
+**NEXT STEP** — Take the lighting and craft misses to the lead. Lift the key from knees to face and chest. Separate copper, enamel and scorched iron with hammered relief and rolled edges. Clear the fierce brows from the lids. Separate the lower hands from the mantle and the stinger from the shoulder. Replace bright dotted trim with heavier knotted trophy fastenings. Vale remains pending Ember approval.
+
 ## Onyx · yard review
 
 **DONE** — Rebuilt the brow as a single arch, raised smile corners, opened the nail grip, reshaped the bark shield and added an idle salute and weighted walk. The lacquer shader settings apply only to Onyx. Captured five Godot 4.3 Forward+ yard views at 1440×810 and quality 2. The independent reviewer also rendered a rear three-quarter view. The capture position clears the bunting. The revised walk angle no longer shows the belt flare. Other angles may still show it.
@@ -39,7 +56,7 @@
 - **Drive entry, 26 December (Astra)**. The animation tree now samples the authored drive pose immediately when `play_action(&"drive")` is called. No clip edits or API changes. Vehicle seating still owns prop visibility, positioning and steering. Preserved the Ember and Juniper autosave.
 - In Godot 4.3 all 58 character checks pass. Six new checks failed before the fix and now pass for Pip, Juniper and Ember at spawn and when interrupting a wave. The standalone branch still fails its inherited trail check and reports six scale issues outside character code. A Blender inspection of Pip's sampled first frame confirms seated hips and raised feet. Check the tiller and footrest in the merged Godot scene before visual approval.
 - **Juniper** — Yard review in progress. See the latest blind scores above.
-- **Ember**: first sculpt written (`leads/ember.py`, skin `copper`, coal glow through gaps between plates); reads well in the studio after two passes. Next: yard light, hands, mandibles.
+- **Ember** — See the three-round yard review above.
 - **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. See the current cast manifest for available models. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
 - Judge verdicts: Pip rounds 1 (a68032b) and 2 (fb640c4) FAIL. **Round 3 (e2e2efc): FAIL on the jaws only.** Body, strike, limbs, gear, eyes and brows pass.
 
@@ -65,7 +82,7 @@ Round 4 frames, quality 2: neutral and happy busts, head-on, walk front right, f
    |---|---|---|
    | `pip` | Pip | Round 4: jaws, crest, cloth fixed; yard frames being rendered for the judge |
    | `juniper` | Juniper | Yard set reviewed. Below gate, see Juniper above. |
-   | `ember` | Ember | Plated limbs, finer match head: seen. Mandibles still curl like a moustache; redo by Pip's jaw method |
+   | `ember` | Ember | Short pincers complete. Yard gate remains open after three reviews. |
    | `onyx` | Onyx | Mask, collar, bark, jaws fixed: seen, good. Needs yard frames, then judge |
    | `commander` | Pip's father (opening) | Seen, good |
    | `queen` | Leafcutter Queen (opening) | Seen; leaves and lace then toned down, look again |

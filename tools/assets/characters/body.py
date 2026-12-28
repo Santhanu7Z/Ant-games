@@ -468,6 +468,8 @@ class Body:
         for name, kw in dict(smile=dict(w=1.16, curve=1.8, dn=0.004, dy=-0.004), frown=dict(w=0.86, curve=-0.80, dy=0.012),
                              open=dict(w=0.95, curve=0.7, up=0.012, dn=0.052, dy=0.004), ooh=dict(w=0.42, curve=0.1, up=0.026, dn=0.032),
                              grit=dict(w=0.98, curve=-0.45, up=0.012, dn=0.015, dy=0.006)).items():
+            if name == "grit" and m.get("snarl"):
+                kw.update(curve=1.1, up=0.010, dn=0.009, skew=0.005)
             t, u = shape(**kw), lips(**kw)
             self.morphs[name] = (np.concatenate([t - base, u - lbase]), np.concatenate([unit(normals(t, fs, flip)) - n1, unit(normals(u, lf, lflip)) - n2]))
 
