@@ -98,7 +98,11 @@ def nest():
             dx, dz = v[0] - x, v[2] - z
             a = math.atan2(dz, dx)
             rim = min(1, math.hypot(dx, dz) / (.44 * h)) ** 2
-            v[1] += rim * h * (.085 * math.sin(a + phase) + .029 * math.cos(4 * a + phase))
+            t = max(0., v[1]/h)
+            v[1] += rim * h * (.19 * math.sin(a + phase) + .069 * math.cos(4 * a + phase))
+            v[1] -= h * max(0, t-.93) * (.26 + .15*math.cos(phase))
+            v[0] += dx * .63 * max(0.,1-2*t)**2
+            v[2] += dz * .63 * max(0.,1-2*t)**2 + h*.12*math.sin(t*3+phase)*t
             v[0] += h * .085 * math.sin(phase) * (v[1] / h) ** 2
             v[2] += dz * rim * .09 * math.sin(3 * a + phase)
 
@@ -282,6 +286,7 @@ def workshop():
     tools(m, -2.06)
 
     # Shelf, spools, buttons, thimble bin, stacked sticks, shavings.
+    shelf_start = len(m.v)
     m.plank((-2.5, 1.12, -1.72), (-.6, 1.08, -1.78), .52, .08, "wood", "#a87a4c", "#6b4a30")
     for x in (-2.3, -.85):
         m.twig((x, .75, -2.0), (x, 1.08, -1.55), .035, BARK, 7, 6, .03, 0)
@@ -292,6 +297,10 @@ def workshop():
     for x, z, c in ((-.98, -1.56, "#3d8a94"), (-.72, -1.66, "#d0503a")):
         acorn_cap_at(m, v3(x, 1.13, z), .13)  # husks of small seeds
         m.blob((x, 1.20, z), (.10, .03, .10), "paint", c, None, 14, 6, .05)
+    for j in range(shelf_start,len(m.v)):
+        m.v[j][0] -= .34
+        m.v[j][1] += .22
+        m.c[j][:3] *= .82
     for i in range(4):
         m.plank((-.62, .10 + .13 * (i % 2), -.45 + .75 * (i // 2)), (.55, .10 + .13 * (i % 2), -.42 + .75 * (i // 2)), .12, .04, "wood", "#a87a4c", "#6b4a30", v3(0, 0, 1))
     for i in range(3):
@@ -310,7 +319,11 @@ def workshop():
     button(m, (2.95, .50, -.42), .52, rot("y", 24) @ rot("x", 70), "#3f7f9c")
     button(m, (3.72, .44, -1.45), .46, rot("y", 62) @ rot("x", 66), "#e6d6b4")
     button(m, (-1.79, .012, -1.29), .45, rot("x", 0), "#c9473a")
+    steel_start = len(m.v)
     thimble(m, (2.62, 0, -1.28), .84)
+    # Tarnish the crown where the metal has been handled.
+    for j in range(steel_start, len(m.v)):
+        m.c[j][:3] *= 1 - .31 * max(0., min(1., (m.v[j][1]-1.25)/.4))
     for i in range(5):
         m.twig((-2.75 + .13 * (i % 3), .12 + .16 * (i // 3), -1.6), (-2.6 + .13 * (i % 3), .12 + .16 * (i // 3), .1 - .1 * i), .075, PEEL if i % 2 else BARK, 9, 9, .03, 1, col2=BARK2)
     for p, size in ((v3(-1.75, 2.35, -.4), 1.2), (v3(1.65, 2.62, -.9), 1.0)):
@@ -498,13 +511,24 @@ def bunting(seed, L, sag):
     cols = ["#8f7038", "#7e3d30", "#b3a582", "#46696a", "#8e6066", "#66793f"]
     n = int(L / .62)
     for i in range(n):
-        t = (i + .5) / n
+        t = (i + .5 + .08*math.sin(i*2.2)) / n
         o = v3((t - .5) * L, -sag * 4 * t * (1 - t), 0)
         c, w, h, tw = cols[i % 6], .21, m.rng.uniform(.42, .52), m.rng.uniform(-.25, .25)
         m.wrap(o, v3(1, 0, 0), .029, 3, .012)
         m.tube([o, o + v3(.022, -.03, .017), o + v3(.035, -.08, .02)], [.009, .004], "thread", YELLOW)
-        m.sheet(lambda u, v: o + v3((u - .5) * 2 * w * (1 - v ** 1.6), -.01 - v * h, .10 * math.sin(v * 2.4 + u * 2 + i) * v + (u - .5) * tw), 7, 7, "plant",
-                lambda u, v: np.append(mix(c, "#fff2d0", .22 * v), .55), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .9 + .05))
+        def flag(u,v):
+            edge = 2*u-1
+            width = (1-.76*v**1.4) if i%3==1 else (1-v**1.9)**.8
+            cut = .23*math.sin(math.pi*u)*v**4 if i%3==1 else 0
+            x = edge*w*width + .046*math.sin(i*3)*v*v
+            return o + v3(x, -.009-h*(v-cut)*(.92+.18*math.cos(i*1.8)),
+                          v*(.13*math.sin(v*3+u*2+i)+tw*edge*.7+.085*edge**4))
+        m.sheet(flag, 17, 21, "plant",
+                lambda u,v: np.append(mix(c,"#ffda85",.15*v + .35*(v<.10 or u<.07 or u>.93)),.55),
+                lambda u,v: (.5+(.1+u*.8)*.5,v*.9+.05))
+        for u in (.15,.35,.55,.75):
+            m.tube([flag(u,.085), flag(u+.04,.075)+v3(0,0,.006), flag(u+.09,.085)],
+                   .006, "thread", "#edd280", None, 5, 6)
     return m
 
 

@@ -211,16 +211,16 @@ static func relief(p: Vector2, lump: float, roll: float) -> float:
 
 ## Hand-placed plants: model, x, z, size, optional yaw in radians and optional mesh variant.
 const SPECIMENS = [
-	["mound_b", -5.9, -11.9, 0.62], ["mound_a", -7.2, 2.6, 0.9], ["mound_b", 9.4, 1.0, 0.85], ["mound_a", 5.2, 14.4, 1.0], ["mound_c", 4.6, 1.3, 0.8],
+	["mound_b", -5.9, -11.9, 0.62], ["mound_a", -7.2, 2.6, 0.9], ["mound_b", 9.4, 1.0, 0.52], ["mound_a", 5.2, 14.4, 1.0], ["mound_c", 4.6, 1.3, 0.8],
 	["mound_a", -6.2, 14.8, 1.1], ["mound_b", -11.2, -20.2, 0.7], ["mound_a", 20, -19, 1.0], ["mound_c", 17.4, -21, 1.0], ["mound_c", 23.3, -18, 1.1],
 	["mound_a", 6.0, -31.0, 1.1], ["mound_b", 26.4, -4.0, 1.1], ["mound_a", 38.0, -10.0, 1.2], ["mound_b", 36.0, -21.5, 1.0],
 	["mound_a", -17.0, 2.5, 1.2], ["mound_c", -16.6, -7.9, 0.9],
-	["daisy_a", -9.6, 5.4, 1.0], ["daisy_b", -12.0, 7.0, 1.0], ["daisy_b", 10.8, 4.3, 0.95], ["daisy_a", 30.5, -31.0, 1.0],
+	["daisy_a", -9.6, 5.4, 1.0], ["daisy_b", -12.0, 7.0, 1.0], ["daisy_b", 10.8, 4.3, 0.61], ["daisy_a", 30.5, -31.0, 1.0],
 	["daisy_b", -7.5, -32.0, 1.0], ["daisy_a", 38, 3, 1.2], ["daisy_a", -33, -6, 1.2], ["daisy_b", 19.0, -22.0, 0.62],
 	["dandelion", 22.5, 2.0, 1.0], ["dandelion", -13.5, 12.0, 1.0], ["dandelion", 6.6, -34.4, 0.9], ["dandelion", 21.4, -17.0, 0.45],
 	["daisy_b", 13.6, 11.8, 0.5], ["daisy_b", 15.6, 11.4, 0.6], ["daisy_a", 18.8, 12.0, 0.47], ["daisy_b", 12.2, 9.4, 0.48], ["violet", 11.6, 13.2, 1.0], ["violet", 12.5, 12.5, 0.61], ["violet", 14.6, 12.6, 0.65], ["violet", 16.8, 12.2, 1.0], ["violet", 13.2, 10.6, 0.68],
 	# Fixed yaw on the hill keeps seed heads clear of their neighbours as they sway.
-	["dandelion_puff", 17.5, 7.0, 1.07, 0.0], ["dandelion_puff", 19.0, 4.2, 1.07, 2.0],
+	["dandelion_puff", 17.5, 7.0, 0.91, 0.0], ["dandelion_puff", 19.0, 4.2, 1.13, 2.0],
 	["dandelion_puff", 11.4, 6.55, 0.99, 2.2, "dandelion_harvest"], ["dandelion_puff", 21.0, 9.6, 1.04, 0.0],
 	["dandelion_puff", 12.6, 8.6, 0.8, 2.0], ["dandelion_puff", 23.6, 11.6, 1.23, 0.0],
 	["dandelion", 16.0, 4.4, 0.9], ["dandelion", 13.0, 6.0, 0.8],

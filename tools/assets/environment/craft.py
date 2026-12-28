@@ -74,8 +74,11 @@ def leaf_panel(m, a, b, c, d, col="#7fae3d", col2="#c3d566", sag=.18, seed=0, ve
         p = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v
         if veins:
             edge = (2*u - 1)**4
-            p += UP * edge * (.042 + .033 * math.sin(v*13 + seed))
-            p += (b-a) * edge * .022 * math.cos(v*18 + seed)
+            p += UP * edge * (.091 + .068 * math.sin(v*13 + seed))
+            p += UP * (.095 * math.sin(6*v+seed)*math.sin(math.pi*u)
+                       - .22 * (1-v)**6 * math.sin(math.pi*u)**2)
+            p += (a-d) * .07 * (1-v)**4 * math.sin(math.pi*u)
+            p += (b-a) * edge * .058 * math.cos(v*18 + seed)
         else:
             p = mid + (p - mid) * (1 + .05 * math.sin(v * 17 + seed) * (u < .02 or u > .98))
         return p - UP * sag * math.sin(math.pi * u) * math.sin(math.pi * v) + UP * .05 * abs(u - .5) * math.sin(v * 20 + seed)
@@ -86,7 +89,16 @@ def leaf_panel(m, a, b, c, d, col="#7fae3d", col2="#c3d566", sag=.18, seed=0, ve
         m.tube([pt(.5, v) - UP * .012 for v in np.linspace(0, 1, 28)], [.034, .009], "plant", col, col2, 7, 30)
         for v in np.linspace(.07, .79, 6):
             for side in (-1, 1):
-                m.tube([pt(.5 + side * .46 * t, v + .17 * t * t) - UP * .008 for t in np.linspace(0, 1, 10)], [.014, .003], "plant", col, col2, 5, 12)
+                m.tube([pt(.5 + side * .46 * t, v + .18 * t**1.35 + .019*side*t) - UP * .014 for t in np.linspace(0, 1, 10)], [.019, .004], "plant", col, col2, 7, 16)
+                for j in (.32, .61):
+                    m.tube([pt(.5 + side * (.46*j + .109*t), v + .18*j**1.35 + .019*side*j + .014*t)
+                            - UP*.011 for t in np.linspace(0,1,8)], [.011,.002], "plant", col, col2, 5, 8, seed=6)
+        # Alternating flax stitches join the rain-facing margins.
+        for j in range(9):
+            v = .11 + .093*j
+            m.tube([pt(.94, v) + UP*.02, pt(.91, v+.01) - UP*.04,
+                    pt(.84, v+.018) - UP*.048, pt(.81, v+.026) + UP*.02],
+                   .016, "thread", "#dcad59", "#91501b", 7, 14, seed=7)
     m.sheet(pt, 27 if veins else 15, 41 if veins else 19, "plant", lambda u, v: np.append(mix(col, col2, .5 + .5 * math.sin(v * 3 + u * 2 + seed)) * (1 - .25 * (abs(u - .5) > .47)), 1.0),
             lambda u, v: (.5 + (.04 + u * .92) * .5, .02 + v * .96))
 
@@ -164,6 +176,20 @@ def spool(m, p, s, col=YELLOW, basis=None):
     b.lathe([(.37, .22), (.40, .5), (.40, .9), (.37, 1.18)], "thread", mix(col, "#000000", .35), 24)
     b.tube(pts, .029, "thread", col, mix(col, "#7a4a10", .5), 6, len(pts), caps=False)
     b.tube([pts[-1], v3(.62, 1.0, .2), v3(.8, .3, .4), v3(.9, .03, .8), v3(1.4, .03, .7), v3(1.6, .03, 1.1)], .027, "thread", col, None, 6, 18)
+    if s > .6:
+        # Two cross-wound turns and a frayed end on the standing bobbin.
+        for j in range(2):
+            def coil(t):
+                a = TAU * (2.35*t + .42*j)
+                return v3(math.cos(a), 0, math.sin(a)) * (.433 + .023*math.sin(math.pi*t) + .013*j) + UP*(.23 + .935*t)
+            b.tube([coil(t) for t in np.linspace(0,1,136)], .025, "thread", col, "#e3bb6d", 9, 136)
+            for t in np.linspace(.07,.9,11):
+                q = coil(t)
+                b.tube([q, coil(t+.007)+UP*.027, coil(t+.011)+UP*.042], [.005,.002,.001], "thread", "#f1d591", None, 4, 6)
+        for q in b.v:
+            if q[1] > 1.25:
+                a = math.atan2(q[0],q[2])
+                q[1] += .012*math.sin(5*a) - .036*math.exp(-((a-.6)/.11)**2)
     m.add(b, p, 0, s, basis)
 
 
