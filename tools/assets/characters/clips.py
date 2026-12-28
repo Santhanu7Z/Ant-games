@@ -57,6 +57,9 @@ class Clips:
         p.update(LOW[y["low"]])
         if y["hold"] and (self.prop if prop is None else prop):
             p.update(HOLD[y["hold"]])
+            if y.get("salute"):
+                # Leave room inside the fist for the bound nail shaft.
+                p["grip_r"] = 0.46
             if "tool_reach" in y:
                 p.update(arm_r=(y["tool_reach"], -0.22, -0.37), arm_r_f=(0.18, -0.22, -1), arm_r_n=(-1, 0, -0.18))
         elif y["left"] != "relaxed":
@@ -105,6 +108,15 @@ class Clips:
             p["jaw"] = 10 * tw * abs(snap)
         p["ant_r"] = (4 * np.sin(u * TAU * 2) + tw * 10 * np.sin(u * TAU * 5), 3 * slow)
         p["ant_l"] = (4 * np.sin(u * TAU * 2 + 1.3) + tw * 10 * np.sin(u * TAU * 5 + 2), 3 * b)
+        if y.get("salute"):
+            # Onyx acknowledges the crowd with a slow fist to the chest and a nod.
+            lift = ease((u - 0.15) / 0.14) * ease((0.50 - u) / 0.12)
+            nod = lift * np.sin((u - 0.23) * TAU * 3)
+            add(p, "arm_l", (-0.18 * lift, 0.52 * lift, -0.24 * lift))
+            add(p, "arm_l_f", (-0.60 * lift, 0.72 * lift, 0))
+            add(p, "head", (11 * nod, 15 * lift, -4 * lift))
+            add(p, "chest", (4 * nod, 7 * lift, 0))
+            add(p, "ant_l", (12 * nod, -7 * lift))
         if self.prop and "tool_reach" in y:
             # Inspect the drill, roll it in the grip, then flick the antennae.
             lift = ease((u-0.32)/0.16) * ease((0.91-u)/0.15)
@@ -182,6 +194,16 @@ class Clips:
             else:
                 p["low" + s] = (0.36, -0.62, -0.28 - 0.36 * f)
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.1, -0.7, -0.6), (-1, 0, 0), (0.8, -0.1, 0.9)
+        if y.get("salute") and not run:
+            p["low_l"] = (0.64, -0.42, -0.19 - 0.32 * c)
+            p["low_r"] = (0.44, -0.46, -0.34 + 0.34 * c)
+            # Let the nail lag the shoulder as the weight settles.
+            add(p, "hips", (0.019 * s1, 0.006 * ph, 0))
+            add(p, "chest", (3 * ph, -9 * c, -6 * s1))
+            add(p, "head", (0, 5 * c, 2 * s1))
+            if held:
+                add(p, "arm_r_f", (0, 0.18 * c, 0))
+                add(p, "arm_r", (0, 0.05 * ph, -0.17 * c))
         if "tool_reach" in y:
             # Keep the free upper hand outside the pair of shorter arms.
             p["arm_l"] = (0.51, -0.45 + 0.17 * c, -0.20 + 0.46 * c)

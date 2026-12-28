@@ -1136,11 +1136,11 @@
   "chains": [],
   "cock": 0.0,
   "eye": {
-   "dn": -0.2469,
+   "dn": -0.2815,
    "r": 0.09,
-   "side": 0.4606,
-   "slant": 0.1,
-   "up": 0.2315
+   "side": 0.4981,
+   "slant": 0.025,
+   "up": 0.2781
   },
   "eye_height": 0.2403,
   "eye_pitch": 0.0222,
@@ -1148,8 +1148,8 @@
   "height": 2.999,
   "hold": "staff",
   "iris": 0.0405,
-  "lid": 0.06,
-  "lid_travel": 0.4784,
+  "lid": 0.025,
+  "lid_travel": 0.5596,
   "rank": false,
   "seat": {
    "behind": 0.758,
@@ -1170,14 +1170,14 @@
    ]
   },
   "skin": "lacquer",
-  "slant": 0.05,
+  "slant": 0.0,
   "stride": [
    1.9822,
    3.7418,
    4.7531
   ],
   "tempo": 0.82,
-  "tris": 110912
+  "tris": 113233
  },
  "pip": {
   "balls": [

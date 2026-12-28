@@ -20,6 +20,7 @@ uniform float skin_coat = 0.0;
 uniform vec4 skin_dust : source_color = vec4(0.42, 0.33, 0.24, 0.0); // settles in creases and hollows
 uniform vec4 skin_through : source_color = vec4(0.0); // cast resin: light carried through the body, and how much
 uniform bool juniper = false;
+uniform bool lacquer = false;
 uniform bool felt = false;
 instance uniform float crest = 0.0;
 uniform bool gem = false; // resin is a clear stone centred on its rest origin, not burning coal
@@ -69,7 +70,7 @@ float detail_lod(vec2 uv, ivec2 size) {
 }
 
 vec4 pick(int kind, vec2 uv) {
-	if (juniper) {
+	if (juniper || lacquer) {
 		if (kind == 2) {
 			return textureLod(bark_map, uv, detail_lod(uv, textureSize(bark_map, 0)));
 		}
@@ -99,7 +100,7 @@ void fragment() {
 	if (kind == 1 || kind == 6) {
 		vec2 uv = surf * s;
 		// Sculpted knots have no sheet UVs. Zero anisotropic gradients can produce NaNs.
-		if (juniper && kind == 1) {
+		if ((juniper || lacquer) && kind == 1) {
 			d = all(equal(uv, vec2(0.0))) ? vec4(0.5) : textureLod(weave_map, uv, detail_lod(uv, textureSize(weave_map, 0)));
 		} else {
 			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv);
@@ -281,6 +282,19 @@ void fragment() {
 			EMISSION += col * vec3(0.41, 0.50, 0.61) * ao;
 			SPECULAR *= 0.42;
 			ROUGHNESS = max(ROUGHNESS, 0.62 + d.b * 0.14);
+		}
+	}
+	if (lacquer) {
+		// Broad reflections on the oiled shell and pitted steel of the nail.
+		ROUGHNESS = max(ROUGHNESS, kind == 0 ? 0.52 : 0.61);
+		SPECULAR *= 0.35;
+		if (kind == 0) {
+			CLEARCOAT_ROUGHNESS = 0.66;
+			EMISSION += COLOR.rgb * vec3(0.65, 0.73, 0.83) * mix(0.5, 1.0, ao);
+		} else if (kind == 8 || kind == 2) {
+			EMISSION += COLOR.rgb * vec3(0.52, 0.48, 0.44) * mix(0.4, 1.0, ao);
+		} else if (kind == 3) {
+			METALLIC = 0.48;
 		}
 	}
 	col *= part_tint.rgb * (kind == 0 ? shell_tint.rgb : vec3(1.0));

@@ -1,5 +1,22 @@
 # character-artist
 
+## Onyx · yard review
+
+**DONE** — Rebuilt the brow as a single arch, raised smile corners, opened the nail grip, reshaped the bark shield and added an idle salute and weighted walk. The lacquer shader settings apply only to Onyx. Captured five Godot 4.3 Forward+ yard views at 1440×810 and quality 2. The independent reviewer also rendered a rear three-quarter view. The capture position clears the bunting. The revised walk angle no longer shows the belt flare. Other angles may still show it.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 6 | 7 | 6 | 7 | 7 | 8 | 7 | 7 | 6 | 8 | 7 | 6 |
+| Happy | 6 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | 6 | 8 | 7 | 6 |
+| Sun | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | 6 | 8 | 7 | 7 |
+| Walk | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | — | 8 | 7 | 7 |
+| Follow | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 7 | — | 8 | 7 | 6 |
+| Independent rear quarter | 7 | 7 | 6 | 7 | 8 | 8 | 7 | 7 | — | 8 | 7 | 6 |
+
+**IN PROGRESS** — FAIL across all six views after four reviews. Recognizable silhouette and back. The final model has 113,233 triangles and no simulated cloth chains. Scale passed all 228 entries with none unlisted. Character tests had 89 passes and seven failures identical to the Moss and Elder baseline.
+
+**NEXT STEP** — Escalate the repeated misses to the lead. Try independently sculpted shield flakes and pierced lashing anchors, separate bevels on the brows and jaws, and directional grain under neutral black lacquer. Check cheek lighting with the yard owner. Rework the planted knee and pelvis together and swing the nail clear of the antenna. Verify motion at game speed.
+
 ## Juniper · yard review
 
 **DONE** — Juniper has the owner-requested medium bob under her goggles, layered nape locks, finer eyelids and mouth, a sculpted grip, a stitched sash and an idle tool inspection. The walk separates her drill from the belt. Godot 4.3 Forward+ yard, 1440×810, quality 2. Blind scores below combine the portrait review with a separate review of the revised walk and follow shots. Dashes indicate criteria the reviewer excluded.
@@ -23,7 +40,7 @@
 - In Godot 4.3 all 58 character checks pass. Six new checks failed before the fix and now pass for Pip, Juniper and Ember at spawn and when interrupting a wave. The standalone branch still fails its inherited trail check and reports six scale issues outside character code. A Blender inspection of Pip's sampled first frame confirms seated hips and raised feet. Check the tiller and footrest in the merged Godot scene before visual approval.
 - **Juniper** — Yard review in progress. See the latest blind scores above.
 - **Ember**: first sculpt written (`leads/ember.py`, skin `copper`, coal glow through gaps between plates); reads well in the studio after two passes. Next: yard light, hands, mandibles.
-- **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. Not yet built: Moss, Thistle, Onyx, Vale, Mint and the five rank-and-file roles. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
+- **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. See the current cast manifest for available models. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
 - Judge verdicts: Pip rounds 1 (a68032b) and 2 (fb640c4) FAIL. **Round 3 (e2e2efc): FAIL on the jaws only.** Body, strike, limbs, gear, eyes and brows pass.
 
 | Round 3 frame | colour | materials | form | clean | character | identity | craft | design |
