@@ -208,10 +208,22 @@ func _bunting() -> void:
 				pole.rotation = Vector3(0.05 * sin(r * 3.1 + k), r * 1.3, 0.06 * cos(r * 1.7 + side))
 				tops.append(pole.transform * Vector3(0, 5.0, 0))
 			_string(tops[0], tops[1], r, pennant)
+	# And over the road itself, high enough for a mast to pass under.
+	var d := 92.0
+	while d < Course.LENGTH - 60.0:
+		if Course.stretch(d) != Course.Surface.PLANK:
+			var tops := []
+			for side in [-1.0, 1.0]:
+				var pole := Kit.part("track_pole")
+				add_child(pole)
+				pole.transform = _at(d, side * (KERB + 1.6), -0.1, d, Vector3.ONE * 1.75, 0.04 * side)   # scale-ok: a longer twig
+				tops.append(pole.transform * Vector3(0, 5.0, 0))
+			_string(tops[0], tops[1], int(d), pennant, 0.06)
+		d += 118.0
 
-func _string(a: Vector3, b: Vector3, index: int, pennant: Mesh) -> void:
+func _string(a: Vector3, b: Vector3, index: int, pennant: Mesh, slack: float = 0.10) -> void:
 	var span := a.distance_to(b)
-	var sag := span * 0.10
+	var sag := span * slack
 	var count := int(span / 0.75)
 	var curve := func(t: float) -> Vector3: return a.lerp(b, t) - Vector3.UP * sin(t * PI) * sag
 	var st := SurfaceTool.new()

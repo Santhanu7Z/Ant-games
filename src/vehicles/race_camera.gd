@@ -2,7 +2,7 @@ extends Camera3D
 ## Chase camera, high enough to see the driver over his motor: swings wide of a slide, drops back with speed, looks into
 ## the bend. In the countdown it comes round from the front of the grid.
 const Course = preload("res://src/vehicles/race_course.gd")
-const ASIDE := 2.0          # cm to the right of the cart, to see Pip past his motor
+const ASIDE := 3.0          # cm to the right of the cart, to see Pip past his motor
 var _pace := 0.0
 var _shake := 0.0
 var _swing := 0.0
@@ -83,6 +83,12 @@ func witness(t: float, bird: Node3D, pip: Vector3, ahead: Vector3) -> void:
 		var between: Vector3 = eye + (up + down).normalized() * eye.distance_to(pip)
 		seen = seen.lerp(between, dive)
 		lens = lerpf(lens, clampf(rad_to_deg(up.angle_to(down)) * 1.2 + 17.0, 32.0, 68.0), dive)
+	# On the road it closes on the bill and what is in it.
+	var peck := smoothstep(1.25, 1.65, t) * (1.0 - smoothstep(2.6, 3.2, t))
+	if peck > 0.0:
+		seen = seen.lerp(bird.head() - Vector3.UP * 1.5 - ahead * 2.0, peck * 0.72)
+		eye = eye.lerp(bird.head(), peck * 0.20)
+		lens = lerpf(lens, 46.0, peck)
 	var from := global_transform
 	var to := Transform3D(Basis.IDENTITY, eye).looking_at(seen, Vector3.UP)
 	global_transform = from.interpolate_with(to, hold)
@@ -98,8 +104,8 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	at.y = body.height
 	var ahead := Course.tangent(body.distance)
 	var out := Course.normal(body.distance)
-	var back := lerpf(4.5, 5.1, _pace) - 0.4 * minf(1.0, body.boost)
-	var lift := lerpf(4.3, 4.7, _pace)
+	var back := lerpf(5.2, 6.0, _pace) - 0.4 * minf(1.0, body.boost)
+	var lift := lerpf(4.7, 5.1, _pace)
 	# Follow the road, not the tail: inside the bunting and the kerbs.
 	var trail := Course.flat_point(body.distance - back, clampf(body.lane + ASIDE - _swing * 1.6, -8.6, 9.6))
 	trail.y = at.y
@@ -107,7 +113,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	want.y = maxf(want.y, Course.height(body.distance - back, body.lane) + 1.4)
 	var turn := Course.flat_point(body.distance + 9.0 + 6.0 * _pace, body.lane * 0.6)
 	turn.y = Course.height(body.distance + 4.0, 0.0) + 0.55
-	var look := at.lerp(turn, 0.22) + Vector3.UP * 1.2
+	var look := at.lerp(turn, 0.24) + Vector3.UP * 1.2 + out * 1.0      # the cart left of the middle, the road open on the right
 	if countdown > 0.0:
 		# Start in front of the leaders, slip down the outside of the grid and
 		# settle behind the cart. Stays over the track, where nothing grows.

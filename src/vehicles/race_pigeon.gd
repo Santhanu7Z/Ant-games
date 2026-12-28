@@ -14,9 +14,9 @@ const TAKE: float = Ambush.TAKE_AT
 const LIFT := 2.45          # legs push off
 const GONE := 4.6
 const HIGH := 170.0         # cm up the sun's ray when the shadow first shows
-const HOVER := 18.0         # cm up when its wings open, the tail clear of the road
-const STAND := 7.8          # body above the road when its feet are on it
-const REACH := 6.1          # how far ahead of its feet the bill comes down
+const HOVER := 19.0         # cm up when its wings open, the tail clear of the road
+const STAND := 10.0          # body above the road when its feet are on it
+const REACH := 6.8          # how far ahead of its feet the bill comes down
 # Seconds into metarigAction_004: one full beat from the top, and two held poses.
 const BEAT_FROM := 0.4
 const BEAT_LENGTH := 1.4
@@ -56,9 +56,13 @@ void fragment() {
 	float sheen = 0.0;
 	if (kind < 2 && !bare) {
 		if (kind == 1 && !FRONT_FACING) {
-			base = mix(base, vec3(0.42, 0.45, 0.50), UV2.y);      // a rock dove is white under the wing
+			base = mix(base, vec3(0.36, 0.39, 0.45), UV2.y);      // a rock dove is white under the wing
 		}
 		vec3 g = texture(grain, UV).rgb;
+		bool contour = kind == 1 && UV2.x > 0.02;      // body feathers carry their own number
+		if (contour) {
+			g.b = 0.40 + (UV2.x - 0.04) * 0.5;
+		}
 		base *= g.r * 1.2;
 		rough = g.g;
 		NORMAL_MAP = texture(relief, UV).rgb;
@@ -67,7 +71,7 @@ void fragment() {
 		// broken up feather by feather.
 		float edge = 1.0 - abs(dot(NORMAL, VIEW));
 		float turn = smoothstep(0.25, 0.85, COLOR.a) * 0.4 + edge * 0.9 - 0.1 + (g.b - 0.5) * 0.75;      // each feather catches it at its own angle
-		vec3 hue = mix(vec3(0.01, 0.23, 0.13), vec3(0.20, 0.03, 0.22), clamp(turn, 0.0, 1.0));
+		vec3 hue = mix(vec3(0.02, 0.17, 0.11), vec3(0.15, 0.035, 0.17), clamp(turn, 0.0, 1.0));
 		float glint = COLOR.a * smoothstep(0.0, 0.5, COLOR.a + (g.r - 0.75) * 0.9) * (0.35 + 0.65 * smoothstep(0.55, 1.0, g.r + (g.b - 0.5) * 0.5));
 		base = mix(base, hue, min(1.0, glint * 1.15));
 		rough = mix(rough, 0.42, glint);
@@ -100,8 +104,8 @@ void fragment() {
 	float below = 0.5 - 0.5 * dot(NORMAL, up);
 	EMISSION = base * (kind == 3 || bare ? vec3(kind == 3 ? 0.22 : 0.03) : mix(0.07, 0.50, below * below) * vec3(1.55, 1.0, 0.55));
 	// Low sun shows through the flight feathers.
-	if (kind == 1) {
-		BACKLIGHT = (base * 0.7 + 0.09) * vec3(1.0, 0.56, 0.24) * (0.3 + 0.7 * UV.y);
+	if (kind == 1 && UV2.x < 0.02) {
+		BACKLIGHT = (base * 1.1 + 0.16) * vec3(1.0, 0.60, 0.28) * (0.25 + 0.75 * UV.y);
 	}
 }
 """
@@ -121,7 +125,7 @@ func _ready() -> void:
 	# A soft warm fill from the camera's side, on the bird and nothing else.
 	_fill = DirectionalLight3D.new()
 	_fill.light_color = Color(1.0, 0.76, 0.48)
-	_fill.light_energy = 1.5
+	_fill.light_energy = 1.9
 	_fill.light_specular = 0.2
 	_fill.light_cull_mask = BIRD_LAYER
 	_fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
@@ -291,6 +295,8 @@ func _carry(t: float, prey: Node3D) -> void:
 		var scale_now := _meal.global_basis.get_scale()
 		_meal.reparent(self)
 		_meal.scale = scale_now   # scale-ok: keeps the size he had in the cart
+		for mesh in _meal.find_children("*", "GeometryInstance3D", true, false):
+			mesh.layers |= BIRD_LAYER      # the same light finds him in the bill
 		if _meal.has_method("play_action"):
 			_meal.play_action(&"fall")
 	# Held across the bill, legs going.

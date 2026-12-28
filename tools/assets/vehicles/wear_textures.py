@@ -42,7 +42,7 @@ rays = smooth(np.cos(a * 12), .10, .18) * smooth(r + off, .335, .342) * (1 - smo
 sun = 1 - smooth(r + off, .270, .277)
 eye = 1 - smooth(r + off, .150, .157)
 rivet = np.maximum.reduce([1 - smooth(np.hypot(x - .5 - .465 * np.cos(t), y - .5 - .465 * np.sin(t)), .014, .017) for t in np.arange(12) / 12 * 2 * np.pi])
-for name, ground, one, two, seed in (("housing", "#b5301f", "#f0b64a", "#5b1710", 322), ("housing_onyx", "#1f1d22", "#e4d6b6", "#8c2a20", 323)):
+for name, ground, one, two, seed in (("housing", "#b5301f", "#f0b64a", "#5b1710", 322), ("housing_onyx", "#37333d", "#e4d6b6", "#8c2a20", 323)):
     paint = np.ones((N, N, 3)) * hexc(ground)
     for mask, colour in ((rays, two), (np.maximum(frame, fine_line), one), (sun, one), (eye, two)):
         paint = paint * (1 - mask[..., None]) + hexc(colour) * mask[..., None]

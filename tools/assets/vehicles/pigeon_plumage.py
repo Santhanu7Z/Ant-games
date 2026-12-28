@@ -48,7 +48,7 @@ class Coat:
         self.rng = np.random.default_rng(seed)
 
     def feather(self, root, tip, up, lead, wide, w_root, w_tip, colour, pale=0.0, finger=0.0, curl=.05, camber=.04,
-                tilt=.2, blunt=2.4, rows=15, cols=7, splits=0, sweep=None):
+                tilt=.2, blunt=2.4, rows=15, cols=7, splits=0, sweep=None, deep=1.0):
         """lead: which way the leading edge lies; tilt lifts that edge.
         colour(t, x): t from root to tip, x from -1 to 1 at the leading edge."""
         axis = tip - root
@@ -64,9 +64,9 @@ class Coat:
         half = (.45 + .55 * step(0.0, .30, T)) * np.clip(1 - np.clip((T - .72) / .28, 0, 1) ** blunt, 0, 1) ** (1 / blunt)
         half = half * (1 - finger * step(.40, .66, T) * np.where(X > 0, 1.3, .75))
         for _ in range(splits):                                   # barbs that have come unzipped
-            at, one, deep = self.rng.uniform(.45, .92), self.rng.choice((-1, 1)), self.rng.uniform(.18, .42)
+            at, one, cut = self.rng.uniform(.45, .92), self.rng.choice((-1, 1)), self.rng.uniform(.18, .42)
             near = np.argmin(abs(t - at))
-            half[near] *= np.where(X[near] * one > .4, 1 - deep, 1.0)
+            half[near] *= np.where(X[near] * one > .4, 1 - cut, 1.0)
         off = X * half
         p = (root + axis * (length * T)[..., None] + side * (off * wide * .5)[..., None]
              - up * (curl * length * T ** 2 + camber * wide * off ** 2)[..., None])
@@ -84,6 +84,7 @@ class Coat:
         tt, xx = T.ravel(), X.ravel()
         # Shade where the neighbour lies on it, and at the root under the row in front.
         shade = (.62 + .38 * step(.25, .95, np.abs(xx))) * (.66 + .34 * step(.10, .55, tt)) + .10 * np.exp(-(xx / .12) ** 2) * (1 - tt)
+        shade = 1 + (shade - 1) * deep
         weight = w_root[None] * (1 - tt[:, None]) + w_tip[None] * tt[:, None]
         four = np.argsort(-weight, 1)[:, :4]
         w = np.take_along_axis(weight, four, 1)
@@ -130,7 +131,7 @@ class Curve:
 def wing(coat, cards, skin, skin_w, side):
     """One wing. cards: the old quills (root, tip, up, w); side: +1 or -1 in x."""
     rng = coat.rng
-    cards = sorted((c for c in cards if c["root"][0] * side > .048 and c["long"] > (.0835 if c["root"][0] * side < .18 else .112)),
+    cards = sorted((c for c in cards if c["root"][0] * side > 0 and c["out0"] > .048 and c["long0"] > (.0835 if c["out0"] < .18 else .112)),
                    key=lambda c: c["tip"][0] * side + c["root"][0] * side)
     at = np.linspace(0, 1, len(cards))
     root, tip, up = (Curve(at, [c[k] for c in cards]) for k in ("root", "tip", "up"))
@@ -144,50 +145,56 @@ def wing(coat, cards, skin, skin_w, side):
     for s in np.linspace(-.07, 1, QUILLS + 2):
         r, e = root(s), tip(s)
         outer = float(step(.60, .92, s))
-        e = r + (e - r) * (1.0 + .16 * outer + .10 * (1 - step(-.07, .02, s))) * rng.uniform(.985, 1.015)
+        e = r + (e - r) * (1.0 + .16 * outer + .10 * (1 - step(-.07, .02, s))) * rng.uniform(.965, 1.03)
         tone = rng.uniform(.92, 1.08)
         dark = .30 + .70 * float(step(.42, .75, s))
         coat.feather(r, e, up(s), lead(s), .031 - .004 * outer, load(s), load(s),
                      lambda t, x: mix(mix(PALE, BLUE, .5), mix(SLATE, BAR, .5), np.clip(dark * .8 * step(.15, .6, t) + step(.70, .86, t) * .9, 0, 1)) * tone,
-                     .30, finger=.36 * outer, curl=.05 + .03 * outer, tilt=.21, blunt=2.0 + .6 * (1 - outer), rows=21, cols=9,
+                     .30, finger=.24 * outer, curl=.05 + .03 * outer, tilt=.21, blunt=2.0 + .6 * (1 - outer), rows=21, cols=9,
                      splits=int(rng.integers(0, 3)), sweep=np.array([0.0, 0.0, -.04 * outer]))
 
     # The arm between the leading edge and the quills, read off the skin.
-    reach = np.linspace(.046, .250, 22)
+    hand = np.abs(skin[:, 0]).max()
+    squeeze = (hand - .033) / .2345                              # how far the wing has been shortened
+    place = lambda x: .033 + (x - .033) * squeeze
+    reach = np.linspace(place(.046), place(.250), 22)
     front, back = [], []
     for x in reach:
-        m = np.where(np.abs(skin[:, 0] * side - x) < .010)[0]
+        m = np.where(np.abs(skin[:, 0] * side - x) < .010 * squeeze)[0]
         q = skin[m] @ np.array([side * -.35, 0.0, .94])
         front.append(skin[m[np.argsort(-q)[:4]]].mean(0))
         back.append(skin[m[np.argsort(q)[:4]]].mean(0))
     a01 = np.linspace(0, 1, len(reach))
     front, back = Curve(a01, front, 1.6), Curve(a01, back, 1.6)
     # Which quill lies behind each place on the arm: past the wrist they fan from one point.
-    behind = lambda a: float(np.interp(.046 + .204 * a, [.046, .19, .250], [-.10, .66, 1.0]))
+    behind = lambda a: float(np.interp(a, [0, .706, 1.0], [-.10, .66, 1.0]))
 
     def cover(rows_of, over):
         """Rows of coverts, from the quills forward, so that each lies on the one behind."""
         layers = len(rows_of)
         for k, (c, long, wide, gap, paint, pale) in enumerate(rows_of):
-            count = int(round(.262 / gap))
+            count = int(round(.262 * squeeze / gap))
+            inner = -int(count * .09) if over < 0 else 0          # under the wing the rows run on in to the flank
+            row = np.arange(inner, count + 1)
             humps = []
-            for i in range(count + 1):
+            for i in row:
                 a = (i + .5 * (k % 2)) / count
                 base, n = front(a) * (1 - c) + back(a) * c, unit(up(behind(a))) * over
                 near = np.argsort(((skin - base) ** 2).sum(1))[:10]
                 humps.append(((skin[near] - base) @ n).max())
-            humps = Curve(np.arange(count + 1), np.array(humps)[:, None], 5.0)
+            humps = Curve(row, np.array(humps)[:, None], 5.0)
             laid = np.concatenate(coat.out["pos"][first:])
             plan = []
-            for i in range(count + 1):
-                a = np.clip((i + .5 * (k % 2)) / count + rng.uniform(-.1, .1) / count, -.01, 1.0)
+            for i in row:
+                a = np.clip((i + .5 * (k % 2)) / count + rng.uniform(-.1, .1) / count, -.01 + inner / count, 1.0)
                 s = behind(a)
                 n = unit(up(s)) * over
                 base = front(a) * (1 - c) + back(a) * c
                 along = unit(tip(s) - root(s))
                 along = unit(along - n * (along @ n))
+                along = unit(along + np.cross(n, along) * rng.normal(0, .07))
                 r = base + n * (max(humps(i)[0], 0) + .0006)
-                e = base + along * long * rng.uniform(.94, 1.06) * (1 - .42 * step(.72, 1.0, a))
+                e = base + along * long * rng.uniform(.90, 1.14) * (1 - .42 * step(.72, 1.0, a))
                 # How far must each end rise to clear what is already there?
                 lift = -1.0
                 for t in (.3, .5, .7, .85, 1.0):
@@ -200,20 +207,20 @@ def wing(coat, cards, skin, skin_w, side):
                 plan.append((a, s, n, base, r, e, lift if lift > -1 else .002))
             rise = np.minimum(np.array([q[-1] for q in plan]), .012)                # neighbours rise together, so the row stays a row
             rise = np.maximum(np.maximum(rise, np.r_[rise[1:], rise[-1]]), np.r_[rise[0], rise[:-1]])
-            rise = Curve(np.arange(count + 1), rise[:, None], 3.0)
-            for i, (a, s, n, base, r, e, _) in enumerate(plan):
+            rise = Curve(row, rise[:, None], 3.0)
+            for i, (a, s, n, base, r, e, _) in zip(row, plan):
                 e = e + n * rise(i)[0]
                 near = np.argsort(((skin - base) ** 2).sum(1))[:10]
                 w0 = skin_w[near].mean(0)
                 w1 = w0 * (1 - .75 * c) + load(s) * .75 * c
                 lay = lead(s) if over > 0 else -lead(s)
-                coat.feather(r, e, n, lay, wide, w0, w1, paint(a, rng.uniform(.90, 1.10)), pale, curl=.0, camber=.05,
-                             tilt=.14, blunt=2.0, rows=13, cols=7)
+                coat.feather(r, e, n, lay, wide * rng.uniform(.80, 1.02), w0, w1, paint(a, rng.uniform(.90, 1.08)), pale, curl=.0, camber=.05,
+                             tilt=.14, blunt=1.75, rows=17, cols=9, splits=int(rng.random() < .35))
 
     def upper(bar, light):
         def paint(a, tone):
             keep = bar * float(1 - step(.62, .74, a))
-            return lambda t, x: mix(mix(PALE, BLUE, .25 + light * float(step(.5, 1, a))) * tone, BAR, keep * step(.66, .72, t) * (1 - step(.93, .97, t)))
+            return lambda t, x: mix(mix(PALE, BLUE, .25 + light * float(step(.5, 1, a))) * tone, BAR, keep * step(.58, .68, t) * (1 - step(.94, .985, t)))
         return paint
 
     def lower(smoke):
@@ -233,12 +240,19 @@ def tail(coat, cards):
     tip, weight = Curve(at, [c["tip"] for c in cards], 2.0), Curve(at, [c["w"] for c in cards], 2.0)
     root = np.mean([c["root"] for c in cards], 0) * np.array([0.0, 1, 1])
     long = np.quantile([np.linalg.norm(c["tip"] - root) for c in cards], .7) * 1.12
-    for k in sorted(range(12), key=lambda k: -abs(k - 5.5)):
+    # One flat fan, each feather laid a little above the last, so none can cut its neighbour.
+    middle = unit(tip(0.0) - root) * np.array([0.0, 1, 1])
+    n = unit(np.cross(middle, np.array([1.0, 0, 0])))
+    n = n * (np.sign(n[1]) or 1.0)
+    fan = max(math.atan2(abs(unit(tip(s) - root)[0]), unit(tip(s) - root) @ unit(middle)) for s in (-1.0, 1.0))
+    for rank, k in enumerate(sorted(range(12), key=lambda k: (-abs(k - 5.5), k))):
         s = (k - 5.5) / 5.5
         w = np.clip(weight(s), 0, None)
-        r = root + np.array([s * .012, -.0015 * abs(s), 0.0])
-        e = r + unit(tip(s) - root) * long * (1 - .05 * s * s) + np.array([0, .0045 * (1 - abs(s)), 0])
-        band, tone = coat.rng.uniform(-.015, .015), coat.rng.uniform(.93, 1.07)
-        coat.feather(r, e, np.array([0, .8, -.6]), np.array([-np.sign(s), 0.0, 0]), .034, w, w,
-                     lambda t, x: mix(mix(BLUE, PALE, .25) * tone, BAR, step(.76 + band, .80 + band, t) * (1 - .55 * step(.965, .985, t))),
-                     .15, curl=.03, camber=.05, tilt=.10, blunt=3.4, rows=23, cols=9, splits=int(coat.rng.integers(1, 3)))
+        way = unit(middle) * math.cos(fan * s) + np.array([1.0, 0, 0]) * math.sin(fan * s)
+        rise = n * (.0011 * rank - .008)
+        r = root + np.array([s * .012, 0.0, 0.0]) + rise
+        e = r + way * long * (1 - .06 * s * s) * coat.rng.uniform(.975, 1.02)
+        band, tone = coat.rng.uniform(-.022, .022), coat.rng.uniform(.90, 1.08)
+        coat.feather(r, e, n, np.array([-np.sign(s), 0.0, 0]), .034, w, w,
+                     lambda t, x: mix(mix(BLUE, PALE, .25) * tone, BAR, step(.75 + band, .79 + band, t + .015 * x * x) * (1 - .6 * step(.965, .985, t))),
+                     .12, curl=.03, camber=.0, tilt=0.0, blunt=2.6, rows=25, cols=11, splits=int(coat.rng.integers(1, 3)))

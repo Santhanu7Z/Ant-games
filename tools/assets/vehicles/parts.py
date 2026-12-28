@@ -130,11 +130,11 @@ def match(p, a, b, r=.052, burnt=False, tint=None, head=lin("#c23a26")):
         g = r * (.86 if i == 0 else 1) * (1 + p.rng.normal(0, .015))
         rows.append([a + ax * L * t + u * x * g + w * y * g for x, y in sq])
         ch = max(0, (t - .68) / .3) if burnt else max(0, (t - .90) / .1) * .35
-        cols.append([base * (1 - min(ch, .93))] * 8)
+        cols.append([base * (1 - min(ch, .84))] * 8)
     p.grid(rows, "matchwood", np.array(cols), uvscale=(1, 1.2), vlen=np.array([0, .012, .2, .4, .6, .75, .87, .95, 1.0]) * L)
     p.cap(rows[0], "matchwood", base * 1.05, flip=True)
     M = np.stack([u, ax, -w], 1)
-    hc = lin("#2a221e") if burnt else head
+    hc = lin("#5a4f48") if burnt else head
     p.blob(b + ax * r * .75, V(r * 1.48, r * 2.25, r * 1.48) * (.82 if burnt else 1), "matchhead", hc, 14, 10, .06 if not burnt else .14, axes=M)
 
 
@@ -215,30 +215,32 @@ def button_thread(p, r=.34, x=.045):
 def cap_wheel(p, r=.36):
     """Pressed tin cap: 21 even round flutes, a rolled bright edge with real
     thickness, and a cork-coloured liner inside."""
-    N = 21 * 18
+    N = 21 * 32
     a = np.arange(N) / N * math.tau
-    # A rounded ridge and a narrower rounded valley, as the press leaves them.
-    wave = np.cos(21 * a)
-    wave = np.sign(wave) * np.abs(wave) ** .72 * .5 + .5
+    # Flat lands with crisp pinches between, as the press leaves them.
+    wave = np.tanh(2.8 * np.cos(21 * a) + 1.0)
+    wave = (wave - wave.min()) / (wave.max() - wave.min())
+    # Teeth bent by the opener, and by being driven on.
+    bent = sum(k * np.exp(-((((a - t + math.pi) % math.tau) - math.pi) / w) ** 2) for t, w, k in ((.62, .13, .085), (.92, .07, -.05), (2.7, .09, -.055), (4.4, .11, .05), (5.3, .06, -.045)))
     def ring(x, rr, amp):
-        q = rr * (1 + amp * (wave - .45))
+        q = rr * (1 + amp * (wave - .45) + bent * np.clip((.01 - x) / .09, 0, 1) ** 1.5)
         return np.stack([np.full(N, x), q * np.cos(a), q * np.sin(a)], 1)
-    prof = [(.098, .001, 0), (.0985, r * .30, 0), (.098, r * .56, 0), (.096, r * .70, 0), (.090, r * .775, 0), (.080, r * .825, 0), (.067, r * .860, 0), (.052, r * .882, .004),
-            (.036, r * .898, .012), (.018, r * .912, .026), (.000, r * .925, .044), (-.018, r * .938, .062), (-.036, r * .952, .080), (-.052, r * .966, .094), (-.066, r * .980, .104), (-.074, r * .990, .108)]
+    prof = [(.098, .001, 0), (.0985, r * .30, 0), (.098, r * .56, 0), (.096, r * .70, 0), (.090, r * .775, 0), (.080, r * .825, 0), (.067, r * .860, 0), (.054, r * .884, 0),
+            (.044, r * .897, .001), (.034, r * .907, .004), (.026, r * .914, .016), (.018, r * .920, .036), (.010, r * .925, .054), (.000, r * .930, .066), (-.018, r * .937, .076), (-.036, r * .944, .082), (-.054, r * .951, .086), (-.068, r * .957, .088)]
     red, dirty, bare = lin("#ffffff"), lin("#c9b4a4"), lin("#f4ecda")
     rows, cols = [], []
     for i, (x, rr, am) in enumerate(prof):
         rows.append(ring(x, rr, am))
-        low = (1 - wave) * min(1, am / .06)
+        low = (1 - wave) * min(1, am / .06) * .6
         k = low[:, None] * np.clip((.03 - x) / .10, 0, 1) * (.35 + .65 * np.clip(np.sin(a * 4 + 2) * np.sin(a * 9) + .55, 0, 1))[:, None]
         cols.append((red * (1 - low[:, None] * .55) + dirty * low[:, None] * .55) * (1 - k) + lin("#6b3a1c") * k)
     p.grid(rows, "cappaint", np.array(cols), uvscale=(4, 1), vlen=np.linspace(0, 1, len(prof)), flip=True)
     # Cut edge: rolled over, rubbed to bright metal.
-    lip = [(-.074, r * .990, .108), (-.081, r * .9925, .110), (-.086, r * .989, .110), (-.0875, r * .981, .110), (-.085, r * .972, .110), (-.079, r * .966, .110)]
+    lip = [(-.066, r * .957, .088), (-.069, r * .972, .088), (-.076, r * .981, .088), (-.085, r * .981, .088), (-.092, r * .972, .088), (-.094, r * .958, .088), (-.090, r * .944, .088), (-.081, r * .938, .088)]
     grit = np.clip(.5 + .5 * np.sin(a * 5 + 1) * np.sin(a * 13) + .3 * np.sin(a * 37), 0, 1)[:, None]
     worn = lin("#c9cccb") * (1 - grit * .8) + lin("#7a3b17") * grit * .8
     p.grid([ring(*q) for q in lip], "steel", np.repeat(worn[None], len(lip), 0), uvscale=(6, .2), flip=True)
-    inner = [(-.079, r * .966, .110), (-.055, r * .944, .098), (-.020, r * .915, .064), (.015, r * .890, .028), (.045, r * .862, .004), (.060, r * .82, 0)]
+    inner = [(-.081, r * .938, .088), (-.055, r * .932, .084), (-.020, r * .915, .074), (.010, r * .900, .050), (.026, r * .885, .012), (.045, r * .862, .004), (.060, r * .82, 0)]
     p.grid([ring(*q) for q in inner], "brightedge", lin("#b9b2a2"), uvscale=(4, .6), flip=True)
     liner = [(.052, r * .84, 0), (.046, r * .80, 0), (.050, r * .74, 0), (.058, r * .68, 0), (.058, .001, 0)]
     p.grid([ring(*q) for q in liner], "button", lin("#d9c9a8"), uvscale=(3, 1), flip=True)
@@ -365,31 +367,34 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
     def at(s, k, lift=0.0):
         w = width(s)
         torn = 1 + (.030 * math.sin(s * 19 + ph[0]) + .020 * math.sin(s * 43 + ph[1]) * math.sin(s * 7) - .16 * math.exp(-((s - .47) / .010) ** 2) - .11 * math.exp(-((s - .71) / .007) ** 2)) * k ** 5
-        y = wing * (.10 * k * k * (.4 + s) + .035 * math.sin(k * 4 + s * 7 + ph[2]) * k + .22 * s * s * (.5 - k))
+        y = wing * (.10 * k * k * (.4 + s) + .035 * math.sin(k * 4 + s * 7 + ph[2]) * k + .34 * s * s * (.5 - k) + .05 * math.sin(s * 11 + ph[3]) * k * k + .16 * max(0, s - .7) ** 2 * 9 * k)
         bow = -.10 * wing * math.sin(s * math.pi)
         return root + d * (.06 + s * length + .10 * wing * k * (1 - s)) + e * (bow - .03 + k * w * 1.20 * torn) + n * (y + lift)
     S = 1 - (1 - np.linspace(0, .998, 190)) ** 1.5
-    K = np.linspace(0, 1, 18)
+    K = np.linspace(0, 1, 40)
     rows = [[at(s, k) for k in K] for s in S]
-    base, edge, brown = lin("#fff3d2"), lin("#f0cf8e"), lin("#b97a3c")
+    base, edge, brown = lin("#d9ae6c"), lin("#a8713a"), lin("#7d4a22")
     cols = [[(base * (1 - k ** 3) + edge * k ** 3) * (1 - .5 * math.exp(-s * 9)) + brown * .5 * math.exp(-s * 9) for k in K] for s in S]
-    p.grid(rows, "wingskin", np.array(cols) * tone, closed=False, uvscale=(1, 1))
+    cols = np.array(cols)
+    blotch = np.array([[.5 + .25 * math.sin(s * 9 + k * 5 + ph[1]) + .25 * math.sin(s * 23 - k * 11 + ph[2]) * math.sin(k * 7) for k in K] for s in S])[..., None]
+    cols = cols * (.80 + .34 * blotch) * (1 - blotch ** 4 * V(.02, .10, .20))
+    p.grid(rows, "wingskin", cols * tone, closed=False, uvscale=(1, 1))
     # Front edge: a rib that thins to nothing.
     t = np.linspace(0, .97, 26)
     p.tube([at(s, 0) for s in t], (1 - t) ** .8 * .030 * big + .005, "samara", lin("#c88b4a") * tone, 8)
-    vein = lin("#dca45c") * tone
-    count = 17
+    vein = lin("#9a6230") * tone
+    count = 30
     for j in range(count):
         s0 = .015 + .70 * (j / count) ** 1.05
         reach = p.rng.uniform(.20, .30)
-        kk = np.linspace(0, .97, 15)
-        path = lambda k, c=0.0: at(min(.985, s0 + reach * k ** .62 * (1 - .35 * k) + c * max(0, k - .40)), k, .0035)
-        size = .0050 * big * (1 - .35 * j / count)
+        kk = np.linspace(0, .985, 26)
+        path = lambda k, c=0.0: at(min(.985, s0 + reach * k ** .62 * (1 - .35 * k) + c * max(0, k - .40)), k, .0022)
+        size = .0040 * big * (1 - .35 * j / count)
         p.tube([path(k) for k in kk], size * (1 - .75 * kk), "wingskin", vein, 5, ends=False)
-        for c, k0 in ((.11, .45),):
-            kb = np.linspace(k0, .98, 9)
+        for c, k0 in ((.10, .34), (-.07, .55), (.16, .66)):
+            kb = np.linspace(k0, .985, 16)
             if s0 + reach < .9:
-                p.tube([at(min(.985, s0 + reach * k ** .62 * (1 - .35 * k) + c * (k - k0)), k, .0035) for k in kb], size * .62 * (1 - .7 * (kb - k0) / (1 - k0)), "wingskin", vein, 4, ends=False)
+                p.tube([at(min(.985, s0 + reach * k ** .62 * (1 - .35 * k) + c * (k - k0)), k, .0022) for k in kb], size * .62 * (1 - .7 * (kb - k0) / (1 - k0)), "wingskin", vein, 4, ends=False)
     # Seed: plump, ribbed, flattened where its twin broke off.
     seed = V(.120, .066, .088) * big
     p.blob(root + d * .055 * big + e * .012, seed, "samara", lin("#d2904c") * tone, 28, 18, .03, axes=M)

@@ -2,8 +2,8 @@ extends Node3D
 ## Dust off the wheels, clods in mud, and puffs where carts meet. Soft round
 ## puffs lit from behind by the low sun.
 const Course = preload("res://src/vehicles/race_course.gd")
-const TINTS := [Color(0.80, 0.62, 0.42, 0.34), Color(0.30, 0.20, 0.13, 0.75), Color(0.90, 0.74, 0.50, 0.55), Color(0.62, 0.66, 0.36, 0.30),
-	Color(0.70, 0.66, 0.60, 0.50), Color(0.60, 0.42, 0.20, 0.55), Color(0.55, 0.40, 0.26, 0.20), Color(0.78, 0.74, 0.68, 0.22), Color(0.45, 0.62, 0.25, 0.45), Color(0.45, 0.32, 0.22, 0.35)]
+const TINTS := [Color(0.86, 0.64, 0.38, 0.62), Color(0.30, 0.20, 0.13, 0.75), Color(0.90, 0.74, 0.50, 0.55), Color(0.62, 0.66, 0.36, 0.30),
+	Color(0.70, 0.66, 0.60, 0.50), Color(0.60, 0.42, 0.20, 0.55), Color(0.55, 0.40, 0.26, 0.20), Color(0.88, 0.72, 0.50, 0.46), Color(0.45, 0.62, 0.25, 0.45), Color(0.45, 0.32, 0.22, 0.35)]
 var _trails: Array[CPUParticles3D] = []
 var _bursts: Array[CPUParticles3D] = []
 var _gusts: Array[CPUParticles3D] = []
@@ -117,7 +117,7 @@ func burst(at: Vector3, strength: float) -> void:
 ## with scraps of leaf and down in it.
 func gust(at: Vector3, ahead: Vector3) -> void:
 	for kind in range(2):
-		var p := _cloud(230 if kind == 0 else 90, 1.5 if kind == 0 else 2.4)
+		var p := _cloud(230 if kind == 0 else 70, 1.5 if kind == 0 else 1.7)
 		p.one_shot = true
 		p.explosiveness = 0.86
 		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
@@ -125,7 +125,7 @@ func gust(at: Vector3, ahead: Vector3) -> void:
 		p.emission_ring_radius = 7.0
 		p.emission_ring_inner_radius = 2.0
 		p.emission_ring_height = 0.4
-		p.direction = -ahead + Vector3.UP * (0.05 if kind == 0 else 0.5)
+		p.direction = -ahead + Vector3.UP * (0.05 if kind == 0 else 0.22)      # low, under the bird's face
 		p.spread = 62.0
 		p.flatness = 0.9 if kind == 0 else 0.3
 		p.initial_velocity_min = 12.0
@@ -134,10 +134,10 @@ func gust(at: Vector3, ahead: Vector3) -> void:
 		p.damping_max = 24.0
 		p.scale_amount_min = 1.8
 		p.scale_amount_max = 5.0
-		p.color = Color(1.0, 0.80, 0.54, 0.42)
+		p.color = Color(0.80, 0.76, 0.68, 0.26)      # pale stone dust: the low sun warms it
 		if kind == 1:
 			p.mesh = _scrap()
-			p.gravity = Vector3(0, -7.0, 0)
+			p.gravity = Vector3(0, -16.0, 0)
 			p.damping_min = 6.0
 			p.damping_max = 14.0
 			p.scale_amount_curve = null

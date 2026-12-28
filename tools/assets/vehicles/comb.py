@@ -99,7 +99,7 @@ def honeycomb(p):
     v, f = fuse(walls, .0115, 3)
     bump = lumps(v, 34, 5) * .5 + lumps(v, 80, 6) * .3
     v = v + np.stack([lumps(v, 13, 1), lumps(v, 13, 2) * .5, lumps(v, 13, 3)], 1) * .006 * np.clip(v[:, 1:2] / .05, 0, 1)
-    pale, amber, old = lin("#fbe9bd"), lin("#e6bf7a"), lin("#8a5a26")
+    pale, amber, old = lin("#eab95c"), lin("#c98630"), lin("#7a4616")
 
     def wax(q, n):
         t = np.clip(q[:, 1] / .34 + bump * .16, 0, 1)[:, None]

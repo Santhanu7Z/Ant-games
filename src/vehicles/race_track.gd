@@ -5,7 +5,7 @@ const Course = preload("res://src/vehicles/race_course.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Decor = preload("res://src/vehicles/track_decor.gd")
 const EDGE := Course.EDGE
-const LANES := 32
+const LANES := 64
 const CHUNK := 60.0        # cm of road in one mesh, so what is out of sight is not drawn
 const ROW := 0.8           # cm between rows of vertices
 const TILE := 2.5
@@ -78,7 +78,7 @@ func _chunk(from: float, to: float) -> ArrayMesh:
 			if on == Course.Surface.STONE or on == Course.Surface.PLANK:
 				rut = 0.0
 			if not outer:
-				p.y -= rut * 0.035
+				p.y += (0.055 * _hump(lane - line, 0.9) - rut * 0.07) if on != Course.Surface.STONE and on != Course.Surface.PLANK else 0.0
 			var S := Course.Surface
 			st.set_color(Color(float(on == S.MUD), float(on == S.DUST), rut, 1.0 if outer else smoothstep(Course.HALF_WIDTH - 1.0, Course.HALF_WIDTH + 0.4, absf(lane))))
 			st.set_uv(Vector2(tex_lane / TILE, d / TILE))

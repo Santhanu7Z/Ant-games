@@ -15,7 +15,7 @@ const MATERIALS := {
 	"matchwood": ["matchwood", 1.0, 0.0, 0.8],
 	"matchhead": ["stone", 0.95, 0.0, 1.2],
 	"button": ["moulded", 0.9, 0.0, 0.6, "gloss"],
-	"cappaint": ["cappaint", 1.7, 0.7, 0.9, "dull"],
+	"cappaint": ["cappaint", 1.5, 0.7, 0.9, "lacquer"],
 	"brightedge": ["", 0.32, 0.45, 0.0],
 	"steel": ["steel", 1.1, 0.6, 0.7],
 	"samara": ["samara", 1.0, 0.0, 0.8, "leaf"],
@@ -30,7 +30,8 @@ const MATERIALS := {
 	"spoonplastic": ["moulded", 0.9, 0.0, 0.5, "plastic:#5fae9f"],
 	"wrap": ["wrap", 1.0, 0.0, 1.0, "film"],
 	"rubber": ["painted", 1.25, 0.0, 0.5],
-	"pencil": ["moulded", 1.05, 0.0, 0.7, "gloss"],
+	"pencil": ["moulded", 0.95, 0.0, 0.16, "lacquer"],
+	"ferrule": ["steel", 0.95, 0.85, 0.5],
 	"tin": ["tin", 1.45, 0.45, 0.6, "dull"],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
 	"turned": ["moulded", 1.7, 0.0, 0.6],
@@ -43,8 +44,9 @@ const MATERIALS := {
 	"housing_onyx": ["housing_onyx", 1.0, 0.8, 0.9],
 	"roller": ["roller", 1.0, 0.0, 0.8],
 	"roller_onyx": ["roller", 1.0, 0.0, 0.8, "shade:#a39a94"],
-	"matchwood_onyx": ["matchwood", 1.0, 0.0, 0.8, "shade:#93806f"],
-	"wax": ["moulded", 1.0, 0.0, 0.5, "leaf"],
+	"matchhead_onyx": ["stone", 0.85, 0.0, 1.4, "shade:#d8ccc4"],
+	"matchwood_onyx": ["matchwood", 1.0, 0.0, 0.8, "shade:#b39c86"],
+	"wax": ["moulded", 1.1, 0.0, 0.12, "wax"],
 	"gum": ["", 0.12, 0.0, 0.0, "wet"],
 }
 static var _materials: Dictionary = {}
@@ -91,8 +93,8 @@ static func material(kind: String) -> Material:
 			m.clearcoat_roughness = 0.35
 		"gloss":     # polished button: a hard sheen over a soft body
 			m.clearcoat_enabled = true
-			m.clearcoat = 0.7
-			m.clearcoat_roughness = 0.16
+			m.clearcoat = 0.4
+			m.clearcoat_roughness = 0.3
 			m.rim_enabled = true
 			m.rim = 0.06
 		"film":      # cling film: nearly clear, with bright creases
@@ -104,7 +106,21 @@ static func material(kind: String) -> Material:
 			m.rim = 1.0
 			m.rim_tint = 0.0
 			m.metallic_specular = 0.9
-			m.albedo_color.a = 0.62      # the road has to show through the sail
+			m.albedo_color.a = 0.46      # the road has to show through the sail
+		"wax":       # beeswax: soft, never white, a little light held inside it
+			m.backlight_enabled = true
+			m.backlight = Color(0.85, 0.48, 0.14)
+			m.subsurf_scatter_enabled = true
+			m.subsurf_scatter_strength = 0.35
+			m.metallic_specular = 0.25
+			m.emission_enabled = true
+			m.emission = Color(0.30, 0.14, 0.03)
+			m.emission_energy_multiplier = 0.45
+		"lacquer":   # thin hard paint that shows the sky
+			m.metallic_specular = 0.35
+			m.clearcoat_enabled = true
+			m.clearcoat = 0.35
+			m.clearcoat_roughness = 0.28
 		"dull":      # handled and dusty: the low sun must not blow it out
 			m.metallic_specular = 0.22
 		"shade":

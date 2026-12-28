@@ -4,7 +4,8 @@ maps, from the owner's skinned model in source/White_Pigeon.glb.
     python3 tools/assets/vehicles/pigeon.py          (needs numpy)
 
 What it does to the source:
-  * turns it to face -z, scales its wingspan to 66 cm (1 unit = 1 cm) and puts
+  * turns it to face -z, scales it to 33 cm bill to tail (1 unit = 1 cm), gives
+    its wings a dove's span instead of a gull's, and puts
     the origin in the middle of the body; the 75-bone rig is kept
   * repairs metarigAction.004, whose keys were written as offsets from the rest
     pose instead of bone transforms (played as they are, the bird collapses to
@@ -24,11 +25,14 @@ import zlib
 import numpy as np
 
 from pigeon_plumage import BLUE, PALE, SLATE, Coat, lin, mix, spread, step, tail, wing
+from pigeon_contour import contour
 
 HERE = os.path.dirname(__file__)
 DIR = os.path.join(HERE, "../../../assets/models/vehicles")
 SOURCE = os.path.join(HERE, "source/White_Pigeon.glb")
-SPAN = 65             # a rock dove measures 62 to 72 cm
+LENGTH = 33           # bill to tail. A rock dove is twice as wide as it is long; the source is 2.7 times
+ARM, QUILL = .62, .84 # so its wing bones are shortened outward by this, its flight feathers less, and their breadth not at all
+SHANK = .015          # added below the knee, rig units
 CENTRE = np.array([0.0, 0.065, 0.0])     # in the rig's own units
 
 
@@ -112,12 +116,12 @@ def vane_maps(w=256, h=1024):
     v, u = np.mgrid[0:h, 0:w]
     u, v = u / w, v / h
     x = u * 2 - 1
-    shaft = np.exp(-(x / (.075 * (1 - .75 * v))) ** 2)
+    shaft = np.exp(-(x / (.075 * (1 - .60 * v))) ** 2)
     rng = np.random.default_rng(5)
     q = v * 400 - np.abs(x) * 60 + np.interp(v, np.linspace(0, 1, 40), rng.random(40)) * 2.5
     barbs = np.sin(q * math.tau / 2.6)
-    height = .10 * barbs * np.clip(1 - np.abs(x) ** 4, 0, 1) + 1.3 * shaft 
-    value = .93 + .035 * barbs + .12 * shaft - .10 * np.abs(x) ** 3
+    height = .20 * barbs * np.clip(1 - np.abs(x) ** 4, 0, 1) + 1.3 * shaft 
+    value = .93 + .06 * barbs - .30 * shaft - .14 * np.abs(x) ** 3
     maps("pigeon_vane", height, value, .78 - .2 * shaft, 1.6)
 
 
@@ -207,9 +211,39 @@ def load(prim):
             "name": G["materials"][prim["material"]]["name"]}
 
 
+HEADS = {str(NAMES[k]): (to_rig @ world(n))[:3, 3] for k, n in enumerate(joints)}
+
+
+def shorten(p, side, by):
+    """Draw points of one wing in toward its shoulder, along the wing only."""
+    shoulder = HEADS["Wing_L" if side > 0 else "Wing_R"]
+    out = np.array([side * .843, .538, 0.0])                  # from shoulder to wing tip in the rest pose
+    along = np.maximum((p - shoulder) @ out, 0.0)
+    return p - out * (along * (1 - by))[..., None]
+
+
+def shorten_bones():
+    """Move the joints of each wing the same way; every rotation stays as it was."""
+    for node in joints:                                       # parents come before children
+        name = NODES[node]["name"]
+        if name.startswith(("Wing_0", "w_feather", "n_feather")):
+            above = to_rig @ world(PARENT[node])
+            head = shorten(HEADS[name], 1 if name.endswith("_L") else -1, ARM)
+            NODES[node]["translation"] = [float(v) for v in (np.linalg.inv(above) @ np.r_[head, 1.0])[:3]]
+        if name in ("foot_L", "foot_R"):                      # and give it a shank: its toes grew from its belly
+            above = to_rig @ world(PARENT[node])
+            head = HEADS[name] - np.array([0.0, SHANK, 0.0])
+            NODES[node]["translation"] = [float(v) for v in (np.linalg.inv(above) @ np.r_[head, 1.0])[:3]]
+
+
 parts = [load(p) for p in G["meshes"][0]["primitives"]]
-width = max(p["pos"][:, 0].max() for p in parts) - min(p["pos"][:, 0].min() for p in parts)
-K = SPAN / width
+for p in parts:
+    if p["name"] == "wing":
+        for side in (1, -1):
+            m = p["pos"][:, 0] * side > 0
+            p["pos"][m] = shorten(p["pos"][m], side, ARM)
+shorten_bones()
+K = 109.0                                # rig units to cm, for LENGTH; checked in write()
 D = np.diag([-K, K, -K, 1.0])            # half a turn: the rig faces +z
 D[:3, 3] = -D[:3, :3] @ CENTRE
 
@@ -219,7 +253,7 @@ def body_colour(p, nor):
     c = mix(BLUE, PALE, np.clip(-nor[:, 1], 0, 1) * .5)
     c = mix(c, PALE, back * (1 - step(.02, .06, z)) * .55)
     c = mix(c, RUMP, back * np.exp(-((z + .055) / .02) ** 2))
-    c = mix(c, SLATE, step(.045, .08, z))
+    c = mix(c, SLATE * 1.35, step(.045, .08, z))
     mottle = np.sin(x * 160 + z * 110) * np.sin(y * 170 - z * 230)
     neck = step(.022, .042, z) * (1 - step(.066, .084, z)) * step(.055, .08, y)
     return c * (1 + .09 * mottle)[:, None], neck
@@ -325,17 +359,25 @@ def refeather(part, skin):
             root, tip = tip, root
         old.append({"mid": mid, "root": root, "tip": tip, "up": axes[2] * (np.sign(axes[2][1]) or 1.0), "long": np.linalg.norm(tip - root), "w": full[m].mean(0),
                     "tail": any(d.startswith("t_feather") for d in dom) or (abs(mid[0]) < .05 and mid[2] < -.055 and mid[1] < .05)})
+    for f in old:
+        f["long0"], f["out0"] = f["long"], abs(f["root"][0])
+        if not f["tail"]:
+            side = np.sign(f["root"][0]) or 1.0
+            vane = f["tip"] - f["root"]
+            f["root"] = shorten(f["root"], side, ARM)
+            axis = np.array([side * .843, .538, 0.0])
+            f["tip"] = f["root"] + vane - axis * max(vane @ axis, 0) * (1 - QUILL)
     coat = Coat(12)
     skin_w = spread(skin, len(NAMES))
     for side in (1, -1):
         wing(coat, [f for f in old if not f["tail"]], skin["pos"], skin_w, side)
     tail(coat, [f for f in old if f["tail"] and f["long"] > .06])
-    body = np.zeros(len(NAMES))
-    body[BONE["spine_004"]] = 1.0
-    for f in old:                      # loose contour feathers over the rump and flanks
-        if not f["tail"] and abs(f["mid"][0]) < .048 and abs(f["root"][0]) < .036:
-            tone = coat.rng.uniform(.94, 1.06)
-            coat.feather(f["root"], f["tip"], f["up"], np.array([1.0, 0, 0]), .030, body, body, lambda t, x: mix(PALE, BLUE, .4 + .4 * t) * tone, .5, camber=.2, tilt=.06)
+    body_part = next(p for p in parts if p["name"] == "body")
+    eye_part = next(p for p in parts if p["name"] not in ("body", "wing", "feeathers"))
+    body_part["full"] = spread(body_part, len(NAMES))
+    skin["full"] = skin_w
+    contour(coat, [body_part, skin], [eye_part["pos"][eye_part["pos"][:, 0] * s > 0].mean(0) for s in (1, -1)],
+            [k for k, n in enumerate(NAMES) if n.startswith(("thigh", "shin"))])
     for k, arrays in coat.out.items():
         part[k] = np.concatenate(arrays)
     part["idx"] = part["idx"].astype(int)
@@ -361,9 +403,9 @@ def bill(part):
     mouth = np.where(upper, facing < -.55, facing > .55) & (p[:, 2] < .1165)
     part["colour"][start:][mouth, :3] = lin("#a8383a")
     for s in (-1, 1):
-        a, b = np.array([s * .0024, .1022, .0955]), np.array([s * .0020, .0978, .1068])
-        chalk = lambda t: (CERE * (.62 + .38 * math.sin(math.pi * min(1.0, t + .15))), math.sqrt(max(0.0, 1 - (2 * t - 1) ** 2)) + .02)
-        tube(part, [a, a * .5 + b * .5 + [0, .0010, 0], b], [.0022, .0027, .0017], ["beak_001_T"] * 3, chalk, 12, 12, .8)
+        a, b = np.array([s * .0017, .1012, .0950]), np.array([s * .0013, .0976, .1040])
+        chalk = lambda t: (CERE * .46 * (.62 + .38 * math.sin(math.pi * min(1.0, t + .15))), math.sqrt(max(0.0, 1 - (2 * t - 1) ** 2)) + .02)
+        tube(part, [a, a * .5 + b * .5 + [0, .0010, 0], b], [.0021, .0023, .0013], ["beak_001_T"] * 3, chalk, 12, 12, .8)
 
 
 def tube(part, points, radii, bones, paint_at, rings, sides=12, flat=1.0, bare=1.0):
@@ -425,12 +467,12 @@ def feet(part):
 
     for s, sign in (("_L", 1.0), ("_R", -1.0)):
         knee, ankle, toe = SOLE[BONE["shin" + s]], SOLE[BONE["foot" + s]], SOLE[BONE["toe" + s]]
-        mid = knee + (ankle - knee) * .48
+        mid = knee + (ankle - knee) * .48 * (1 - SHANK / np.linalg.norm(ankle - knee))
         feathered = mix(BLUE, PALE, .35)
         # a feathered thigh that closes round the bare shank
         tube(part, [knee + [0, .014, .004], knee, mid, mid + (ankle - knee) * .06], [.0135, .0115, .0052, .0022],
              ["thigh" + s, "shin" + s, "shin" + s, "shin" + s], lambda t: (feathered * (1 - .15 * t), 1.0), 14, 16, bare=0.0)
-        tube(part, [knee + (ankle - knee) * .4, ankle + (knee - ankle) * .22, ankle, toe], [.0030, .0029, .0036, .0040],
+        tube(part, [knee + (ankle - knee) * .4, ankle + (knee - ankle) * .22, ankle, toe], [.0030, .0027, .0033, .0036],
              ["shin" + s, "shin" + s, "foot" + s, "toe" + s], plates(11), 45, 14)
         for name, splay, r in (("t_middle", 0.0, .0026), ("t_ring", .0040, .0024), ("t_index", -.0040, .0024), ("t_thumb", 0.0, .0022)):
             chain = [n for n in ("%s_00%d%s" % (name, k, s) for k in (1, 2, 3)) if n in BONE]
@@ -527,6 +569,12 @@ def write():
         out.write(struct.pack("<I4s", len(blob), b"BIN\0") + blob)
     print("bones", len(joints), "channels", len(channels), "scale", round(K, 2))
     every = np.concatenate([p["pos"] for p in parts]) @ D[:3, :3].T + D[:3, 3]
+    bird = next(p for p in parts if p["name"] == "feeathers")["pos"]
+    shoulder = shorten(HEADS["Wing_L"], 1, 1.0)
+    reach = np.linalg.norm(bird[bird[:, 0] > 0] - shoulder, axis=1).max() + shoulder[0]
+    long = np.linalg.norm(every[every[:, 2].argmax()] - every[every[:, 2].argmin()])
+    print("spread flat", round(reach * 2 * K, 1), "bill to tail", round(long, 1), "ratio", round(reach * 2 * K / long, 2))
+    assert abs(long - LENGTH) < 1.0, "adjust K"
     print("cm min", every.min(0).round(1), "max", every.max(0).round(1))
 
 
@@ -538,6 +586,5 @@ for part in parts:
         unwrap(part)
         feet(part)
         bill(part)
-    elif part["name"] == "feeathers":
-        refeather(part, next(p for p in parts if p["name"] == "wing"))
+refeather(next(p for p in parts if p["name"] == "feeathers"), next(p for p in parts if p["name"] == "wing"))
 write()

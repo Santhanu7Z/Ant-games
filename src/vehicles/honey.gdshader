@@ -41,5 +41,5 @@ void fragment() {
 	CLEARCOAT = 0.4;
 	CLEARCOAT_ROUGHNESS = 0.03;
 	BACKLIGHT = vec3(0.50, 0.17, 0.006);
-	EMISSION = amber * mix(0.06, 0.30, thin);
+	EMISSION = amber * mix(0.24, 0.52, thin) * mix(vec3(1.0), vec3(1.0, 0.62, 0.25), 1.0 - thin);
 }

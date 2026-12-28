@@ -91,7 +91,7 @@ void fragment() {
 	float fine = texture(noise, UV * 1.7).r;
 	float mud = smoothstep(0.35, 0.65, COLOR.r + (big.r - 0.5) * 0.5 + (fine - 0.5) * 0.25);
 	float dust = smoothstep(0.30, 0.75, COLOR.g + (big.g - 0.5) * 0.5 + (fine - 0.5) * 0.35);
-	float rut = smoothstep(0.25, 0.8, COLOR.b + (fine - 0.5) * 0.4);
+	float rut = smoothstep(0.18, 0.62, COLOR.b + (fine - 0.5) * 0.4);
 	float verge = smoothstep(0.35, 0.65, COLOR.a + (fine - 0.5) * 0.5 + (big.r - 0.5) * 0.3);
 	float which = smoothstep(0.42, 0.58, texture(noise, UV * vec2(0.31, 0.27) + 0.6).g);
 	vec3 trodden = broken(dirt, UV, which);
@@ -99,11 +99,11 @@ void fragment() {
 	// Damp hollows, pale crowns and the odd paler scuff, so it never reads as cloth.
 	float worn = texture(noise, UV * vec2(0.09, 0.05) + 0.3).r;
 	vec3 c = mix(trodden, loose, clamp(verge * 0.8 + (1.0 - rut) * 0.25 * big.g, 0.0, 1.0));
-	c *= mix(vec3(1.0), vec3(0.66, 0.62, 0.62), rut * 0.8);          // wheels have pressed it dark and damp
+	c *= mix(vec3(1.0), vec3(0.42, 0.37, 0.35), rut * 0.9);          // wheels have pressed it dark and damp
 	c *= mix(vec3(0.46, 0.44, 0.45), vec3(1.10, 1.02, 0.94), smoothstep(0.36, 0.60, worn + (fine - 0.5) * 0.22));
 	c = mix(vec3(dot(c, vec3(0.35, 0.5, 0.15))), c, 0.56);
 	// Moss creeping in where nobody drives, and crumbs of dead leaf.
-	float quiet = smoothstep(0.58, 0.70, big.g + (fine - 0.5) * 0.16 + (abs(UV.x) - 1.6) * 0.05) * (1.0 - rut) * (1.0 - dust) * (1.0 - mud);
+	float quiet = smoothstep(0.60, 0.72, big.g * 0.55 + 0.20 + (fine - 0.5) * 0.22 + (abs(UV.x) - 2.3) * 0.13) * (1.0 - rut) * (1.0 - dust) * (1.0 - mud);
 	c = mix(c, broken(moss, UV * 1.3, which) * 0.75, quiet * 0.85);
 	float crumbs = smoothstep(0.66, 0.70, texture(noise, UV * 3.1 + 0.2).g) * smoothstep(0.45, 0.60, big.r);
 	c = mix(c, vec3(0.30, 0.17, 0.07), crumbs * 0.7);
@@ -186,6 +186,6 @@ void fragment() {
 	NORMAL_MAP_DEPTH = mix(1.0, 0.45, max(dust, rut * 0.5)) * mix(1.0, 0.6, mud) * mix(1.0, 0.25, plank) * mix(1.0, 1.0, stone);
 	float puddle = mud * smoothstep(0.50, 0.62, big.r);
 	AO = 1.0 - stone * joint * 0.6;
-	ROUGHNESS = mix(mix(mix(0.92, 0.80, rut), 0.68, max(stone, plank)), mix(0.42, 0.10, puddle), mud);
+	ROUGHNESS = mix(mix(mix(0.92, 0.58, rut), 0.68, max(stone, plank)), mix(0.42, 0.10, puddle), mud);
 	SPECULAR = mix(0.25, 0.6, mud);
 }

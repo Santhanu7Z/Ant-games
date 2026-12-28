@@ -1,0 +1,97 @@
+"""The pigeon's contour feathers: head, neck, breast, back, belly and thighs.
+
+Each is a real feather rooted on the skin, scattered evenly, pointing tailward
+and lying on the ones behind it. They grow from scales on the face to broad
+soft shields on the breast. Used by pigeon.py; lengths in the rig's units.
+"""
+import numpy as np
+from pigeon_plumage import mix, step, unit, PALE
+
+FACE = np.array([0.0, .092, .097])           # where the bill comes out
+DENSE = 160000
+
+
+def size_at(p):
+    """Length of the feather rooted at each point."""
+    z = p[:, 2]
+    long = .0040 + .0048 * (1 - step(.052, .084, z))
+    long = long + .0060 * (1 - step(.018, .052, z))
+    return long * (.62 + .38 * step(.006, .026, np.linalg.norm(p - FACE, axis=1)))
+
+
+def scatter(part, rng):
+    """Points on the feathered skin: place, normal, weights, spacing kept by size."""
+    tris = part["idx"].reshape(-1, 3)
+    tris = tris[(part["uv2"][tris, 0] < .5).all(1)]
+    a, b, c = (part["pos"][tris[:, k]] for k in range(3))
+    area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
+    size = size_at((a + b + c) / 3)
+    pick = rng.choice(len(tris), DENSE, p=area / size ** 2 / (area / size ** 2).sum())
+    u = rng.random((DENSE, 2))
+    u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u)
+    share = np.c_[1 - u.sum(1), u]
+    read = lambda v: np.einsum("nk,nk...->n...", share, v[tris[pick]])
+    return read(part["pos"]), unit(read(part["nor"])), read(part["full"]), read(part["colour"])
+
+
+def contour(coat, skins, eyes, thigh_bones):
+    """skins: the body, then the bare skin of the wings, feathered only by the shoulder."""
+    rng = coat.rng
+    pos, nor, full, tints = (np.concatenate(v) for v in zip(*(scatter(skin, rng) for skin in skins)))
+    arm = np.arange(len(pos)) >= DENSE
+    size = size_at(pos) * np.where(np.arange(len(pos)) >= DENSE, .62, 1.0)
+    leg = full[:, thigh_bones].sum(1) * (1 - step(.030, .044, pos[:, 1]))
+    thigh = full[:, thigh_bones].sum(1)
+    seam = np.clip(4 * thigh * (1 - thigh), 0, 1)           # where thigh meets belly: short, so none is dragged
+    cell, grid = .006, {}
+    for i, key in enumerate(map(tuple, np.floor(pos / cell).astype(int))):
+        grid.setdefault(key, []).append(i)
+
+    def near(p, r):
+        lo, hi = np.floor((p - r) / cell).astype(int), np.floor((p + r) / cell).astype(int)
+        out = [grid.get((x, y, z), ()) for x in range(lo[0], hi[0] + 1) for y in range(lo[1], hi[1] + 1) for z in range(lo[2], hi[2] + 1)]
+        return np.array([i for g in out for i in g], int)
+
+    dead = np.zeros(len(pos), bool)
+    for eye in eyes:
+        dead |= np.linalg.norm(pos - eye, axis=1) < .0052
+    dead |= (np.linalg.norm(pos - FACE, axis=1) < .0066) | (leg > .5) & (pos[:, 1] < .012)
+    dead |= arm & ((abs(pos[:, 0]) > .075) | (nor[:, 2] > .35) & (abs(pos[:, 0]) > .046))      # not on the leading edge
+    base, neck = tints[:, :3], tints[:, 3]
+    sleek = step(.030, .060, pos[:, 2])            # tight and narrow on head and neck, broad and loose behind
+    laid = 0
+    for i in range(len(pos)):
+        if dead[i]:
+            continue
+        p, n, long = pos[i], nor[i], size[i] * rng.uniform(1.18, 1.32) * (1 + .22 * sleek[i]) * (1 - .40 * seam[i])
+        around = near(p, size[i] * .42)
+        dead[around[np.linalg.norm(pos[around] - p, axis=1) < size[i] * .37]] = True
+        flow = mix(np.array([0.0, -.22, -1.0]), np.array([0.0, -1.0, -.25]), min(1.0, leg[i] * 1.4))
+        flow = flow + rng.normal(0, .045, 3)
+        flow = flow - n * (flow @ n)
+        if np.linalg.norm(flow) < .15:       # the very front, where they part
+            flow = np.array([np.sign(p[0]) * .3, -1.0, 0]) - n * (np.array([np.sign(p[0]) * .3, -1.0, 0]) @ n)
+        flow = unit(flow)
+        lift = long * rng.uniform(.035, .06) * (.6 if arm[i] else 1.0) * (2.3 - 1.5 * sleek[i])
+        end = p + flow * long
+        there = near(end, .010)
+        there = there[nor[there] @ n > .1] if len(there) else there
+        if len(there):
+            k = there[np.linalg.norm(pos[there] - end, axis=1).argmin()]
+            drop, w_tip = np.clip((end - pos[k]) @ n, -long * .12, long * .42) - lift, full[k]
+            if arm[i] or np.abs(full[i] - full[k]).sum() > .7:       # its tip lies on something that moves on its own
+                w_tip = full[i]
+        else:
+            drop, w_tip = 0.0, full[i]
+        tone, warm = rng.uniform(.95, 1.05), rng.uniform(-.015, .015)
+        tint = base[i] * tone * (1 + np.array([warm, 0, -warm]))
+        rim = mix(tint, PALE, .16 * (1 - neck[i]) * (1 - .6 * sleek[i]))
+        colour = lambda t, x: mix(mix(tint * 1.05, tint, step(.3, .7, t)), rim, step(.80, .97, t + .10 * x * x))
+        wide = long * rng.uniform(.78, .88) * (1 - .24 * sleek[i])
+        fine = long > .012
+        coat.feather(p + n * long * .012, end, n, np.array([1.0, 0, 0]), wide, full[i], w_tip, colour, curl=drop / long, camber=.08,
+                     tilt=rng.normal(0, .015 + .03 * sleek[i]), blunt=1.8, deep=.62 - .22 * sleek[i], rows=10 if fine else 7, cols=7 if fine else 5)
+        coat.out["colour"][-1][:, 3] = np.clip(neck[i] * rng.uniform(.82, 1.1), 0, 1)
+        coat.out["uv2"][-1][:, 0] = rng.uniform(.04, .44)          # marks a contour feather, and gives it its own number
+        laid += 1
+    print("contour feathers", laid)

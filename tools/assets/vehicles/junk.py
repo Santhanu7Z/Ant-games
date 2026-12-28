@@ -313,22 +313,27 @@ def ferrule(p, y, r, eraser=True):
     for q, (h, b) in zip(rows, prof):
         q *= 1 - ((.10 * np.exp(-((t - 1.2) / .30) ** 2) + .07 * np.exp(-((t - 3.9) / .22) ** 2)) * math.exp(-((h - .09) / .06) ** 2))[:, None] * V(1, 0, 1)
     tones = [lin("#e2bd6c") * (1.12 if b > 1.08 else .50) * (.9 + .15 * np.sin(t * 3 + h * 40))[:, None] for h, b in prof]
-    solid(p, rows, "tin", np.array(tones))
+    solid(p, rows, "ferrule", np.array(tones))
     if eraser:
-        rows = [ring(y + .14 + h, r * k) for h, k in ((0, .98), (.05, 1.0), (.10, .97), (.125, .85), (.138, .55))]
-        for q in rows:
-            q *= 1 + p.rng.normal(0, .012, (28, 1)) * V(1, 0, 1)
-        t = np.arange(28) / 28 * TAU
-        tones = [lin("#d98b80") * (1 - w * .75 * np.clip(.55 + .6 * np.sin(t * 2 + 1) * np.sin(t * 5), 0, 1))[:, None] for w in (.2, .3, .6, .9, 1.0)]
+        rows = [ring(y + .14 + h, r * k, 90) for h, k in ((0, .98), (.03, 1.0), (.06, .995), (.085, .975), (.105, .94), (.120, .88), (.130, .80), (.137, .66), (.140, .45), (.141, .20), (.141, .01))]
+        t = np.arange(90) / 90 * TAU
+        for i, q in enumerate(rows):          # rubbed down more on one side
+            q *= 1 + (.016 * np.sin(t * 3 + i * .5) + .010 * np.sin(t * 7 - i))[:, None] * V(1, 0, 1)
+            q[:, 1] -= max(0, i - 2) * .0065 * (.5 + .5 * np.cos(t - 1.1)) * np.linalg.norm(q[:, [0, 2]], axis=1) / r
+        tones = [lin("#d98b80") * (1 - w * .75 * np.clip(.55 + .6 * np.sin(t * 2 + 1) * np.sin(t * 5), 0, 1))[:, None] for w in (.2, .2, .25, .3, .45, .6, .75, .9, 1.0, .9, .8)]
         solid(p, rows, "rubber", np.array(tones))
+        for _ in range(26):                   # crumbs it has shed
+            a, k = p.rng.uniform(0, TAU), p.rng.uniform(.3, 1.02)
+            s = p.rng.uniform(.006, .015)
+            p.blob(V(math.cos(a) * r * k, y + .14 + .141 - .02 * k - .10 * max(0, k - .93) * 10 * p.rng.random(), math.sin(a) * r * k), V(s * 1.6, s * .8, s), "rubber", lin("#b06a64") * p.rng.uniform(.5, 1.0), 7, 5, .2)
 
 
 def stub(p, y0, y1, tip, r, paint, bites):
     """Sharpened hexagonal pencil along +Y: flat lacquered sides ending in the
     scallops a sharpener leaves, bare cedar, a graphite point."""
-    n = 96
+    n = 180
     a = np.arange(n) / n * TAU
-    hexa = r * np.minimum(np.cos(math.pi / 6) / np.cos(a % (TAU / 6) - TAU / 12), .982)
+    hexa = r * np.minimum(np.cos(math.pi / 6) / np.cos(a % (TAU / 6) - TAU / 12), .994)
     slope = r / (tip - y1)
     cone = lambda y: np.maximum((tip - y) * slope, .007)
     edge = tip - hexa / slope + .004 * np.sin(a * 17) + .003 * np.sin(a * 31 + 1)
@@ -343,8 +348,9 @@ def stub(p, y0, y1, tip, r, paint, bites):
     rows, cols = [], []
     corner = ss(np.cos(a * 6 + math.pi), .90, 1.0)
     rubs = [(p.rng.integers(6) * TAU / 6 + TAU / 12, p.rng.uniform(y0, y1), p.rng.uniform(.015, .09) ** 1.0, p.rng.uniform(.10, .26)) for _ in range(26)]
+    rubs += [(p.rng.uniform(0, TAU), p.rng.uniform(y0 + .1, y1), p.rng.uniform(.10, .30), p.rng.uniform(.012, .022)) for _ in range(16)]      # long scratches
     dings = [(p.rng.uniform(0, TAU), p.rng.uniform(y0, y1 * .98), p.rng.uniform(.012, .034), p.rng.uniform(.06, .16)) for _ in range(20)]
-    for t in np.linspace(0, 1, 110):
+    for t in np.linspace(0, 1, 200):
         yy = y0 + (edge - y0) * t
         k, bare = bitten(yy)
         rub, grey = corner * .18, np.zeros(n)
@@ -353,7 +359,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
             rub = np.maximum(rub, ss(1.15 - d, 0, .22))
         for ra, ry, ly, la in dings:
             d = np.hypot((yy - ry) / ly, ((a - ra + math.pi) % TAU - math.pi) / la)
-            k = k - r * .045 * np.clip(1.1 - d, 0, 1)
+            k = k - r * .016 * np.clip(1.1 - d, 0, 1)
             grey = np.maximum(grey, np.clip(1.2 - d, 0, 1))
         k = k - .004 * rub
         worn = (.90 + .10 * np.sin(yy * 7 + a * 2) * np.sin(a * 5 - yy * 3) - .30 * grey)[:, None]
@@ -361,7 +367,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
         k = np.where(yy > edge - .004, k - .003, k)      # lacquer has a thickness
         rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))
         cols.append(red * worn * (1 - m) + lin("#e3bd84") * m)
-    solid(p, rows, "pencil", np.array(cols), vlen=np.linspace(0, 1.6, 110), caps=False)
+    solid(p, rows, "pencil", np.array(cols), vlen=np.linspace(0, 1.6, 200), caps=False)
     lead = tip - .20
     rows, cols = [], []
     for t in np.linspace(0, 1, 26):
@@ -378,7 +384,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
 
 
 def _stamp(p, r, y0, y1, ang):
-    flat = r * math.cos(math.pi / 6) + .0016
+    flat = r * math.cos(math.pi / 6) + .0005
     out, across = V(math.cos(ang), 0, math.sin(ang)), V(math.sin(ang), 0, -math.cos(ang))
     foil = lin("#5a2f14")
     def stroke(pts, w=.011):
@@ -881,7 +887,15 @@ def motor_body(p):
     p.twig(V(-.30, .015, -.23), V(.30, .02, -.22), .040, .004, .92, 12)
     for s in (-1, 1):
         for z in (-.225, .225):
-            loop(p, V(s * .20, .05, z), V(0, 0, 1), V(0, 1, 0), .055, .045, .085, 3, .016, tail=s * z > 0)
+            # Many thin turns pulled tight round post, plate and pole, and a small sunk knot.
+            p.lash(V(s * .252, .035, z), V(0, 0, 1), V(0, 1, 0), .075, .075, 6, .0085, tail=False)
+            p.knot(V(s * .252, .035, z) + V(0, 0, np.sign(z) * .060), V(0, 0, np.sign(z)), V(1, 0, 0), .0085, length=.045)
+
+
+def _flip_ring(rows):
+    q = np.asarray(rows)
+    n = np.cross(q[0, 1] - q[0, 0], q[1, 0] - q[0, 0])
+    return n @ (q[0, 0] - q[0].mean(0)) < 0
 
 
 def motor_key(p):
@@ -890,10 +904,13 @@ def motor_key(p):
     p.tube([V(-.10, 0, 0), V(.12, 0, 0)], .024, "tin", brass, 10)
     p.lathe([(.05, .001), (.05, .040), (.09, .040), (.09, .001)], "tin", color=brass, sides=16)
     for s in (-1, 1):
-        a = np.linspace(0, TAU, 28)
-        c = V(.15, s * .085, 0)
-        path = np.stack([c[0] + .055 * np.cos(a), c[1] + .072 * np.sin(a), 0 * a], 1)
-        p.tube(path, .021, "tin", brass * 1.08, 9)
+        c, b = V(.15, s * .085, 0), np.arange(16) / 16 * TAU
+        rows = []
+        for a in np.arange(65) / 64 * TAU:    # one closed ring, so there is no seam
+            out = unit(V(math.cos(a) * .072, math.sin(a) * .055, 0))
+            mid = c + V(.055 * math.cos(a), .072 * math.sin(a), 0)
+            rows.append(mid + np.outer(np.cos(b) * .021, out) + np.outer(np.sin(b) * .021, V(0, 0, 1)))
+        p.grid(np.array(rows), "tin", brass * 1.08, uvscale=(1, 3), flip=_flip_ring(rows))
 
 
 def honey_coat(p):
