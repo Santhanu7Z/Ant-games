@@ -227,7 +227,7 @@ def cap_wheel(p, r=.36):
         return np.stack([np.full(N, x), q * np.cos(a), q * np.sin(a)], 1)
     prof = [(.098, .001, 0), (.0985, r * .30, 0), (.098, r * .56, 0), (.096, r * .70, 0), (.090, r * .775, 0), (.080, r * .825, 0), (.067, r * .860, 0), (.054, r * .884, 0),
             (.044, r * .897, .001), (.034, r * .907, .004), (.026, r * .914, .016), (.018, r * .920, .036), (.010, r * .925, .054), (.000, r * .930, .066), (-.018, r * .937, .076), (-.036, r * .944, .082), (-.054, r * .951, .086), (-.068, r * .957, .088)]
-    red, dirty, bare = lin("#ffffff"), lin("#c9b4a4"), lin("#f4ecda")
+    red, dirty, bare = lin("#ece4e0"), lin("#c9b4a4"), lin("#f4ecda")
     rows, cols = [], []
     for i, (x, rr, am) in enumerate(prof):
         rows.append(ring(x, rr, am))
@@ -370,31 +370,26 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
         y = wing * (.10 * k * k * (.4 + s) + .035 * math.sin(k * 4 + s * 7 + ph[2]) * k + .34 * s * s * (.5 - k) + .05 * math.sin(s * 11 + ph[3]) * k * k + .16 * max(0, s - .7) ** 2 * 9 * k)
         bow = -.10 * wing * math.sin(s * math.pi)
         return root + d * (.06 + s * length + .10 * wing * k * (1 - s)) + e * (bow - .03 + k * w * 1.20 * torn) + n * (y + lift)
-    S = 1 - (1 - np.linspace(0, .998, 190)) ** 1.5
-    K = np.linspace(0, 1, 40)
-    rows = [[at(s, k) for k in K] for s in S]
-    base, edge, brown = lin("#d9ae6c"), lin("#a8713a"), lin("#7d4a22")
+    S = 1 - (1 - np.linspace(0, .998, 620)) ** 1.5
+    K = np.linspace(0, 1, 46)
+    # Veins, drawn into the surface: they leave the thick edge, bend back and fork to the torn margin.
+    vein = np.zeros((len(S), len(K)))
+    for j in range(34):
+        s0, reach = .004 + .80 * (j / 34) ** 1.05 + p.rng.uniform(-.006, .006), p.rng.uniform(.20, .27)
+        main = s0 + reach * K ** .62 * (1 - .35 * K)
+        for c, k0, strong in ((0, 0, 1.0), (.10, .30, .75), (-.06, .48, .6), (.15, .62, .6)):
+            line, w = main + c * np.maximum(K - k0, 0), .0034 * (1 - .45 * K)
+            vein = np.maximum(vein, strong * (1 - .35 * K) * (K >= k0) * np.exp(-((S[:, None] - line) / w) ** 2))
+    rows = [[at(s, k, .0045 * vein[a, b]) for b, k in enumerate(K)] for a, s in enumerate(S)]
+    base, edge, brown = lin("#d6be92"), lin("#a88a5c"), lin("#7d5a34")
     cols = [[(base * (1 - k ** 3) + edge * k ** 3) * (1 - .5 * math.exp(-s * 9)) + brown * .5 * math.exp(-s * 9) for k in K] for s in S]
     cols = np.array(cols)
     blotch = np.array([[.5 + .25 * math.sin(s * 9 + k * 5 + ph[1]) + .25 * math.sin(s * 23 - k * 11 + ph[2]) * math.sin(k * 7) for k in K] for s in S])[..., None]
-    cols = cols * (.80 + .34 * blotch) * (1 - blotch ** 4 * V(.02, .10, .20))
+    cols = cols * (.80 + .34 * blotch) * (1 - blotch ** 4 * V(.02, .08, .14)) * (1 - vein[..., None] * V(.34, .46, .56))
     p.grid(rows, "wingskin", cols * tone, closed=False, uvscale=(1, 1))
     # Front edge: a rib that thins to nothing.
     t = np.linspace(0, .97, 26)
     p.tube([at(s, 0) for s in t], (1 - t) ** .8 * .030 * big + .005, "samara", lin("#c88b4a") * tone, 8)
-    vein = lin("#9a6230") * tone
-    count = 30
-    for j in range(count):
-        s0 = .015 + .70 * (j / count) ** 1.05
-        reach = p.rng.uniform(.20, .30)
-        kk = np.linspace(0, .985, 26)
-        path = lambda k, c=0.0: at(min(.985, s0 + reach * k ** .62 * (1 - .35 * k) + c * max(0, k - .40)), k, .0022)
-        size = .0040 * big * (1 - .35 * j / count)
-        p.tube([path(k) for k in kk], size * (1 - .75 * kk), "wingskin", vein, 5, ends=False)
-        for c, k0 in ((.10, .34), (-.07, .55), (.16, .66)):
-            kb = np.linspace(k0, .985, 16)
-            if s0 + reach < .9:
-                p.tube([at(min(.985, s0 + reach * k ** .62 * (1 - .35 * k) + c * (k - k0)), k, .0022) for k in kb], size * .62 * (1 - .7 * (kb - k0) / (1 - k0)), "wingskin", vein, 4, ends=False)
     # Seed: plump, ribbed, flattened where its twin broke off.
     seed = V(.120, .066, .088) * big
     p.blob(root + d * .055 * big + e * .012, seed, "samara", lin("#d2904c") * tone, 28, 18, .03, axes=M)

@@ -320,7 +320,7 @@ def ferrule(p, y, r, eraser=True):
         for i, q in enumerate(rows):          # rubbed down more on one side
             q *= 1 + (.016 * np.sin(t * 3 + i * .5) + .010 * np.sin(t * 7 - i))[:, None] * V(1, 0, 1)
             q[:, 1] -= max(0, i - 2) * .0065 * (.5 + .5 * np.cos(t - 1.1)) * np.linalg.norm(q[:, [0, 2]], axis=1) / r
-        tones = [lin("#d98b80") * (1 - w * .75 * np.clip(.55 + .6 * np.sin(t * 2 + 1) * np.sin(t * 5), 0, 1))[:, None] for w in (.2, .2, .25, .3, .45, .6, .75, .9, 1.0, .9, .8)]
+        tones = [lin("#d98b80") * (1 - w * .75 * np.clip(.55 + .6 * np.sin(t * 2 + 1) * np.sin(t * 5), 0, 1))[:, None] for w in (.2, .2, .25, .3, .38, .45, .45, .40, .25, .10, .0)]
         solid(p, rows, "rubber", np.array(tones))
         for _ in range(26):                   # crumbs it has shed
             a, k = p.rng.uniform(0, TAU), p.rng.uniform(.3, 1.02)

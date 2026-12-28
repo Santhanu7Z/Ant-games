@@ -30,7 +30,7 @@ void fragment() {
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float thin = pow(1.0 - facing, 1.6);
 	vec3 way = normalize(inward);
-	vec3 amber = mix(vec3(0.32, 0.100, 0.002), vec3(0.88, 0.47, 0.020), thin);
+	vec3 amber = mix(vec3(0.26, 0.070, 0.001), vec3(0.86, 0.42, 0.012), thin);
 	float swirl = sin(here.x * 9.0 + sin(here.z * 7.0) * 1.7 + here.y * 5.0) * 0.5 + 0.5;
 	amber *= 0.85 + 0.3 * swirl;
 	vec2 air = bubbles(here + way * 0.05, 0.11) + 0.6 * bubbles(here + way * 0.13 + 3.0, 0.16);
@@ -41,5 +41,5 @@ void fragment() {
 	CLEARCOAT = 0.4;
 	CLEARCOAT_ROUGHNESS = 0.03;
 	BACKLIGHT = vec3(0.50, 0.17, 0.006);
-	EMISSION = amber * mix(0.24, 0.52, thin) * mix(vec3(1.0), vec3(1.0, 0.62, 0.25), 1.0 - thin);
+	EMISSION = amber * mix(0.22, 0.46, thin) * mix(vec3(1.0), vec3(1.0, 0.62, 0.25), 1.0 - thin);
 }

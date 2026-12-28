@@ -15,7 +15,7 @@ const MATERIALS := {
 	"matchwood": ["matchwood", 1.0, 0.0, 0.8],
 	"matchhead": ["stone", 0.95, 0.0, 1.2],
 	"button": ["moulded", 0.9, 0.0, 0.6, "gloss"],
-	"cappaint": ["cappaint", 1.5, 0.7, 0.9, "lacquer"],
+	"cappaint": ["cappaint", 1.75, 0.7, 0.9, "lacquer"],
 	"brightedge": ["", 0.32, 0.45, 0.0],
 	"steel": ["steel", 1.1, 0.6, 0.7],
 	"samara": ["samara", 1.0, 0.0, 0.8, "leaf"],
@@ -41,9 +41,9 @@ const MATERIALS := {
 	"nectar": ["", 0.06, 0.0, 0.0, "glow:#ffae1a:0.75"],
 	"enamel": ["enamel", 1.2, 0.6, 0.8, "dull"],
 	"housing": ["housing", 1.0, 0.8, 0.9],
-	"housing_onyx": ["housing_onyx", 1.0, 0.8, 0.9],
+	"housing_onyx": ["housing_onyx", 1.0, 0.8, 0.9, "sheen"],
 	"roller": ["roller", 1.0, 0.0, 0.8],
-	"roller_onyx": ["roller", 1.0, 0.0, 0.8, "shade:#a39a94"],
+	"roller_onyx": ["roller", 1.0, 0.0, 0.8, "shade:#cfc6bd"],
 	"matchhead_onyx": ["stone", 0.85, 0.0, 1.4, "shade:#d8ccc4"],
 	"matchwood_onyx": ["matchwood", 1.0, 0.0, 0.8, "shade:#b39c86"],
 	"wax": ["moulded", 1.1, 0.0, 0.12, "wax"],
@@ -109,18 +109,23 @@ static func material(kind: String) -> Material:
 			m.albedo_color.a = 0.46      # the road has to show through the sail
 		"wax":       # beeswax: soft, never white, a little light held inside it
 			m.backlight_enabled = true
-			m.backlight = Color(0.85, 0.48, 0.14)
+			m.backlight = Color(0.50, 0.33, 0.13)
 			m.subsurf_scatter_enabled = true
 			m.subsurf_scatter_strength = 0.35
 			m.metallic_specular = 0.25
 			m.emission_enabled = true
-			m.emission = Color(0.30, 0.14, 0.03)
+			m.emission = Color(0.26, 0.15, 0.05)
 			m.emission_energy_multiplier = 0.45
 		"lacquer":   # thin hard paint that shows the sky
-			m.metallic_specular = 0.35
+			m.metallic_specular = 0.24
 			m.clearcoat_enabled = true
-			m.clearcoat = 0.35
-			m.clearcoat_roughness = 0.28
+			m.clearcoat = 0.10
+			m.clearcoat_roughness = 0.45
+		"sheen":     # dark lacquer, its edges picked out by the sky
+			m.rim_enabled = true
+			m.rim = 0.55
+			m.rim_tint = 0.25
+			m.metallic_specular = 0.6
 		"dull":      # handled and dusty: the low sun must not blow it out
 			m.metallic_specular = 0.22
 		"shade":
@@ -194,6 +199,8 @@ static func pickup(id: String, model: Node3D, flat: bool) -> Node3D:
 		model.basis = Basis(Quaternion(Vector3.RIGHT, Vector3.UP))
 	elif LYING.has(id):
 		model.basis = Basis(Quaternion(Vector3.UP, LYING[id]))
+		if id == "pencil":      # rests on its struts at one end and its point at the other
+			model.basis = Basis(Vector3.RIGHT, -0.15) * model.basis
 	var box := bounds(model)
 	model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
 	holder.set_meta("size", box.size)
