@@ -20,4 +20,4 @@ Icons, crests and panels were drawn for Ant Games; the sources are in `tools/ass
 
 ## Pigeon model
 `tools/assets/vehicles/source/White_Pigeon.glb`, prepared into `assets/models/vehicles/pigeon.glb` by `tools/assets/vehicles/pigeon.py`.
-Supplied by the owner on 27 December 2026. **Author, source and licence unknown** (the file carries none; generator "convert3d"). Confirm them and record them here before the game is shared or released; if the licence is CC BY, the author must be credited.
+Supplied by the owner on 27 December 2026. The owner confirmed that `White_Pigeon.glb` is licensed under **[CC0 1.0 (Public Domain)](https://creativecommons.org/publicdomain/zero/1.0/)**. The original author and source are unknown.
