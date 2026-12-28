@@ -211,3 +211,16 @@ Remote checkpoint 8872587 includes 055894a. The new local S3 camera is (8.74, 2.
 |West wide trial|6|7|6|6|7|7|7|6|6|6|
 
 All failed. The judge still found the thimble brighter than the axle, thin roof seams, square bench edges and overlapping approach posts. Next geometry pass should thicken roof edges and open the player sightline. Godot 4.3 passed 54 checks, zero script errors. Scale passed 206 models. Workshop rendered at 960×540 Forward+ quality 2 with 1,370 calls.
+
+### Workshop binding insert • PASS, broader gate open
+
+The independent visual judge passed the new **binding** insert at 1280×720 in Godot 4.3 Forward+ quality 2. Reproduce with tests/yard_views.gd and `-- --ant-game-test --yard-quality=2 views=binding,workshop size=1280x720 wait=0`. Camera eye (9.09, 2.03, -2.60), target (8.05, 0.98, -4.90), vertical FOV 35°. The insert is separate from S3. Characters were absent.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|Binding|8|8|8|8|8|8|8|8|9|9|PASS|
+|Workshop S3|8|8|8|7|7|8|8|7|9|8|FAIL|
+
+Preserve the loop through the upper button eye, three twisted plies and frayed silhouette. The bench uses carved knots and aligned grain. The axle has peeled bark, a bevelled end and amber bounce. Sawdust catches a short beam over the hub. Focus follows the workpiece only when nearby and facing it. S3 still needs stronger separation from the shelf and thimble, leaf margins with irregular seams and a shaded left edge.
+
+All 54 checks passed across environment, wake, dandelion hill, pond mirror and shared materials. No script errors. All 206 models passed scale. Both Forward+ captures completed without errors. The headless dummy renderer still reports null mesh parameters and the model importer skips a non-finite LOD normal. No captures or caches committed.

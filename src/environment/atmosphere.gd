@@ -30,7 +30,15 @@ func _process(_delta: float) -> void:
 	if focus:
 		var low := 1.0 - smoothstep(2.4, 6.5, cam.global_position.y)
 		focus.dof_blur_far_enabled = low > 0.01
-		focus.dof_blur_amount = 0.085 * low
+		# Pull focus toward the axle when the viewer leans into the bench.
+		# Keep the tabletop and adjacent tools in the sharp band.
+		var to_bench := Vector3(7.8, 1.02, -5.0) - cam.global_position
+		var distance := to_bench.length()
+		var facing := -cam.global_basis.z.dot(to_bench.normalized())
+		var close := (1.0 - smoothstep(5.4, 8.5, distance)) * smoothstep(0.82, 0.97, facing)
+		focus.dof_blur_far_distance = lerpf(19.0, distance + 0.32, close)
+		focus.dof_blur_far_transition = lerpf(36.0, 2.9, close)
+		focus.dof_blur_amount = lerpf(0.085, 0.14, close) * low
 		# Compensate for open sky above the canopy. Authored camera attributes
 		# still take precedence over the world camera.
 		focus.exposure_multiplier = lerpf(0.64, 1.0, low)

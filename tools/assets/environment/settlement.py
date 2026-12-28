@@ -156,13 +156,46 @@ def nest():
     return m
 
 
+def loose_flax(m, hub):
+    """One unfinished tie. Three plies spring out of the upper eye,
+    loop back over the hub, then splay where the thread was cut."""
+    face = rot("y", 55) @ rot("x", 90)
+    eye = hub + face @ v3(.051, .043, -.051)
+    # Keep the return side of the loop clear of the wheel's raised rim.
+    path = curve([eye, eye + v3(.094, .065, .053), v3(-.138, 1.237, .092),
+                  v3(.011, 1.266, .082), v3(.076, 1.177, .059),
+                  v3(-.012, 1.111, .049), v3(-.053, 1.184, .022),
+                  v3(.067, 1.252, -.039), v3(.221, 1.198, -.049),
+                  v3(.282, 1.045, -.043), v3(.247, .957, -.009)], 360)
+    cords = [[], [], []]
+    normal = UP
+    length = 0
+    for i, p in enumerate(path):
+        tangent = unit(path[min(i + 1, len(path)-1)] - path[max(0, i-1)])
+        normal = unit(normal - tangent * tangent.dot(normal))
+        across = np.cross(tangent, normal)
+        if i:
+            length += np.linalg.norm(p - path[i-1])
+        split = max(0., (i-310)/49)**2
+        for k, strand in enumerate(cords):
+            phase = TAU * (length / .112 + k/3 - split*.47)
+            strand.append(p + (.0085 + split*.021) * (normal*math.cos(phase) + across*math.sin(phase)))
+    for k, strand in enumerate(cords):
+        m.tube(strand, [.0086]*10 + [.002], "thread", ("#efbf63", "#d59b42", "#ffd487")[k],
+               YELLOW, 7, len(strand), caps=False)
+        for j in range(4):
+            d = unit(strand[-1] - strand[-7] + m.rng.normal(size=3)*.014)
+            m.tube([strand[-5], strand[-1], strand[-1]+d*.026, strand[-1]+d*.052+UP*.009],
+                   [.0027,.0014,.0005], "thread", "#ffdd99", None, 5, 9, caps=False)
+
+
 def workshop():
     """Shelter over the bench, open to the south-east where the build camera stands. Origin is the bench centre."""
     m = Mesh(8)
     g = m.rng
     top = .68
     for z in (-.70, -.24, .23, .69):
-        m.plank((-1.62 + g.uniform(-.1, .04), top - .11, z), (1.62 + g.uniform(-.04, .12), top - .11, z), .455, .22, "wood", "#c0905a", "#8a5f38", UP, .015, 12, .16)
+        m.plank((-1.62 + g.uniform(-.1, .04), top - .11, z), (1.62 + g.uniform(-.04, .12), top - .11, z), .463, .22, "bench_wood", "#ae8054", "#8a5f38", UP, .021, 96, .27)
     # Splintered ends and compression along the two outer shoulders.
     for j, v in enumerate(m.v):
         end = max(0, min(1, (abs(v[0]) - 1.38) / .22))
@@ -173,15 +206,32 @@ def workshop():
         v[0] -= math.copysign(end * depth**2 * (.05 + .07 * split), v[0])
         v[1] -= end * (split * .027 + .013 * (1 - depth)**2)
         m.c[j][:3] *= 1 - .28 * end * split
+        # Compress the sawn edge around the two knots in the front rail.
+        for knot_x, knot_z in ((-.69, .858), (.76, .794), (.15, -.27)):
+            d = ((v[0]-knot_x)/.134)**2 + ((v[2]-knot_z)/.074)**2
+            v[1] -= .012 * math.exp(-d)
+            m.c[j][:3] *= 1 - .14 * math.exp(-d)
+        if v[2] > .79:
+            # A worn thumb hollow, two broken corners and torn lower fibres.
+            x = v[0]
+            shoulder = min(1., (v[2] - .79) / .11)
+            wear = sum(w * math.exp(-((x - centre) / span)**2) for centre, span, w in
+                       [(-.84, .083, .046), (-.22, .24, .032), (.73, .13, .041), (1.23, .062, .055)])
+            v[2] -= shoulder * (wear + .016 * math.sin(10*x + depth))
+            v[1] += shoulder * (wear * (2 * depth - 1) + depth * .019 * math.sin(17*x))
+            m.c[j][:3] *= 1 + shoulder * (2.9 * wear - depth * .19)
+    for x in (-1.22, 1.20):
+        m.tube([v3(x, .544, .87), v3(x, .544, .927), v3(x, .544, .939)],
+               [.039, .042, .034], "wood", "#865029", "#53321f", 14, 6, ends="#be8547", seed=17)
     # Years of use: saw nicks, knife scores, a knot or two and dried paint rings.
     for i in range(26):
         x, z = g.uniform(-1.5, 1.5), g.choice((-.70, -.24, .23, .69)) + g.uniform(-.17, .17)
         L, a = g.uniform(.06, .24), g.normal() * .35 + math.pi / 2 * (g.random() < .7)
         d = v3(math.cos(a), 0, math.sin(a) * .7) * L / 2
-        m.tube([v3(x, top - .002, z) - d, v3(x, top + .002, z), v3(x, top - .002, z) + d], [.003, .009, .003], "wood", "#5a3820", None, 5, 5, caps=False, flat=.5)
+        m.tube([v3(x, top - .009, z) - d, v3(x, top - .004, z), v3(x, top - .009, z) + d], [.003, .009, .003], "wood", "#ba7842", None, 7, 9, caps=False, flat=.5)
     for i in range(9):  # chips out of the front edges
         x, z = g.uniform(-1.4, 1.4), (-.47, -.01, .46, .915)[int(g.integers(4))]
-        m.blob((x, top - .02, z), (g.uniform(.04, .09), .03, .022), "wood", "#6b4528", "#4a2f1c", 8, 5, .4)
+        m.blob((x, top - .050, z - .028), (g.uniform(.04, .09), .017, .012), "wood", "#ad7848", "#926944", 8, 5, .4)
     for x, z, r, c in ((-1.25, .62, .10, "#3d8a94"), (-1.05, .74, .05, "#3d8a94"), (1.30, -.66, .09, "#d0503a"), (1.12, -.76, .04, "#d0503a"), (1.42, .70, .06, "#e6b23a")):
         m.blob((x, top + .001, z), (r, .006, r * .8), "paint", c, None, 16, 5, .25)
     for x in (-1.2, 1.2):
@@ -216,10 +266,10 @@ def workshop():
         m.twig(a - d * .35 + UP * .13, b + d * .5 + UP * .13, .055, BARK, 8, 10, .04, 1, col2=BARK2)
     cols = [("#6fa036", "#b9d65c"), ("#a8b63c", "#e4d766"), ("#5f9640", "#a6cf60"), ("#c08a34", "#f0c25a"), ("#7fae3d", "#c3d566")]
     for i in range(5):
-        t0, t1 = (i - .06) / 5, (i + 1.08) / 5
+        t0, t1 = (i - .13) / 5, (i + 1.13) / 5
         A, B, C, D = eave("f", t0), eave("f", t1), eave("b", t1), eave("b", t0)
         out = unit(A - D) * (.45 + .2 * g.random())
-        up = UP * (.22 + .05 * (i % 2))
+        up = UP * (.23 + .085 * (i % 2))
         leaf_panel(m, A + out + up, B + out + up, C - out * .5 + up, D - out * .5 + up, *cols[i], sag=.20, seed=i, veins=True)
 
     # Woven back wall with hanging tools.
@@ -235,7 +285,7 @@ def workshop():
     m.plank((-2.5, 1.12, -1.72), (-.6, 1.08, -1.78), .52, .08, "wood", "#a87a4c", "#6b4a30")
     for x in (-2.3, -.85):
         m.twig((x, .75, -2.0), (x, 1.08, -1.55), .035, BARK, 7, 6, .03, 0)
-    spool(m, (-2.2, 1.15, -1.72), .34, "#c9473a")
+    spool(m, (-2.2, 1.15, -1.72), .34, "#bd803c")
     spool(m, (-1.78, 1.15, -1.76), .30, "#3d7f8c")
     button(m, (-1.34, 1.145, -1.74), .205, rot("x", 0), "#e2d2ac")
         # Paint in upturned acorn caps, a leaf-wrapped bundle and a crate of parts under the bench.
@@ -256,10 +306,10 @@ def workshop():
             continue
         m.tube([c + v3(math.cos(k / 14 * TAU) * radius, math.sin(k / 14 * TAU) * radius - .30 - .14 * (i % 2), .01 * i) for k in range(15)], .022, "metal", "#cfc6b4", "#9a9080", 6, 26, flat=.6, caps=False)
         m.tube([c + UP * .1, c - UP * (.22 + .14 * (i % 2))], .009, "thread", YELLOW, None, 5, 3)
-    spool(m, (-2.35, 0, .25), .72, YELLOW)
+    spool(m, (-2.63, 0, .55), .72, YELLOW)
     button(m, (2.95, .50, -.42), .52, rot("y", 24) @ rot("x", 70), "#3f7f9c")
     button(m, (3.72, .44, -1.45), .46, rot("y", 62) @ rot("x", 66), "#e6d6b4")
-    button(m, (-2.28, .42, -1.62), .45, rot("y", 20) @ rot("x", 72), "#c9473a")
+    button(m, (-1.79, .012, -1.29), .45, rot("x", 0), "#c9473a")
     thimble(m, (2.62, 0, -1.28), .84)
     for i in range(5):
         m.twig((-2.75 + .13 * (i % 3), .12 + .16 * (i // 3), -1.6), (-2.6 + .13 * (i % 3), .12 + .16 * (i // 3), .1 - .1 * i), .075, PEEL if i % 2 else BARK, 9, 9, .03, 1, col2=BARK2)
@@ -274,13 +324,26 @@ def workshop():
     axle = v3(-.42, top + .36, .03)
     button(m, axle, .36, rot("y", 55) @ rot("x", 90), "#ba4430")
     end = axle + v3(.85, -.312, .595)
-    m.twig(axle, end, .052, PEEL, 10, 8, .01, 0, col2=PEEL2)
-    m.wrap(axle * .84 + end * .16, end - axle, .057)
+    axis = unit(end - axle)
+    # Bevel the cut, with the pale sapwood revealed just inside the bark.
+    m.tube([axle, axle + axis*.25, axle + axis*.65 + UP*.009, end-axis*.045,
+            end-axis*.014, end], [.057,.053,.051,.05,.049,.042],
+           "axle_bark", PEEL, PEEL2, 24, 38, rough=.065, ends="#ffdf99")
+    m.tube([end-axis*.006, end+axis*.006, end+axis*.012], [.044,.042,.035],
+           "wood", "#d3a56a", "#ffe9b6", 28, 6, ends="#ffeac3")
+    knot = axle * .84 + end * .16
+    m.wrap(knot, axis, .057, 5, .017, ply=True)
+    side = unit(np.cross(UP, axis))
+    m.tube([knot + UP*.066, knot + side*.063 + UP*.037,
+            knot + side*.078 - UP*.034, knot + side*.055 - UP*.095 + axis*.058,
+            knot + side*.06 - UP*.159 + axis*.091],
+           [.015, .014, .013, .012, .008], "thread", YELLOW, YELLOW2, 10, 26)
     button(m, (.92, top + .046, -.22), .36, rot("x", 0), "#ba4430")
     spool(m, (-1.29, top, .24), .39, "#39938b")
     # Offcuts lashed to the rear uprights keep small parts on the shelf.
     # Build separately so the plank grain does not reseed the shavings.
     back = Mesh(59)
+    loose_flax(back, axle)
     for j in range(6):
         y = 1.06 + .257 * j
         back.plank((-2.94 + .032 * math.sin(j), y, -2.32),
@@ -289,6 +352,18 @@ def workshop():
         for x in (-2.65, -.52):
             back.blob((x, y + .02, -2.301 if x < -1 else -2.327),
                       (.028, .027, .029), "wood", "#543420", None, 9, 5, .13)
+    # A scattering of pale hand-planed slivers catches the light at the
+    # wheel. Keep them clear of both the upright button and its loose mate.
+    for i in range(19):
+        x = back.rng.uniform(-1.06, -.49)
+        z = back.rng.uniform(.20, .42)
+        length = back.rng.uniform(.014, .074)
+        turn = back.rng.uniform(-1.1, 1.35)
+        along = v3(math.cos(turn), 0, math.sin(turn)) * length
+        start = v3(x, top-.002, z)
+        back.tube([start, start + along*.65 + UP*back.rng.uniform(.004,.024),
+                   start + along + UP*.006], [.002,back.rng.uniform(.004,.01),.001],
+                  "wood", ("#eeb677","#b16a36","#fddfaa")[i%3], "#b67e44", 6, 9, flat=.58)
     m.add(back)
     shavings_start = len(m.v)
     for i in range(33):
@@ -300,7 +375,7 @@ def workshop():
             m.blob(p, (g.uniform(.009, .033), .009, .012), "wood", "#e3b778", None, 7, 4, .21)
     # Thin curls transmit light through their overlapping layers.
     fresh = [c[:3].copy() for c in m.c[shavings_start:]]
-    m.bake_ao(.86, 1.3, 24)
+    m.bake_ao(.71, 1.1, 24)
     for c, lit in zip(m.c[shavings_start:], fresh):
         c[:3] = .15 * c[:3] + .85 * lit
     return m

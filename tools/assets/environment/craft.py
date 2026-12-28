@@ -72,14 +72,22 @@ def leaf_panel(m, a, b, c, d, col="#7fae3d", col2="#c3d566", sag=.18, seed=0, ve
 
     def pt(u, v):
         p = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v
-        p = mid + (p - mid) * (1 + .05 * math.sin(v * 17 + seed) * (u < .02 or u > .98))
+        if veins:
+            edge = (2*u - 1)**4
+            p += UP * edge * (.042 + .033 * math.sin(v*13 + seed))
+            p += (b-a) * edge * .022 * math.cos(v*18 + seed)
+        else:
+            p = mid + (p - mid) * (1 + .05 * math.sin(v * 17 + seed) * (u < .02 or u > .98))
         return p - UP * sag * math.sin(math.pi * u) * math.sin(math.pi * v) + UP * .05 * abs(u - .5) * math.sin(v * 20 + seed)
     if veins:
+        for edge in (0., 1.):
+            m.tube([pt(edge, v) for v in np.linspace(0, 1, 44)], [.027, .016], "plant", col, col2, 9, 52, seed=54)
+            m.tube([pt(u, edge) for u in np.linspace(0, 1, 28)], .018, "plant", col, col2, 8, 30, seed=37)
         m.tube([pt(.5, v) - UP * .012 for v in np.linspace(0, 1, 28)], [.034, .009], "plant", col, col2, 7, 30)
         for v in np.linspace(.07, .79, 6):
             for side in (-1, 1):
                 m.tube([pt(.5 + side * .46 * t, v + .17 * t * t) - UP * .008 for t in np.linspace(0, 1, 10)], [.014, .003], "plant", col, col2, 5, 12)
-    m.sheet(pt, 15, 19, "plant", lambda u, v: np.append(mix(col, col2, .5 + .5 * math.sin(v * 3 + u * 2 + seed)) * (1 - .25 * (abs(u - .5) > .47)), 1.0),
+    m.sheet(pt, 27 if veins else 15, 41 if veins else 19, "plant", lambda u, v: np.append(mix(col, col2, .5 + .5 * math.sin(v * 3 + u * 2 + seed)) * (1 - .25 * (abs(u - .5) > .47)), 1.0),
             lambda u, v: (.5 + (.04 + u * .92) * .5, .02 + v * .96))
 
 
@@ -121,7 +129,7 @@ def button(m, p, r, basis=None, col="#e6d6b4", thick=.12, holes=4):
     def chip(a, y):
         if y < t * .7:
             return 0
-        return -.02 * max(max(0, 1 - abs(math.atan2(math.sin(a - q), math.cos(a - q))) / w) for q, w in chips) ** .5
+        return -.018 * r * max(max(0, 1 - (math.atan2(math.sin(a - q), math.cos(a - q)) / w)**2)**2 for q, w in chips)
 
     def tint(a, y, rr, n):
         q, up = rr / r, y > t * .3
@@ -129,8 +137,8 @@ def button(m, p, r, basis=None, col="#e6d6b4", thick=.12, holes=4):
         dirt = (math.exp(-((q - .79) / .025) ** 2) * .6 + math.exp(-((q - .64) / .03) ** 2) * .45) * (.7 + .3 * math.sin(a * 5 + 1)) + .25 * (q < .5)
         c = mix(c0 * (1 + .10 * n), "#fff4dc", min(.6, max(0, worn)) * up)
         return mix(c, "#4a3322", min(.7, dirt) * up)
-    b.lathe([(q * r, y * t) for q, y in prof], "button", col, 84, col_fn=tint, wave=chip)
-    b.fan([v3(math.cos(-k / 84 * TAU), 0, math.sin(-k / 84 * TAU)) * r * .30 + UP * t * .46 for k in range(84)], v3(0, t * .46, 0), mix(c0, "#4a3322", .25), "button")
+    b.lathe([(q * r, y * t) for q, y in prof], "button", col, 168, col_fn=tint, wave=chip)
+    b.fan([v3(math.cos(-k / 168 * TAU), 0, math.sin(-k / 168 * TAU)) * r * .30 + UP * t * .46 for k in range(168)], v3(0, t * .46, 0), mix(c0, "#4a3322", .25), "button")
     for i in range(holes):
         a = i / holes * TAU + .78
         b.blob((math.cos(a) * r * .20, t * .5, math.sin(a) * r * .20), (r * .075, t * .10, r * .075), "paint", "#2a1c14", None, 12, 6, 0)
@@ -144,7 +152,12 @@ def button(m, p, r, basis=None, col="#e6d6b4", thick=.12, holes=4):
 def spool(m, p, s, col=YELLOW, basis=None):
     b = Mesh(4)
     prof = [(.001, 0), (.47, 0), (.51, .02), (.53, .05), (.53, .11), (.50, .15), (.40, .19), (.24, .22), (.22, .30), (.22, 1.10), (.24, 1.18), (.40, 1.21), (.50, 1.25), (.53, 1.29), (.53, 1.35), (.51, 1.38), (.47, 1.40), (.14, 1.40), (.12, 1.3), (.001, 1.3)]
-    b.lathe(prof, "wood", "#c89a62", 32, uv=.8)
+    b.lathe(prof, "wood", "#a27446", 64, uv=.8)
+    # Turned spool ends are cut across the board. Unwrap the wood across
+    # the disc instead of pinching the grain together at the centre.
+    for j, face in enumerate(b.f):
+        b.uv[j] = [(b.v[k][0]*.33 + .12*b.v[k][1], b.v[k][2]*.33 + b.v[k][1]*.23)
+                   for k in face]
     turns = 19
     n = turns * 14
     pts = [v3(math.cos(i / 14 * TAU), 0, math.sin(i / 14 * TAU)) * (.385 + .035 * math.sin(i / n * math.pi) + .008 * math.sin(i * .9)) + UP * (.235 + .93 * i / n) for i in range(n + 1)]

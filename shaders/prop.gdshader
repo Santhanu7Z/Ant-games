@@ -8,6 +8,8 @@ uniform bool triplanar = false;
 uniform float uv_scale = 1.0;
 uniform float contrast = 1.0;
 uniform float roughness = 0.85;
+uniform bool worktop = false;
+uniform bool peeled = false;
 uniform bool end_grain = false;
 uniform bool aggregate = false;
 uniform bool terracotta = false;
@@ -31,6 +33,8 @@ void vertex() {
 }
 void fragment() {
 	vec3 gr;
+	float knot_tone = 1.0;
+	float wear = 0.0;
 	if (triplanar) {
 		vec3 w = pow(abs(normalize(ln)), vec3(4.0));
 		w /= w.x + w.y + w.z;
@@ -41,18 +45,45 @@ void fragment() {
 		vec3 n = normalize(normalize(ln) - bump + normalize(ln) * dot(bump, normalize(ln)));
 		NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	} else {
-		gr = texture(grain, UV * uv_scale).rgb;
-		NORMAL_MAP = texture(grain_n, UV * uv_scale).rgb;
+		vec2 grain_uv = UV * uv_scale;
+		if (worktop) {
+			// Follow the board across its face and down the front bevel.
+			vec2 timber = vec2(local.x, local.z + 0.68 - local.y);
+			vec2 waviness = textureLod(noise_tex, timber * vec2(0.21,0.53), 3.5).rg - 0.5;
+			grain_uv.x += 0.043 * waviness.x + 0.016 * waviness.y;
+			grain_uv.y += 0.02 * waviness.y;
+			// Match the three shallow pockets sculpted in settlement.py.
+			vec2 knots[3] = {vec2(-0.69,0.858), vec2(0.76,0.794), vec2(0.15,-0.27)};
+			for (int i=0; i<3; i++) {
+				vec2 d = (timber - knots[i]) * vec2(5.3, 12.8);
+				float radius = length(d) + waviness.y * 0.18;
+				float band = cos(radius * 29.0) * (1.0 - smoothstep(0.12, 0.45, fwidth(radius)*29.0));
+				grain_uv.x += d.y * 0.063 * exp(-radius * radius);
+				knot_tone *= 1.0 - (0.48 + band * 0.20) * exp(-2.0 * radius * radius);
+			}
+		}
+		gr = texture(grain, grain_uv).rgb;
+		NORMAL_MAP = texture(grain_n, grain_uv).rgb;
 		NORMAL_MAP_DEPTH = normal_strength;
 	}
 	float g = gr.r;
 	vec3 base = pow(COLOR.rgb, vec3(2.2)) * clamp(1.0 + (g - 0.5) * 2.0 * contrast, 0.12, 2.2);
+	if (worktop) {
+		float pores = texture(noise_tex, local.xz * vec2(1.5, 6.2)).r;
+		float plane = texture(noise_tex, local.xz * vec2(0.13, 1.9)).b;
+		base *= knot_tone * (0.75 + 0.34 * plane + 0.16 * pores);
+		wear = 0.16 * (pores - 0.5);
+	}
 	if (sculpt > 0.0) {
 		base *= mix(1.0, 0.16 + 0.98 * gr.g, sculpt);
 		base = mix(base, base * 1.55 + vec3(0.055, 0.042, 0.028), gr.b * sculpt);
 		// Grey-green lichen in scattered patches.
 		float li = smoothstep(0.69, 0.80, texture(noise_tex, UV * 0.21 + world.xz * 0.08).g * 0.62 + texture(noise_tex, UV * 1.7).r * 0.22 + gr.r * 0.22) * float(!triplanar);
 		base = mix(base, vec3(0.27, 0.29, 0.15) * (0.4 + 0.8 * gr.r) * gr.g, li * 0.6);
+	}
+	if (peeled) {
+		float exposed = smoothstep(0.48,0.67,texture(noise_tex, UV * vec2(0.92,0.21)).g);
+		base = mix(base, vec3(0.62,0.36,0.135) * (0.84 + 0.3 * g), exposed * 0.68);
 	}
 	if (end_grain && abs(ln.x) > 0.95) {
 		// Saw cuts have no longitudinal UV span. Expose curved growth rings.
@@ -73,7 +104,7 @@ void fragment() {
 	if (scratched > 0.0) {
 		vec2 q = vec2(atan(local.z, local.x) * 0.5 + local.x * 0.2, local.y + local.z * 0.3);
 		// Crossing hairline scuffs on the polished lips.
-		float score = texture(noise_tex, vec2(q.x + q.y * 0.7, q.y * 0.05)).b;
+		float score = texture(noise_tex, vec2(q.x + q.y * 0.7, q.y * 0.05), 0.65).b;
 		float s1 = texture(noise_tex, vec2(q.x * 0.5 + q.y * 0.35, q.y * 5.0)).g;
 		float s2 = texture(noise_tex, vec2(q.x * 4.0 - q.y * 3.0, q.y * 0.4 + q.x * 0.5) + 0.37).r;
 		mark = (0.52 * smoothstep(0.70, 0.78, score) + smoothstep(0.62, 0.72, s1) * 0.7 + smoothstep(0.64, 0.74, s2)) * scratched;
@@ -84,7 +115,7 @@ void fragment() {
 		vec3 along = cross(NORMAL, dpdx);
 		float area = dot(dpdx, across);
 		vec3 slope = across * dFdx(mark) + along * dFdy(mark);
-		NORMAL = normalize(NORMAL + clamp(slope * sign(area) * .003 / max(abs(area), 1e-8), vec3(-.2), vec3(.2)));
+		NORMAL = normalize(NORMAL + clamp(slope * sign(area) * .0012 / max(abs(area), 1e-8), vec3(-.2), vec3(.2)));
 		base *= 1.0 + 0.22 * mark - 0.18 * smoothstep(0.45, 0.70, texture(noise_tex, q * 0.6).b) * scratched;
 	}
 	float cover = 0.0;
@@ -101,7 +132,7 @@ void fragment() {
 		base += vec3(0.12, 0.085, 0.047) * smoothstep(0.57, 0.77, deposit) * smoothstep(10.0, 12.4, local.y);
 	}
 	ALBEDO = base;
-	ROUGHNESS = mix(clamp(roughness + (0.5 - g) * 0.2 + mark * 0.16, 0.05, 1.0), 0.95, cover);
+	ROUGHNESS = mix(clamp(roughness + wear + (0.5 - g) * 0.2 + mark * 0.16, 0.05, 1.0), 0.95, cover);
 	// Broaden the reflection over unresolved, chased dimples.
 	vec3 dx = dFdx(NORMAL);
 	vec3 dy = dFdy(NORMAL);

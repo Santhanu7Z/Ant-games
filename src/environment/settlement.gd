@@ -35,6 +35,7 @@ const CANOPY = [
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
 const GOBOS = [
+	[8.68, -3.32, 6.3, 0.97, 0.49],
 	[2.8, 0.2, 7.2, 1.3, 0.68], [-3.0, 3.8, 7.0, 1.75, 0.86],
 	[-5.4, -7.6, 9.0, 0.5, 0.9], [-3.6, 5.0, 8.0, 2.4, 0.7], [-10.9, 0.0, 8.0, 0.8, 0.75], [5.8, 5.6, 9.5, 2.2, 0.8], [-8.0, -1.0, 9.0, 1.4, 0.9], [7.5, -10.0, 10.0, 0.2, 1.0],
 	[-2.6, -15.0, 10.0, 2.7, 1.0], [-14.0, -14.0, 9.0, 1.0, 1.0], [15.0, -8.0, 10.0, 1.9, 1.0], [-1.0, -20.5, 10.0, 0.4, 1.1],
@@ -86,10 +87,25 @@ func _ready() -> void:
 		add_child(pool)
 		pool.look_at_from_position(Vector3(8.9, 3.0, -5.6), Vector3(7.69, 0.98, -4.87))
 		pool.light_color = Color("#ffdf9b")
-		pool.light_energy = 3.2
+		pool.light_energy = 5.8
 		pool.spot_angle = 24.0
 		pool.spot_range = 3.7
 		pool.shadow_enabled = true
+		# The underside of the amber leaf reflects a narrow sliver onto the lashings.
+		var rim := SpotLight3D.new()
+		add_child(rim)
+		rim.look_at_from_position(Vector3(7.26, 1.96, -4.28), Vector3(7.73, 1.0, -4.87))
+		rim.light_color = Color("#ffd693")
+		rim.light_energy = 1.1
+		rim.spot_angle = 16.0
+		rim.spot_range = 1.65
+		var axis := -pool.transform.basis.z
+		var side := axis.cross(Vector3.UP).normalized()
+		var beam := QuadMesh.new()
+		beam.material = kit.shader("shaft", {"noise_tex": kit.texture("noise"), "strength": 0.083})
+		var frame := Basis(side * 0.86, axis * 2.24, side.cross(axis))
+		kit.place(self, beam, Transform3D(frame, pool.position + axis * 1.08), 18.0, false)
+		_spores(Transform3D(Basis.IDENTITY, pool.position + axis * 1.90), true)
 	_collision()
 
 func _workshop_contacts(bench: MeshInstance3D) -> void:
@@ -104,7 +120,7 @@ func _workshop_contacts(bench: MeshInstance3D) -> void:
 	shade.gradient = Gradient.new()
 	shade.gradient.offsets = PackedFloat32Array([0.0, 0.63, 0.81, 1.0])
 	shade.gradient.colors = PackedColorArray([Color("180d08ed"), Color("180d08da"), Color("210e0840"), Color("210e0800")])
-	for foot: Vector3 in [Vector3(-2.35, 0.56, 0.25), Vector3(2.62, 1.32, -1.28), Vector3(2.95, 0.43, -0.42)]:
+	for foot: Vector3 in [Vector3(-2.63, 0.56, 0.55), Vector3(2.62, 1.32, -1.28), Vector3(2.95, 0.43, -0.42)]:
 		var contact := Decal.new()
 		contact.texture_albedo = shade
 		contact.size = Vector3(foot.y * 2.0, 0.34, foot.y * 2.0)
@@ -135,20 +151,20 @@ func _nest_light() -> void:
 			_light(m * Vector3(2.32, 0.60, side), Color("#57bfdf"), 1.52, 3.1)
 		_spores(m * Transform3D(Basis.IDENTITY, Vector3(1.2, 1.1, 0)))
 
-func _spores(at: Transform3D) -> void:
+func _spores(at: Transform3D, sawdust := false) -> void:
 	var p := GPUParticles3D.new()
-	p.amount = 30
+	p.amount = 19 if sawdust else 30
 	p.lifetime = 9.0
 	p.preprocess = 9.0
 	p.transform = at
 	p.visibility_aabb = AABB(Vector3(-3, -2, -4), Vector3(9, 6, 8))
 	var process := ParticleProcessMaterial.new()
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(0.8, 0.9, 1.0)
+	process.emission_box_extents = Vector3(0.36, 0.59, 0.44) if sawdust else Vector3(0.8, 0.9, 1.0)
 	process.direction = Vector3(1, 0.35, 0)
 	process.spread = 35.0
 	process.initial_velocity_min = 0.12
-	process.initial_velocity_max = 0.45
+	process.initial_velocity_max = 0.17 if sawdust else 0.45
 	process.gravity = Vector3(0, 0.012, 0)
 	process.scale_min = 0.35
 	process.scale_max = 1.25
@@ -157,12 +173,12 @@ func _spores(at: Transform3D) -> void:
 	process.turbulence_noise_scale = 3.0
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color("#ffc46a"))
-	ramp.set_color(1, Color("#6ff0dc"))
+	ramp.set_color(1, Color("#ffe6b8") if sawdust else Color("#6ff0dc"))
 	var ramp_tex := GradientTexture1D.new()
 	ramp_tex.gradient = ramp
 	process.color_initial_ramp = ramp_tex
 	p.process_material = process
-	p.draw_pass_1 = Atmosphere.mote(0.055, Color.WHITE, 1.6)
+	p.draw_pass_1 = Atmosphere.mote(0.034 if sawdust else 0.055, Color.WHITE, 1.6)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 

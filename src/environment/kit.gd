@@ -131,9 +131,15 @@ func _create(name: String) -> Material:
 		"bark":
 			grain = "bark"
 			p.merge({"roughness": 0.92, "normal_strength": 0.83, "contrast": 0.58, "sculpt": 0.72, "moss_amount": 0.33})
+		"axle_bark":
+			grain = "bark"
+			p.merge({"roughness": 0.74, "normal_strength": 0.38, "contrast": 0.46, "sculpt": 0.29, "peeled": true})
 		"wood":
 			grain = "wood"
 			p.merge({"roughness": 0.82, "normal_strength": 0.8, "end_grain": true})
+		"bench_wood":
+			grain = "wood"
+			p.merge({"roughness": 0.82, "normal_strength": 0.66, "contrast": 0.64, "end_grain": true, "worktop": true})
 		"wood_far":
 			grain = "wood"
 			p.merge({"roughness": 0.9, "normal_strength": 0.7, "uv_scale": 0.35, "moss_amount": 0.1})
@@ -168,9 +174,9 @@ func _create(name: String) -> Material:
 		"metal":
 			p.merge({"roughness": 0.34, "metallic": 0.85, "normal_strength": 0.1, "triplanar": true, "uv_scale": 0.3, "contrast": 0.4})
 		"steel":
-			p.merge({"roughness": 0.48, "metallic": 0.81, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 0.95})
+			p.merge({"roughness": 0.54, "metallic": 0.78, "normal_strength": 0.06, "triplanar": true, "uv_scale": 0.3, "contrast": 0.18, "scratched": 0.39})
 		"button":
-			p.merge({"roughness": 0.34, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.5, "contrast": 0.35, "scratched": 0.94})
+			p.merge({"roughness": 0.40, "normal_strength": 0.08, "triplanar": true, "uv_scale": 0.5, "contrast": 0.35, "scratched": 0.32})
 		"plaster":
 			p.merge({"roughness": 0.9, "normal_strength": 0.4, "triplanar": true, "uv_scale": 0.12, "contrast": 0.5})
 		"silk":
