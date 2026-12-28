@@ -2,20 +2,20 @@
 
 ## Ember · yard review
 
-**DONE** — Three more blind rounds on Ember in Godot 4.3 Forward+ at 1440×810, quality 2. Shortened brow tips, added a milky veil over the injured eye, rebuilt the charred match head, added copper trim and rivets, bound the mantle trophies and adjusted weight transfer. The final sun capture showed no grip flare at the same angle that failed in the preceding round. The independent reviewer recognized the fifth silhouette and read Ember as female in portrait and full body.
+**DONE** — Three further independent blind reviews in Godot 4.3 Forward+ at 1440×810, yard quality 2. Ember now has rolled plate channels, overlapping knee guards, refitted greaves, copper and dark iron finishes, coal lines on her limbs, a rougher match head and thicker trophy ties. The final reviewer identified the fifth silhouette and confirmed the stinger connects to the abdomen from the independent rear angle.
 
 | View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Neutral | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | 6 | 8 | 7 | 6 |
-| Fierce | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 7 | 6 |
-| Sun | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | — | 8 | 7 | 6 |
-| Walk | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 7 | — | 8 | 7 | 6 |
-| Follow | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 7 | — | 8 | 7 | 6 |
-| Independent rear quarter | 7 | 8 | 6 | 7 | 7 | 8 | 7 | 7 | — | 8 | 7 | 6 |
+| Neutral | 7 | 7 | 6 | 7 | 8 | 8 | 7 | 8 | 7 | 8 | 8 | 6 |
+| Fierce | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 6 |
+| Sun | 8 | 8 | 7 | 7 | 8 | 8 | 7 | 8 | — | 8 | 8 | 7 |
+| Walk | 8 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | — | 8 | 8 | 7 |
+| Follow | 8 | 7 | 7 | 7 | 8 | 8 | 7 | 7 | — | 8 | 8 | 7 |
+| Independent rear quarter | 8 | 8 | 7 | 7 | 7 | 8 | 7 | 7 | — | 8 | 8 | 7 |
 
-**IN PROGRESS** — FAIL at the renewed three-round limit. Silhouette and idle scored 8, walk 7. The role-adapted cloth probe sampled 4,646 mantle vertices and measured 0.00% inside during idle, walk, run, stop and turn. All 228 models passed scale with none unlisted. Character tests passed 89 with seven inherited Moss and Elder failures. Blender reports 0.015 sprint leg overreach. Ember has 114,835 triangles. Seat data matches 3490480. Restored the original drive-loop key samples after export to eliminate rounding drift and verified all 38 channels byte for byte.
+**IN PROGRESS** — FAIL at the three-round limit. Portrait materials and craft went from 6 to 7 and back to 6 across reviewers. A white flare obscured the face at yard (0, −19) even with clearcoat off in round one. Both scored portraits at (0, 5.5) are clear. The original flare remains unresolved. The Ember mantle probe sampled 4,818 vertices with 0.00% penetration in idle, walk, run, stop and turn. All 228 models passed scale with none unlisted. Character tests passed 89 with seven unchanged Moss and Elder failures. Ember has 114,859 triangles. Blender still reports 0.015 sprint leg overreach. Seating values and all 38 drive channels match b73160b.
 
-**NEXT STEP** — Escalate repeated material and craft misses to the lead. Bake distinct worn copper, dark iron and shell finishes with directional reflections. Curl and fray the trophy edges and give the hooks thickness. Clear the stinger from the shoulder, separate the legs in follow view and straighten the hanging wrist in the march. Vale remains pending Ember approval.
+**NEXT STEP** — Sculpt dents and worn edges into the metal to replace the spotted finish. Articulate the match grip and pose the lower hands deliberately. Separate the stinger from the mantle in follow view and the match from the crown in rear quarter. Hold Vale until Ember passes.
 
 ## Onyx · yard review
 

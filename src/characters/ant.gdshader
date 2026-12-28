@@ -303,6 +303,8 @@ void fragment() {
 	}
 	if (ember) {
 		// Oxidised copper and soot scatter highlights across the beaten plates.
+		CLEARCOAT = 0.0;
+		CLEARCOAT_ROUGHNESS = 0.68;
 		ROUGHNESS = max(ROUGHNESS, kind == 0 ? 0.49 : 0.56);
 		SPECULAR *= 0.29;
 		// Keep glancing reflections on the limbs below the bloom threshold.
@@ -317,18 +319,36 @@ void fragment() {
 			EMISSION = COLOR.rgb * vec3(1.18, 1.86, 1.15) + flash.rgb * flash.a;
 		} else {
 			// Small pits in hammered metal, locked to the sculpt and filtered at distance.
-			vec3 stamp = rest * 28.0;
+			vec3 stamp = rest * 42.0;
 			float relief = hammer_marks(stamp) * (1.0 - smoothstep(0.38, 1.1, length(fwidth(stamp))));
-			bool metal = kind == 0 || kind == 3;
+			// Ember reserves shell wear for the hand-beaten cuirass.
+			bool copper = kind == 0 && wear > 0.5;
+			bool metal = copper || kind == 3;
 			if (metal) {
-				float strength = kind == 0 ? 0.20 : 0.48;
+				float strength = copper ? 0.43 : 0.49;
 				vec3 slope = ca * dFdx(relief) + cb * dFdy(relief);
 				NORMAL = normalize(NORMAL + slope * strength * inversesqrt(max(dot(ca,ca) + dot(cb,cb), 1e-12)));
-				ROUGHNESS = clamp(0.61 + relief * 0.16, 0.52, 0.74);
-				METALLIC = kind == 3 ? 0.37 : 0.25;
-				col *= vec3(0.82, 1.02, 1.12) * (1.0 + relief * 0.30);
+				ROUGHNESS = (copper ? 0.45 : 0.60) + relief * 0.14;
+				METALLIC = copper ? 0.76 : 0.46;
+				col *= vec3(0.82, 1.02, 1.12) * (1.0 + relief * 0.55);
+				if (!copper) {
+					col *= 0.52 + d.b * 0.62;
+				}
+			} else if (kind == 0) {
+				METALLIC = 0.06;
+				ROUGHNESS = 0.64;
+				if (wear > 0.08 && wear < 0.46) {
+					float limb = (wear - 0.12) / 0.30 + 0.018 * relief;
+					float gap = min(abs(limb - 0.27), abs(limb - 0.83));
+					float width = max(fwidth(limb), 0.003);
+					float heat = (1.0 - smoothstep(0.0, 0.016 + width, gap)) * min(1.0, 0.022 / width);
+					col *= 0.68 + 0.32 * smoothstep(0.012, 0.038, gap);
+					EMISSION += vec3(1.35, 0.23, 0.016) * heat * ao;
+				} else {
+					EMISSION += vec3(0.065, 0.023, 0.013) * facing * ao;
+				}
 			} else if (kind == 1 || kind == 6) {
-				BACKLIGHT *= 0.05;
+				BACKLIGHT *= 0.03;
 				RIM *= 0.22;
 				col *= 0.64 + 0.44 * d.b;
 			}
@@ -343,11 +363,15 @@ void fragment() {
 			EMISSION += (col * bounce * (0.72 + wrap) + vec3(0.026, 0.019, 0.021)) * ao;
 			if (metal) {
 				vec3 ray = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
-				float sky = smoothstep(0.02, 0.46, ray.y) * (1.0 - smoothstep(0.52, 0.96, ray.y));
-				vec3 tint = mix(vec3(0.65, 0.70, 0.86), sqrt(max(col, vec3(0.0))), 0.46);
-				EMISSION += tint * sky * ao * (kind == 3 ? 0.20 : 0.082) * (1.0 + relief);
+				float sky = smoothstep(0.10, 0.42, ray.y) * (1.0 - smoothstep(0.46, 0.78, ray.y));
+				float strip = smoothstep(0.76, 0.98, dot(ray, normalize(vec3(-0.6, 0.5, -0.6))));
+				vec3 tint = copper ? vec3(1.0, 0.56, 0.28) : vec3(0.32, 0.33, 0.39);
+				EMISSION += tint * (sky * 0.26 + strip * 0.32) * ao * (1.0 + relief * 0.7);
 			}
 		}
+		col = clamp(col, vec3(0.0), vec3(1.0));
+		EMISSION = clamp(EMISSION, vec3(0.0), vec3(1.8));
+		BACKLIGHT = clamp(BACKLIGHT, vec3(0.0), vec3(0.4));
 		// Discard invalid samples from degenerate texture gradients on thin edges.
 		if (any(isnan(NORMAL)) || any(isinf(NORMAL))) {
 			NORMAL = VIEW;
