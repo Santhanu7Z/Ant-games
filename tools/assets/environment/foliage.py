@@ -423,12 +423,12 @@ def dandelion_leaves(m, n, L):
 
         def pt(u, v):
             tooth = .55 + .45 * abs(math.sin(v * math.pi * 4.5)) ** .7
-            w = ll * .15 * (0.25 + v * 1.3) * (1 - v ** 5) * (tooth if u in (0, 1) else 1)
+            w = ll * .15 * (0.25 + v * 1.3) * (1 - v ** 5) * (1 - (1 - tooth)*abs(2*u - 1)**2)
             x = (u - .5) * 2 * w
             y = ll * (math.sin(v * 1.9) * .38 * b) + abs(x) * .4
             z = ll * v * .9
             return v3(x * cy + z * sy, y, -x * sy + z * cy)
-        m.sheet(pt, 5, 19, "plant", lambda u, v: np.append(mix("#4c6e22", "#8db045", v), .8), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .98))
+        m.sheet(pt, 11, 33, "plant", lambda u, v: np.append(mix("#4c6e22", "#8db045", v), .8), lambda u, v: (.5 + (.1 + u * .8) * .5, v * .98))
 
 
 def seed_ladder(m, h):
@@ -490,16 +490,22 @@ def seed_ladder(m, h):
         strand([p + .06*(side*math.cos(a)+front*math.sin(a))+UP*a*.005
                 for a in np.linspace(-2*TAU,2*TAU,70)], .016, pale)
     lip = hook - UP*1.09
-    strand([hook, lip + UP*.35], .015, pale)
+    for k in range(3):
+        strand([hook - UP * .74*t + .016 * (side*math.cos(a)+front*math.sin(a))
+                for t in np.linspace(0, 1, 70) for a in [t*7*TAU+k*TAU/3]], .014, pale if k else flax)
     for j in range(12):
         d = side*math.cos(j*TAU/12)+front*math.sin(j*TAU/12)
         if j % 4 == 0:
             strand([lip+UP*.35, lip+d*.29], .017, pale)
-        strand([lip+d*.29, lip+d*.25-UP*.19, lip+d*.12-UP*.36], .019, "#854425")
+        strand([lip + d * (.29 - .165*t*t) - UP*.36*t for t in np.linspace(-.08,1,15)], .020, "#693616")
     for j in range(10):
         r = .29 - .165*(j/9)**2
-        strand([lip-UP*j*.039+(side*math.cos(a)+front*math.sin(a))*(r+.011*math.sin(a*6+j*math.pi))
-                for a in np.linspace(0,TAU,60)], .024, "#da8830" if j%3 else "#ad4f25")
+        strand([lip-UP*j*.039+(side*math.cos(a)+front*math.sin(a))*(r+.033*math.cos(a*6+j*math.pi))
+                for a in np.linspace(0,TAU,97)], .020, "#da8830" if j%3 else "#ad4f25")
+    # A pair of twisted reeds binds the cut uprights at the rim.
+    for phase in (0, math.pi):
+        strand([lip + (side*math.cos(a)+front*math.sin(a))*(.29+.014*math.sin(a*16+phase))
+                + UP*(.018+.014*math.cos(a*16+phase)) for a in np.linspace(0,TAU,145)], .016, pale)
     # Wind-blown split pennant lashed to the lift.
     mast = base + UP*.86
     strand([base, mast], .032, flax)
@@ -802,7 +808,7 @@ if __name__ == "__main__":
         "clover_far": clover_patch(8, 9, 1.4, 3.6, .95, 2.2, 4, 2),
         "clover_giant_a": clover(51, 6.2, 2.7, .42, 35, 12), "clover_giant_b": clover(52, 5.0, 2.3, .55, 35, 12, 4), "clover_giant_c": clover(53, 7.4, 2.9, .30, 35, 12),
         "gobo": gobo(61), "reed_a": reed(62, 3.6, False), "reed_b": reed(63, 3.9, True), "lily": lily(64, 1.5, False), "lily_flower": lily(65, 1.5, True),
-        "grass_a": grass(11, 13, 4.4, .12, .45, 10), "grass_b": grass(12, 10, 3.1, .10, .35, 9), "grass_c": grass(13, 14, 1.1, .035, .35, 5),
+        "grass_a": grass(11, 13, 4.4, .12, .45, 10), "grass_b": grass(12, 10, 3.1, .10, .35, 9), "grass_c": grass(13, 14, 1.1, .035, .35, 10),
         "broad_a": rosette(71, 9, 2.3, .25, ("#3f6a35", "#86ad4c", "#cfe08c")), "broad_b": rosette(72, 7, 1.5, .30, ("#4c7a34", "#a4c257", "#e0e8a0")),
         "plum_a": rosette(73, 8, 1.9, .22, ("#433048", "#80536d", "#b88188"), (.6, 1.2), .05), "plum_b": rosette(74, 7, 1.1, .26, ("#483449", "#915e73", "#c88e89"), (.5, 1.0), .05),
         "shrooms_a": mushroom_ring(75, 6, 1.1, "#a8482a", "#e08a4c", .6, 2.3), "shrooms_b": mushroom_ring(80, 8, .8, "#b07a3a", "#ecc67c", .3, 1.2),
