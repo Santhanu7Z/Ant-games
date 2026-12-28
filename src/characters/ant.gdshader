@@ -89,6 +89,22 @@ vec4 pick(int kind, vec2 uv) {
 	return kind == 2 ? texture(bark_map, uv) : texture(skin_map, uv);
 }
 
+// Overlapping shallow hammer impressions. The stroke centres jitter in rest space.
+float hammer_marks(vec3 p) {
+	vec3 cell = floor(p);
+	vec3 f = fract(p);
+	float pit = 1.0;
+	for (int i = 0; i < 8; i++) {
+		vec3 corner = vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2));
+		vec3 seed = fract((cell + corner) * vec3(0.1031, 0.1030, 0.0973));
+		seed += dot(seed, seed.yzx + 33.33);
+		vec3 offset = fract((seed.xxy + seed.yzz) * seed.zyx) - 0.5;
+		vec3 delta = f - corner - offset * 0.55;
+		pit = min(pit, dot(delta, delta));
+	}
+	return smoothstep(0.01, 0.47, pit) - 0.5;
+}
+
 void fragment() {
 	int kind = clamp(int(kind_wear), 0, 9);
 	float wear = clamp((fract(kind_wear) - 0.05) / 0.9, 0.0, 1.0);
@@ -288,27 +304,71 @@ void fragment() {
 	if (ember) {
 		// Oxidised copper and soot scatter highlights across the beaten plates.
 		ROUGHNESS = max(ROUGHNESS, kind == 0 ? 0.49 : 0.56);
-		SPECULAR *= 0.52;
+		SPECULAR *= 0.29;
+		// Keep glancing reflections on the limbs below the bloom threshold.
+		RIM *= 0.18;
+		if (kind == 0) {
+			col *= vec3(0.85, 0.93, 0.98);
+		}
 		if (kind == 7) {
 			CLEARCOAT = 0.0;
 			col *= 0.23;
 			BACKLIGHT = vec3(0.0);
-			EMISSION = COLOR.rgb * vec3(1.25, 2.1, 1.2) + flash.rgb * flash.a;
+			EMISSION = COLOR.rgb * vec3(1.18, 1.86, 1.15) + flash.rgb * flash.a;
 		} else {
-			float sky = 0.6 + 0.4 * max(NORMAL.y, 0.0);
-			EMISSION += (COLOR.rgb * vec3(0.72, 0.84, 0.91) + vec3(0.027, 0.016, 0.015)) * sky * ao;
-			if (kind == 1) {
-				BACKLIGHT *= 0.18;
-				col *= 0.76 + 0.22 * d.b;
-			} else if (kind == 3) {
-				METALLIC = 0.55;
+			// Small pits in hammered metal, locked to the sculpt and filtered at distance.
+			vec3 stamp = rest * 28.0;
+			float relief = hammer_marks(stamp) * (1.0 - smoothstep(0.38, 1.1, length(fwidth(stamp))));
+			bool metal = kind == 0 || kind == 3;
+			if (metal) {
+				float strength = kind == 0 ? 0.20 : 0.48;
+				vec3 slope = ca * dFdx(relief) + cb * dFdy(relief);
+				NORMAL = normalize(NORMAL + slope * strength * inversesqrt(max(dot(ca,ca) + dot(cb,cb), 1e-12)));
+				ROUGHNESS = clamp(0.61 + relief * 0.16, 0.52, 0.74);
+				METALLIC = kind == 3 ? 0.37 : 0.25;
+				col *= vec3(0.82, 1.02, 1.12) * (1.0 + relief * 0.30);
+			} else if (kind == 1 || kind == 6) {
+				BACKLIGHT *= 0.05;
+				RIM *= 0.22;
+				col *= 0.64 + 0.44 * d.b;
 			}
+			// Only the charred match carries a heat mask in the husk channel.
+			if (kind == 8) {
+				EMISSION += mix(vec3(0.40, 0.038, 0.003), vec3(1.52, 0.39, 0.025), wear) * wear;
+			}
+			// Broad sky and ground reflections keep the shaded plates and jaw readable.
+			vec3 world_n = mat3(INV_VIEW_MATRIX) * NORMAL;
+			vec3 bounce = mix(vec3(0.49, 0.35, 0.32), vec3(0.95, 1.18, 1.42), world_n.y * 0.5 + 0.5);
+			float wrap = smoothstep(-0.7, 0.95, dot(world_n, normalize(vec3(-0.6, 0.65, -0.35))));
+			EMISSION += (col * bounce * (0.72 + wrap) + vec3(0.026, 0.019, 0.021)) * ao;
+			if (metal) {
+				vec3 ray = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+				float sky = smoothstep(0.02, 0.46, ray.y) * (1.0 - smoothstep(0.52, 0.96, ray.y));
+				vec3 tint = mix(vec3(0.65, 0.70, 0.86), sqrt(max(col, vec3(0.0))), 0.46);
+				EMISSION += tint * sky * ao * (kind == 3 ? 0.20 : 0.082) * (1.0 + relief);
+			}
+		}
+		// Discard invalid samples from degenerate texture gradients on thin edges.
+		if (any(isnan(NORMAL)) || any(isinf(NORMAL))) {
+			NORMAL = VIEW;
+		}
+		if (any(isnan(col)) || any(isinf(col))) {
+			col = COLOR.rgb;
+			ROUGHNESS = 0.72;
+		}
+		if (any(isnan(EMISSION)) || any(isinf(EMISSION))) {
+			EMISSION = vec3(0.0);
 		}
 	}
 	if (lacquer) {
 		// Broad reflections on the oiled shell and pitted steel of the nail.
 		ROUGHNESS = max(ROUGHNESS, kind == 0 ? 0.52 : 0.61);
-		SPECULAR *= 0.35;
+		SPECULAR *= 0.29;
+		// Keep glancing reflections on the limbs below the bloom threshold.
+		RIM *= 0.18;
+		if (kind == 0) {
+			col *= vec3(0.85, 0.93, 0.98);
+		}
 		if (kind == 0) {
 			CLEARCOAT_ROUGHNESS = 0.66;
 			EMISSION += COLOR.rgb * vec3(0.65, 0.73, 0.83) * mix(0.5, 1.0, ao);

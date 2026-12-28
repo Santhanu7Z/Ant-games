@@ -198,7 +198,11 @@ class Clips:
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.1, -0.7, -0.6), (-1, 0, 0), (0.8, -0.1, 0.9)
         if "match_grip" in y and not run:
             # Keep the lower fist folded in while the upper arm swings wide.
-            p["arm_l"] = (0.60, -0.61, -0.18 + 0.38 * c)
+            add(p, "hips", (0.018 * s1, 0.005 * ph, 0))
+            add(p, "chest", (1.5 * ph, -8 * c, -3 * s1))
+            add(p, "head", (0, 5 * c, 1.5 * s1))
+            p["arm_l"] = (0.56, -0.61 + 0.10 * c, -0.18 + 0.54 * c)
+            p["grip_l"] = 0.18
             p["low_l"] = (0.18, -0.24, -0.47 - 0.16 * c)
             p["low_l_f"] = (-0.42, -0.74, -0.24)
         if y.get("salute") and not run:
