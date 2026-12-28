@@ -224,3 +224,19 @@ The independent visual judge passed the new **binding** insert at 1280×720 in G
 Preserve the loop through the upper button eye, three twisted plies and frayed silhouette. The bench uses carved knots and aligned grain. The axle has peeled bark, a bevelled end and amber bounce. Sawdust catches a short beam over the hub. Focus follows the workpiece only when nearby and facing it. S3 still needs stronger separation from the shelf and thimble, leaf margins with irregular seams and a shaded left edge.
 
 All 54 checks passed across environment, wake, dandelion hill, pond mirror and shared materials. No script errors. All 206 models passed scale. Both Forward+ captures completed without errors. The headless dummy renderer still reports null mesh parameters and the model importer skips a non-finite LOD normal. No captures or caches committed.
+
+### Round 4 checkpoint 7df5a37 · open visual gate
+
+Godot 4.3 Forward+ quality 2, 1280×720, wait=0. The workshop has a lowered foreground mound, layered leaf roof, wound spools and more tarnished steel. The hill has a woven picking basket clear of the sun and a worn approach. All 54 environment, wake, dandelion hill, pond mirror and shared material checks passed without script errors. Scale passed for 206 models. The headless dummy renderer still reports null meshes and the importer skipped a non-finite LOD normal.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|Workshop|8|8|7|7|8|8|7|7|9|8|FAIL|
+|Hill|8|8|6|6|8|7|7|7|8|7|FAIL|
+|Ground|8|8|7|7|8|8|7|—|8|7|FAIL|
+|Wide|7|7|6|6|7|7|7|—|7|7|FAIL|
+|Home|7|8|7|6|7|8|7|6|8|7|FAIL|
+|Nest|7|8|6|6|7|8|7|6|8|7|FAIL|
+|Binding|8|8|7|7|8|8|7|—|9|8|FAIL|
+
+The earlier binding approval applies only to fd8a8bf. The new review flagged the hanging cord loop and spool grain. Keep the six seed heads, fungus comb and S1 roofs intact. The judge flagged paired pennants at home and a silhouette crossing the cyan cap in the nest. Wide remains provisional at (4, 8.1, 16) toward (-203, 185, -265), 73°. The ascent needs to read against the oak and house before cinematic use.
