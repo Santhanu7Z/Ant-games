@@ -72,13 +72,13 @@ def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0
 def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb56")):
     m = Mesh(seed)
     g = m.rng
-    if na > 20:
+    if na > 30:
         na, nr = 53, 16
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
     spine = [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top]
     r0, r1 = .03 * L + .018, .016 * L + .010
-    stem(m, spine, r0, r1, *((16, 34) if na > 20 else (10, 14) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
-    if na > 20:  # fine hairs that catch the light on the big foreground stems
+    stem(m, spine, r0, r1, *((16, 34) if na > 30 else (10, 14) if na > 10 else (5, 5) if na > 6 else (4, 4) if na > 4 else (3, 3)))
+    if na > 30:  # fine hairs that catch the light on the big foreground stems
         g2 = np.random.default_rng(seed + 900)
         path = curve(spine, 34)
         for i in range(150):
@@ -548,7 +548,7 @@ def dandelion(seed, h, puff, harvest=False):
             for axis in (s, t):
                 b = len(m.v)
                 foot = top + d * .14
-                m.v += [foot-axis*.010, foot+axis*.010, p+axis*.006, p-axis*.006]
+                m.v += [foot-axis*.010, foot+axis*.010, p+axis*.008, p-axis*.008]
                 m.c += [np.append(rgb(c), .95) for c in ("#aa9462", "#aa9462", "#eee2ca", "#eee2ca")]
                 m.f.append((b,b+1,b+2,b+3))
                 m.uv.append([NEUTRAL]*4)
@@ -557,7 +557,7 @@ def dandelion(seed, h, puff, harvest=False):
             for k in range(17):
                 q = k / 17 * TAU + i * 1.37
                 e = s * math.cos(q) + t * math.sin(q)
-                sd = np.cross(d, e) * .011
+                sd = np.cross(d, e) * .014
                 b = len(m.v)
                 mid = p + e*.079 + d*R*.124
                 tip = p + e*(.20 + .035 * math.sin(k * 5 + i)) + d*R*.17
@@ -587,7 +587,7 @@ def parachute(seed):
     m.tube([v3(0, -.60, 0), v3(0, -.50, 0), v3(0, -.40, 0)], [.006, .022, .006], "plant", "#8a6a3c", None, 5, 4, alpha=.3)
     for k in range(22):
         q, r = k / 22 * TAU, .26 * m.rng.uniform(.85, 1.1)
-        e, sd = v3(math.cos(q), .42 + .25 * (k % 2), math.sin(q)), v3(-math.sin(q), 0, math.cos(q)) * .006
+        e, sd = v3(math.cos(q), .42 + .25 * (k % 2), math.sin(q)), v3(-math.sin(q), 0, math.cos(q)) * .009
         b = len(m.v)
         m.v += [-sd, sd, e * r]
         m.c += [np.append(rgb("#fffaf0"), .9)] * 3
@@ -814,7 +814,7 @@ def far_grass(seed, n, h, spread):
 if __name__ == "__main__":
     out = {
         "clover_a": clover(1, 3.4, 1.25, .28, 33, 10), "clover_b": clover(2, 2.4, .95, .4, 33, 10), "clover_c": clover(3, 4.4, 1.5, .16, 35, 11, 4),
-        "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9, 15, 6), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1, 15, 6),
+        "clover_mid_a": clover_patch(4, 7, .7, 1.9, .5, .9, 21, 9), "clover_mid_b": clover_patch(5, 9, .5, 1.5, .42, 1.1, 21, 9),
         "clover_low_a": clover_patch(6, 9, .12, .5, .2, .55, 13, 6, ("#41672b", "#7a9c44")), "clover_low_b": clover_patch(7, 6, .1, .36, .16, .4, 13, 6, ("#41672b", "#7a9c44")),
         "clover_far": clover_patch(8, 9, 1.4, 3.6, .95, 2.2, 4, 2),
         "clover_giant_a": clover(51, 6.2, 2.7, .42, 35, 12), "clover_giant_b": clover(52, 5.0, 2.3, .55, 35, 12, 4), "clover_giant_c": clover(53, 7.4, 2.9, .30, 35, 12),

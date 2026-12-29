@@ -80,7 +80,10 @@ func _carpet() -> void:
 			continue
 		var roll := rng.randf()
 		if roll < 0.62 or d < 0.0:
-			low.add(_pick(["moss_a", "moss_b"]), _pose(p, rng.randf_range(0.7, 1.5) * (0.75 if d < 0.0 else 1.0), 0.3, 0.05, 1.0), _tint(0.9))
+			var moss := _pick(["moss_a", "moss_b"])
+			if p.distance_squared_to(Vector2(10.7, 13.0)) < 10.0:
+				moss = _m("moss_mat_a")
+			low.add(moss, _pose(p, rng.randf_range(0.7, 1.5) * (0.75 if d < 0.0 else 1.0), 0.3, 0.05, 1.0), _tint(0.9))
 		elif roll < 0.93:
 			low.add(_pick(["clover_low_a", "clover_low_b"]), _pose(p, rng.randf_range(0.8, 1.9), 0.2, 0.1, 0.5), _tint())
 		else:
