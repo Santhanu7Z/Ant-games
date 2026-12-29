@@ -78,6 +78,8 @@ void fragment() {
 		float glint = COLOR.a * smoothstep(0.0, 0.5, COLOR.a + (g.r - 0.75) * 0.9) * (0.35 + 0.65 * smoothstep(0.55, 1.0, g.r + (g.b - 0.5) * 0.5));
 		// Each feather keeps its own shade under the colour: dark at the root, bright at the rim.
 		hue *= contour ? 1.35 * clamp(pow(COLOR.g / 0.16, 1.4), 0.30, 2.0) * (0.88 + g.b * 0.24) : 1.0;
+		base *= mix(1.0, 0.80, smoothstep(0.35, 1.0, 0.5 - 0.5 * dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)) * (contour || kind == 0 ? 1.0 : 0.0));      // the belly keeps its own shade
+		base *= kind == 0 ? 0.86 : 1.0;      // down between feathers lies in their shade
 		if (kind == 0) {      // bare skin between the feathers stays dark
 			hue = vec3(0.045, 0.05, 0.06);
 		}
@@ -115,10 +117,7 @@ void fragment() {
 	// down, so the shaded side keeps its form instead of going flat and blue.
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	float below = 0.5 - 0.5 * dot(NORMAL, up);
-	EMISSION = base * (kind == 3 || bare ? vec3(kind == 3 ? 0.22 : 0.03) : mix(0.07, 0.50, below * below) * vec3(1.25, 1.0, 0.76));
-	if (kind == 0 && !bare) {
-		EMISSION += base * 0.06;      // what shows between feathers is down, not a hole
-	}
+	EMISSION = base * (kind == 3 || bare ? vec3(kind == 3 ? 0.22 : 0.03) : mix(0.07, 0.40, below * below) * vec3(1.25, 1.0, 0.76));
 	// Low sun shows through the flight feathers.
 	if (kind == 1 && UV2.x < 0.02) {
 		BACKLIGHT = base * 1.25 * vec3(1.0, 0.80, 0.58) * (0.25 + 0.75 * UV.y) * clamp(1.0 + UV2.y, 0.0, 1.0);

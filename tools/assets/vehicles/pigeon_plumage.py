@@ -142,7 +142,7 @@ def wing(coat, cards, skin, skin_w, side):
 
     first = len(coat.out["pos"])
     # Quills. Ten primaries fan from the hand, then the secondaries, then tertials against the flank.
-    for s in np.linspace(-.15, 1, QUILLS + 5):
+    for s in np.linspace(-.10, 1, QUILLS + 3):
         r, e = root(s), tip(s)
         outer = float(step(.60, .92, s))
         e = r + (e - r) * (1.0 + .16 * outer + .10 * (1 - step(-.15, .02, s))) * rng.uniform(.965, 1.03)
@@ -211,7 +211,7 @@ def wing(coat, cards, skin, skin_w, side):
                 rise = np.minimum(rise, .0008)
             rise = Curve(row, rise[:, None], 3.0)
             for i, (a, s, n, base, r, e, _) in zip(row, plan):
-                if a > .86 and c < .45 or over > 0 and (c < .7 and a > .82 or c < .9 and a > .91):                          # past the wrist the edge lies clean
+                if a > .86 and c < .45 or over > 0 and (c < .7 and a > .82 or c < .9 and a > .86 or a > .92):                          # past the wrist the edge lies clean
                     continue
                 e = e + n * rise(i)[0]
                 near = np.argsort(((skin - base) ** 2).sum(1))[:10]

@@ -32,7 +32,7 @@ DIR = os.path.join(HERE, "../../../assets/models/vehicles")
 SOURCE = os.path.join(HERE, "source/White_Pigeon.glb")
 LENGTH = 33           # bill to tail. A rock dove is twice as wide as it is long; the source is 2.7 times
 ARM, QUILL = .62, .84 # so its wing bones are shortened outward by this, its flight feathers less, and their breadth not at all
-SHANK = .015          # added below the knee, rig units
+SHANK = .026          # added below the knee, rig units
 CENTRE = np.array([0.0, 0.065, 0.0])     # in the rig's own units
 
 
@@ -473,8 +473,11 @@ def bill(part):
          ["beak_001_B", "beak_001_B", "beak_002_B", "beak_002_B"], dark, 22, 14, .62)
     # The feathered chin runs forward under the root of the lower half and moves with it.
     mouth_end = len(part["pos"])
-    tube(part, [[0, .0935, .0850], [0, .0898, .0920], [0, .0890, .0990], [0, .0893, .1050]], [.0006, .0046, .0043, .0008],
-         ["head", "beak_001_B", "beak_001_B", "beak_001_B"], lambda t: (mix(SLATE, BLUE, .15) * .85, 1.0), 24, 16, .72, bare=0.0)
+    tube(part, [[0, .0925, .0800], [0, .0900, .0895], [0, .0893, .0985], [0, .0893, .1050]], [.0044, .0062, .0050, .0008],
+         ["head", "head", "beak_001_B", "beak_001_B"], lambda t: (mix(SLATE, BLUE, .15) * .85, 1.0), 24, 16, .72, bare=0.0)
+    # The cheek is solid behind the corner of the mouth: open, no daylight shows through.
+    tube(part, [[0, .0935, .0830], [0, .0932, .0900], [0, .0932, .0990]], [.0050, .0064, .0052],
+         ["head"] * 3, lambda t: (mix(SLATE, BLUE, .15) * .85, 1.0), 14, 16, .80, bare=0.0)
     # Inside the gape it is raw red.
     lips = mouth_end - start
     facing, p = part["nor"][start:mouth_end, 1], part["pos"][start:mouth_end]

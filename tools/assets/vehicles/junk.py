@@ -452,7 +452,7 @@ def cocktail_stick(p):
         y = y1
     turned(np.concatenate([[2.50], [q[0] for q in fine if q[0] > 2.505]]), birch)
     # Frill: strips cut in film, curled over a blade, held by a thread collar.
-    for i in range(150):
+    for i in range(84):
         t = i * 2.39996
         d, w = V(math.cos(t), 0, math.sin(t)), V(-math.sin(t), 0, math.cos(t))
         L, lift = p.rng.uniform(.18, .50), p.rng.uniform(.10, 1.1)
@@ -464,7 +464,7 @@ def cocktail_stick(p):
             out = .05 + L * (.62 * k + .10 * math.sin(th * 1.6))
             up = L * (lift * math.sin(k * 2.2) * .9 - .55 * k * k) + .04 * math.cos(th * 2.2) * k
             tw = k * turn
-            strip.append([V(0, y0 + up, 0) + d * out + (w * math.cos(tw) + V(0, 1, 0) * math.sin(tw)) * h * .0085 * (1 - .75 * k) for h in (-1, 0, 1)])
+            strip.append([V(0, y0 + up, 0) + d * out + (w * math.cos(tw) + V(0, 1, 0) * math.sin(tw)) * h * .0165 * (1 - .7 * k) for h in (-1, 0, 1)])
         p.grid(strip, "frill", tone, closed=False, uvscale=(.1, .4))
     p.lash(V(0, 2.665, 0), V(1, 0, 0), V(0, 0, 1), .072, .072, 4, .013, tail=False)
     block(p, V(0, .05, 0), V(.30, .20, .28))

@@ -32,7 +32,7 @@ const MATERIALS := {
 	"rubber": ["painted", 1.25, 0.0, 0.5],
 	"pencil": ["moulded", 1.7, 0.0, 0.16, "dull"],
 	"ferrule": ["steel", 1.4, 0.12, 0.5, "dull"],
-	"brass": ["", 0.42, 0.75, 0.0],
+	"brass": ["steel", 0.9, 0.75, 0.30, "wrapped"],
 	"tin": ["tin", 1.45, 0.45, 0.6, "dull"],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
 	"turned": ["moulded", 1.7, 0.0, 0.6],
@@ -83,6 +83,7 @@ static func material(kind: String) -> Material:
 	match option[0]:
 		"leaf":
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.disable_receive_shadows = kind == "wingskin"      # light comes straight through it, so its own veins never shade it in steps
 			m.backlight_enabled = true
 			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.95, 0.84, 0.58) if kind == "wingskin" else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
 		"plastic":   # thin moulded plastic: light comes through it
@@ -132,7 +133,7 @@ static func material(kind: String) -> Material:
 			m.metallic_specular = 0.22
 		"wrapped":   # projected from three sides, so no pole pinches it
 			m.uv1_triplanar = true
-			m.uv1_scale = Vector3.ONE * 1.6
+			m.uv1_scale = Vector3.ONE * (2.6 if kind == "brass" else 1.6)
 		"shade":
 			m.albedo_color = Color(option[1])
 		"tint":
@@ -205,9 +206,11 @@ static func pickup(id: String, model: Node3D, flat: bool) -> Node3D:
 	elif LYING.has(id):
 		model.basis = Basis(Quaternion(Vector3.UP, LYING[id]))
 		if id == "pencil":      # rolled on to two of its struts, its point on the ground
-			model.basis = Basis(Vector3.RIGHT, -0.058) * model.basis * Basis(Vector3.UP, 4.887)
+			model.basis = Basis(Vector3.RIGHT, -0.110) * model.basis * Basis(Vector3.UP, 4.887)
 	var box := bounds(model)
 	model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	if id == "pencil":      # the box counts the loose ends of its thread, which bend under the weight
+		model.position.y -= 0.07
 	holder.set_meta("size", box.size)
 	return holder
 
