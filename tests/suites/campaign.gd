@@ -9,7 +9,13 @@ const Saves = preload("res://src/saves.gd")
 const GameOver = preload("res://src/ui/game_over.gd")
 const DT := 1.0 / 60.0
 
+## "Not yet" before the first race must not bring up the last race's speech.
+func _waits(t) -> void:
+	var script: Array = preload("res://src/mission/scenes_race.gd").SCENES.rematch
+	t.check(script[0].get("if", []) == ["!first_race", "!carts_won"] and script[0].to == "ready", "waiting at the first grid only repeats the start")
+
 func run(t, tree) -> void:
+	_waits(t)
 	_sabotage(t)
 	_pigeon(t)
 	_saves(t)
@@ -100,13 +106,13 @@ func _saves(t) -> void:
 		Saves.checkpoint(campaign, dir)
 	campaign.save_campaign(Saves.latest(dir))
 	var found := Saves.listed(dir)
-	t.check(found.size() == 1 + Saves.KEPT and found[0].text.begins_with("Latest") and found[1].text.begins_with("Before race 7"), "Load Game offers the latest save and recent races, newest first")
+	t.check(found.size() == 1 + Saves.KEPT and found[0].name.begins_with("Latest") and found[1].name.begins_with("Before race 7"), "Load Game offers the latest save and recent races, newest first")
 	campaign.races = 3
 	Saves.checkpoint(campaign, dir)
-	t.check(Saves.listed(dir)[1].text.begins_with("Before race 4"), "racing again from an old save drops the later ones")
+	t.check(Saves.listed(dir)[1].name.begins_with("Before race 4"), "racing again from an old save drops the later ones")
 	campaign.land = 0
 	campaign.save_campaign(Saves.latest(dir))
-	t.check(not Saves.listed(dir)[0].text.begins_with("Latest"), "a fallen colony is not offered")
+	t.check(not Saves.listed(dir)[0].name.begins_with("Latest"), "a fallen colony is not offered")
 	for file in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir.path_join(file))
 	var kept := Quest.modernise({"started": true, "hitched": false, "parked": [3, -4]})

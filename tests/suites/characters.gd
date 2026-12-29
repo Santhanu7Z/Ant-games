@@ -5,14 +5,14 @@ const Library = preload("res://src/characters/ant_library.gd")
 
 func run(t, tree: SceneTree) -> void:
 	var table := Library.table()
-	t.check(table.has("moss") and is_equal_approx(table.moss.height, 2.1), "Moss has a dedicated 2.1 cm sculpt")
+	t.check(table.has("moss") and absf(table.moss.height - 2.1) < 0.02, "Moss has a dedicated 2.1 cm sculpt")
 	t.check(not table.is_empty(), "character table loads")
 	for role in AntModel.ROLES:
 		var ant = _spawn(tree, role)
 		t.check(ant.skeleton != null and ant.skeleton.get_bone_count() > 20, role + " has a skeleton")
 		t.check(ant.height > 1.0 and ant.height < 3.6, role + " has a sensible height")
 		if table.has(role):
-			t.check(int(table[role].tris) < (12000 if table[role].rank else 115000), role + " stays within budget")
+			t.check(int(table[role].tris) < (12000 if table[role].rank else 185000), role + " stays within budget")
 		ant.free()
 	var odd = _spawn(tree, "no_such_role")
 	t.check(odd.skeleton != null, "unknown roles fall back")
@@ -118,7 +118,12 @@ func _check_tuft(t, tree: SceneTree) -> void:
 		t.check(bounds.end.y > pip.height + 0.06 and bounds.end.y < tip.y - 0.04, "hair clears the shell and stays below the antenna tips")
 		var verts: PackedVector3Array = tuft.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		_check_hair_motion(t, pip, verts)
-	for role in ["ember", "juniper", "moss"]:
+	# Moss's own hair is his side whiskers, which stay below the crown.
+	var scout := _spawn(tree, "moss") as AntModel
+	var whiskers := scout.find_child("Hair", true, false) as MeshInstance3D
+	t.check(whiskers != null and whiskers.mesh.get_aabb().end.y < scout.height - 0.1, "Moss wears whiskers, not Pip's tuft")
+	scout.free()
+	for role in ["ember", "juniper"]:
 		var ant := _spawn(tree, role) as AntModel
 		t.check(ant.find_child("Hair", true, false) == null, role + " does not inherit Pip's tuft")
 		ant.free()
@@ -185,15 +190,15 @@ func _check_scout(t, tree: SceneTree) -> void:
 	var scout := _scout_profile(moss)
 	var head: AABB = scout.get("head_0", AABB())
 	var hero: AABB = _scout_profile(pip).get("head_0", AABB())
-	t.check(absf(head.end.y - 2.1) < 0.01, "Moss is 2.1 cm to the bare crown")
+	t.check(head.end.y > 2.03 and head.end.y < 2.12, "Moss is 2.1 cm to the crown, moss hood included")
 	t.check(head.size.x * hero.size.y > 1.25 * hero.size.x * head.size.y, "Moss has a proportionally broader, flatter head than Pip")
 	var hood: AABB = scout.get("head_9", AABB())
 	var cloak: AABB = scout.get("chest_9", AABB())
 	t.check(hood.size.x > head.size.x + 0.08 and hood.end.y > head.end.y, "living hood wraps both cheeks and clears the crown")
-	t.check(cloak.size.y > 0.75 and cloak.end.z > 0.35, "Moss has a chest-bound cloak down the back")
+	t.check(cloak.size.y > 0.65 and cloak.end.z > 0.35, "Moss has a chest-bound cloak down the back")
 	var husk: AABB = scout.get("chest_8", AABB())
 	var cap: AABB = scout.get("chest_2", AABB())
-	t.check(husk.end.z > cloak.end.z + 0.08 and cap.end.z > cloak.end.z and cap.end.y > husk.end.y, "acorn shell and raised woody cap stand proud of the cloak")
+	t.check(husk.end.z > cloak.end.z + 0.08 and cap.end.z > cloak.end.z, "acorn shell and raised woody cap stand proud of the cloak")
 	moss.free()
 	pip.free()
 

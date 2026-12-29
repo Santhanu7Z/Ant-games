@@ -45,12 +45,15 @@ func run(t, tree) -> void:
 
 	# Run up to the last frame: the picture must already be the player's own.
 	# The follow camera eases out for a second or two after loading; the opening
-	# gives it 150, so let it come to rest before comparing.
+	# gives it 150, so let it come to rest before comparing. The film waits: the
+	# last shot is shorter than that and would run out.
+	film.set_process(false)
 	for i in range(240):
 		var held: Transform3D = pip.camera.global_transform
 		await tree.physics_frame
 		if i > 30 and held.origin.distance_to(pip.camera.global_transform.origin) < 0.00001:
 			break
+	film.set_process(true)
 	film.seek(film.duration - 0.1)
 	await tree.process_frame
 	var mine: Transform3D = film.camera.global_transform

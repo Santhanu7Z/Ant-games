@@ -55,6 +55,8 @@ const SCENES := {
 			{"say": "[Not yet]", "to": "end"}]},
 	],
 	"rematch": [
+		# "Not yet" at the first grid: nothing is lost so far, so only the start is repeated.
+		{"if": ["!first_race", "!carts_won"], "who": "thistle", "say": "Drivers, get into your carts.", "to": "ready"},
 		{"if": ["carts_won"], "who": "thistle", "say": "The cart races are over, so no land will change hands. You can all race for fun if you like.", "to": "ready"},
 		{"who": "thistle", "say": "This is the last cart race. The leafcutters have one plot left. If Pip loses, the fire ants take their tree."},
 		{"who": "thistle", "say": "If Pip wins, the leafcutters get back the two plots they lost."},

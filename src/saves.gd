@@ -33,7 +33,7 @@ static func checkpoint(campaign, dir: String = DIR) -> void:
 		if other > race or other <= race - KEPT:
 			DirAccess.remove_absolute(_before(other, dir))
 
-## [{path, text}], newest first. A colony with no land left is not offered.
+## [{path, name, land}], newest first. A colony with no land left is not offered.
 static func listed(dir: String = DIR) -> Array:
 	var names := [[latest(dir), "Latest save"]]
 	var races := _races(dir)
