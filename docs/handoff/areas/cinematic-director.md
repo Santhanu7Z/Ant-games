@@ -1,6 +1,6 @@
 # Cinematic director · Bella v6
 
-35 shots, 150.0 seconds. The 14 caption strings and cue windows in `src/cinematic/opening.gd` follow `docs/NARRATION.md` on audio-composer at `2b353f0`. The local narration document on this branch still describes v4.
+41 shots, 150.0 seconds. The 14 caption strings and cue windows in `src/cinematic/opening.gd` follow `docs/NARRATION.md` on audio-composer at `2b353f0`. The local narration document on this branch still describes v4.
 
 **Integration dependency** — Bring in the complete set of 14 opening recordings from that audio revision together. This source-only cut leaves the old 13 assets in place and suppresses their playback until opening_14 exists. The score is unchanged.
 
@@ -11,39 +11,55 @@
 - The Commander's own fill light is turned down in film (`actor.FILM_FILL`), or he looks pale grey. His approved material is unchanged elsewhere.
 - Not judged yet.
 
+## 29 December · every shot says what she says, and they really fight
+Owner's order (DIRECTION 41). The film was restaged from 9 s on; `raid_shots.gd` is gone.
+- **Places** (`places.gd`, `ground.gd`): shots are played on the real oak, its bough, its stair and the race road. `stage.footing()` is the ground a cast stands on; the bough is measured by ray.
+- **Fights** (`fight.gd`): strikes have a time, a giver and a taker (block, dodge, hit, kill). Between blows a fighter holds a levelled guard; before this he fell back into the relaxed idle, spear upright, and seemed to stand about. Reach is per role, to the point of the weapon. Actors in a fight are played straight from the clips (`actor.fight`), and any `act()` ends that.
+- **Crowds**: Godot 4.3 never refreshes global bone poses outside the tree, so every clip had baked to one standing pose. `kit()` now multiplies the poses itself. `melee()` makes pairs that trade blows and fall.
+- **Fallen**: `actor.lie()` needs a tiny first `advance`, or the clip rewinds and he stands.
+- **Water**: `Fx.wade()` breaks the surface round whoever is in it. Keep it above the knee, or they look as if they stood on it.
+- **Tests**: the cinematic suite now fails when anybody floats, sinks or stands inside somebody, or when crowd clips are all alike. Exceptions are listed in `HELD`.
+- **Look at it moving**: `tests/reel.gd` takes `times=` with `run=1` for strips at the moment of a blow.
+
 ## Shot table
 
 | Seconds | Shot | Stage |
 |---|---|---|
 | 0.0–9.0 | yard | Yard.Morning |
-| 9.0–16.0 | over_the_grass | Yard.Quiet |
-| 16.0–30.0 | descent | Yard.Descent |
-| 30.0–35.6 | drowned | Flood.Drowned |
-| 35.6–41.0 | rescue | Flood.Rescue |
-| 41.0–45.6 | higher_ground | Flood.HigherGround |
-| 45.6–49.2 | settled | Flood.Settled |
-| 49.2–52.6 | take | Flood.Take |
-| 52.6–56.6 | raid_crossroads | Raids.Crossroads |
-| 56.6–62.0 | armies | War.Armies |
-| 62.0–67.4 | joined | War.Joined |
+| 9.0–11.4 | five_colonies | Oak.Five |
+| 11.4–16.0 | the_oak | Oak.Oak |
+| 16.0–23.0 | oak_stair | Oak.Stair |
+| 23.0–30.0 | oak_bough | Oak.Bough |
+| 30.0–33.2 | storm | Flood.Storm |
+| 33.2–37.4 | burrow | Flood.Under |
+| 37.4–42.0 | rescue | Flood.Rescue |
+| 42.0–45.6 | higher_ground | Flood.HigherGround |
+| 45.6–47.4 | they_chose | Siege.Choose |
+| 47.4–50.0 | storming | Siege.Storming |
+| 50.0–52.6 | bottom_step | Siege.Bottom |
+| 52.6–56.6 | on_the_stair | Siege.Steps |
+| 56.6–62.0 | pulled_in | War.PulledIn |
+| 62.0–67.4 | the_fallen | War.Fallen |
 | 67.4–70.0 | everyone | War.Everyone |
-| 70.0–75.8 | commander | War.Commander |
-| 75.8–79.0 | charge | War.Charge |
-| 79.0–81.6 | clash | War.Clash |
-| 81.6–84.0 | father_and_ember | War.Duel |
-| 84.0–88.0 | above_it_all | War.Above |
-| 88.0–92.0 | aftermath | War.Aftermath |
+| 70.0–75.8 | commander | Siege.Commander |
+| 75.8–80.0 | ember_leads | Bough.Leads |
+| 80.0–82.0 | father_and_ember | Bough.Duel |
+| 82.0–84.0 | the_blow | Bough.Blow |
+| 84.0–88.0 | above_it_all | Bough.Above |
+| 88.0–92.0 | aftermath | Bough.Aftermath |
 | 92.0–95.2 | hands | Truce.Hands |
 | 95.2–100.2 | refusal | Truce.Refusal |
-| 100.2–104.4 | carrying | Truce.Carrying |
+| 100.2–102.6 | carrying | Truce.Carrying |
+| 102.6–104.4 | coward | Truce.Coward |
 | 104.4–107.8 | trust | Truce.Trust |
 | 107.8–112.0 | white_petal | Truce.WhitePetal |
 | 112.0–116.8 | signing | Truce.Signing |
-| 116.8–121.4 | truce | Truce.Law |
-| 121.4–125.0 | stakes | Heroes.Stakes |
-| 125.0–126.8 | wheel | Heroes.Wheel |
-| 126.8–131.2 | pip_hero | Heroes.PipHero |
-| 131.2–132.4 | home | Yard.Quiet |
+| 116.8–120.2 | truce | Truce.Law |
+| 120.2–125.0 | ant_games | Race.Games |
+| 125.0–126.8 | cart_race | Race.Off |
+| 126.8–129.0 | pip_hero | Heroes.PipHero |
+| 129.0–131.2 | stakes | Heroes.Stakes |
+| 131.2–132.4 | home | Oak.Home |
 | 132.4–134.0 | rival_onyx | Heroes.Onyx |
 | 134.0–136.6 | rival_vale | Heroes.Vale |
 | 136.6–139.6 | rival_mint | Heroes.Mint |

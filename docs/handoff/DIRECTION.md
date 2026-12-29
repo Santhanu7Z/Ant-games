@@ -43,6 +43,7 @@ Decisions so far, newest last. Later ones win.
 38. The dark Commander is owner-approved without a judge pass (29 December). He is the one in the opening, and he must read dark there.
 39. Driving is never steered for the player (29 December). Holding straight must run off the road and never win; over the edge the cart falls and is set back. Driving should be somewhat harder overall, but winnable.
 40. What stops Pip must be visible, and what looks solid must be solid: lily pads, stairs, walls (29 December).
+41. The film shows the very thing being said: the tree when she says tree, the branches when they fight in the branches. War means blows that land, not ants standing about. Nobody clips through anything or floats (29 December).
 
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.
