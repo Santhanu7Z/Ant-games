@@ -274,9 +274,9 @@ def glow_mushroom(m, x, z, h, warm, y=0.0):
     m.tube([v3(x, y, z), v3(x + .06 * h, y + h * .5, z), v3(x, y + h, z)], [h * .10, h * .06], "plant", "#e6d9bd", "#b8a888", 9, 7, alpha=.6)
     prof = [(.06, .92), (.25, .905), (.40, .90), (.44, .94), (.43, .99), (.37, 1.10), (.27, 1.19), (.14, 1.255), (.001, 1.28)]
     k = Mesh(1)
-    gills(k, .43 * h, .985 * h, .935 * h, .09 * h, 28, "#8a7c60", "#f2ead0")
+    gills(k, .414 * h, .93 * h, .907 * h, .086 * h, 42, c0, c1, "glowcap")
     for i in range(9):
         a, t = i * 2.4, .1 + .32 * ((i * .618) % 1)
         k.blob((t * h * math.cos(a), h * (1.275 - 1.15 * t * t), t * h * math.sin(a)), (.024 * h,) * 3, "cap", "#fff6de", None, 6, 3, .3)
     m.add(k, (x, y, z))
-    m.lathe([(q * h, t * h) for q, t in prof], "glowcap", c0, 26, (x, y, z), col_fn=lambda a, yy, r, n: mix(c1, c0, min(1, max(0, (yy / h - .9) * 2.6))))
+    m.lathe([(q * h, t * h) for q, t in prof], "glowcap", c0, 48, (x, y, z), col_fn=lambda a, yy, r, n: mix(c1, c0, min(1, max(0, (yy / h - .9) * 2.6))))

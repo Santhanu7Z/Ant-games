@@ -64,7 +64,9 @@ func _ready() -> void:
 		var x := along.normalized()
 		var z := x.cross(Vector3.UP).normalized()
 		var b := Basis(x, z.cross(x), z)
-		kit.place(self, kit.mesh(&"settlement", &"bunting"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 7.5, 1, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
+		# The higher span is tied tighter. Its end points stay on the same posts.
+		var drop := 0.73 if along.x < 0.0 else 1.0
+		kit.place(self, kit.mesh(&"settlement", &"bunting"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 7.5, drop, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
 	var clover_shapes := {}
 	for c in CANOPY:
 		var mesh: Mesh = kit.mesh(&"foliage", c[0])

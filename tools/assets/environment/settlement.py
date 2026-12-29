@@ -77,6 +77,9 @@ def nest():
         c = mix(c, "#f3ead2", min(1, .75 * lip + max(0, fbm(p, 2.1, 2, 30)) * 1.3))  # white threads thicken on the ridges
         comb.c[i] = np.append(mix(c, "#2e2114", min(.92, press * 1.1)), 1.0)
     front = [p for p in comb.v if p[0] > -1.1 + .5 * abs(p[2])]
+    # Draw the lower centre of the comb back into the tunnel, leaving
+    # the raised shelves on either side. Move the mycelium with it.
+    garden = len(m.v)
     m.add(comb)
     for i in range(420):  # chewed leaf, some still green
         p = front[g.integers(len(front))]
@@ -89,6 +92,9 @@ def nest():
     for i in range(30):
         p = front[g.integers(len(front))]
         fungus(m, p + v3(.03, 0, 0), .09 + .26 * g.random() ** 2, rot("z", -16), g.random() < .66, i)
+    for v in m.v[garden:]:
+        recess = math.exp(-((v[2] - .06) / .55)**4 - (v[1] / 1.04)**4)
+        v[0] -= .63 * recess
     for x, z, h, warm in ((1.5, 1.05, .75, 0), (1.9, 1.28, .48, 0), (1.35, -1.12, .62, 1), (1.85, -1.3, .40, 1), (.9, -1.0, .9, 0)):
         # Curl the rim, veil flecks and gills together, keeping the foot planted.
         start = len(m.v)
@@ -99,7 +105,7 @@ def nest():
             a = math.atan2(dz, dx)
             rim = min(1, math.hypot(dx, dz) / (.44 * h)) ** 2
             t = max(0., v[1]/h)
-            v[1] += rim * h * (.19 * math.sin(a + phase) + .069 * math.cos(4 * a + phase))
+            v[1] += rim * h * (.096 * math.sin(a + phase) + .034 * math.cos(4 * a + phase))
             v[1] -= h * max(0, t-.93) * (.26 + .15*math.cos(phase))
             v[0] += dx * .63 * max(0.,1-2*t)**2
             v[2] += dz * .63 * max(0.,1-2*t)**2 + h*.12*math.sin(t*3+phase)*t
@@ -141,10 +147,19 @@ def nest():
         m.sheet(cut, 26, 4, "plant", lambda u, v: np.append(mix(cb, ca, v), .6), lambda u, v: (.5 + .25 * (1 + v * math.cos(u * TAU)) * .5 + .12, .5 + v * .45 * math.sin(u * TAU)))
     # Bent plank walk and lashed rails.
     for i in range(8):
+        first_board = len(m.v)
         x = 2.1 + i * .40
         m.plank((x + g.uniform(-.05, .05), .06 + g.uniform(0, .03), -1.15 + g.uniform(-.15, .1)), (x + g.uniform(-.07, .07), .06 + g.uniform(0, .03), 1.15 + g.uniform(-.1, .15)), .36, .09, "wood", "#a87a4c", "#6b4a30", UP, .05)
+        # Bend grain around old knots along the grain of each board.
+        for k in range(first_board, len(m.v)):
+            v = m.v[k]
+            dx, dz = v[0]-x-.046*math.cos(i*3), v[2]-.63*math.sin(2.2*i)
+            radius = math.hypot(dx/.071, dz/.135)
+            ring = math.exp(-radius*radius*.48)
+            v[1] -= .017 * ring
+            m.c[k][:3] *= 1 - ring * (.44 + .32*math.cos(13*radius))
         for side in (-1, 1):
-            m.blob((x, .121, side * .91), (.05, .027, .05), "wood", "#603921", "#3b2015", 10, 6, .07, seed=i)
+            m.blob((x + .036*math.cos(i+side), .110, side * .91), (.05, .027, .05), "wood", "#603921", "#3b2015", 10, 6, .07, seed=i)
     for sd in (-1, 1):
         tops = []
         for i in range(3):
