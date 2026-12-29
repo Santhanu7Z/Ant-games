@@ -123,6 +123,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_buffered = JUMP_BUFFER
 
 func _look(by: Vector2) -> void:
+	pivot.looked(by)
 	yaw = wrapf(yaw - by.x, -PI, PI)
 	pitch = clampf(pitch - by.y, -0.95, 0.28)
 
@@ -199,6 +200,8 @@ func _physics_process(delta: float) -> void:
 	_move(delta)
 	_animate(delta)
 	_recover(delta)
+	if can_move and locked_on():
+		yaw = pivot.lock_yaw(yaw, global_position, _lock.global_position, delta)
 	pivot.yaw = yaw
 	pivot.pitch = pitch
 	pivot.sneaking = sneaking

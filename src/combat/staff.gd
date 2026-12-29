@@ -39,6 +39,9 @@ const SLOW_SECONDS := 0.14      # real time, not game time
 const STOP_LIGHT := 0.04
 const STOP_FINISHER := 0.055
 const STOP_HEAVY := 0.065
+## A charged blow that lands leaves the creature open this long.
+const HEAVY_STAGGER := 1.0
+const HEAVY_SHOVE := 5.0
 const HURT_TIME := 0.38
 const HURT_SAFE := 0.75
 
@@ -63,6 +66,7 @@ var _boost := 1.0               # carried by the swing in progress
 var _threats: Array = []        # creatures that could reach Pip when the roll began
 var _rewarded := false
 var _slowed := false
+var _slow_id := 0          # tells a stale restore timer from the live one
 
 func _change(next: int) -> void:
 	act = next
@@ -229,13 +233,26 @@ func _slow() -> void:
 	if _slowed:
 		return
 	_slowed = true
+	_slow_id += 1
+	var id := _slow_id
 	var before := Engine.time_scale
 	var slow := before * SLOW_FACTOR
 	Engine.time_scale = slow
 	body.get_tree().create_timer(SLOW_SECONDS, true, false, true).timeout.connect(func() -> void:
-		if is_equal_approx(Engine.time_scale, slow):
-			Engine.time_scale = before
-		_slowed = false)
+		if _slowed and id == _slow_id:
+			_slowed = false
+			if is_equal_approx(Engine.time_scale, slow):
+				Engine.time_scale = before)
+
+## Cut the slow motion short: the fight is being reset or the scene left, and
+## the restore timer may never reach a staff that is gone.
+func _end_slow() -> void:
+	if _slowed:
+		_slowed = false
+		Engine.time_scale = 1.0
+
+func _exit_tree() -> void:
+	_end_slow()
 
 func flinch(from: Vector3) -> void:
 	charge = 0.0
@@ -251,6 +268,7 @@ func fall() -> void:
 	body.visual.play_action(&"fall")
 
 func clear() -> void:
+	_end_slow()
 	charge = 0.0
 	empowered = 0.0
 	_boost = 1.0
@@ -337,13 +355,8 @@ func _connect() -> void:
 		if heavy or finisher:
 			body.punch(1.0 if heavy else 0.6)
 
-## A charged blow shoves a living creature back and breaks off its wind-up.
+## A charged blow shoves a living creature back and leaves it open.
 func _stagger(creature: Node3D) -> void:
-	if creature.state == creature.State.DEAD:
-		return
 	var away: Vector3 = creature.global_position - body.global_position
 	away.y = 0.0
-	creature.set("_push", away.normalized() * 5.0)
-	if creature.state == creature.State.WINDUP:
-		creature.call("_enter", creature.State.STALK)
-		creature.model.play(&"hurt", 0.35, 1.0, 0.05)
+	creature.stagger(away.normalized() * HEAVY_SHOVE, HEAVY_STAGGER)

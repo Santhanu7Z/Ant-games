@@ -9,7 +9,7 @@ const HOME_RADIUS := 14.0
 ## walk_ref / run_ref: ground speed at which each gait clip plays at normal rate.
 const DATA := {
 	&"scorpion": {
-		"title": "Scorpion", "model": "res://assets/models/creatures/scorpion.glb", "threat": 4, "xp": 90,
+		"title": "Scorpion", "voice": 0.72, "model": "res://assets/models/creatures/scorpion.glb", "threat": 4, "xp": 90,
 		"health": 150.0, "armour": 6.0, "poise": 40.0, "damage": 58.0, "knock": 6.5,
 		"radius": 0.95, "walk": 1.5, "stalk": 1.9, "chase": 4.5, "turn": 3.2,
 		"sight": 12.0, "fov": 150.0, "hearing": 1.0, "leash": 18.0, "patrol": 4.5,
@@ -18,7 +18,7 @@ const DATA := {
 		"walk_ref": 1.61, "run_ref": 4.75, "gloss": 0.45,
 	},
 	&"spider": {
-		"title": "Wolf spider", "model": "res://assets/models/creatures/spider.glb", "threat": 2, "xp": 45,
+		"title": "Wolf spider", "voice": 1.35, "model": "res://assets/models/creatures/spider.glb", "threat": 2, "xp": 45,
 		"health": 80.0, "armour": 2.0, "poise": 22.0, "damage": 34.0, "knock": 5.0,
 		"radius": 0.8, "walk": 1.7, "stalk": 1.3, "chase": 4.9, "turn": 5.0,
 		"sight": 14.0, "fov": 220.0, "hearing": 0.7, "leash": 20.0, "patrol": 5.5,
@@ -29,7 +29,7 @@ const DATA := {
 		"dead_eye": 1.0,
 	},
 	&"centipede": {
-		"title": "Centipede", "model": "res://assets/models/creatures/centipede.glb", "threat": 3, "xp": 65,
+		"title": "Centipede", "voice": 1.0, "model": "res://assets/models/creatures/centipede.glb", "threat": 3, "xp": 65,
 		"health": 105.0, "armour": 4.0, "poise": 30.0, "damage": 42.0, "knock": 5.5,
 		"radius": 0.7, "walk": 1.6, "stalk": 2.4, "chase": 4.8, "turn": 3.6,
 		"sight": 7.5, "fov": 120.0, "hearing": 1.6, "leash": 18.0, "patrol": 6.0,

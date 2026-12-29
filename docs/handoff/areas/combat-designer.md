@@ -1,5 +1,15 @@
 # combat-designer
 
+## Claude · creature fight feel (`claude/creature-fight-feel`, from c274f90)
+- **Stagger:** `Hazard.stagger(impulse, duration)` is public; a shorter call never cuts a longer one short. A charged hit gives 1.0 s; a poise break 1.4 s.
+- **Openings:** a strike that does no harm (missed, or rolled through) adds 0.6 s to recovery.
+- **Tell:** 0.42 s before impact for every species: a second, sharper hiss, a pale flash and a ground ring with dust (`telegraph` signal). Hiss pitch: spider 1.35, centipede 1.0, scorpion 0.72. Reacting about 0.24 s after it perfect-dodges, forward or back.
+- **Aim:** eases off, then locks no later than the tell; turning eases back in for 0.45 s after a blow or stagger. (It already locked at 70% of the wind-up before this.)
+- **Spacing:** living creatures push apart; a committed lunge keeps its line.
+- **Safety and camera:** `clear()` and leaving the tree end slow motion at time scale 1.0; stale restore timers are ignored. Lock-on eases the view off the shoulder; the player's own look overrides it for 1 s.
+- **Outside combat files:** `Audio.sfx` and `audio_director.gd` take an optional pitch.
+- **Tests:** full suite 500 checks, 0 failures; combat 164. Scale 0 problems. The ring was rendered once. Not played by hand: hiss pitches, camera feel and difficulty (longer openings make fights easier).
+
 ## Claude · rolls and combat feel (`claude/combat-feel-rolls`, from 488bbb8)
 - **Rolls** (`staff.gd` `ROLLS`): forward 0.50 s, safe 0.04-0.34; backward 0.46 s, safe 0.02-0.28. Holding away from the threat (or from Pip's facing) rolls back and keeps facing it; anything else, including no input, rolls forward. **A neutral dodge used to step back; it now rolls forward.**
 - **Counter:** attack during a roll fires from 64% of it (cost 5, power 1.35, lunge).

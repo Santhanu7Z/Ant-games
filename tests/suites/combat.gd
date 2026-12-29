@@ -7,6 +7,7 @@ const Senses = preload("res://src/combat/senses.gd")
 const Progression = preload("res://src/combat/progression.gd")
 const FIELD := Vector3(60, 0, 60)
 const Staff = preload("res://src/combat/staff.gd")
+const FAST := 8.0                    # the suite's clock: 1/60 game second a tick
 const BACK := Vector3(0, 0, 1)      # Pip faces -z in these tests
 const AHEAD := Vector3(0, 0, -1)
 
@@ -42,6 +43,13 @@ func run(suite, scene_tree) -> void:
 	await _heavy_impact()
 	await _lock_on()
 	await _tumble()
+	await _stagger_api()
+	await _punish_window()
+	await _tells()
+	await _committed_aim()
+	await _separation()
+	await _time_restored()
+	await _lock_camera()
 	await _vitals()
 	for species: StringName in Species.DATA:
 		await _hunt(species)
@@ -323,7 +331,7 @@ func _heavy_impact() -> void:
 	var held: float = pip.get("_hold")
 	t.check(held >= 0.04 and held <= 0.065, "a heavy blow freezes 40 to 65 ms (%.3f)" % held)
 	t.check((beast.get("_push") as Vector3).length() >= 4.0, "and shoves the creature back")
-	t.check(beast.state != Hazard.State.WINDUP, "and breaks off its wind-up")
+	t.check(beast.state == Hazard.State.STAGGER, "and breaks off its wind-up into a stagger")
 	pip.hit_stop(1.0)
 	t.check(pip.get("_hold") <= 0.065, "no freeze is ever longer than the clamp")
 	for i in 3:
@@ -396,6 +404,141 @@ func _tumble() -> void:
 	model.set_roll(-1.0)
 	pip.free()
 
+func _stagger_api() -> void:
+	var beast := _creature(&"spider", FIELD, null)
+	await _wait(0.1)
+	var from := beast.global_position
+	t.check(beast.stagger(Vector3(4, 3, 0), 0.6) and beast.state == Hazard.State.STAGGER, "stagger() staggers")
+	await _wait(0.3)
+	var moved := beast.global_position - from
+	t.check(moved.x > 0.25 and absf(moved.z) < 0.05 and absf(moved.y) < 0.2, "it slides along the flat impulse (%.2f)" % moved.x)
+	t.check(beast.stagger(Vector3.ZERO, 0.1) and beast.get("_stagger_for") == 0.6, "a shorter one does not cut it short")
+	t.check(beast.state == Hazard.State.STAGGER, "still open half way")
+	await _wait(0.45)
+	t.check(beast.state == Hazard.State.STALK, "then it recovers")
+	beast.take_hit(9999.0, from)
+	t.check(not beast.stagger(Vector3.ONE, 1.0) and beast.state == Hazard.State.DEAD, "the dead cannot be staggered")
+	beast.free()
+
+## Run one strike against Pip and return the creature, now recovering.
+func _struck_at(pip: CharacterBody3D, offset: Vector3) -> Node3D:
+	var beast := _creature(&"scorpion", FIELD + Vector3(0, 0, -2.0), pip)
+	beast.set("_heading", Vector3(0, 0, 1))
+	beast.awareness = 1.0
+	beast.call("_enter", Hazard.State.STRIKE)
+	pip.position = FIELD + offset
+	await _until(func() -> bool: return beast.state == Hazard.State.RECOVER, 2.0)
+	return beast
+
+func _punish_window() -> void:
+	var waits := {}
+	for missed in [false, true]:
+		var pip = await _ready_pip()
+		var beast: Node3D = await _struck_at(pip, Vector3(0, 0, 6.0) if missed else Vector3.ZERO)
+		waits[missed] = beast.get("_recover_for")
+		if missed:
+			await _wait(float(beast.data.recover) + 0.2)
+			t.check(beast.state == Hazard.State.RECOVER, "after a miss it is still open past the usual recovery")
+			await _wait(Hazard.MISS_OPENING)
+			t.check(beast.state != Hazard.State.RECOVER, "and then it moves again")
+		beast.free()
+		pip.free()
+	t.check(is_equal_approx(waits[true] - waits[false], Hazard.MISS_OPENING), "a missed strike leaves a longer opening than a hit (%.2f, %.2f)" % [waits[true], waits[false]])
+
+func _tells() -> void:
+	var pitches := {}
+	for species in [&"spider", &"scorpion", &"centipede"]:
+		pitches[species] = Species.of(species).voice
+		for back in [false, true]:
+			var pip = await _ready_pip()
+			var beast := _creature(species, FIELD + Vector3(0, 0, -1.8), pip)
+			beast.set("_heading", Vector3(0, 0, 1))
+			beast.awareness = 1.0
+			var told: Array = []
+			beast.telegraph.connect(func() -> void:
+				told.append(beast.data.windup - beast.clock + beast.data.impact))
+			var perfect: Array = []
+			pip.staff.perfect_dodge.connect(func(c): perfect.append(c))
+			beast.call("_enter", Hazard.State.WINDUP)
+			await _until(func() -> bool: return told.size() > 0, 3.0)
+			var health: float = pip.health
+			await _wait(0.24)  # an ordinary reaction to the tell
+			pip.dodge(BACK if back else AHEAD)
+			await _wait(0.6)
+			var label := "%s, %s roll" % [species, "back" if back else "forward"]
+			t.check(told.size() == 1 and absf(told[0] - Hazard.TELL_LEAD) < 0.035, "%s: one tell, %.2f s before the blow" % [label, told[0] if told else -1.0])
+			t.check(pip.health == health and perfect.size() == 1, "%s: reacting to the tell is a perfect dodge" % label)
+			beast.free()
+			pip.free()
+			Engine.time_scale = FAST  # leaving mid slow-motion resets it to 1
+	t.check(pitches.spider > pitches.centipede and pitches.centipede > pitches.scorpion, "each species hisses at its own pitch")
+
+func _committed_aim() -> void:
+	for species in [&"spider", &"scorpion", &"centipede"]:
+		var pip = await _ready_pip()
+		var beast := _creature(species, FIELD + Vector3(0, 0, -2.0), pip)
+		beast.set("_heading", Vector3(0, 0, 1))
+		beast.awareness = 1.0
+		beast.call("_enter", Hazard.State.WINDUP)
+		var start: Vector3 = beast.get("_heading")
+		pip.position = FIELD + Vector3(2.0, 0, -2.0)
+		await _wait(beast.commit_time() * 0.5)
+		t.check((beast.get("_heading") as Vector3).angle_to(start) > 0.2, "%s: early in the wind-up it still tracks" % species)
+		await _until(func() -> bool: return beast.clock >= beast.commit_time() + 0.02, 2.0)
+		var locked: Vector3 = beast.get("_heading")
+		pip.position = beast.position + Vector3(0, 0, -2.5)  # behind it
+		await _until(func() -> bool: return beast.state == Hazard.State.RECOVER, 2.0)
+		t.check((beast.get("_heading") as Vector3).angle_to(locked) < 0.001, "%s: once committed it never turns, through the strike" % species)
+		t.check(beast.commit_time() <= beast.tell_time(), "%s: the aim is fixed by the time of the tell" % species)
+		beast.free()
+		pip.free()
+
+func _separation() -> void:
+	var one := _creature(&"spider", FIELD, null)
+	var two := _creature(&"scorpion", FIELD, null)
+	await _wait(1.5)
+	var gap := Vector2(one.global_position.x - two.global_position.x, one.global_position.z - two.global_position.z).length()
+	t.check(gap >= (one.body_radius() + two.body_radius()) * 0.9 and one.global_position.is_finite(), "two creatures on one spot move apart (%.2f)" % gap)
+	one.free()
+	two.free()
+
+func _time_restored() -> void:
+	var pip = await _ready_pip()
+	Engine.time_scale = 1.0  # as in the game
+	pip.staff.call("_slow")
+	t.check(Engine.time_scale < 1.0, "slow motion is running")
+	pip.staff.clear()
+	t.check(Engine.time_scale == 1.0, "clear() restores the clock at once")
+	# The first slow's timer must not cut a newer one short.
+	await tree.create_timer(Staff.SLOW_SECONDS * 0.7, true, false, true).timeout
+	pip.staff.call("_slow")
+	await tree.create_timer(Staff.SLOW_SECONDS * 0.6, true, false, true).timeout
+	t.check(Engine.time_scale < 1.0, "a stale restore timer leaves a new slow alone")
+	pip.free()
+	t.check(Engine.time_scale == 1.0, "leaving the scene mid-slow restores the clock")
+	Engine.time_scale = FAST
+
+func _lock_camera() -> void:
+	var pip = await _ready_pip()
+	var beast := _dummy(FIELD + Vector3(4.0, 0, 0), FIELD)
+	pip.toggle_lock()
+	pip.yaw = 0.0
+	await _wait(1.6)
+	var bearing := atan2(-4.0, 0.0)
+	var off := absf(wrapf(pip.yaw - bearing, -PI, PI))
+	t.check(off <= 0.45 and off >= 0.1, "lock-on eases the view to the foe, off the shoulder (%.2f rad)" % off)
+	var settled: float = pip.yaw
+	await _wait(0.3)
+	t.check(absf(wrapf(pip.yaw - settled, -PI, PI)) < 0.02, "and then holds still")
+	pip.pivot.looked(Vector2(0.1, 0))
+	pip.yaw = settled + 1.0
+	await _wait(0.3)
+	t.check(is_equal_approx(pip.yaw, settled + 1.0), "the player's own look overrides it")
+	var one: float = pip.pivot.lock_yaw(PI, Vector3.ZERO, Vector3(0.3, 0, 0.3), 0.016)
+	t.check(one == PI, "a foe underfoot does not whip the view")
+	beast.free()
+	pip.free()
+
 func _vitals() -> void:
 	var pip := _pip(FIELD)
 	var falls := [0]
@@ -463,6 +606,7 @@ func _duel(species: StringName, xp: int) -> bool:
 	var won: bool = over[0] == "won"
 	beast.free()
 	pip.free()
+	Engine.time_scale = FAST
 	return won
 
 func _early_and_late(species: StringName) -> void:
