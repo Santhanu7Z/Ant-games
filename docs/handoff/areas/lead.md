@@ -116,7 +116,7 @@ Judge priorities: irregular sculpted meadow drifts with shaded gaps and richer m
 ## 29 December · Claude · Laptop performance (`claude/laptop-perf-lods`, from 7a6b3ab)
 Owner's order: make Act I run on integrated graphics, with nothing lost on High. Not merged into integration yet. The branch also holds `claude/traversal-camera-feel` (352b877) and `claude/feel-juice` (7ee4977).
 
-Measured with `tests/dev/profile_view.gd` (same script on both builds; millions of triangles / draw calls, shadows included). Frame time is **software rendering in the cloud, not a laptop**: use it only to compare the two columns.
+Measured with `tests/dev/profile_view.gd` (same script on both builds; millions of triangles / draw calls, shadows included). Frame time is **software rendering in the cloud, not a laptop**: use it only to compare the two columns. Single runs vary by a tenth or more; Low wide oak was timed twice in turn.
 
 | Quality | View | Triangles before | after | Draws before | after | Video memory before | after | Seconds a frame before | after |
 |---|---|---|---|---|---|---|---|---|---|
@@ -124,10 +124,10 @@ Measured with `tests/dev/profile_view.gd` (same script on both builds; millions 
 | High | wide oak | 25.64 | 12.68 | 1919 | 2024 | 1080 MB | 990 MB | 34.7 | 34.5 |
 | High | race | 33.95 | 17.99 | 2458 | 2478 | 1080 MB | 990 MB | 26.0 | 20.5 |
 | Medium | home | 16.12 | 10.16 | 1999 | 1898 | 566 MB | 473 MB | 13.7 | 12.5 |
-| Medium | wide oak | 14.58 | 9.06 | 1464 | 1491 | 625 MB | 525 MB | 30.7 | 37.4 |
+| Medium | wide oak | 14.58 | 9.06 | 1464 | 1491 | 625 MB | 525 MB | 30.7 | 37.4 (busy machine) |
 | Medium | race | 19.98 | 12.83 | 1871 | 1844 | 625 MB | 525 MB | 18.0 | 17.3 |
 | Low | home | 13.54 | 8.01 | 1663 | 1558 | 536 MB | 447 MB | 9.5 | 8.6 |
-| Low | wide oak | 13.51 | 8.21 | 1330 | 1332 | 573 MB | 484 MB | 35.3 | not logged |
+| Low | wide oak | 13.51 | 8.21 | 1330 | 1332 | 573 MB | 484 MB | 41.0, 36.8 | 35.3, 33.2 |
 | Low | race | 17.27 | 10.17 | 1603 | 1441 | 573 MB | 484 MB | 14.8 | 15.1 |
 
 - The table leaves out the pond's reflection probe. With it, High's video memory at start is 1109 MB before, 716 MB after (`mem=1`). Peak memory of the whole program, which here includes video memory: 2639 → 2531 MB on High, about 3000 → 2625 on Medium.
