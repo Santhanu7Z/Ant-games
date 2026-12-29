@@ -1,41 +1,59 @@
-# cinematic-director
+# Cinematic director · Bella v6
 
-## State
-The opening is cut to narration version 4: 33 shots, exactly 150 s, tests pass. The first low-quality contact sheet of this cut is being checked; framing and light of the new shots are first drafts. Not submitted to the judge.
+35 shots, 150.0 seconds. The 14 caption strings and cue windows in `src/cinematic/opening.gd` follow `docs/NARRATION.md` on audio-composer at `2b353f0`. The local narration document on this branch still describes v4.
 
-Astra, 26 December. Captions now follow the cue clock during playback and seeks. Changing the subtitle setting updates the current line without triggering another voice. Seeking leaves the previous stage, cancels any held dissolve frame and stops the old recording. Replays clear captions. All 136 branch checks passed in Godot 4.3. No in-engine visual PASS yet.
+**Integration dependency** — Bring in the complete set of 14 opening recordings from that audio revision together. This source-only cut leaves the old 13 assets in place and suppresses their playback until opening_14 exists. The score is unchanged.
 
-The separate character branch has Pip, Juniper and Ember. Check framing with those rigs in the combined build. Other leads still use fallbacks.
+## Shot table
 
-## The cut
-| Time | Shots | File in `src/cinematic/opening/` |
+| Seconds | Shot | Stage |
 |---|---|---|
-| 0-30 | yard, over the grass, descent (comic leaf) | `yard_shots.gd` |
-| 30-41 | sleeping guard, freeze behind the carpenter, crossroads (ends badly) | `raid_shots.gd` |
-| 41-62 | nest drowned, Ember's rescue, higher ground, settled, flag taken | `flood_shots.gd` |
-| 62-92 | scoop, everyone, armies, charge, clash, duel, above, aftermath | `war_shots.gd` |
-| 92-112 | carrying, hands, white petal, sit down, law | `truce_shots.gd` |
-| 112-150 | stakes, Pip hero, Pip and the acorn, Onyx, Vale, Mint, Ember, workshop, handover | `hero_shots.gd` |
+| 0.0–9.0 | yard | Yard.Morning |
+| 9.0–16.0 | over_the_grass | Yard.Quiet |
+| 16.0–30.0 | descent | Yard.Descent |
+| 30.0–35.6 | drowned | Flood.Drowned |
+| 35.6–41.0 | rescue | Flood.Rescue |
+| 41.0–45.6 | higher_ground | Flood.HigherGround |
+| 45.6–49.2 | settled | Flood.Settled |
+| 49.2–52.6 | take | Flood.Take |
+| 52.6–56.6 | raid_crossroads | Raids.Crossroads |
+| 56.6–62.0 | armies | War.Armies |
+| 62.0–67.4 | scoop | War.Scoop |
+| 67.4–70.0 | everyone | War.Everyone |
+| 70.0–75.8 | commander | War.Commander |
+| 75.8–79.0 | charge | War.Charge |
+| 79.0–81.6 | clash | War.Clash |
+| 81.6–84.0 | father_and_ember | War.Duel |
+| 84.0–88.0 | above_it_all | War.Above |
+| 88.0–92.0 | aftermath | War.Aftermath |
+| 92.0–95.2 | hands | Truce.Hands |
+| 95.2–100.2 | refusal | Truce.Refusal |
+| 100.2–104.4 | carrying | Truce.Carrying |
+| 104.4–107.8 | trust | Truce.Trust |
+| 107.8–112.0 | white_petal | Truce.WhitePetal |
+| 112.0–116.8 | sit_down | Truce.SitDown |
+| 116.8–121.4 | truce | Truce.Law |
+| 121.4–125.0 | stakes | Heroes.Stakes |
+| 125.0–126.8 | wheel | Heroes.Wheel |
+| 126.8–131.2 | pip_hero | Heroes.PipHero |
+| 131.2–132.4 | home | Yard.Quiet |
+| 132.4–134.0 | rival_onyx | Heroes.Onyx |
+| 134.0–136.6 | rival_vale | Heroes.Vale |
+| 136.6–139.6 | rival_mint | Heroes.Mint |
+| 139.6–143.9 | rival_ember | Heroes.Ember |
+| 143.9–147.5 | workshop | Heroes.Workshop |
+| 147.5–150.0 | handover | Heroes.Handover |
 
-## Fixed points in the music (do not move)
-Scoop lands 64.75, climax 84, silence at 88, Onyx 125.0, Vale 126.8, Mint 129.0, Ember 131.2, theme 134.
+## Music and framing
 
-## Next
-1. Fix what the contact sheet shows; then motion checks with `times=... run=1`.
-2. Final framing and light for shots without unfinished characters.
-3. Swap in characters as they pass, retune close-ups, then submit to the judge.
+The scoop lands at 64.75. The duel cuts overhead at the 84 climax, then to the aftermath at 88 for silence. The motifs at 125, 126.8, 129 and 131.2 precede the names. Line 11 stays with the wheel, Pip and the home he could lose. Line 12 opens on Onyx, cuts to Vale on the 134 theme and holds Mint through the end of the line. Ember gets line 13 alone. The workshop answers line 14 before the gameplay handover.
 
-## Changing the cut
-Everything is data in `src/cinematic/opening.gd`: `len`, camera keys, light, grade. Lengths must still add up to 150 and the cuts above must hold (`tests/suites/cinematic.gd` checks both). Lines mirror `docs/NARRATION.md`.
+The 26 December camera rules apply through shake and handover. Juniper and the nest establish the yard without the failed flat garden panorama. The rig allows 1.05 units before shake and enforces a final floor above 1.0.
 
-## Tools
-`tools/reel.sh out=build/x size=640x360 settle=3 at=0.25,0.8 cols=4 --yard-quality=0` renders the whole opening and `build/x/sheet.png`. Add `shots=a,b` or `times=84.0,84.1 run=1` for motion.
+## Verification
 
-## From the judge, 26 December
-- Keep the camera about 1 unit or more above the ground until the low ground passes; it has failed three times when seen from lower.
-- Do not use the wide garden view in the opening yet: it failed (flat, grey, no subject). environment-artist will leave better camera values in its area note.
+Godot 4.3 — `godot --headless --path . --script tests/run_tests.gd -- --ant-game-test` on this branch and with the audio revision's voice assets and audio API suite locally. Each run passed 142 checks with zero failures or script errors. Headless logs still contain dummy-renderer null mesh and TextMesh convex decomposition diagnostics. Tests cover text, the cue edges and midpoints, clip lengths with v6 present, silent seeks, subtitle toggles, skips, replay and return to Pip. Minimum clearance sampled at 60 Hz was 1.035 units.
 
-## Watch out
-- Integration now includes Bella reading version 4. Leave the script and music unchanged pending the owner’s build review.
-- Godot 4.3 blurs the whole frame when MSAA and depth of field are both on; the sequencer turns MSAA off during the film and restores it at the end and on skip.
-- `seek(t)` shows any moment; cues are silent while seeking.
+Rendered with `tools/reel.sh out=build/recut size=448x252 settle=0 at=0.58 cols=5 --yard-quality=0` on llvmpipe. The first pass washed out under bloom. Guarding foliage normals and using ordinary mip filtering restored the warm morning and cool flood lighting. The long eighth caption fits in two lines in the lower bar. Rechecked the marching pair, Pip and the rival portraits after clearing foreground obstructions, reframing Vale and extending Mint's pause. Captures stay local.
+
+This is a still-frame review. Check motion and final character framing in the combined build before judge review. The commander and Queen use stand-ins. Preserve the sequencer's MSAA restore on skip and completion for Godot 4.3 depth of field.

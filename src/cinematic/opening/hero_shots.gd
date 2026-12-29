@@ -1,5 +1,5 @@
 extends RefCounted
-## 112-150 s: what is at stake, Pip, the rivals, the missing cart, the handover.
+## 121.4-150 s: what is at stake, Pip, the rivals, the missing cart, the handover.
 const Stage = preload("res://src/cinematic/stage.gd")
 
 ## The land they cannot spare: a kitchen garden, and a red flag at its edge.
@@ -181,12 +181,12 @@ class Mint extends Stage:
 
 	func staging() -> void:
 		var mint = cast("mint")
-		mint.walk([[0.0, 12.4, -26.2], [0.55, 7.0, -26.0], [1.5, 7.0, -26.0], [2.1, -1.2, -26.6]]).turn(0.6, Vector3(7.3, 0, -21.8))
+		mint.walk([[0.0, 12.4, -26.2], [0.55, 7.0, -26.0], [2.55, 7.0, -26.0], [3.0, -1.2, -26.6]]).turn(0.6, Vector3(7.3, 0, -21.8))
 		mood(0.0, mint, &"happy")
 		gaze(0.7, mint, Vector3(7.5, 0.9, -21.8))
 		act(0.85, mint, &"cheer")
 		cue(0.5, func(): puff.restart())
-		cue(1.45, func(): puff.restart())
+		cue(2.55, func(): puff.restart())
 		sound(0.8, &"chitter", Vector3(7, 1, -26))
 		focus(0.0, Vector3(7, 1, -26))
 
@@ -231,8 +231,8 @@ class Ember extends Stage:
 ## There is one wheel, and it is leaving.
 class Workshop extends Stage:
 	const HUB := Vector3(8.35, 0.0, -2.9)
-	## The wheel gives up on "I haven't started yet."
-	const OFF := 6.5
+	## The loose wheel falls as Juniper asks for parts.
+	const OFF := 2.6
 	var wheel: Node3D
 
 	func build() -> void:
@@ -252,36 +252,36 @@ class Workshop extends Stage:
 		var pip = cast("pip")
 		pip.at(6.75, -3.1, HUB)
 		var juniper = cast("juniper")
-		juniper.walk([[0.0, 9.95, -2.6], [2.9, 9.95, -2.6], [3.5, 9.6, -3.9]]).turn(0.0, HUB).turn(3.5, HUB)
+		juniper.walk([[0.0, 9.95, -2.6], [1.2, 9.95, -2.6], [1.45, 9.6, -3.9]]).turn(0.0, HUB).turn(1.45, HUB)
 		var gap := HUB + Vector3(0, 0.75, -0.5)
 		gaze(0.0, juniper, pip)
 		mood(0.0, juniper, &"happy")
-		act(0.5, juniper, &"talk")
-		act(1.8, juniper, &"point")
-		gaze(1.8, juniper, HUB + Vector3(-0.8, 0.7, -0.5))
-		act(3.6, juniper, &"cheer")
-		gaze(3.6, juniper, gap)
-		gaze(4.8, juniper, pip)
-		mood(4.9, juniper, &"neutral")
+		act(0.205, juniper, &"talk")
+		act(0.738, juniper, &"point")
+		gaze(0.738, juniper, HUB + Vector3(-0.8, 0.7, -0.5))
+		act(1.476, juniper, &"cheer")
+		gaze(1.476, juniper, gap)
+		gaze(1.968, juniper, pip)
+		mood(2.009, juniper, &"neutral")
 		# He looks for it. He looks under it.
 		mood(0.0, pip, &"neutral")
 		gaze(0.0, pip, juniper)
-		gaze(1.9, pip, HUB + Vector3(-0.8, 0.7, -0.5))
-		gaze(3.0, pip, gap)
-		gaze(3.9, pip, HUB + Vector3(0, 0.1, -0.5))
-		gaze(4.9, pip, juniper)
+		gaze(0.779, pip, HUB + Vector3(-0.8, 0.7, -0.5))
+		gaze(1.23, pip, gap)
+		gaze(1.599, pip, HUB + Vector3(0, 0.1, -0.5))
+		gaze(2.009, pip, juniper)
 		for one in [pip, juniper]:
 			gaze(OFF - 0.3, one, HUB + Vector3(-0.2, 0.1, 1.1))
 			mood(OFF + 0.45, one, &"surprised")
-		gaze(7.5, juniper, pip)
-		mood(7.5, juniper, &"happy")
-		gaze(7.8, pip, juniper)
-		mood(8.0, pip, &"happy")
+		gaze(3.075, juniper, pip)
+		mood(3.075, juniper, &"happy")
+		gaze(3.198, pip, juniper)
+		mood(3.28, pip, &"happy")
 		sound(OFF - 0.9, &"cart_roll", HUB, -14.0)
 		sound(OFF + 0.45, &"land", HUB, 0.0)
 		focus(0.0, juniper)
-		focus(3.0, pip)
-		focus(4.8, juniper)
+		focus(1.23, pip)
+		focus(1.968, juniper)
 		focus(OFF - 0.3, HUB + Vector3(0, 0.3, 1.0))
 
 	func update(t: float, _dt: float) -> void:
@@ -315,19 +315,23 @@ class Handover extends Stage:
 			cue(0.0, func(): friend.look_at_point(Vector3(0, 1.3, 1.5)))
 		if pip != null:
 			cue(0.0, func(): pip.look_at_point(Vector3(-1.0, 0.7, -2.0)))
-			cue(1.6, func(): pip.look_at_point(Vector3(1.6, 1.4, -5.0)))
-			cue(2.0, func(): pip.set_expression(&"determined"))
-			cue(2.4, func(): pip.play_action(&"wave"))
-			cue(4.0, func(): pip.look_at_point(null))
-			cue(5.4, func(): pip.set_expression(&"neutral"))
+			cue(0.576, func(): pip.look_at_point(Vector3(1.6, 1.4, -5.0)))
+			cue(0.72, func(): pip.set_expression(&"determined"))
+			cue(0.864, func(): pip.play_action(&"wave"))
+			cue(1.44, func(): pip.look_at_point(null))
+			cue(1.944, func(): pip.set_expression(&"neutral"))
 			focus(0.0, pip)
 		if not others.is_empty():
-			cue(1.0, func(): others[0].play_action(&"wave"))
+			cue(0.36, func(): others[0].play_action(&"wave"))
 		if others.size() > 1:
-			cue(4.4, func(): others[1].play_action(&"wave"))
+			cue(1.584, func(): others[1].play_action(&"wave"))
 
 	func leave() -> void:
 		for one in others + [pip]:
 			if is_instance_valid(one):
 				one.look_at_point(null)
 				one.set_expression(&"neutral")
+
+class Wheel extends Stage:
+	func build() -> void:
+		put(Props.button(), Vector3(0, 0.55, -4), 0.35)

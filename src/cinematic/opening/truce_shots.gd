@@ -1,5 +1,5 @@
 extends RefCounted
-## 92-112 s: carrying, the morning after, the white petal, the stones, the law.
+## 92-121.4 s: friends, refusal, carrying, trust, the white petal and truce.
 const Stage = preload("res://src/cinematic/stage.gd")
 const War = preload("res://src/cinematic/opening/war_shots.gd")
 
@@ -223,3 +223,38 @@ class Law extends Lane:
 			block.drive(t, 0.0, 0.0, ramp(t, 1.6, 2.4) * 0.25)
 		for block in right:
 			block.drive(t, 0.0, 0.0, ramp(t, 1.6, 2.4) * 0.9)
+
+## An offered staff stays with the soldiers when Pip turns away.
+class Refusal extends Stage:
+	func build() -> void:
+		put(Props.banner("leafcutter", 3.4), Vector3(-2, 0, -5))
+
+	func staging() -> void:
+		var pip = cast("pip")
+		var guard = cast("worker_leafcutter")
+		guard.at(-1, -4.5, pip)
+		guard.hold(Props.twig(Vector3.ZERO, Vector3(0.6, 1.6, 0), 0.04), Vector3(0.3, 0.4, 0))
+		pip.walk([[0, 0.4, -4], [2.4, 0.4, -4], [5, 1.7, -3.4]]).turn(0, guard).turn(2.1, PI)
+		gaze(0, pip, guard)
+		mood(0, pip, &"sad")
+		act(1, guard, &"point")
+		gaze(2, pip, Vector3(1.4, 0, -2))
+		mood(3, guard, &"angry")
+		focus(0, pip)
+
+class Trust extends Stage:
+	func build() -> void:
+		put(Props.banner("leafcutter", 3.2), Vector3(-1.6, 0, -5.2))
+
+	func staging() -> void:
+		var queen = cast("elder")
+		var pip = cast("pip")
+		queen.at(-0.8, -4.3, pip)
+		pip.at(0.8, -4, queen)
+		mood(0, pip, &"sad")
+		gaze(0, queen, pip)
+		act(0.4, queen, &"talk")
+		gaze(1.3, pip, queen)
+		mood(2.1, pip, &"determined")
+		focus(0, queen)
+		focus(1.5, pip)

@@ -66,7 +66,8 @@ func begin() -> void:
 	duration = 0.0
 	for shot in shots:
 		_starts.append(duration)
-		duration += float(shot.len)
+		# Keep decimal cut points exact when seeking by timecode.
+		duration = roundf((duration + float(shot.len)) * 1000.0) / 1000.0
 	var current := get_viewport().get_camera_3d()
 	_handover = current if current != camera else null
 	terrain = Terrain.new(get_parent())
@@ -263,7 +264,7 @@ func ambience(id: StringName, fade: float = 2.0) -> void:
 func _narrate() -> void:
 	var now := -1
 	for n in range(lines.size()):
-		if elapsed >= lines[n][0] and elapsed < lines[n][0] + lines[n][1]:
+		if elapsed >= lines[n][0] and elapsed < roundf((lines[n][0] + lines[n][1]) * 1000.0) / 1000.0:
 			now = n
 	# The voice fires once on entry. Caption opacity follows film time so a
 	# seek or a settings change never has to restart the recording.

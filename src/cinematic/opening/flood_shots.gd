@@ -1,5 +1,5 @@
 extends RefCounted
-## 41-62 s: the fire ants lose their home, and take someone else's.
+## 30-52.6 s: the fire ants lose their home, and take someone else's.
 const Stage = preload("res://src/cinematic/stage.gd")
 
 class Water extends Stage:

@@ -7,7 +7,9 @@ const Opening = preload("res://src/cinematic/opening.gd")
 func _init() -> void:
 	shots = Opening.shots()
 	lines = Opening.LINES
-	voice_prefix = "opening_"
+	# A checkout with only the 13 legacy files must never speak v4 over Bella v6.
+	if ResourceLoader.exists("res://assets/audio/voice/opening_14.ogg"):
+		voice_prefix = "opening_"
 	music = &"opening"
 
 func _ready() -> void:
