@@ -545,7 +545,7 @@ def lamp_post(seed):
     return m
 
 
-def bunting(seed, L, sag):
+def bunting(seed, L, sag, pods=None):
     """Thread along x hung with petal and leaf flags; ends at y 0."""
     m = Mesh(seed)
     thread_line(m, (-L / 2, 0, 0), (L / 2, 0, 0), sag, .02)
@@ -554,6 +554,13 @@ def bunting(seed, L, sag):
     for i in range(n):
         t = (i + .5 + .08*math.sin(i*2.2)) / n
         o = v3((t - .5) * L, -sag * 4 * t * (1 - t), 0)
+        if pods and i in pods:
+            scale = pods[i]
+            m.wrap(o, v3(1, 0, 0), .045, 5, .018)
+            lantern(m, o - UP * .5 * scale, scale)
+            continue
+        if pods and i == 16:
+            continue  # leave space for the central acorn cap
         c, w, h, tw = cols[i % 6], .21, m.rng.uniform(.42, .52), m.rng.uniform(-.25, .25)
         m.wrap(o, v3(1, 0, 0), .029, 3, .012)
         m.tube([o, o + v3(.022, -.03, .017), o + v3(.035, -.08, .02)], [.009, .004], "thread", YELLOW)

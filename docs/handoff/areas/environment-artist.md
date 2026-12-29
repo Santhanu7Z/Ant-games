@@ -344,3 +344,20 @@ from the previous checkpoint. All four views still fall short of 8 across the bo
 Next address angular clover silhouettes and stippled edges, the empty road focal point,
 and separation of the oak cranes from the canopy. 54 checks passed, no script errors,
 206 models passed scale.
+
+### Home — Commons lantern garland (visual review still open)
+Nest checkpoint 2087e7f is on origin. Rebuilt the Commons span at roof width with
+four caged seed pods and stitched flags. Added a rolled foreground clover rim.
+Regenerate both meshes with Blender 4.3 via tools/assets/environment/commons.py.
+Keep full geometry for this pair to preserve tips and avoid automatic LOD warnings.
+No camera changes. Godot 4.3 Forward+ quality 2, 1280×720. 54 checks passed, no
+script errors, 208 models passed scale. Independent review with Pip and style guide
+(five external reference frames unavailable), both below threshold.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Home|8|8|7|7|7|8|7|7|9|8|
+|Nest|8|8|7|7|8|8|7|7|9|8|
+
+Next move the centre pod off the road axis, establish a landmark beyond it,
+soften grit and sculpt curled litter. Check the daylight gap under the nest arch.
