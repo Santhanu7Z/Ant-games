@@ -11,6 +11,7 @@ class Carrying extends Stage:
 
 	func build() -> void:
 		bed = put(Props.stretcher(), Vector3.ZERO)
+		bed.scale.z = 1.22 # scale-ok: a longer stretcher for a grown soldier
 		for i in range(5):
 			put(Props.stretcher(), Vector3(-3.4 + i * 1.5, 0.12, -9.4 - 0.3 * (i % 2)), 0.15 * sin(i * 2.0))
 		put(Props.puddle(1.1, Color("#4a4d48")), Vector3(1.8, -0.04, -4.6))
@@ -21,20 +22,20 @@ class Carrying extends Stage:
 		cue(0.0, func(): seq.ambience(&"garden", 0.8))
 		pair = [cast("juniper"), cast("worker_leafcutter")]
 		for i in range(2):
-			pair[i].walk([[0.0, -1.7 - i * 2.7, -6.0], [1.35, -0.2 - i * 2.7, -6.0], [1.95, -0.2 - i * 2.7, -6.0], [3.6, 1.5 - i * 2.7, -6.0]])
+			pair[i].walk([[0.0, -0.9 - i * 3.3, -6.0], [0.7, -0.2 - i * 3.3, -6.0], [1.2, -0.2 - i * 3.3, -6.0], [2.8, 1.5 - i * 3.3, -6.0]])
 			act(0.0, pair[i], &"carry")
 			mood(0.0, pair[i], &"sad")
 		# Her grip goes. She stops, gets it back, and carries on.
-		act(1.35, pair[0], &"hurt")
-		act(1.95, pair[0], &"carry")
-		gaze(1.4, pair[0], Vector3(0.1, 0.7, -5.4))
-		mood(1.95, pair[0], &"determined")
+		act(0.7, pair[0], &"hurt")
+		act(1.2, pair[0], &"carry")
+		gaze(0.75, pair[0], Vector3(0.1, 0.7, -5.4))
+		mood(1.2, pair[0], &"determined")
 		var hurt = cast("soldier_carpenter")
-		hurt.walk([[0.0, 4.4, -7.8], [3.2, 2.6, -7.8]])
+		hurt.walk([[0.0, 4.4, -7.8], [3.2, 1.6, -7.8]])
 		act(0.0, hurt, &"hurt")
 		mood(0.0, hurt, &"sad")
 		load_ = cast("worker_leafcutter")
-		act(0.0, load_, &"fall")
+		cue(0.0, load_.lie)
 		load_.at(-3, -6, PI * -0.5, 0.9)
 		focus(0.0, pair[0])
 
@@ -42,10 +43,10 @@ class Carrying extends Stage:
 		if pair.size() != 2:
 			return
 		var mid: Vector3 = (pair[0].place(t) + pair[1].place(t)) * 0.5
-		var dip := ramp(t, 1.3, 1.5) * (1.0 - ramp(t, 1.75, 1.95))
+		var dip := ramp(t, 0.65, 0.85) * (1.0 - ramp(t, 1.05, 1.25))
 		bed.position = mid + Vector3(0, 1.22 + 0.02 * sin(t * 6.0) - 0.16 * dip, 0)
-		bed.rotation = Vector3(0, PI * 0.5, 0)
-		load_.carry_to(bed.position + Vector3(0.5, 0.04, 0))
+		bed.rotation.y = PI * 0.5
+		load_.carry_to(bed.position + Vector3(0.12, 0.05, 0))
 
 ## Years later. They grew up together, and they still share a seat.
 class Hands extends Stage:
@@ -59,12 +60,12 @@ class Hands extends Stage:
 		cue(0.0, func(): seq.ambience(&"garden", 0.8))
 		var top: float = seq.terrain.height(SEAT.x, SEAT.z) + 0.52
 		var juniper = cast("juniper")
-		juniper.at(SEAT.x + 0.35, SEAT.z, PI + 0.35, top)
+		juniper.at(SEAT.x + 0.68, SEAT.z, PI + 0.30, top)
 		act(0.0, juniper, &"sit")
 		mood(0.0, juniper, &"happy")
 		gaze(0.0, juniper, SEAT + Vector3(0.35, 0.75, 0.75))
 		var pip = cast("pip")
-		pip.at(SEAT.x - 0.62, SEAT.z, PI - 0.3, top)
+		pip.at(SEAT.x - 0.86, SEAT.z, PI - 0.25, top)
 		act(0.0, pip, &"sit")
 		gaze(0.0, pip, juniper)
 		mood(0.0, pip, &"neutral")
@@ -135,8 +136,8 @@ class WhitePetal extends Lane:
 class Signing extends Lane:
 	const MID := Vector3(0, 0, -17)
 	## role, where she stands about the stone, when she signs, her colony's colour
-	const QUEENS := [["queen", 0.0, -2.55, 0.7, "#e0a21c"], ["queen_weaver", -2.05, -1.75, 1.3, "#6c5a94"], ["queen_carpenter", 2.05, -1.75, 1.9, "#3a2f28"],
-		["queen_trapjaw", 2.75, 0.15, 2.5, "#2f9f7a"], ["queen_fire", -2.75, 0.15, 3.6, "#b0301a"]]
+	const QUEENS := [["queen", 0.0, -3.1, 0.7, "#e0a21c"], ["queen_weaver", -2.75, -2.2, 1.3, "#6c5a94"], ["queen_carpenter", 2.75, -2.2, 1.9, "#3a2f28"],
+		["queen_trapjaw", 3.5, 0.5, 2.5, "#2f9f7a"], ["queen_fire", -3.5, 0.5, 3.6, "#b0301a"]]
 	var marks: Array = []
 
 	func build() -> void:
@@ -147,7 +148,7 @@ class Signing extends Lane:
 		for i in range(5):
 			var s := Props.Sculpt.new()
 			s.ball(Vector3.ZERO, Vector3(0.085, 0.012, 0.085), Color(QUEENS[i][4]), 14, 6)
-			marks.append(put(s.done(), MID + Vector3(QUEENS[i][1] * 0.11, 1.20, 0.05 + QUEENS[i][2] * 0.13)))
+			marks.append(put(s.done(), MID + Vector3(QUEENS[i][1] * 0.085, 1.20, 0.05 + QUEENS[i][2] * 0.10)))
 		put(Fx.motes(Vector3(4, 2, 4), Color(1, 0.94, 0.75, 0.8), 70, 0.045, 0.05), MID + Vector3(0, 1.8, 0))
 
 	func staging() -> void:
@@ -177,55 +178,94 @@ class Signing extends Lane:
 		for i in marks.size():
 			marks[i].visible = t >= QUEENS[i][3]
 
+## Nobody may fight over land: soldiers of all five colonies lay their spears under the petal.
 class Law extends Lane:
+	const MID := Vector3(0, 0, -17)
+	const HANDS := [["soldier_fire", -1.0, 0.55], ["soldier_carpenter", 0.35, 0.95], ["soldier_weaver", 1.7, 1.35], ["soldier_leafcutter", 2.75, 1.75], ["soldier_trapjaw", 4.2, 2.15]]
+	const OUT := 2.7          # from the heap, where they stop
+	var spears: Array = []
+	var bearers: Array = []
+
 	func build() -> void:
 		raise_lane(7.4, 4)
 		# The petal is planted where the lines met.
 		var pole := Node3D.new()
-		put(pole, Vector3(0, 0, -17))
-		pole.add_child(Props.twig(Vector3.ZERO, Vector3(0.05, 1.5, 0), 0.05))
-		var petal := Props.petal(0.95)
+		put(pole, MID)
+		pole.add_child(Props.twig(Vector3.ZERO, Vector3(0.05, 2.6, 0), 0.06))
+		var petal := Props.petal(1.25)
 		pole.add_child(petal)
-		petal.position = Vector3(0.15, 1.85, 0)
+		petal.position = Vector3(0.2, 3.05, 0)
 		petal.rotation.z = -0.35
+		for i in 14:
+			var old := put(Props.twig(Vector3(-1.05, 0, 0), Vector3(1.05, 0, 0), 0.036, Color("#8a6844"), 0.02), MID + Vector3(0.35 * sin(i * 2.1), 0.05, 0.35 * cos(i * 1.7)))
+			old.rotation.y = i * 0.81
+			old.position.y += 0.012 * i
+		for i in 5:
+			var spear := Node3D.new()
+			spear.add_child(Props.twig(Vector3.ZERO, Vector3(0, 2.1, 0), 0.036, Color("#a57f52"), 0.02))
+			spears.append(put(spear, Vector3.ZERO))
 		put(Fx.motes(Vector3(7, 3, 7), Color(1, 0.94, 0.75, 0.8), 90, 0.06, 0.06), Vector3(0, 2.5, -15))
 
+	func _mark(i: int, far: float) -> Vector3:
+		var a: float = HANDS[i][1]
+		return MID + Vector3(cos(a), 0, -sin(a)) * far
+
 	func staging() -> void:
-		sound(1.8, &"crowd", null, -8.0)
-		var middle := Vector3(0, 0, -17)
-		var ring := [["elder", 0.0, -18.8], ["onyx", 2.5, -18.0], ["vale", 1.5, -19.6], ["mint", 2.7, -15.8], ["ember", -3.2, -18.2], ["moss", -1.7, -19.3]]
-		var leaders: Array = []
-		for part in ring:
-			var who = cast(part[0])
-			who.at(part[1], part[2], middle)
-			gaze(0.0, who, Vector3(0, 1.8, -17))
-			leaders.append(who)
-		act(0.2, leaders[0], &"talk")
-		act(1.6, leaders[1], &"wave")
-		act(2.0, leaders[3], &"wave")
-		mood(0.0, leaders[4], &"angry")
-		leaders[4].turn(2.4, Vector3(-12, 0, -20))
-		gaze(2.4, leaders[4], null)
-		# Captives come home: untied, they run the gap between the lines.
-		for i in range(3):
-			var freed = cast("worker_leafcutter")
-			freed.walk([[0.0, -5.6 - i * 0.8, -13.0 - i * 0.5], [0.5 + i * 0.2, -5.6 - i * 0.8, -13.0 - i * 0.5], [2.7 + i * 0.3, 0.7 + i * 0.6, -12.6 - i * 0.7]]).turn(3.0, Vector3(3, 0, -12.8))
-			mood(0.0, freed, &"happy")
-			act(3.0 + i * 0.3, freed, &"celebrate")
-		var pip = cast("pip")
-		pip.walk([[0.0, 4.2, -12.8], [1.0, 4.2, -12.8], [2.4, 2.4, -12.7]]).turn(0.0, PI * 0.5)
-		act(2.7, pip, &"cheer")
-		mood(0.5, pip, &"happy")
-		var juniper = cast("juniper")
-		juniper.walk([[0.0, 4.9, -13.9], [1.3, 4.9, -13.9], [2.8, 3.2, -13.8]]).turn(0.0, PI * 0.5)
-		act(3.0, juniper, &"celebrate")
-		focus(0.0, Vector3(0, 1.8, -17))
+		sound(2.4, &"crowd", null, -8.0)
+		bearers.clear()
+		for i in 5:
+			var one = cast(HANDS[i][0])
+			cue(0.0, one.unarm)
+			var from := _mark(i, OUT + 1.5)
+			var to := _mark(i, OUT)
+			one.walk([[HANDS[i][2] - 1.2, from.x, from.z], [HANDS[i][2] - 0.2, to.x, to.z]]).turn(HANDS[i][2] - 0.3, MID)
+			mood(0.0, one, &"neutral")
+			act(HANDS[i][2] - 0.1, one, &"point")
+			act(HANDS[i][2] + 0.8, one, &"mourn")
+			sound(HANDS[i][2] + 0.45, &"land", MID, -8.0)
+			bearers.append(one)
+		var elder = cast("elder")
+		var by := _mark(3, OUT)
+		elder.at(MID.x - 2.4, MID.z - 2.2, Vector3(by.x, 0, by.z))
+		mood(0.0, elder, &"happy")
+		act(0.2, elder, &"talk")
+		focus(0.0, MID + Vector3(0, 1.4, 0))
 
 	func update(t: float, _dt: float) -> void:
-		for block in left:
-			block.drive(t, 0.0, 0.0, ramp(t, 1.6, 2.4) * 0.25)
-		for block in right:
-			block.drive(t, 0.0, 0.0, ramp(t, 1.6, 2.4) * 0.9)
+		for i in spears.size():
+			# Carried upright, then let fall inward onto the heap.
+			var when: float = HANDS[i][2]
+			var over := clampf((t - when) / 0.45, 0.0, 1.0)
+			var p: Vector3 = bearers[i].place(minf(t, when))
+			var in_ := (MID - p)
+			in_.y = 0.0
+			in_ = in_.normalized()
+			var foot := p + in_ * lerpf(0.55, 0.8, over) + in_.cross(Vector3.UP) * 0.35
+			foot.y = maxf(0.0, seq.terrain.height(foot.x, foot.z)) + lerpf(0.25, 0.10 + 0.02 * i, over)
+			spears[i].position = foot
+			spears[i].basis = Basis(Vector3.UP.cross(in_).normalized(), over * over * (PI * 0.5 - 0.10))
+		for block in left + right:
+			block.drive(t, 0.0, 0.0, ramp(t, 2.2, 3.0) * 0.8)
+
+## "Coward." Nobody has to say it: they stop talking, and turn their backs.
+class Coward extends Stage:
+	func staging() -> void:
+		var pip = cast("pip")
+		pip.walk([[0.0, 0.2, -6.4], [2.4, 0.4, -3.6]])
+		mood(0.0, pip, &"sad")
+		gaze(0.0, pip, Vector3(0.4, 0.2, -1.0))
+		for i in 6:
+			var side := -1.0 if i % 2 == 0 else 1.0
+			var one = cast("soldier_leafcutter" if i % 3 != 2 else "worker_leafcutter")
+			one.at(side * (2.0 + 0.45 * (i % 3)) + 0.3, -6.6 + 1.5 * (i / 2), pip)
+			mood(0.0, one, &"angry")
+			gaze(0.0, one, pip)
+			if i in [0, 3]:
+				act(0.1 + 0.1 * i, one, &"point")
+			else:
+				gaze(0.4 + 0.12 * i, one, null)
+				one.turn(0.4 + 0.12 * i, Vector3(side * 12.0, 0, -9.0 + i))
+		focus(0.0, pip)
 
 ## An offered staff stays with the soldiers when Pip turns away.
 class Refusal extends Stage:

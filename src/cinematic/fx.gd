@@ -154,6 +154,9 @@ uniform vec3 deep : source_color = vec3(0.16, 0.25, 0.24);
 uniform vec3 foam : source_color = vec3(0.80, 0.86, 0.82);
 uniform float swell = 0.12;
 uniform float rush = 1.0;
+// Whoever stands or swims in it: x, z and how much of the ring to draw.
+uniform vec4 waders[12];
+uniform int wading = 0;
 varying vec3 at;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -179,6 +182,15 @@ void fragment() {
 	ALBEDO = mix(deep, foam, crest * clamp(rush * 0.8, 0.0, 0.85));
 	ROUGHNESS = mix(0.10, 0.7, crest);
 	SPECULAR = 0.6;
+	float broken = 0.0;
+	for (int i = 0; i < wading; i++) {
+		float d = distance(at.xz, waders[i].xy) + 0.10 * noise(at.xz * 6.0 + t);
+		float collar = smoothstep(0.62, 0.34, d);
+		float ring = smoothstep(0.10, 0.0, abs(d - 0.5 - 0.75 * fract(TIME * 0.9 + float(i) * 0.37))) * smoothstep(1.35, 0.6, d);
+		broken = max(broken, waders[i].z * max(collar * 0.8, ring * 0.65));
+	}
+	ALBEDO = mix(ALBEDO, foam, broken);
+	ROUGHNESS = mix(ROUGHNESS, 0.7, broken);
 	float rim = length(UV - 0.5) * 2.0;
 	ALPHA = (1.0 - smoothstep(0.86, 1.0, rim)) * 0.95;
 }
@@ -202,3 +214,17 @@ static func water(size: Vector2, swell: float, rush: float) -> MeshInstance3D:
 	node.material_override = m
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
+
+## The water breaks around everybody who is in it, so they are seen to be in it and not on it.
+static func wade(sheet: MeshInstance3D, actors: Array) -> void:
+	var at := PackedVector4Array()
+	var level := sheet.global_position.y
+	for one in actors:
+		var p: Vector3 = one.global_position
+		var deep := level - p.y
+		if at.size() < 12:
+			at.append(Vector4(p.x, p.z, smoothstep(0.0, 0.25, deep) * (1.0 - smoothstep(one.height, one.height + 0.3, deep)), 0))
+	var count := at.size()
+	at.resize(12)
+	sheet.material_override.set_shader_parameter("waders", at)
+	sheet.material_override.set_shader_parameter("wading", count)

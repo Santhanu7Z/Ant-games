@@ -1,5 +1,5 @@
 extends RefCounted
-## 121.4-150 s: what is at stake, Pip, the rivals, the missing cart, the handover.
+## 126.8-150 s: Pip, what is at stake, the rivals, the missing cart, the handover.
 const Stage = preload("res://src/cinematic/stage.gd")
 
 ## The land they cannot spare: a kitchen garden, and a red flag at its edge.
@@ -25,23 +25,23 @@ class Stakes extends Stage:
 		var there := PLOT + Vector3(2.9, 1.6, -2.3)
 		var trooper = cast("soldier_fire")
 		trooper.at(PLOT.x + 2.3, PLOT.z - 2.2, Vector3(2.6, 0, -11.3))
-		act(1.1, trooper, &"attack")
-		act(2.0, trooper, &"attack")
-		gaze(3.0, trooper, PLOT + Vector3(0, 0.8, 0))
+		act(0.15, trooper, &"attack")
+		act(1.05, trooper, &"attack")
+		gaze(1.7, trooper, PLOT + Vector3(0, 0.8, 0))
 		for i in range(3):
 			var one = cast("worker_leafcutter")
 			one.at(PLOT.x + tending[i][0], PLOT.z + tending[i][1], PLOT + Vector3(tending[i][0] + 0.3, 0, 2))
 			act(tending[i][2], one, &"mourn")
-			act(1.5 + 0.15 * i, one, &"idle")
-			gaze(1.4 + 0.15 * i, one, there)
-			mood(1.6, one, &"afraid")
-		for t in [1.45, 2.35]:
+			act(0.6 + 0.15 * i, one, &"idle")
+			gaze(0.5 + 0.15 * i, one, there)
+			mood(0.7, one, &"afraid")
+		for t in [0.5, 1.4]:
 			sound(t, &"hit", there, -4.0)
 		focus(0.0, actors[2])
-		focus(1.7, there)
+		focus(0.7, there)
 
 	func update(t: float, _dt: float) -> void:
-		marker.position.y = seq.terrain.height(PLOT.x + 2.9, PLOT.z - 2.3) + 0.55 - 0.28 * ramp(t, 1.4, 1.5) - 0.27 * ramp(t, 2.3, 2.4)
+		marker.position.y = seq.terrain.height(PLOT.x + 2.9, PLOT.z - 2.3) + 0.55 - 0.28 * ramp(t, 0.45, 0.55) - 0.27 * ramp(t, 1.35, 1.45)
 
 ## The poster: Pip comes over dandelion hill with the sun behind him.
 class PipHero extends Stage:
@@ -54,13 +54,13 @@ class PipHero extends Stage:
 
 	func staging() -> void:
 		var pip = cast("pip")
-		pip.walk([[0.0, 21.2, 5.6], [2.3, 18.8, 7.9]]).turn(2.3, Vector3(16.6, 0, 11.6))
+		pip.walk([[0.0, 20.0, 6.75], [1.2, 18.8, 7.9]]).turn(1.2, Vector3(16.6, 0, 11.6))
 		mood(0.0, pip, &"determined")
-		gaze(1.8, pip, Vector3(10, 7.0, 13.0))
-		gaze(3.3, pip, Vector3(16.1, 5.0, 11.4))
-		act(2.6, pip, &"cheer")
+		gaze(1.1, pip, Vector3(10, 7.0, 13.0))
+		gaze(1.8, pip, Vector3(16.1, 5.0, 11.4))
+		act(1.3, pip, &"cheer")
 		focus(0.0, pip)
-		sound(2.6, &"staff_swing", null, -6.0)
+		sound(1.3, &"staff_swing", null, -6.0)
 
 	func update(t: float, _dt: float) -> void:
 		var top: float = seq.terrain.height(18.6, 7.8)
@@ -69,67 +69,13 @@ class PipHero extends Stage:
 			seeds[i].position = Vector3(21.5 - fposmod(u * 1.6 + i, 7.0), top + 0.5 + fposmod(i * 0.83, 2.6) + 0.25 * sin(u * 2.0), 6.2 + fposmod(i * 1.37, 4.6))
 			seeds[i].rotation = Vector3(0.3 * sin(u * 1.7), u, 0.35 * cos(u * 1.3))
 
-## A nut twice his size. It wins the first round.
-class PipTries extends Stage:
-	var acorn: MeshInstance3D
-	var girth: float = 0.9
-	var pip
-	var line: Node3D
-	var puff: GPUParticles3D
-
-	func build() -> void:
-		var kit = Props.Sculpt.kit
-		if kit != null:
-			acorn = MeshInstance3D.new()
-			acorn.mesh = kit.mesh(&"rocks", &"acorn")
-		else:
-			acorn = Props.rock(Vector3(0.8, 1.0, 0.8), Color("#a9743a"))
-		var box := acorn.mesh.get_aabb()
-		girth = maxf(box.size.x, box.size.z) * 0.5
-		add_child(acorn)
-		line = put(Props.rope(Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), 0.03, Color("#d9b46a")), Vector3.ZERO)
-		puff = put(Fx.burst(Color(0.80, 0.64, 0.44, 0.4), 40, 2.4, 0.7, 1.1), Vector3(1.5, 0.1, -4.0))
-		put(Fx.motes(Vector3(4, 1.5, 4), Color(1, 0.94, 0.75, 0.8), 60, 0.04, 0.04), Vector3(1, 1.8, -4))
-
-	func staging() -> void:
-		pip = cast("pip")
-		pip.walk([[0.0, 0.7, -4.0], [1.4, 1.6, -4.0], [2.7, 1.6, -4.0], [4.6, 3.0, -4.0]]).turn(-1.0, PI * -0.5)
-		mood(0.0, pip, &"determined")
-		act(0.0, pip, &"pull")
-		act(1.4, pip, &"fall")
-		act(2.3, pip, &"pull")
-		mood(1.4, pip, &"surprised")
-		mood(2.2, pip, &"determined")
-		var juniper = cast("juniper")
-		juniper.walk([[0.0, 2.0, -5.5], [1.2, 2.8, -5.5], [2.9, 2.8, -5.5], [4.6, 4.0, -5.5]]).turn(1.2, pip)
-		gaze(0.0, juniper, pip)
-		mood(1.45, juniper, &"surprised")
-		act(1.8, juniper, &"point")
-		mood(2.7, juniper, &"happy")
-		focus(0.0, pip)
-		cue(1.75, func(): puff.restart())
-		sound(1.75, &"land", Vector3(1.6, 0, -4), 0.0)
-		shake(1.75, 0.2, 0.2)
-
-	func update(t: float, _dt: float) -> void:
-		if pip == null:
-			return
-		var x: float = pip.place(t).x - 2.4
-		acorn.position = Vector3(x, seq.terrain.height(x, -4.0) + girth, -4.0)
-		acorn.transform.basis = Basis(Vector3.BACK, -x / girth) * Basis(Vector3.RIGHT, PI * 0.5)
-		var low := ramp(t, 1.4, 1.75) * (1.0 - ramp(t, 2.3, 2.7))
-		var from := acorn.position + Vector3(girth * 0.8, 0.1, 0.0)
-		var to: Vector3 = pip.place(t) + Vector3(-0.05, lerpf(0.95, 0.25, low), 0.0)
-		var along := to - from
-		line.transform = Transform3D(Basis(Quaternion(Vector3.RIGHT, along.normalized())) * Basis.from_scale(Vector3(along.length(), 1, 1)), (from + to) * 0.5) # scale-ok: a rope between two moving hands
-
 ## The ground answers his feet, and he stops with the sun behind his head.
 class Onyx extends Stage:
 	var grit: GPUParticles3D
 
 	func build() -> void:
 		put(Props.banner("carpenter", 4.6, 0.8), Vector3(-21.8, 0, -13.6), 0.2)
-		grit = put(Fx.burst(Color("#80684a"), 34, 2.4, 0.045, 0.7, true), Vector3(-18.0, 0.05, -12.0))
+		grit = put(Fx.burst(Color("#80684a"), 34, 1.5, 0.04, 0.7, true), Vector3(-18.0, 0.05, -12.0))
 
 	func staging() -> void:
 		var onyx = cast("onyx")
@@ -142,34 +88,27 @@ class Onyx extends Stage:
 			cue(t, func(): grit.restart())
 		focus(0.0, onyx)
 
-## Lowered on a single thread, in no hurry at all.
+## Up on a stone under a leaf, in no hurry at all.
 class Vale extends Stage:
-	var thread: Node3D
-	var vale
+	const ROCK := Vector3(-14.1, 0, -19.0)
 
 	func build() -> void:
+		var stone := put(Props.rock(Vector3(1.7, 0.85, 1.5), Color("#9a8f7c")), ROCK) as MeshInstance3D
+		ground = Ground.heap(seq.terrain, Rect2(-20, -25, 12, 12), stone.mesh, stone.transform)
 		var s := Props.Sculpt.new(&"plant")
-		s.leaf(5.4, 1.15, -0.16, Color("#7f9f3c"), Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, -PI * 0.5 + 0.12), Vector3(-15.6, 5.6, -16.9)))
+		s.leaf(5.4, 1.15, -0.16, Color("#7f9f3c"), Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, -PI * 0.5 + 0.12), Vector3(-15.6, 5.8, -17.4)))
 		put(s.done(), Vector3.ZERO)
-		thread = Props.twig(Vector3.ZERO, Vector3(0, 9, 0), 0.012, Color("#f3e3b8"), 0.0)
-		put(thread, Vector3.ZERO)
-		put(Fx.motes(Vector3(3, 2, 3), Color(1, 0.92, 0.7, 0.8), 50, 0.04, 0.03), Vector3(-14, 3.6, -17))
+		put(Props.banner("weaver", 4.8, 0.8), ROCK + Vector3(-2.6, 0, -1.4), 0.3)
+		put(Fx.motes(Vector3(3, 2, 3), Color(1, 0.92, 0.7, 0.8), 50, 0.04, 0.03), Vector3(-14, 3.0, -17))
 
 	func staging() -> void:
-		vale = cast("vale")
-		vale.at(-14.1, -19.0, Vector3(-9, 0, -18), 4.0)
+		var vale = cast("vale")
+		vale.at(ROCK.x, ROCK.z, Vector3(-11.0, 0, -14.0))
 		gaze(0.0, vale, Vector3(-6, 2.5, -17))
 		# Only the head moves. Vale already knew we were watching.
-		gaze(0.95, vale, Vector3(-13.0, 3.3, -14.9))
+		gaze(0.95, vale, Vector3(-13.0, 3.0, -14.9))
 		mood(1.3, vale, &"happy")
 		focus(0.0, vale)
-
-	func update(t: float, _dt: float) -> void:
-		if vale == null:
-			return
-		var y := 4.4 - 1.35 * ramp(t, -0.8, 2.2)
-		vale.carry_to(Vector3(-14.1, y, -19.0))
-		thread.position = Vector3(-14.1, y + 1.5, -19.0)
 
 ## An empty trail; then Mint is simply there; then not.
 class Mint extends Stage:
@@ -331,7 +270,3 @@ class Handover extends Stage:
 			if is_instance_valid(one):
 				one.look_at_point(null)
 				one.set_expression(&"neutral")
-
-class Wheel extends Stage:
-	func build() -> void:
-		put(Props.button(), Vector3(0, 0.55, -4), 0.35)

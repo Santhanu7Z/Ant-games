@@ -36,10 +36,12 @@ func run(t, tree) -> void:
 			var at := tick / 60.0
 			film.rig.frame(film.shots[i], film.stages[i], at, film.shot_start(i) + at, 0.0, true, pip.camera, film.terrain)
 			var eye: Vector3 = film.camera.global_position
-			lowest = minf(lowest, eye.y - film.terrain.height(eye.x, eye.z))
+			lowest = minf(lowest, eye.y - film.stages[i].footing().height(eye.x, eye.z))
 		for actor in film.stages[i].actors:
 			ok = ok and actor.visible and actor.global_position.is_finite()
 	t.check(ok, "every shot stages its cast")
+	await _footing(t, film, tree)
+	t.check(_moves(), "the crowd's clips are really different poses")
 	t.check(lowest >= 1.0, "camera clears terrain throughout the cut (minimum %.3f)" % lowest)
 	t.check(film.shots[-1].get("handover", false), "last shot is the handover")
 
@@ -95,13 +97,52 @@ func run(t, tree) -> void:
 	world.queue_free()
 	await tree.process_frame
 
+## Nobody hangs in the air, sinks into the ground or stands inside somebody else. The exceptions
+## are on purpose: whoever is swimming, sitting, on a stair or being carried.
+const HELD := {"burrow": 9, "rescue": 1, "hands": 2, "carrying": 1, "oak_stair": 9, "on_the_stair": 12, "handover": 9}
+func _footing(t, film, tree) -> void:
+	var loose: Array[String] = []
+	var inside: Array[String] = []
+	for i in film.shots.size():
+		var shot: Dictionary = film.shots[i]
+		for part in [0.05, 0.35, 0.65, 0.95]:
+			film.seek(film.shot_start(i) + shot.len * part)
+			await tree.process_frame
+			var off := 0
+			var cast: Array = film.stages[i].actors
+			for one in cast:
+				var p: Vector3 = one.global_position
+				if absf(p.y - film.stages[i].footing().height(p.x, p.z)) > 0.12:
+					off += 1
+			if off > HELD.get(shot.id, 0):
+				loose.append("%s@%.2f (%d)" % [shot.id, part, off])
+			for a in cast.size():
+				for b in range(a + 1, cast.size()):
+					if cast[a].model.current_action() == &"fall" or cast[b].model.current_action() == &"fall":
+						continue
+					var gap: float = cast[a].global_position.distance_to(cast[b].global_position)
+					if gap < 0.19 * (cast[a].height + cast[b].height):
+						inside.append("%s@%.2f %s/%s %.2f" % [shot.id, part, cast[a].role, cast[b].role, gap])
+	t.check(loose.is_empty(), "everybody stands on the ground %s" % [loose])
+	t.check(inside.is_empty(), "nobody stands inside anybody %s" % [inside])
+
+## Baking once gave every clip the same standing pose, and whole armies stood about in the battle.
+func _moves() -> bool:
+	var Crowd = load("res://src/cinematic/crowd.gd")
+	var poses: Image = Crowd.kit("fire").materials[0].get_shader_parameter("poses").get_image()
+	var rows := {}
+	for clip in Crowd.CLIPS.size():
+		var row: int = clip * (Crowd.FRAMES + 1) + Crowd.FRAMES / 2
+		rows[str(poses.get_region(Rect2i(0, row, poses.get_width(), 1)).get_data().hex_encode().hash())] = true
+	return rows.size() == Crowd.CLIPS.size()
+
 func _timeline(t) -> void:
 	var beats := {0.0: false, 16.0: false, 30.0: false, 62.0: false, 84.0: false, 88.0: false, 112.0: false, 125.0: false, 131.2: false, 134.0: false}
 	var cuts := {"above_it_all": 84.0, "aftermath": 88.0, "rival_onyx": 132.4, "rival_vale": 134.0, "rival_mint": 136.6, "rival_ember": 139.6}
 	var clock := 0.0
 	for shot in Opening.shots():
-		if shot.id == "joined":
-			t.check(is_equal_approx(clock + Opening.War.Joined.HIT, 64.75), "the first standard lands on the score")
+		if shot.id == "the_fallen":
+			t.check(is_equal_approx(clock + Opening.War.Fallen.HIT, 64.75), "the standard falls on the score")
 		if cuts.has(shot.id) and is_equal_approx(clock, cuts[shot.id]):
 			cuts.erase(shot.id)
 		for beat in beats:

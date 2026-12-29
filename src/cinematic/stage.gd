@@ -5,9 +5,14 @@ extends Node3D
 const Props = preload("res://src/cinematic/props.gd")
 const Crowd = preload("res://src/cinematic/crowd.gd")
 const Fx = preload("res://src/cinematic/fx.gd")
+const Fight = preload("res://src/cinematic/fight.gd")
+const Ground = preload("res://src/cinematic/ground.gd")
+const Places = preload("res://src/cinematic/places.gd")
 
 var seq
 var length: float = 0.0
+## What this shot is played on when that is not the lawn (see ground.gd).
+var ground = null
 var actors: Array = []
 var shakes: Array = []
 var _cues: Array = []
@@ -45,8 +50,12 @@ func advance(t: float, dt: float, snap: bool) -> void:
 			actor.pose(t, dt, snap)
 
 # ---- vocabulary -------------------------------------------------------------
+func footing():
+	return ground if ground != null else seq.terrain
+
 func cast(role: String) -> Node3D:
 	var actor = seq.cast(role)
+	actor.terrain = footing()
 	actors.append(actor)
 	return actor
 
@@ -101,11 +110,43 @@ func put(node: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	node.position = pos
 	# Things set down on the ground follow it; things placed in the air do not.
 	if absf(pos.y) < 0.35 and node.get_parent() == self:
-		node.position.y += maxf(0.0, seq.terrain.height(pos.x, pos.z))
+		node.position.y += maxf(0.0, footing().height(pos.x, pos.z))
 	if node is Crowd:
-		node.follow(seq.terrain)
+		node.follow(footing())
 	node.rotation.y = yaw
 	return node
+
+## A mark on the set, whatever its height: put() finds the ground there.
+static func on(p: Vector3, above: float = 0.0) -> Vector3:
+	return Vector3(p.x, above, p.z)
+
+## Walk keys from marks: [[t, point], ...].
+static func route(marks: Array) -> Array:
+	return marks.map(func(m): return [m[0], m[1].x, m[1].z])
+
+## The same at the marks' own heights, for stairs and seats.
+static func climb(marks: Array) -> Array:
+	return marks.map(func(m): return [m[0], m[1].x, m[1].y, m[1].z])
+
+## Two colonies hand to hand all over a patch of ground, `lost` of them falling as it goes on.
+## `free` keeps places open for the leads: [[point, radius], ...].
+func melee(ones: String, others: String, centre: Vector3, size: Vector2, yaw: float, pairs: int, seed_: int, free: Array = [], lost: float = 0.35) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var turned := Basis(Vector3.UP, yaw)
+	var spots: Array = []
+	var tries := 0
+	while spots.size() < pairs and tries < pairs * 60:
+		tries += 1
+		var p := turned * Vector3(rng.randf_range(-0.5, 0.5) * size.x, 0, rng.randf_range(-0.5, 0.5) * size.y)
+		if spots.any(func(s): return s[0].distance_to(p) < 3.3) or free.any(func(f): return on(f[0] - centre).distance_to(p) < f[1]):
+			continue
+		spots.append([p, rng.randf() * TAU, rng.randf(), rng.randf_range(0.3, maxf(length, 1.0)) if rng.randf() < lost else 0.0, rng.randf() < 0.5])
+	var blocks: Array = []
+	for side in 2:
+		var block := Crowd.new().duels(ones if side == 0 else others, spots, side == 1, seed_ + side)
+		blocks.append(put(block, on(centre)))
+	return blocks
 
 static func ramp(t: float, a: float, b: float) -> float:
 	return smoothstep(a, b, t)

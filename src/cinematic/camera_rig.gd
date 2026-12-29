@@ -71,6 +71,8 @@ func frame(shot: Dictionary, stage, t: float, clock: float, dt: float, snap: boo
 		var base: Vector3 = Vector3.UP * terrain.height(shot.on[0], shot.on[1])
 		eye += base
 		look += base
+	if stage.get("ground") != null:
+		terrain = stage.ground
 	eye.y = maxf(eye.y, terrain.height(eye.x, eye.z) + 1.05)
 	camera.global_position = eye
 	camera.look_at(look)

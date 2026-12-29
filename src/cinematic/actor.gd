@@ -19,6 +19,10 @@ var _turns: Array = []
 var _yaw: float = 0.0
 var _grounded: bool = true
 var _held: Array[Node3D] = []
+## Fighters start and stop on the instant; everybody else eases in and out of a walk.
+var crisp := false
+var _faces: Array = []
+var _knocks: Array = []
 
 func setup(value: String) -> void:
 	role = value
@@ -37,6 +41,9 @@ func reset() -> void:
 	_turns.clear()
 	gaze = null
 	lift = 0.0
+	crisp = false
+	_faces.clear()
+	_knocks.clear()
 	visible = true
 	scale = Vector3.ONE
 	rotation = Vector3.ZERO
@@ -58,8 +65,15 @@ func retire() -> void:
 func gesture(action: StringName) -> void:
 	model.play_action(action)
 
-func mood(face: StringName) -> void:
-	model.set_expression(face)
+## Already down when the shot opens.
+func lie() -> void:
+	model.play_action(&"fall")
+	model._blend.update(1.6)
+	model._blend.tree.advance(0.01) # the clip rewinds on the first step
+	model._blend.tree.advance(1.6)
+
+func mood(look: StringName) -> void:
+	model.set_expression(look)
 
 ## Give the actor something for this shot; `at` is relative to its feet.
 func hold(item: Node3D, at: Vector3, tilt: Vector3 = Vector3.ZERO) -> Node3D:
@@ -107,6 +121,14 @@ func turn(t: float, facing: Variant) -> Node3D:
 	_turns.append([t, facing])
 	return self
 
+## From time t keep facing somebody or a yaw whichever way the feet go; null lets go again.
+func face(t: float, target: Variant) -> void:
+	_faces.append([t, target])
+
+## Rocked back on the heels by a blow at time t, by `lean` radians.
+func knock(t: float, lean: float) -> void:
+	_knocks.append([t, lean])
+
 func _raw(t: float) -> Vector3:
 	if _path.is_empty():
 		return position
@@ -121,7 +143,7 @@ func _raw(t: float) -> Vector3:
 func place(t: float) -> Vector3:
 	var sum := Vector3.ZERO
 	for offset in SMOOTH:
-		sum += _raw(t + offset)
+		sum += _raw(t + offset * (0.3 if crisp else 1.0))
 	sum /= SMOOTH.size()
 	if _grounded and terrain != null:
 		sum.y = terrain.height(sum.x, sum.z)
@@ -132,7 +154,16 @@ func pose(t: float, dt: float, snap: bool) -> void:
 	var step := (place(t + 0.05) - place(t - 0.05)) / 0.1
 	var ground := Vector2(step.x, step.z)
 	var want := _yaw
-	if ground.length() > 0.25:
+	var held: Variant = null
+	for entry in _faces:
+		if entry[0] <= t:
+			held = entry[1]
+	if held is Node3D and is_instance_valid(held):
+		var to: Vector3 = held.place(t) - position
+		want = atan2(-to.x, -to.z)
+	elif held is float:
+		want = held
+	elif ground.length() > 0.25:
 		want = atan2(-ground.x, -ground.y)
 	else:
 		var target: Variant = null
@@ -151,9 +182,16 @@ func pose(t: float, dt: float, snap: bool) -> void:
 			target = atan2(-to.x, -to.z)
 		if target != null:
 			want = float(target)
-	_yaw = want if snap else lerp_angle(_yaw, want, minf(1.0, dt * 7.0))
-	rotation.y = _yaw
-	model.set_locomotion(ground.length() / model.scale.x, true)
+	_yaw = want if snap else lerp_angle(_yaw, want, minf(1.0, dt * (14.0 if held != null else 7.0)))
+	var lean := 0.0
+	for blow in _knocks:
+		if t >= blow[0]:
+			var since: float = t - blow[0]
+			lean += blow[1] * minf(1.0, since / 0.06) * exp(-maxf(0.0, since - 0.06) * 5.5)
+	rotation = Vector3(lean, _yaw, 0.0)
+	# A lunge or a stagger is part of the blow, not a walk.
+	var busy: bool = held != null and model.current_action() != &"idle"
+	model.set_locomotion(0.0 if busy else ground.length() / model.scale.x, true)
 	if gaze is Node3D and is_instance_valid(gaze):
 		model.look_at_point(gaze.global_position + Vector3.UP * gaze.height * 0.85)
 	else:

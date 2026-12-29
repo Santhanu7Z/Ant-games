@@ -9,11 +9,11 @@ const COLONY := ["fire", "carpenter", "leafcutter", "weaver", "trapjaw"]
 const LOAD_BONES := ["arm", "hand", "fing", "thumb", "low"]
 const ROOM := 1.2
 ## Clips baked for a crowd, in the order the shader reads them.
-const CLIPS := [&"idle", &"walk", &"run", &"attack", &"celebrate", &"mourn", &"fall"]
+const CLIPS := [&"idle", &"walk", &"run", &"attack", &"celebrate", &"mourn", &"fall", &"hurt"]
 const FRAMES := 24
 const SKIN := """
 uniform sampler2D poses : filter_nearest, repeat_disable;
-uniform vec4 spans[7]; // seconds per clip
+uniform vec4 spans[8]; // seconds per clip
 uniform sampler2D ground : filter_linear, repeat_disable;
 uniform vec4 area = vec4(0.0, 0.0, 1.0, 1.0);
 instance uniform vec4 crowd_a = vec4(0.0); // clock, march, fight, cheer
@@ -44,13 +44,19 @@ void crowd_clip(int clip, float phase, float share, vec4 bones, vec4 weights, in
 
 void crowd_pose(inout vec3 v, inout vec3 n, vec4 bones, vec4 weights, vec4 who, mat4 model) {
 	float t = crowd_a.x;
-	float down = step(0.5, who.w);
+	// who.w: 0 stands, 0.5 and over lies there from the start, between falls at its own moment.
+	float since = t - who.w * 40.0;
+	float down = who.w >= 0.5 ? 1.0 : (who.w > 0.001 ? smoothstep(0.0, 0.12, since) : 0.0);
+	float going = who.w >= 0.5 ? 1.0 : clamp(since / spans[6].x, 0.0, 1.0);
 	float cheer = min(1.0, crowd_a.w * 1.4), bow = min(1.0, crowd_b.x);
 	// Each ant makes up its own mind when to strike, and how hard to join in.
 	float still = 1.0 - down;
-	float w_fight = crowd_a.z * still;
+	// Below 0 is the one who wins at that moment: he has nobody left to hit.
+	float won = who.w < -0.001 ? smoothstep(0.7, 1.1, t + who.w * 40.0) : 0.0;
+	cheer = max(cheer, won * min(1.0, crowd_a.z));
+	float w_fight = min(1.0, crowd_a.z) * still * (1.0 - won);
 	still -= w_fight;
-	float w_cheer = cheer * still * step(0.12, who.y);
+	float w_cheer = cheer * still * max(won, step(0.12, who.y));
 	still -= w_cheer;
 	float w_bow = bow * still;
 	still -= w_bow;
@@ -58,17 +64,36 @@ void crowd_pose(inout vec3 v, inout vec3 n, vec4 bones, vec4 weights, vec4 who, 
 	still -= w_move;
 	vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
 	float pace = 0.92 + 0.16 * who.y;
+	float lean = 0.0, step_z = 0.0;
 	float swing = fract(t / (spans[3].x * (1.15 + 0.7 * who.y)) + who.x) * (1.15 + 0.7 * who.y);
 	crowd_clip(0, fract(t * pace / spans[0].x + who.x), still, bones, weights, a, b, c);
 	crowd_clip(1, fract(crowd_b.y + who.x), w_move * (1.0 - crowd_b.w), bones, weights, a, b, c);
 	crowd_clip(2, fract(crowd_b.z + who.x), w_move * crowd_b.w, bones, weights, a, b, c);
-	crowd_clip(3, swing, w_fight, bones, weights, a, b, c);
+	// Hand to hand (fight over 1) they take turns: one strikes while the other reels.
+	if (crowd_a.z > 1.0) {
+		float beat = fract(t / 1.25 + who.x) * 1.25;
+		float struck = smoothstep(0.66, 0.74, beat);
+		crowd_clip(3, beat / spans[3].x, w_fight * (1.0 - struck), bones, weights, a, b, c);
+		crowd_clip(7, (beat - 0.66) / spans[7].x, w_fight * struck, bones, weights, a, b, c);
+		// In with the blow, back from the answer. Local -z is forward.
+		float reel = smoothstep(0.80, 0.92, beat) * (1.0 - smoothstep(1.0, 1.25, beat));
+		lean = w_fight * 0.34 * reel;
+		step_z = w_fight * (0.42 * reel - 0.45 * smoothstep(0.10, 0.28, beat) * (1.0 - smoothstep(0.42, 0.70, beat)));
+	} else {
+		crowd_clip(3, swing, w_fight, bones, weights, a, b, c);
+	}
 	crowd_clip(4, fract(t * pace / spans[4].x + who.x), w_cheer, bones, weights, a, b, c);
 	crowd_clip(5, fract(t * pace / spans[5].x + who.x), w_bow, bones, weights, a, b, c);
-	crowd_clip(6, 1.0, down, bones, weights, a, b, c);
+	crowd_clip(6, going, down, bones, weights, a, b, c);
 	vec4 p = vec4(v, 1.0);
 	v = vec3(dot(a, p), dot(b, p), dot(c, p));
 	n = normalize(vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)));
+	if (lean > 0.0 || step_z != 0.0) {
+		mat2 back = mat2(vec2(cos(lean), sin(lean)), vec2(-sin(lean), cos(lean)));
+		v.yz = back * v.yz;
+		n.yz = back * n.yz;
+		v.z += step_z;
+	}
 	float rise = texture(ground, (model[3].xz - area.xy) / area.zw).r;
 	v += inverse(mat3(model)) * vec3(0.0, rise, 0.0);
 }
@@ -150,11 +175,18 @@ static func _bake(bones: Skeleton3D, player: AnimationPlayer, skin: Skin, spans:
 			if loaded and c < 3:
 				var carry := player.get_animation(&"carry")
 				_strike(bones, carry, carry.length * f / FRAMES, true)
+			# The skeleton is not in the scene, where Godot 4.3 never refreshes its global poses:
+			# asking for those gives the first pose for every frame of every clip.
+			var whole: Array[Transform3D] = []
+			for bone in bones.get_bone_count():
+				var up := bones.get_bone_parent(bone)
+				var here := bones.get_bone_pose(bone)
+				whole.append(whole[up] * here if up >= 0 else here)
 			for i in count:
 				var bone := skin.get_bind_bone(i)
 				if bone < 0:
 					bone = bones.find_bone(skin.get_bind_name(i))
-				var m := bones.get_bone_global_pose(bone) * skin.get_bind_pose(i)
+				var m := whole[bone] * skin.get_bind_pose(i)
 				for r in 3:
 					image.set_pixel(i * 3 + r, c * (FRAMES + 1) + f, Color(m.basis.x[r], m.basis.y[r], m.basis.z[r], m.origin[r]))
 	return ImageTexture.create_from_image(image)
@@ -220,29 +252,64 @@ func form(colony: String, columns: int, ranks: int, spacing: float = 0.85, loose
 			turn = Basis(Vector3.UP, rng.randf_range(0, TAU))
 		mm.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * size), place)) # scale-ok: no two ants are quite the same height
 		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), 1.0 if down else 0.0))
+	_dress(mm, AABB(Vector3(-columns * spacing, -1, -3), Vector3(columns * spacing * 2.0, 5, ranks * spacing + 6)))
+	return self
+
+## One side of a melee: `spots` are [place, yaw, phase, when one of them falls or 0, whether it is the second].
+func duels(colony: String, spots: Array, second: bool, seed_: int = 1) -> MultiMeshInstance3D:
+	_kit = kit(colony)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _kit.mesh
+	mm.instance_count = spots.size()
+	var box := AABB()
+	for i in spots.size():
+		var spot: Array = spots[i]
+		var turn := Basis(Vector3.UP, spot[1] + (PI if second else 0.0))
+		var place: Vector3 = spot[0] + turn.z * 1.05
+		var falls: bool = spot[3] > 0.0 and spot[4] == second
+		mm.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * rng.randf_range(0.95, 1.05)), place)) # scale-ok: no two ants are quite the same height
+		mm.set_instance_custom_data(i, Color(fposmod(spot[2] + (0.5 if second else 0.0), 1.0), rng.randf(), rng.randf(), (spot[3] if falls else -spot[3]) / 40.0))
+		box = box.expand(place) if i > 0 else AABB(place, Vector3.ZERO)
+	_dress(mm, box.grow(5.0))
+	return self
+
+func _dress(mm: MultiMesh, box: AABB) -> void:
 	multimesh = mm
 	set_instance_shader_parameter(&"iris_size", _kit.iris)
 	if _kit.eye.has("r"):
 		var e: Dictionary = _kit.eye
 		set_instance_shader_parameter(&"lids", Vector4(e.up, e.slant, e.dn, e.slant))
 		set_instance_shader_parameter(&"socket", Vector4(e.r, e.side, 0.0, 0.0))
-	custom_aabb = AABB(Vector3(-columns * spacing, -1, -3), Vector3(columns * spacing * 2.0, 5, ranks * spacing + 6))
-	return self
+	custom_aabb = box
 
 ## Stand every ant on the terrain, wherever the block goes.
 func follow(terrain) -> void:
-	position.y = 0.0
-	var a: Rect2 = terrain.AREA
-	for mat: ShaderMaterial in _kit.materials:
-		mat.set_shader_parameter("ground", terrain.texture)
-		mat.set_shader_parameter("area", Vector4(a.position.x, a.position.y, a.size.x, a.size.y))
+	var level: Variant = terrain.get("base")
+	position.y = level if level != null else 0.0
 	_terrain = terrain
+	_stand()
+
+## The materials are shared by every block of a colony, and the shot being shown has the say.
+func _stand() -> void:
+	if _kit.get("stands") == _terrain:
+		return
+	_kit["stands"] = _terrain
+	var a: Rect2 = _terrain.AREA
+	for mat: ShaderMaterial in _kit.materials:
+		mat.set_shader_parameter("ground", _terrain.texture)
+		mat.set_shader_parameter("area", Vector4(a.position.x, a.position.y, a.size.x, a.size.y))
 
 func drive(clock: float, march: float = 0.0, fight: float = 0.0, cheer: float = 0.0, bow: float = 0.0) -> void:
+	if _terrain != null:
+		_stand()
 	for child in get_children():
 		if _terrain != null and child is Node3D and child.has_meta("grounded"):
 			var p: Vector3 = child.global_position
-			child.position.y = _terrain.height(p.x, p.z)
+			child.position.y = _terrain.height(p.x, p.z) - position.y
 	# Feet keep to the ground the block has really covered.
 	var gone := position.distance_to(_last) if _last != Vector3.INF else 0.0
 	var dt := clock - _then
