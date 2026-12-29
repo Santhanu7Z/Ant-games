@@ -150,7 +150,7 @@ func _nest_light() -> void:
 	if kit.quality > 0:
 		# Cool light from the paired caps grazes the board edges.
 		for side in [-1.0, 1.0]:
-			_light(m * Vector3(2.32, 0.60, side), Color("#57bfdf"), 1.52, 3.1)
+			_light(m * Vector3(2.32, 0.60, side), Color("#57bfdf"), 1.94, 3.45)
 		_spores(m * Transform3D(Basis.IDENTITY, Vector3(1.2, 1.1, 0)))
 
 func _spores(at: Transform3D, sawdust := false) -> void:

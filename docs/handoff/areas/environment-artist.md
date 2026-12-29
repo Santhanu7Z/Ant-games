@@ -327,3 +327,20 @@ obstructed the nest close-up and was rejected.
 Remaining issues are the empty road focal point, smooth teal caps, vertical stems
 and fine canopy edges. Environment, wake, hill, pond mirror and shared materials
 passed 54 checks with zero failures or script errors. Scale passed all 206 models.
+
+### Wax and spore detail — gate open
+Added mottling and roughness variation to glow caps and stronger teal spill onto the boards.
+Discarded trial canopy, scatter and Commons lighting changes after two reviews.
+Final independent review, Godot 4.3 Forward+ quality 2 at 1280×720. Different reviewer
+from the previous checkpoint. All four views still fall short of 8 across the board.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Nest|8|8|8|7|8|8|7|8|9|8|
+|Home|8|8|7|7|7|8|7|7|8|8|
+|Left|8|7|7|7|7|8|7|—|8|8|
+|Wide|7|7|7|7|8|8|7|7|7|7|
+
+Next address angular clover silhouettes and stippled edges, the empty road focal point,
+and separation of the oak cranes from the canopy. 54 checks passed, no script errors,
+206 models passed scale.
