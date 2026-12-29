@@ -210,10 +210,10 @@ def main():
     rustc = ramp(rn * 1.3 - .15, [(0, "#4a200e"), (.45, "#8a3d16"), (.75, "#c0651f"), (1, "#e0994a")])
     lac = np.clip(.96 + (c - .5) * .08 - hair * .03, 0, 1)[..., None] * hexc("#b85e50") * (1 - rim[..., None] * .08)
     # Vertex colour multiplies this, so the metal is lifted to stay bright.
-    tinned = np.clip(hexc("#cfc3ae") * (.80 + fine[..., None] * .3), 0, 1)
+    tinned = np.clip(hexc("#eee6d8") * (.80 + fine[..., None] * .3), 0, 1)
     m, o = chip[..., None], old[..., None]
-    save("cappaint", lac * (1 - m) + (tinned * (1 - o) + rustc * o) * m, -chip * .12 + rn * .12 * old, 1.6,
-         (.24 + sc * .2 + scuff * .12) * (1 - chip) + chip * (.52 * (1 - old) + .9 * old), chip * (1 - old) * .55)
+    save("cappaint", lac * (1 - m) + (tinned * (1 - o) + rustc * o) * m, -chip * .34 + rn * .12 * old, 1.6,
+         (.24 + sc * .2 + scuff * .12) * (1 - chip) + chip * (.36 * (1 - old) + .9 * old), chip * (1 - old) * .85)
 
     rust, rh = rust_mask(69, .67)
     brush = noise(3, 160, 70, 3)

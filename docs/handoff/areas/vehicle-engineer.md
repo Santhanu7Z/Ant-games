@@ -24,6 +24,7 @@
 | 12 `aadf3de` | 8 8 7/8 | 8 8 8 | 7/8 7 7/8 | 7 6/7 7 | 8 8 8 | 7/8 8 7/8 | 8 7 7 | 8 8 8 | 8 8 7 | 8 8 8 | 7/8 7 7 | fail: tuft at the wrist, mouth corner, near leg |
 | 13 `d2edb8f` | 7/8 7 8 | 7/8 7/8 8 | 7/8 all | 6/7 all | 8 8 8 | 7/8 7/8 6/8 | 6/7 7 7 | 7 7 7 | 8 8 7 | 8 8 8 | 7/8 all | fail: chin flap, short standing legs, ragged flank |
 | 14 `a79e27d` | 8 8 7 | 8 8 8 | 7/8 6/8 8 | 6/7 6/7 7 | 8 7 8 | 7/8 all | 8 8 7 | 8 8 8 | 8 8 7 | 8 8 8 | 7/8 7/8 8 | fail: bill joins the face too squarely, arch behind the crown, thick toes |
+| 15 `125cacb` | 8 8 7 | 8 8 8 | 7/8 7 8 | 7 6 7 | 8 8 7/8 | 7/8 all | 7 7 7 | 8 7 8 | 8 8 7 | 8 8 8 | 8 8 8 | fail: straight wing root, tan scrap at the armpit, narrow breast, far eye proud |
 
 ### Vehicles (light, colour, materials, form, composition, density, clean, identity, craft)
 | Round | Chase (+ wow) | Bottle cap | Pencil | Maple key | Honey | Onyx | Ember |
@@ -40,6 +41,7 @@
 | 12 `aadf3de` | 8 8 7/8 6/7 8 8 7/8 9 8, 7 | 7 8 8 7 8 8 8 8 8 | **PASS** | 8 8 7 8 8 8 7 8 8 | 8 8 8 7 8 8 7 8 8 | 8 8 7/8 7 8 8 8 9 8 | 8 8 7 8 8 8 8 9 8 |
 | 13 `d2edb8f` | 8 7/8 7/8 6/8 8 8 7 9 8, 7/8 | 7 8 7 8 8 8 8 8 8 | 8 8 8 8 8 8 7 8 8 | 8 8 7 8 8 8 7 8 8 | **PASS** | 7 8 7/8 7/8 8 8 8 9 8 | 8 8 7 7/8 8 8 8 8 7 |
 | 14 `a79e27d` | 8 8 7/8 6/8 8 8 7 9 8, 7 | 7 7 7 8 8 8 8 8 7 | 8 8 7 8 8 8 8 8 7 | 8 7 8 7 8 8 8 9 8 | 8 8 8 7 8 8 7 8 8 | 8 8 7/8 7/8 8 8 8 9 8: **PASS** by the owner's exception | 8 7 7 7/8 8 8 8 9 8 |
+| 15 `125cacb` | 8 7/8 6/8 6/8 8 8 7 9 8, 7 | 8 8 7 8 8 8 8 8 8 | 7 8 7 7 8 8 7 8 8 | 8 8 9 8 8 8 8 8 9: **PASS** | 8 8 7 7 8 8 8 8 7 | 8 8 7 7/8 8 8 7 9 8 | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception |
 
 Rounds 3 and 5 judged the pigeon only. **Silhouette row:** PASS in rounds 1, 2 and 4. Round 12 FAIL on Vale only (6: the feather was edge-on and looked like a pole); turned since, and the row **PASSED** in round 13. Render it with `tools/shoot.sh node=res://tests/dev/cart_lineup.gd set=mode:outlines cam=0,3,60 look=0,3,0 fov=24`.
 

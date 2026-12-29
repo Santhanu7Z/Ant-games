@@ -31,7 +31,7 @@ HERE = os.path.dirname(__file__)
 DIR = os.path.join(HERE, "../../../assets/models/vehicles")
 SOURCE = os.path.join(HERE, "source/White_Pigeon.glb")
 LENGTH = 33           # bill to tail. A rock dove is twice as wide as it is long; the source is 2.7 times
-ARM, QUILL = .62, .84 # so its wing bones are shortened outward by this, its flight feathers less, and their breadth not at all
+ARM, QUILL = .62, .815 # so its wing bones are shortened outward by this, its flight feathers less, and their breadth not at all
 SHANK = .026          # added below the knee, rig units
 CENTRE = np.array([0.0, 0.065, 0.0])     # in the rig's own units
 
@@ -263,6 +263,16 @@ def forehead(p):
     return out
 
 
+def breast(p):
+    """A pigeon is all breast: fuller and deeper there, slim again at the belly and the neck."""
+    near = np.exp(-((p[:, 2] - .030) / .026) ** 2) * (1 - step(.060, .088, p[:, 1]))
+    out = p.copy()
+    out[:, 0] *= 1 + .15 * near
+    out[:, 1] -= .10 * near * np.clip(.066 - p[:, 1], 0, None)
+    out[:, 2] += .0035 * near * step(.02, .05, p[:, 2])
+    return out
+
+
 def bend(place, p, nor):
     """Move points by a function, and turn their normals with it."""
     d = 1e-5
@@ -273,7 +283,7 @@ def bend(place, p, nor):
 
 for p in parts:
     if p["name"] == "body":
-        p["pos"], p["nor"] = bend(forehead, p["pos"], p["nor"])
+        p["pos"], p["nor"] = bend(lambda q: breast(forehead(q)), p["pos"], p["nor"])
 K = 109.0                                # rig units to cm, for LENGTH; checked in write()
 D = np.diag([-K, K, -K, 1.0])            # half a turn: the rig faces +z
 D[:3, 3] = -D[:3, :3] @ CENTRE
@@ -352,7 +362,7 @@ def paint(part):
             seat = face["pos"][close].mean(0)
             seat = mid + out * ((seat - mid) @ out)
             tall = max(np.abs(off[:, 0]).max(), 1e-6)
-            p[side] = seat + np.outer(off[:, 2] * 1.75, along) + np.outer(off[:, 1] * 1.75, above) + np.outer(off[:, 0] * sign / tall * .0011 + .0002, out)
+            p[side] = seat + np.outer(off[:, 2] * 1.75, along) + np.outer(off[:, 1] * 1.75, above) + np.outer(off[:, 0] * sign / tall * .0008 + .0001, out)
             EYES.append((seat, out, along, above, r * 1.75))
         neck = np.zeros(n)
         bare[:] = 1
@@ -454,7 +464,7 @@ def eye_rings(part):
     """The fleshy rim round each eye, heavier above, where it makes a brow."""
     for seat, out, along, above, r in EYES:
         turn = np.linspace(0, math.tau, 15) + 1.2
-        line = [seat + out * (.0007 + .0004 * max(0, math.sin(t))) + along * math.cos(t) * r * .80 + above * math.sin(t) * r * (.78 - .13 * max(0, math.sin(t + .35))) for t in turn]
+        line = [seat + out * (.0002 + .0003 * max(0, math.sin(t))) + along * math.cos(t) * r * .80 + above * math.sin(t) * r * (.78 - .13 * max(0, math.sin(t + .35))) for t in turn]
         thick = [.0004 + .0005 * max(0.0, math.sin(t + .35)) ** 1.5 for t in turn]
         tube(part, line, thick, ["head"] * len(line), lambda t: (lin("#2b272c") * (.92 + .16 * math.sin(t * 90)), 1.0), 60, 10)
 

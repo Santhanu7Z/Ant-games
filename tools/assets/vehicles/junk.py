@@ -364,10 +364,10 @@ def stub(p, y0, y1, tip, r, paint, bites):
             lip = np.maximum(lip, ss(1.0 - d, -.30, -.04))
         for ra, ry, ly, la in dings:
             d = np.hypot((yy - ry) / ly, ((a - ra + math.pi) % TAU - math.pi) / la)
-            k = k - r * .016 * np.clip(1.1 - d, 0, 1)
+            k = k - r * .034 * np.clip(1.1 - d, 0, 1)
             grey = np.maximum(grey, np.clip(1.2 - d, 0, 1))
         k = k - .004 * rub
-        worn = (.90 + .10 * np.sin(yy * 7 + a * 2) * np.sin(a * 5 - yy * 3) - .30 * grey)[:, None]
+        worn = (.90 + .10 * np.sin(yy * 7 + a * 2) * np.sin(a * 5 - yy * 3) - .06 * grey)[:, None]
         m = np.clip(np.maximum(bare, rub), 0, 1)[:, None]
         k = np.where(yy > edge - .004, k - .003, k)      # lacquer has a thickness
         rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))

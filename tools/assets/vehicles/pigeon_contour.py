@@ -92,12 +92,12 @@ def contour(coat, skins, eyes, thigh_bones):
         tint = base[i] * tone * (1 + np.array([warm, 0, -warm]))
         rim = mix(tint, PALE, .07 * (1 - neck[i]) * (1 - .6 * sleek[i]))
         colour = lambda t, x: mix(mix(tint * 1.05, tint, step(.3, .7, t)), rim, step(.80, .97, t + .10 * x * x))
-        if p[2] < -.012 and np.linalg.norm(end - n * drop - pos[near(end, .006)], axis=1).min(initial=1) > .0040:
+        if p[2] < -.012 and np.linalg.norm(end - n * drop - pos[near(end, .006)], axis=1).min(initial=1) > .0026:
             continue                  # by the tail: its tip would hang in the air
-        wide = long * rng.uniform(.78, .88) * (1 - .24 * sleek[i])
+        wide = long * rng.uniform(.78, .88) * (1 - .24 * sleek[i]) * (1 - .40 * float(step(-.022, -.046, p[2])))      # narrow and pointed over the tail
         fine = long > .012
         coat.feather(p + n * long * .012, end, n, np.array([1.0, 0, 0]), wide, full[i], w_tip, colour, curl=drop / long, camber=.08,
-                     tilt=rng.normal(0, .008 + .02 * sleek[i]), blunt=1.8, deep=.62 - .40 * sleek[i] + 1.05 * neck[i], rows=10 if fine else 7, cols=7 if fine else 5)
+                     tilt=rng.normal(0, .008 + .02 * sleek[i]), blunt=1.8 - .4 * float(step(-.022, -.046, p[2])), deep=.62 - .40 * sleek[i] + 1.05 * neck[i], rows=10 if fine else 7, cols=7 if fine else 5)
         # Shaded mostly by the body under it, so the coat reads as one soft form.
         coat.out["nor"][-1] = unit(coat.out["nor"][-1] * (.38 - .24 * sleek[i] + .38 * neck[i]) * (1 - .9 * max(seam[i], thigh[i])) + n * (.62 + .24 * sleek[i] - .36 * neck[i]))
         coat.out["colour"][-1][:, 3] = np.clip(neck[i] * rng.uniform(.86, 1.04), 0, 1)

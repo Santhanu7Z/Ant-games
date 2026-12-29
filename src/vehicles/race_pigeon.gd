@@ -59,7 +59,7 @@ void fragment() {
 	float sheen = 0.0;
 	if (kind < 2 && !bare) {
 		if (kind == 1 && !FRONT_FACING) {
-			base = mix(base, vec3(0.36, 0.39, 0.45), max(UV2.y, 0.0));      // a rock dove is white under the wing
+			base = mix(base, vec3(0.36, 0.39, 0.45), UV2.y < -1.5 ? 0.9 : max(UV2.y, 0.0));      // a rock dove is white under the wing
 		}
 		vec3 g = texture(grain, UV).rgb;
 		bool contour = kind == 1 && UV2.x > 0.02;      // body feathers carry their own number

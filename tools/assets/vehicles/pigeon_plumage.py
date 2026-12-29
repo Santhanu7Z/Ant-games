@@ -142,15 +142,16 @@ def wing(coat, cards, skin, skin_w, side):
 
     first = len(coat.out["pos"])
     # Quills. Ten primaries fan from the hand, then the secondaries, then tertials against the flank.
-    for s in np.linspace(-.10, 1, QUILLS + 3):
+    for s in np.linspace(-.035, 1, QUILLS + 1):
         r, e = root(s), tip(s)
         outer = float(step(.60, .92, s))
         e = r + (e - r) * (1.0 + .16 * outer + .10 * (1 - step(-.15, .02, s))) * rng.uniform(.965, 1.03)
         tone = rng.uniform(.92, 1.08)
-        dark = .30 + .70 * float(step(.42, .75, s))
+        close = float(step(.06, .24, s))                          # the innermost are plain grey, like the back
+        dark, near_tip = (.30 + .70 * float(step(.42, .75, s))) * close, .9 * close
         coat.feather(r, e, up(s), lead(s), .031 - .004 * outer, load(s), load(s),
-                     lambda t, x: mix(mix(PALE, BLUE, .5), mix(SLATE, BAR, .5), np.clip(dark * .8 * step(.15, .6, t) + step(.70, .86, t) * .9, 0, 1)) * tone,
-                     .30, finger=.24 * outer, curl=.05 + .03 * outer, tilt=.21, blunt=2.0 + .6 * (1 - outer), rows=21, cols=9,
+                     lambda t, x: mix(mix(PALE, BLUE, .5), mix(SLATE, BAR, .5), np.clip(dark * .8 * step(.15, .6, t) + step(.70, .86, t) * near_tip, 0, 1)) * tone,
+                     .30 if s > .16 else -2.0, finger=.24 * outer, curl=.05 + .03 * outer, tilt=.21, blunt=2.0 + .6 * (1 - outer), rows=21, cols=9,
                      splits=int(rng.integers(0, 3)), sweep=np.array([0.0, 0.0, -.04 * outer]))
 
     # The arm between the leading edge and the quills, read off the skin.
@@ -174,7 +175,7 @@ def wing(coat, cards, skin, skin_w, side):
         layers = len(rows_of)
         for k, (c, long, wide, gap, paint, pale) in enumerate(rows_of):
             count = int(round(.262 * squeeze / gap))
-            inner = -int(count * .16) if over < 0 else 0          # under the wing the rows run on in to the flank
+            inner = -int(count * .08) if over < 0 else 0          # under the wing the rows run on in to the flank
             row = np.arange(inner, count + 1)
             humps = []
             for i in row:
@@ -218,7 +219,7 @@ def wing(coat, cards, skin, skin_w, side):
                 w0 = skin_w[near].mean(0)
                 w1 = w0 * (1 - .75 * c) + load(s) * .75 * c
                 lay = lead(s) if over > 0 else -lead(s)
-                coat.feather(r, e, n, lay, wide * rng.uniform(.80, 1.02), w0, w1, paint(a, rng.uniform(.90, 1.08)), pale if over > 0 else -.9 * (1 - float(step(-.06, .22, a))), curl=.0, camber=.05,
+                coat.feather(r, e, n, lay, wide * rng.uniform(.80, 1.02) , w0, w1, paint(a, rng.uniform(.90, 1.08)), pale if over > 0 else -.9 * (1 - float(step(.02, .36, a))), curl=.0, camber=.05,
                              tilt=.14, blunt=1.75, rows=17, cols=9, splits=int(rng.random() < .35))
 
     def upper(bar, light):
@@ -228,7 +229,7 @@ def wing(coat, cards, skin, skin_w, side):
         return paint
 
     def lower(smoke):
-        grey = lambda a: 1 - float(step(-.06, .20, a))            # by the flank they take the body's colour
+        grey = lambda a: 1 - float(step(-.04, .34, a + .05 * math.sin(a * 97)))            # by the flank they take the body's colour
         return lambda a, tone: (lambda t, x: mix(mix(mix(LINING, mix(BLUE, PALE, .55), .85 * grey(a)), SMOKE, smoke + .25 * float(step(.7, 1, a))), EDGE, step(.86, .98, t) * .7) * tone)
 
     #        chord  long  wide  gap    paint
