@@ -1057,13 +1057,13 @@
    "slant": -0.03,
    "up": 0.314
   },
-  "eye_height": 0.2005,
-  "eye_pitch": 0.0308,
-  "eye_yaw": 0.3293,
-  "height": 2.107,
+  "eye_height": 0.1934,
+  "eye_pitch": 0.033,
+  "eye_yaw": 0.3047,
+  "height": 2.1,
   "hold": null,
   "iris": 0.052,
-  "lid": 0.3,
+  "lid": 0.22,
   "lid_travel": 0.5824,
   "rank": false,
   "seat": {
@@ -1084,7 +1084,7 @@
     -0.747
    ]
   },
-  "skin": "terracotta",
+  "skin": "scout",
   "slant": -0.02,
   "stride": [
    1.2658,
@@ -1092,7 +1092,7 @@
    3.0354
   ],
   "tempo": 0.88,
-  "tris": 181931
+  "tris": 114047
  },
  "onyx": {
   "balls": [

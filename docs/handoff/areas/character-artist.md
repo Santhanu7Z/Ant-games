@@ -3,6 +3,29 @@
 ## 29 December · ranks and queens
 **DONE** — Soldiers of all five colonies, the leafcutter worker and four more Queens are built (`leads/ranks.py`, `leads/queens.py`). Seen by the lead in the opening; not judged yet.
 
+## Moss · yard review
+
+**DONE** — Approved under the owner’s allowance of up to two 7s. Strict independent verdict FAIL on one criterion. The rear quarter scored 7 for cleanliness where a narrow strip of russet shell shows between cloak layers beneath the strap. All other applicable scores were 8 or 9.
+
+Moss has swept russet bristles, cheek whiskers, felt shading and a living moss hood. Refit the acorn pack, tied the rope coil and corrected the bandolier projection. The crown measures 2.1 cm and the mesh dropped from 181,931 to 114,047 triangles. The Whiskers mesh has its own scale listing.
+
+Blind review in Godot 4.3 Forward+ at 1440×810, quality 2, fixed 30 fps. The judge checked approved Pip, the written guides, the lineup and motion sheets. The external reference stills were unavailable.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Portrait | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 9 | 8 | 8 |
+| Happy | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 9 | 8 | 8 |
+| Sun | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 8 | 8 |
+| Walk | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 8 | 8 |
+| Follow | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 8 | 8 |
+| Independent rear quarter | 8 | 8 | 8 | 8 | 8 | 8 | 7 | 8 | — | 9 | 8 | 8 |
+
+Character tests passed 96/96, resolving all six inherited failures. Scale passed for 228 models with none unlisted in the source checkout. The role-adapted probe sampled 31,286 chest- and hip-weighted cloak vertices against the body and measured 0.00% penetration in idle, walk, run, stop and turn. All 36 drive channels and the seating points match the previous model.
+
+**IN PROGRESS** — None for Moss.
+
+**NEXT STEP** — If revisiting the rear angle, overlap the cloak at the shoulder strap and check it through idle.
+
 ## Commander · yard review
 
 **DONE** — Owner approved the darker Commander after seeing the six views. Independent verdict FAIL. The owner overrode the visual gate for this model. Retain the charcoal clay, smoked husk armour, heavier brow, single yellow scarf and two-handed thorn glaive.

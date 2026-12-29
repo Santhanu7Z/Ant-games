@@ -74,7 +74,7 @@
     ["characters/mint", "Scarf", "longest", 0.3, 0.8, "sash streamers"],
     ["characters/mint", "Eyes", "width", 0.28, 0.48, "paired eyes"],
     ["characters/mint", "Mouth", "width", 0.1, 0.22, "mouth"],
-    ["characters/moss", "Hair", "longest", 0.4, 1.0, "side whiskers, ear to ear"],
+    ["characters/moss", "Whiskers", "longest", 0.4, 1.0, "side whiskers, ear to ear"],
     ["characters/burl", "Body", "height", 2.7, 3.5, "Sergeant Burl with antennae; 2.7 without"],
     ["characters/burl", "Hair", "longest", 0.3, 0.6, "moustache"],
     ["characters/burl", "Eyes", "width", 0.42, 0.66, "paired eyes"],

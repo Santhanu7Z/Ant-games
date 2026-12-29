@@ -250,6 +250,16 @@ class Clips:
             else:
                 p["low" + s] = (0.36, -0.62, -0.28 - 0.36 * f)
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.1, -0.7, -0.6), (-1, 0, 0), (0.8, -0.1, 0.9)
+        if y.get("scout"):
+            # The pack rolls over the planted foot. Carry the lower fists
+            # forward like a boxer, clear of the swinging upper arms.
+            add(p, "chest", (0, -8*c, -4*s1))
+            add(p, "head", (0, 3*c, 2*s1))
+            add(p, "hips", (0.012*s1, 0, 0))
+            for side, sign in (("_r", 1), ("_l", -1)):
+                p["low" + side] = (-0.05, -0.22 + 0.15*sign*c, -0.68 - 0.14*sign*c)
+                p["low" + side + "_f"] = (-0.60, 0.12, -0.67)
+                add(p, "arm" + side, (0.14, 0, 0))
         if y.get("glaive") and held:
             self._glaive(p, c)
             add(p, "chest", (3*ph, -15*c, -5*s1))

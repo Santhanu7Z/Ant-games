@@ -23,6 +23,7 @@ uniform vec4 skin_through : source_color = vec4(0.0); // cast resin: light carri
 uniform bool juniper = false;
 uniform bool lacquer = false;
 uniform bool ember = false;
+uniform bool scout = false;
 uniform bool commander = false;
 uniform bool thistle = false;
 uniform bool weaver = false;
@@ -93,7 +94,7 @@ float pulp_fibre(vec2 uv) {
 }
 
 vec4 pick(int kind, vec2 uv) {
-	if (juniper || lacquer || ember || weaver || thistle || commander) {
+	if (juniper || lacquer || ember || weaver || thistle || commander || (scout && kind != 0)) {
 		if (kind == 2) {
 			return textureLod(bark_map, uv, detail_lod(uv, textureSize(bark_map, 0)));
 		}
@@ -124,7 +125,7 @@ void fragment() {
 	if (kind == 1 || kind == 6) {
 		vec2 uv = surf * s;
 		// Sculpted knots have no sheet UVs. Zero anisotropic gradients can produce NaNs.
-		if ((juniper || lacquer || ember || weaver || thistle || commander) && kind == 1) {
+		if ((juniper || lacquer || ember || weaver || thistle || commander || scout) && kind == 1) {
 			d = all(equal(uv, vec2(0.0))) ? vec4(0.5) : textureLod(weave_map, uv, detail_lod(uv, textureSize(weave_map, 0)));
 		} else {
 			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv, wool ? 0.9 : 0.0);
@@ -321,6 +322,39 @@ void fragment() {
 			EMISSION += col * vec3(0.41, 0.50, 0.61) * ao;
 			SPECULAR *= 0.42;
 			ROUGHNESS = max(ROUGHNESS, 0.62 + d.b * 0.14);
+		}
+	}
+	if (scout) {
+		// Broad, soft reflections on russet felt and dry bark. Only dew
+		// and the little lichen caps get a concentrated highlight.
+		float sky = smoothstep(-0.65, 0.85, dot(NORMAL, vec3(-0.44, 0.74, 0.49)));
+		if (kind != 5) {
+			ROUGHNESS = max(ROUGHNESS, kind == 0 ? 0.58 : 0.72);
+			SPECULAR *= 0.36;
+			RIM *= 0.22;
+		}
+		if (kind == 9) {
+			vec2 tuft_uv = rest.xy * 13.0 + rest.z * vec2(8.0, 6.0);
+			float pile = pick(0, tuft_uv).b;
+			float fold = 1.0 - 0.42 * smoothstep(0.98, 1.09, rest.y) * (1.0 - smoothstep(1.09, 1.18, rest.y));
+			col *= fold * (0.65 + 0.86 * pile + 0.48 * pulp_fibre(tuft_uv * 4.0));
+			BACKLIGHT = COLOR.rgb * vec3(0.65, 0.86, 0.29);
+			EMISSION += vec3(0.045, 0.081, 0.085) * edge * sky * ao;
+			EMISSION += COLOR.rgb * vec3(0.79, 0.99, 0.61) * (0.44 + sky) * fold * ao;
+		} else if (kind == 0) {
+			vec2 fibre_uv = (rest.xy + rest.z * vec2(0.46, 0.84)) * 84.0;
+			float nap = pulp_fibre(fibre_uv) + pulp_fibre(fibre_uv.yx * 1.36);
+			col *= vec3(0.68, 0.84, 0.96) * (0.84 + nap * clamp(1.0 - length(fwidth(fibre_uv)), 0.0, 0.72));
+			EMISSION += (col * (0.32 + sky * 0.56) + mix(vec3(0.024, 0.029, 0.047), vec3(0.115, 0.080, 0.063), sky)) * ao;
+		} else {
+			if (kind == 8 && rest.z > 0.30) {
+				vec2 grain_uv = rest.xy * vec2(6.4, 1.8) + rest.z * 3.0;
+				float scuff = pulp_fibre(grain_uv * 9.0);
+				col *= 0.30 + 0.49 * pick(2, grain_uv).b + 0.39 * scuff;
+				SPECULAR = 0.08;
+				ROUGHNESS = 0.84;
+			}
+			EMISSION += col * (0.42 + 0.47 * sky) * ao;
 		}
 	}
 	if (commander) {
