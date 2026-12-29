@@ -887,7 +887,7 @@ def motor_body(p):
             a = np.arange(40) / 40 * TAU
             q = (np.abs(np.cos(a)) ** 6 + np.abs(np.sin(a)) ** 6) ** (-1 / 6)
             rows.append(np.stack([np.full(40, x + dx), .235 + .215 * k * q * np.sin(a), .33 * k * q * np.cos(a)], 1))
-        solid(p, rows, "housing", (1, 1, 1), uvscale=(2, .3))
+        solid(p, rows, "housing", np.array([[(1.0, 1.0, 1.0)] * 40, [(.42, .38, .36)] * 40, [(.42, .38, .36)] * 40, [(1.0, 1.0, 1.0)] * 40]), uvscale=(2, .3))
     plate(-.20, red)
     plate(.20, red)
     for y, z in ((.06, -.27), (.06, .27), (.40, -.27), (.40, .27)):

@@ -31,7 +31,7 @@ const MATERIALS := {
 	"wrap": ["wrap", 1.0, 0.0, 1.0, "film"],
 	"rubber": ["painted", 1.25, 0.0, 0.5],
 	"pencil": ["moulded", 1.7, 0.0, 0.16, "dull"],
-	"ferrule": ["steel", 1.2, 0.40, 0.5, "dull"],
+	"ferrule": ["steel", 1.4, 0.12, 0.5, "dull"],
 	"brass": ["steel", 1.0, 0.75, 0.35],
 	"tin": ["tin", 1.45, 0.45, 0.6, "dull"],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
@@ -119,10 +119,10 @@ static func material(kind: String) -> Material:
 			m.emission = Color(0.26, 0.15, 0.05)
 			m.emission_energy_multiplier = 0.45
 		"lacquer":   # thin hard paint that shows the sky
-			m.metallic_specular = 0.15
+			m.metallic_specular = 0.10
 			m.clearcoat_enabled = true
-			m.clearcoat = 0.10
-			m.clearcoat_roughness = 0.45
+			m.clearcoat = 0.05
+			m.clearcoat_roughness = 0.6
 		"sheen":     # dark lacquer, its edges picked out by the sky
 			m.rim_enabled = true
 			m.rim = 0.55

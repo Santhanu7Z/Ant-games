@@ -432,7 +432,7 @@ def refeather(part, skin):
         one = np.cross(down, [0, 0, 1.0])
         one /= np.linalg.norm(one)
         two = np.cross(down, one)
-        for lay, (back, r0, r1, long) in enumerate(((.0005, .0050, .0026, .0125), (.0035, .0062, .0036, .0110), (.0065, .0074, .0054, .0085))):
+        for lay, (back, r0, r1, long) in enumerate(((-.0030, .0040, .0028, .0135), (.0005, .0050, .0026, .0125), (.0035, .0062, .0036, .0110), (.0065, .0074, .0054, .0085))):
             for k in range(11):
                 turn = (k + .5 * lay + coat.rng.uniform(-.2, .2)) / 11 * math.tau
                 away, tone = one * math.cos(turn) + two * math.sin(turn), coat.rng.uniform(.9, 1.06)
@@ -471,12 +471,16 @@ def bill(part):
     line = end - low
     tube(part, [low, low + line * .5 - [0, .0006, 0], low + line * .85, end], [.0045, .0032, .0021, .0005],
          ["beak_001_B", "beak_001_B", "beak_002_B", "beak_002_B"], dark, 22, 14, .62)
+    # The feathered chin runs forward under the root of the lower half and moves with it.
+    mouth_end = len(part["pos"])
+    tube(part, [[0, .0935, .0850], [0, .0898, .0920], [0, .0890, .0990], [0, .0893, .1050]], [.0030, .0056, .0044, .0008],
+         ["head", "beak_001_B", "beak_001_B", "beak_001_B"], lambda t: (mix(SLATE, BLUE, .25), 1.0), 24, 16, .72, bare=0.0)
     # Inside the gape it is raw red.
-    lips = len(part["pos"]) - start
-    facing, p = part["nor"][start:, 1], part["pos"][start:]
+    lips = mouth_end - start
+    facing, p = part["nor"][start:mouth_end, 1], part["pos"][start:mouth_end]
     upper = np.arange(lips) < 26 * 14
     mouth = np.where(upper, facing < -.80, facing > .84) & (p[:, 2] < .1165)
-    part["colour"][start:][mouth, :3] = lin("#a8383a")
+    part["colour"][start:mouth_end][mouth, :3] = lin("#a8383a")
     for s in (-1, 1):
         a, b = np.array([s * .0022, .1012, .0965]), np.array([s * .0012, .0975, .1062])
         chalk = lambda t: (CERE * .36 * (.62 + .38 * math.sin(math.pi * min(1.0, t + .15))), math.sqrt(max(0.0, 1 - (2 * t - 1) ** 2)) + .02)
@@ -572,11 +576,18 @@ def feet(part):
         knee, ankle, toe = SOLE[BONE["shin" + s]], SOLE[BONE["foot" + s]], SOLE[BONE["toe" + s]]
         mid = knee + (ankle - knee) * .60 * (1 - SHANK / np.linalg.norm(ankle - knee))
         feathered = mix(BLUE, PALE, .35)
+        scales = plates(11)
+
+        def shank(t):                 # feathered down to where it leaves the thigh, never a cut end
+            tone, swell = scales(t)
+            down = 1 - float(step(.30, .38, t + .018 * math.sin(t * 190)))
+            return mix(tone, feathered * .9, down), swell * (1 + .22 * down)
+
         # a feathered thigh that closes round the bare shank
         tube(part, [knee + [0, .014, .004], knee, mid, mid + (ankle - knee) * .06], [.0135, .0112, .0058, .0029],
              ["thigh" + s, "shin" + s, "shin" + s, "shin" + s], lambda t: (feathered * (1 - .15 * t), 1.0), 14, 16, bare=0.0)
         tube(part, [knee + (ankle - knee) * .4, ankle + (knee - ankle) * .22, ankle, toe], [.0027, .0023, .0029, .0034],
-             ["shin" + s, "shin" + s, "foot" + s, "toe" + s], plates(11), 45, 14)
+             ["shin" + s, "shin" + s, "foot" + s, "toe" + s], shank, 45, 14)
         for name, splay, r in (("t_middle", 0.0, .0023), ("t_ring", .0040, .0021), ("t_index", -.0040, .0021), ("t_thumb", 0.0, .0019)):
             chain = [n for n in ("%s_00%d%s" % (name, k, s) for k in (1, 2, 3)) if n in BONE]
             line = [SOLE[BONE[n]].copy() for n in chain]

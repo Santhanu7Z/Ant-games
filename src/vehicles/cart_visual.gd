@@ -21,6 +21,7 @@ const FACING := {"nose": Vector3.FORWARD, "tail": Vector3.BACK, "deck": Vector3.
 var design: Dictionary = {}
 var livery: Variant = null
 var stats: Dictionary = {}
+static var _pinch: GradientTexture2D      # shared by every wheel's contact shadow
 var _rest: Node3D            # stands the vehicle on its wheels
 var _body: Node3D
 var _parts: Dictionary = {}  # key -> Node3D
@@ -98,12 +99,13 @@ func build(value: Dictionary) -> void:
 					_movers.append([node, _motion(str(node.name), p.id), p.key])
 					if moving == "sail":
 						_sails.append(node)
+	_ground_wheels()
 	if design.has("finish"):
 		Kit.dress(self, str(design.finish))
 	if livery != null:
 		var flag := Kit.part("pennon")
 		flag.position = Vector3(-0.66, 0.45, float(Assembly.Catalogue.part(design.base).size.z) * 0.46)   # behind the driver, never across him
-		flag.rotation.z = 0.34
+		flag.rotation.z = 0.12
 		Kit.tint(flag, "cloth", livery)
 		_body.add_child(flag)
 
@@ -139,6 +141,27 @@ func _smear(holder: Node3D, id: String, radius: float, width: float) -> void:
 		one.position = Vector3(0.05 * sin(i * 2.7), cos(TAU * i / count) * (radius + 0.10), sin(TAU * i / count) * (radius + 0.10))
 		one.rotation = Vector3(i * 1.7, i * 2.3, 0)
 		holder.add_child(one)
+
+## The dark pinch where each wheel meets the road.
+func _ground_wheels() -> void:
+	if _pinch == null:
+		_pinch = GradientTexture2D.new()
+		_pinch.gradient = Gradient.new()
+		_pinch.gradient.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+		_pinch.gradient.colors = PackedColorArray([Color(0.03, 0.02, 0.02, 0.9), Color(0.03, 0.02, 0.02, 0.7), Color(0.03, 0.02, 0.02, 0.0)])
+		_pinch.fill = GradientTexture2D.FILL_RADIAL
+		_pinch.fill_from = Vector2(0.5, 0.5)
+		_pinch.fill_to = Vector2(1.0, 0.5)
+	for w in _wheels:
+		var middle: Vector3 = _rest.transform * w[5].position
+		if w[1] <= 0.0 or middle.y > w[1] * 1.25:      # a wheel used as a tail rides clear of the road
+			continue
+		var mark := Decal.new()
+		mark.texture_albedo = _pinch
+		mark.size = Vector3(w[4] * 1.9 + 0.12, 0.30, w[1] * 1.5)
+		mark.normal_fade = 0.6                          # on the road, not up the side of the wheel
+		mark.position = Vector3(middle.x, 0.0, middle.z)
+		add_child(mark)
 
 ## Tilts and lifts the vehicle so its lowest wheels touch flat ground.
 func _stand() -> void:

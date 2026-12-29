@@ -224,14 +224,14 @@ def cap_wheel(p, r=.36):
     N = 21 * 32
     a = np.arange(N) / N * math.tau
     # Flat lands with crisp pinches between, as the press leaves them.
-    wave = np.tanh(2.8 * np.cos(21 * a) + 1.0)
+    wave = np.tanh(1.7 * np.cos(21 * a) + .45)
     wave = (wave - wave.min()) / (wave.max() - wave.min())
     # Teeth bent by the opener, and by being driven on.
     bent = sum(k * np.exp(-((((a - t + math.pi) % math.tau) - math.pi) / w) ** 2) for t, w, k in ((.62, .13, .085), (.92, .07, -.05), (2.7, .09, -.055), (4.4, .11, .05), (5.3, .06, -.045)))
     def ring(x, rr, amp):
         q = rr * (1 + amp * (wave - .45) + bent * np.clip((.01 - x) / .09, 0, 1) ** 1.5)
         return np.stack([np.full(N, x), q * np.cos(a), q * np.sin(a)], 1)
-    prof = [(.098, .001, 0), (.0985, r * .30, 0), (.098, r * .56, 0), (.096, r * .70, 0), (.090, r * .775, 0), (.080, r * .825, 0), (.067, r * .860, 0), (.054, r * .884, 0),
+    prof = [(.098, .001, 0), (.0985, r * .30, 0), (.098, r * .56, 0), (.0965, r * .77, 0), (.093, r * .828, 0), (.086, r * .862, 0), (.074, r * .884, 0), (.059, r * .895, 0),
             (.044, r * .897, .001), (.034, r * .907, .004), (.026, r * .914, .016), (.018, r * .920, .036), (.010, r * .925, .054), (.000, r * .930, .066), (-.018, r * .937, .076), (-.036, r * .944, .082), (-.054, r * .951, .086), (-.068, r * .957, .088)]
     red, dirty, bare = lin("#d8cbc7"), lin("#c9b4a4"), lin("#f4ecda")
     rows, cols = [], []
@@ -239,14 +239,14 @@ def cap_wheel(p, r=.36):
         rows.append(ring(x, rr, am))
         low = (1 - wave) * min(1, am / .06) * .6
         k = low[:, None] * np.clip((.03 - x) / .10, 0, 1) * (.35 + .65 * np.clip(np.sin(a * 4 + 2) * np.sin(a * 9) + .55, 0, 1))[:, None]
-        cols.append((red * (1 - low[:, None] * .55) + dirty * low[:, None] * .55) * (1 - k) + lin("#6b3a1c") * k)
+        cols.append((red * (1 - low[:, None] * .30) + dirty * low[:, None] * .30) * (1 - k) + lin("#6b3a1c") * k)
     p.grid(rows, "cappaint", np.array(cols), uvscale=(4, 1), vlen=np.linspace(0, 1, len(prof)), flip=True)
     # Cut edge: rolled over, rubbed to bright metal.
-    lip = [(-.066, r * .957, .088), (-.069, r * .972, .088), (-.076, r * .981, .088), (-.085, r * .981, .088), (-.092, r * .972, .088), (-.094, r * .958, .088), (-.090, r * .944, .088), (-.081, r * .938, .088)]
+    lip = [(-.068, r * .957, .088), (-.070, r * .966, .088), (-.075, r * .971, .088), (-.083, r * .971, .088), (-.089, r * .966, .088), (-.091, r * .958, .088), (-.088, r * .950, .088), (-.081, r * .946, .088)]
     grit = np.clip(.5 + .5 * np.sin(a * 5 + 1) * np.sin(a * 13) + .3 * np.sin(a * 37), 0, 1)[:, None]
     worn = lin("#d2ccc0") * (1 - grit * .45) + lin("#7a3b17") * grit * .45
     p.grid([ring(*q) for q in lip], "steel", np.repeat(worn[None], len(lip), 0) * .8, uvscale=(7, .5), flip=True)
-    inner = [(-.081, r * .938, .088), (-.055, r * .932, .084), (-.020, r * .915, .074), (.010, r * .900, .050), (.026, r * .885, .012), (.045, r * .862, .004), (.060, r * .82, 0)]
+    inner = [(-.081, r * .946, .088), (-.055, r * .932, .084), (-.020, r * .915, .074), (.010, r * .900, .050), (.026, r * .885, .012), (.045, r * .862, .004), (.060, r * .82, 0)]
     p.grid([ring(*q) for q in inner], "brightedge", lin("#b9b2a2"), uvscale=(4, .6), flip=True)
     liner = [(.052, r * .84, 0), (.046, r * .80, 0), (.050, r * .74, 0), (.058, r * .68, 0), (.058, .001, 0)]
     p.grid([ring(*q) for q in liner], "button", lin("#d9c9a8"), uvscale=(3, 1), flip=True)

@@ -27,7 +27,7 @@ static func graded(yard: Environment) -> Environment:
 	environment.fog_density *= 0.42
 	environment.fog_light_color = Color("#c99f86")
 	environment.volumetric_fog_density *= 0.45
-	environment.tonemap_exposure *= 0.84
+	environment.tonemap_exposure *= 0.81
 	# Sunlit ground throws warm light back up: without it the shaded side of a cart is black.
 	environment.ambient_light_color = Color("#d8a982")
 	environment.ambient_light_sky_contribution = 0.55
@@ -39,7 +39,7 @@ static func graded(yard: Environment) -> Environment:
 	environment.ssao_power = 1.6
 	environment.ssao_light_affect = 0.45
 	environment.adjustment_contrast = 1.12
-	environment.adjustment_saturation = 1.24
+	environment.adjustment_saturation = 1.17
 	return environment
 
 ## Rivals between the lens and the player fade away, so nothing hides him.

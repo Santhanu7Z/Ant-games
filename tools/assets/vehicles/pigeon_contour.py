@@ -90,7 +90,7 @@ def contour(coat, skins, eyes, thigh_bones):
             drop, w_tip = 0.0, full[i]
         tone, warm = rng.uniform(.97, 1.03), rng.uniform(-.015, .015)
         tint = base[i] * tone * (1 + np.array([warm, 0, -warm]))
-        rim = mix(tint, PALE, .16 * (1 - neck[i]) * (1 - .6 * sleek[i]))
+        rim = mix(tint, PALE, .07 * (1 - neck[i]) * (1 - .6 * sleek[i]))
         colour = lambda t, x: mix(mix(tint * 1.05, tint, step(.3, .7, t)), rim, step(.80, .97, t + .10 * x * x))
         if p[2] < -.012 and np.linalg.norm(end - n * drop - pos[near(end, .006)], axis=1).min(initial=1) > .0040:
             continue                  # by the tail: its tip would hang in the air

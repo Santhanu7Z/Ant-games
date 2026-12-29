@@ -20,6 +20,7 @@
 | 8 `fa5b53b` | 8 8 8 | 8 8 8 | 7 7/8 7 | 7 7 7/8 | 8 8 8 | 7/8 all | 7 7 7 | 8 8 8 | 8 8 8 | 8 8 8 | 7 7 7 | fail, 7s only |
 | 9 `e7a2034` | 8 8 8 | 8 8 8 | 7 6 7 | 7/8 6/7 8 | 8 8 8 | 7/8 all | 7 7 7 | 8 7 8 | 8 8 8 | 8 8 8 | 7 7 7 | fail |
 | 10 `629b903` | 8 8 8 | 8 8 8 | 6/8 6/7 7/8 | 6/8 6/7 7/8 | 8 8 8 | 7/8 all | 8 7 7 | 8 7 7 | 8 8 8 | 8 8 8 | 7/8 6/7 7/8 | **mid-dive PASS (exception)**, others fail on the eyelid and wing-edge cards |
+| 11 `c9201e8` | 8 8 8 | 8 8 8 | 7 7/8 7 | 6/7 6/8 7/8 | 8 8 7 | 7/8 8 7/8 | 7 7 7 | 7 7 8 | 8 8 7 | 8 8 8 | 8 8 8 | fail: chin, top of the shank, tail feathers, gap at the inner wing |
 
 ### Vehicles (light, colour, materials, form, composition, density, clean, identity, craft)
 | Round | Chase (+ wow) | Bottle cap | Pencil | Maple key | Honey | Onyx | Ember |
@@ -32,9 +33,10 @@
 | 8 `fa5b53b` | 8 7/8 7 6/8 7 8 7 8 8, 7 | 8 8 7 8 8 7/8 8 8 8 | 8 8 7 7 8 8 7 8 8 | 8 8 7 7 8 8 8 8 8 | 8 7 7 8 8 8 7 8 7 | **PASS (exception)** 8 8 8 7/8 8 8 8 9 9 | **PASS (exception)** 8 8 8 7/8 8 8 8 8 8 |
 | 9 `e7a2034` | 7 7/8 6/8 5/8 8 7/8 6/7 9 8, 6/7 | 7 7 7 7 8 8 8 8 7 | 7 8 7 8 8 8 7 8 8 | 7 8 7 7 8 8 7 9 8 | **PASS** | 7 7 8 7/8 8 8 7 9 8 | 7 8 8 7/8 7 8 7 9 8 |
 | 10 `629b903` | 8 7/8 6/8 6/8 7 8 7 8 8, 7 | 8 8 7 7 8 8 8 8 7 | **PASS** | 8 8 7 7 8 8 7 8 8 | 8 7 7 8 8 8 7 8 8 | 7 7 7 7 8 8 7 8 8 | 7 8 7 7 8 8 8 8 8 |
+| 11 `c9201e8` | 8 8 7/8 6/8 8 8 7 9 8, 7 | 7 7 7 7 8 8 8 8 7 | 8 8 8 8 8 8 7 8 8 | 8 8 7 7 8 8 7 8 8 | 8 8 8 8 8 8 7 8 8 | 7 7 7 7/8 8 8 7 9 8 | 8 7 7/8 7/8 8 8 7 9 8 |
 
 Rounds 3 and 5 judged the pigeon only. **Silhouette row: PASS** in rounds 1, 2 and 4; the turning handle on Pip's motor has moved since and the row was not judged again.
-<!-- round 11 -->
+
 
 ### Done
 - Bird at true size: 67 cm span, 33 cm bill to tail (it was 54 and 20). About 8300 modelled feathers, some 610k triangles; the owner allows it.

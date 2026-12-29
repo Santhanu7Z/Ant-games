@@ -142,10 +142,10 @@ def wing(coat, cards, skin, skin_w, side):
 
     first = len(coat.out["pos"])
     # Quills. Ten primaries fan from the hand, then the secondaries, then tertials against the flank.
-    for s in np.linspace(-.07, 1, QUILLS + 2):
+    for s in np.linspace(-.15, 1, QUILLS + 5):
         r, e = root(s), tip(s)
         outer = float(step(.60, .92, s))
-        e = r + (e - r) * (1.0 + .16 * outer + .10 * (1 - step(-.07, .02, s))) * rng.uniform(.965, 1.03)
+        e = r + (e - r) * (1.0 + .16 * outer + .10 * (1 - step(-.15, .02, s))) * rng.uniform(.965, 1.03)
         tone = rng.uniform(.92, 1.08)
         dark = .30 + .70 * float(step(.42, .75, s))
         coat.feather(r, e, up(s), lead(s), .031 - .004 * outer, load(s), load(s),
@@ -174,7 +174,7 @@ def wing(coat, cards, skin, skin_w, side):
         layers = len(rows_of)
         for k, (c, long, wide, gap, paint, pale) in enumerate(rows_of):
             count = int(round(.262 * squeeze / gap))
-            inner = -int(count * .10) if over < 0 else 0          # under the wing the rows run on in to the flank
+            inner = -int(count * .16) if over < 0 else 0          # under the wing the rows run on in to the flank
             row = np.arange(inner, count + 1)
             humps = []
             for i in row:
@@ -266,8 +266,8 @@ def tail(coat, cards):
         way = unit(middle) * math.cos(fan * s) + np.array([1.0, 0, 0]) * math.sin(fan * s)
         rise = n * (.0011 * rank - .008)
         r = root + np.array([s * .012, 0.0, 0.0]) + rise
-        e = r + way * long * (1 - .06 * s * s) * coat.rng.uniform(.975, 1.02)
-        band, tone = coat.rng.uniform(-.022, .022), coat.rng.uniform(.90, 1.08)
+        e = r + way * long * (1 - .06 * s * s) * coat.rng.uniform(.99, 1.01)
+        band, tone = coat.rng.uniform(-.010, .010), coat.rng.uniform(.90, 1.08)
         coat.feather(r, e, n, np.array([-np.sign(s), 0.0, 0]), .034, w, w,
                      lambda t, x: mix(mix(BLUE, PALE, .25) * tone, BAR, step(.76 + band, .775 + band, t + .015 * x * x) * (1 - .6 * step(.965, .985, t))),
-                     .12, curl=.03, camber=.0, tilt=0.0, blunt=2.6, rows=64, cols=11, splits=int(coat.rng.integers(3, 7)))
+                     .12, curl=.03, camber=.0, tilt=0.0, blunt=2.6, rows=64, cols=11, deep=1.35)
