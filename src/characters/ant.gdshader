@@ -23,6 +23,7 @@ uniform vec4 skin_through : source_color = vec4(0.0); // cast resin: light carri
 uniform bool juniper = false;
 uniform bool lacquer = false;
 uniform bool ember = false;
+uniform bool commander = false;
 uniform bool thistle = false;
 uniform bool weaver = false;
 uniform bool felt = false;
@@ -30,6 +31,8 @@ instance uniform float crest = 0.0;
 uniform bool gem = false; // resin is a clear stone centred on its rest origin, not burning coal
 uniform float resin_glow = 1.0; // coal burns, amber only smoulders
 uniform vec4 skin_sheen : source_color = vec4(0.36, 0.38, 0.62, 0.35); // edge colour and strength
+// The Commander's own bounce light. The film lights him itself and turns this down.
+instance uniform float self_fill = 1.0;
 instance uniform vec4 shell_tint : source_color = vec4(1.0);
 instance uniform vec4 part_tint : source_color = vec4(1.0);
 instance uniform vec4 flash : source_color = vec4(1.0, 0.2, 0.1, 0.0);
@@ -90,7 +93,7 @@ float pulp_fibre(vec2 uv) {
 }
 
 vec4 pick(int kind, vec2 uv) {
-	if (juniper || lacquer || ember || weaver || thistle) {
+	if (juniper || lacquer || ember || weaver || thistle || commander) {
 		if (kind == 2) {
 			return textureLod(bark_map, uv, detail_lod(uv, textureSize(bark_map, 0)));
 		}
@@ -121,10 +124,13 @@ void fragment() {
 	if (kind == 1 || kind == 6) {
 		vec2 uv = surf * s;
 		// Sculpted knots have no sheet UVs. Zero anisotropic gradients can produce NaNs.
-		if ((juniper || lacquer || ember || weaver || thistle) && kind == 1) {
+		if ((juniper || lacquer || ember || weaver || thistle || commander) && kind == 1) {
 			d = all(equal(uv, vec2(0.0))) ? vec4(0.5) : textureLod(weave_map, uv, detail_lod(uv, textureSize(weave_map, 0)));
 		} else {
 			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv, wool ? 0.9 : 0.0);
+			if (commander) {
+				d = textureLod(yarn_map, uv, detail_lod(uv, textureSize(yarn_map, 0)));
+			}
 		}
 		// Cotangent frame from derivatives: no tangents needed.
 		vec2 ux = dFdx(uv), uy = dFdy(uv);
@@ -316,6 +322,53 @@ void fragment() {
 			SPECULAR *= 0.42;
 			ROUGHNESS = max(ROUGHNESS, 0.62 + d.b * 0.14);
 		}
+	}
+	if (commander) {
+		// Very narrow cord triangles can have degenerate texture gradients.
+		if (any(isnan(NORMAL)) || any(isinf(NORMAL))) {
+			NORMAL = VIEW;
+		}
+		if (any(isnan(col)) || any(isinf(col))) {
+			col = COLOR.rgb;
+		}
+		// Cool skylight on the clay, warm reflected soil under the chin.
+		float sky = smoothstep(-0.72, 0.88, dot(NORMAL, vec3(-0.45, 0.73, 0.44)));
+		CLEARCOAT = 0.0;
+		SPECULAR *= 0.36;
+		ROUGHNESS = kind == 0 ? 0.59 : 0.72;
+		BACKLIGHT = vec3(0.0);
+		RIM = 0.0;
+		col = clamp(col, vec3(0.0), vec3(0.93));
+		if (kind == 0) {
+			// Mottled, thumb-worked clay with lighter rubbed edges.
+			vec2 clay_uv = (rest.xy + rest.z * vec2(0.63, 0.41)) * 4.5;
+			float tooth = pick(0, clay_uv).b - 0.5;
+			float clay = clamp(1.0 + 0.29 * tooth + 0.24 * pulp_fibre(clay_uv * 6.0), 0.66, 1.28);
+			col *= vec3(0.50, 0.53, 0.56) * clay;
+			vec3 fill = mix(vec3(0.012, 0.013, 0.016), vec3(0.025, 0.026, 0.033), sky);
+			float warm_key = smoothstep(0.1, 0.95, dot(NORMAL, vec3(-0.69, 0.27, 0.66)));
+			float grazing = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+			fill += vec3(0.122, 0.083, 0.055) * warm_key * smoothstep(0.48, 0.95, rest.y);
+			fill += vec3(0.138, 0.087, 0.058) * grazing * grazing * sky;
+			EMISSION += (fill * clay + col * (0.26 + 0.40 * sky) + vec3(0.041, 0.032, 0.066) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0)) * ao;
+		} else if (kind == 6 || kind == 9) {
+			// The intact scarf catches diffuse light between the plies.
+			col *= vec3(0.74, 0.98, 0.82);
+			EMISSION += COLOR.rgb * vec3(0.55, 0.76, 0.46) * ao * (0.57 + 0.48 * sky);
+			SPECULAR = 0.045;
+			ROUGHNESS = 0.86;
+			RIM = 0.0;
+			BACKLIGHT = vec3(0.0);
+		} else {
+			if (kind == 8 && crest < 0.5) {
+				vec2 grain_uv = rest.xy * vec2(2.5, 0.88) + rest.z * 1.6;
+				vec4 grain = pick(2, grain_uv);
+				float pores = clamp(grain.b - 0.5, -0.4, 0.4);
+				col *= 0.55 + pores * 0.85 + 0.39 * pulp_fibre(grain_uv * 19.0);
+			}
+			EMISSION += col * vec3(0.63, 0.53, 0.43) * (0.55 + sky) * ao;
+		}
+		EMISSION = clamp(EMISSION, vec3(0.0), vec3(0.94)) * self_fill;
 	}
 	if (thistle) {
 		// Matte dried petals and down. Fine strands have no stable texture

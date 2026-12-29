@@ -94,6 +94,14 @@ class Clips:
         return p
 
     # -- loops -----------------------------------------------------------
+    def _glaive(self, p, phase):
+        # Hold the thorn beyond the right shoulder, with the off hand lower
+        # on the shaft and his fingers clear of the face.
+        p.update(self.shaft((0.137, -0.042 + 0.043*phase, -0.225),
+                            (0.88, 0.44 + 0.09*phase, -0.14), (-0.44, 0.57, -0.78), at=-0.39))
+        p["both_f"] = (0.33, -0.45, -0.91)
+        p["grip_l"] = p["grip_r"] = 0.98
+
     def _weave(self, p, phase):
         # Alternate tension in the upper hands while the lower pair hold the map.
         for side, sign in (("_r", 1), ("_l", -1)):
@@ -124,6 +132,8 @@ class Clips:
             add(p, "arm" + s, (0.02 * b * k, 0.012 * b * k, 0.012 * slow * k))
         for s in ("_l", "_r"):
             add(p, "low" + s, (0.02 * b, 0.02 * b, 0))
+        if self.prop and y.get("glaive"):
+            self._glaive(p, b)
         if y.get("weaver"):
             self._weave(p, u * 3 * TAU)
         tw = y["twitch"]
@@ -240,6 +250,13 @@ class Clips:
             else:
                 p["low" + s] = (0.36, -0.62, -0.28 - 0.36 * f)
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.1, -0.7, -0.6), (-1, 0, 0), (0.8, -0.1, 0.9)
+        if y.get("glaive") and held:
+            self._glaive(p, c)
+            add(p, "chest", (3*ph, -15*c, -5*s1))
+            add(p, "head", (0, 4*c, 2*s1))
+            add(p, "hips", (0.023*s1, 0, 0))
+            add(p, "low_r", (0.14, 0.08, -0.28*c))
+            add(p, "low_l", (0.14, 0.08, 0.28*c))
         if y.get("thistle"):
             # Keep both lower hands folded in front of the belled petals.
             for side in ("_l", "_r"):

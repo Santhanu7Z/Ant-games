@@ -4,6 +4,13 @@
 
 **Integration dependency** — Bring in the complete set of 14 opening recordings from that audio revision together. This source-only cut leaves the old 13 assets in place and suppresses their playback until opening_14 exists. The score is unchanged.
 
+## 29 December · crowds and matching the narration
+- `crowd.gd` draws the real soldier models: clips are baked into a texture and posed in the shader. Every instance uniform gets a fixed slot there, because one node draws several shaders; without that the values clash and the ants blow out to white. Stored mesh detail levels cannot be read back in Godot 4.3, so they are generated again.
+- Recast to fit the lines: Pip's father is `commander`; young Pip is `child`; Juniper's father (`carver`) takes him in; the Queen in `trust` is `queen`; five Queens sign in `signing`; the first raids are fire ants against leafcutters only.
+- The child wears the scarf only after his father falls (`actor.wear`). Actors holding something put their spear away (`actor.unarm`).
+- The Commander's own fill light is turned down in film (`actor.FILM_FILL`), or he looks pale grey. His approved material is unchanged elsewhere.
+- Not judged yet.
+
 ## Shot table
 
 | Seconds | Shot | Stage |

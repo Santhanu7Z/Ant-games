@@ -22,7 +22,9 @@
 
 **Not passed by the judge, merged because the owner asked for a playtest:** main menu, Game Over and in-game interface; race view; spider death; centipede face, walk and death; Juniper. The rolls are posed by code because the clips are not baked into the models.
 
-**NEXT STEP** — The owner's playtest notes.  The ice cream scoop is out of the opening (owner, 29 December): the war shot at 62 s now shows the carpenter, weaver and trap-jaw standards driven into the ground, and a mossy knoll with toadstools stands behind the battle and the truce. Then the judge failures above, and the environment work in progress.
+**ADDED** — Dark Commander (079fc86) merged. New crowd soldiers and Queens, and an opening recast to match the narration: see the cinematic-director note.
+
+**NEXT STEP** — Judge the new soldiers, Queens and recast shots. The owner's playtest notes.  The ice cream scoop is out of the opening (owner, 29 December): the war shot at 62 s now shows the carpenter, weaver and trap-jaw standards driven into the ground, and a mossy knoll with toadstools stands behind the battle and the truce. Then the judge failures above, and the environment work in progress.
 
 ## 27 December · Claude · The owner's full story
 - `docs/STORY.md` is the story and the authority. `docs/STORY_PLAN.md` has the order of work, conflicts, two open questions and draft script 5. Act I first; build nothing from later acts yet.

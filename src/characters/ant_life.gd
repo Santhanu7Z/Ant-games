@@ -131,6 +131,9 @@ func _gaze(sk: Skeleton3D, delta: float) -> void:
 
 func _emote(sk: Skeleton3D, delta: float) -> void:
 	var m: Dictionary = MOODS.get(mood, MOODS[&"neutral"])
+	# Ease the Commander's heavy brow and chipped jaw when he greets Pip.
+	if mood == &"happy" and info.get("skin", "") == "commander":
+		m = {"lid": -0.04, "slant": -0.24, "low": 0.22, "brow": 0.022, "tilt": -0.32, "cock": 0.007, "mouth": {"smile": 0.89, "open": 0.15}}
 	var k := 1.0 - exp(-delta * 11.0)
 	for key in _face:
 		_face[key] = lerpf(_face[key], m[key] + (info.get(key, 0.0) as float), k)

@@ -101,3 +101,5 @@ None for Juniper (goggles and grain own her head), Ember (the thorn crown), Onyx
 
 ## Ranks
 Rank and file share their colony's shapes and materials in simpler form. They must never look like the lead in a cheaper outfit.
+
+Built in `tools/assets/characters/leads/ranks.py`: `soldier_fire`, `soldier_carpenter`, `soldier_weaver`, `soldier_trapjaw`, `soldier_leafcutter` and the unarmed `worker_leafcutter`. The other four Queens (`queen_fire`, `queen_carpenter`, `queen_weaver`, `queen_trapjaw`) are in `leads/queens.py`, on the Leafcutter Queen's build. Crowds in films use the same soldier models through `src/cinematic/crowd.gd`.

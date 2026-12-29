@@ -2,6 +2,8 @@ extends Node3D
 ## A performer: an AntModel on a moving mark. Position comes from timed path keys,
 ## and the walk cycle is fed the true ground speed, so nobody slides.
 const AntModel = preload("res://src/ant_model.gd")
+## How much of a character's own bounce light to keep. The film brings its own lamps.
+const FILM_FILL := 0.16
 const SMOOTH := [-0.24, -0.12, 0.0, 0.12, 0.24]
 
 var role: String
@@ -27,6 +29,8 @@ func setup(value: String) -> void:
 ## The model has loaded by now, so its height and staff are known.
 func _ready() -> void:
 	height = model.height
+	for mesh in model.find_children("*", "MeshInstance3D", true, false):
+		mesh.set_instance_shader_parameter(&"self_fill", FILM_FILL)
 
 func reset() -> void:
 	_path.clear()

@@ -1,5 +1,29 @@
 # character-artist
 
+## 29 December · ranks and queens
+**DONE** — Soldiers of all five colonies, the leafcutter worker and four more Queens are built (`leads/ranks.py`, `leads/queens.py`). Seen by the lead in the opening; not judged yet.
+
+## Commander · yard review
+
+**DONE** — Owner approved the darker Commander after seeing the six views. Independent verdict FAIL. The owner overrode the visual gate for this model. Retain the charcoal clay, smoked husk armour, heavier brow, single yellow scarf and two-handed thorn glaive.
+
+Godot 4.3 Forward+ at 1440×810, quality 2. The reviewer found the hands and smile too rigid, the face shaded and the plume tips sharp.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Guard | 7 | 8 | 7 | 7 | 8 | 8 | 7 | 7 | 7 | 8 | 7 | 7 |
+| Kind | 7 | 8 | 7 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 7 | 7 |
+| Major | 7 | 8 | 7 | 7 | 8 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
+| Advance | 7 | 7 | 7 | 7 | 8 | 8 | 8 | 7 | 7 | 8 | 7 | 7 |
+| Rear | 7 | 7 | 7 | 7 | 8 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
+| Independent rear quarter | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | 8 | 8 | 8 | 7 |
+
+All 38 drive channels and seating points match the original. The scarf measured 0.00% penetration across five movements. Scale passed for 228 models. Character tests had 90 passes and six inherited Moss failures.
+
+**IN PROGRESS** — Moss.
+
+**NEXT STEP** — Resolve the six Moss checks and review his yard captures independently.
+
 ## Elder Thistle · yard review
 
 **DONE** — Approved under the owner’s two-7 exception. Strict verdict FAIL. A shadow crosses the eyes in walk. In the reviewer’s rear angle the staff and petal overlap an antenna. All other applicable scores reached 8 or 9. Revised the shell repairs, clouded eyes, beard, staff grip, walk and folded petal robe.
