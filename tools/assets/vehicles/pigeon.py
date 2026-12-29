@@ -251,7 +251,7 @@ shorten_bones()
 
 def forehead(p):
     """The source's crown is a dome that overhangs the bill. A dove's brow slopes into the cere."""
-    at, keep = np.array([.074, .082, .088, .094, .099, .104, .109, .114]), np.array([1, .95, .86, .71, .55, .38, .24, .2])
+    at, keep = np.array([.074, .082, .088, .094, .099, .104, .109, .114]), np.array([1, .95, .86, .67, .45, .29, .20, .18])
     s = np.mean([np.interp(p[:, 2] + d, at, keep) for d in np.linspace(-.004, .004, 9)], 0)
     h = np.clip(p[:, 1] - .0985, 0, None)
     out = p.copy()
@@ -488,6 +488,14 @@ def bill(part):
     # The cheek is solid behind the corner of the mouth: open, no daylight shows through.
     tube(part, [[0, .0935, .0830], [0, .0932, .0895], [0, .0928, .0965], [0, .0918, .1035]], [.0050, .0064, .0054, .0008],
          ["head"] * 4, lambda t: (mix(SLATE, BLUE, .15) * .85, 1.0), 14, 16, .80, bare=0.0)
+    # The line of the mouth runs on back into the cheek, as a thin fold.
+    for sign in (1, -1):
+        fold = []
+        for t in np.linspace(0, 1, 7):
+            y, z = .0930 - .0022 * t ** 1.5, .0985 - .0105 * t
+            r = np.interp(z, [.083, .0895, .0965, .1035], [.0050, .0064, .0054, .0030])
+            fold.append([sign * (math.sqrt(max(r * r - (y - .0932) ** 2, 1e-8)) + .0001), y, z])
+        tube(part, fold, [.0008, .0009, .0008, .0007, .0006, .0004, .0001], ["head"] * 7, lambda t: (mix(lin("#2a2027"), SLATE * .72, min(1.0, t * 1.5)), 1.0), 24, 8)
     # Inside the gape it is raw red.
     lips = mouth_end - start
     facing, p = part["nor"][start:mouth_end, 1], part["pos"][start:mouth_end]

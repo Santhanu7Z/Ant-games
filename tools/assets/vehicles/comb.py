@@ -92,11 +92,11 @@ def honeycomb(p):
     for (cell, h), ph in zip(CELLS, range(9)):
         c, inner = at(cell), out - .046
         torn = .022 * np.sin(a * 2 + ph) + .014 * np.sin(a * 5 + ph * 2) - .034 * np.clip(np.sin(a * 3 + ph * 4) - .72, 0, 1) / .28      # bitten, not sawn
-        walls.append(shell([hexagon(c, out * .95, 0, .15), hexagon(c, out, .06, .12), hexagon(c, out, h - .02, .12, wave=torn), hexagon(c, out - .012, h, .2, wave=torn),
+        walls.append(shell([hexagon(c, out * .95, 0, .15), hexagon(c, out, .06, .04), hexagon(c, out, h - .02, .04, wave=torn), hexagon(c, out - .012, h, .2, wave=torn),
                             hexagon(c, inner + .010, h, .3, wave=torn), hexagon(c, inner, h - .03, .3, wave=torn), hexagon(c, inner, .05, .35), hexagon(c, .02, .045, .35)]))
         if cell == SEALED:
             walls.append(shell([hexagon(c, inner + .02, h - .07, .3)] + [hexagon(c, max((inner + .01) * k, .004), h - .035 + .035 * (1 - k * k), .4) for k in (1, .8, .55, .3, .02)]))
-    v, f = fuse(walls, .0115, 3)
+    v, f = fuse(walls, .0095, 4)
     bump = lumps(v, 34, 5) * .5 + lumps(v, 80, 6) * .3
     v = v + np.stack([lumps(v, 13, 1), lumps(v, 13, 2) * .5, lumps(v, 13, 3)], 1) * .006 * np.clip(v[:, 1:2] / .05, 0, 1)
     v = v + (np.stack([lumps(v, 62, 11), lumps(v, 57, 12) * .6, lumps(v, 66, 13)], 1) * .0030 + np.stack([lumps(v, 120, 14), lumps(v, 126, 15), lumps(v, 118, 16)], 1) * .0012)      # kneaded by mandibles
@@ -132,7 +132,7 @@ def honeycomb(p):
             add(p, q, g, "honey", amberlight)
     # The one that has run over: a sheet down the broken face, spreading where it lands.
     c, h = at(RUNS), dict(CELLS)[RUNS]
-    path = [(.0, h - .02, .085, .035), (.10, h + .004, .095, .034), (.165, h - .002, .092, .036), (.215, h - .06, .080, .036), (.232, h - .13, .072, .034), (.250, .07, .086, .038), (.285, .030, .125, .034), (.33, .012, .15, .028)]
+    path = [(.0, h - .035, .110, .016), (.10, h + .006, .112, .020), (.170, h + .012, .106, .021), (.222, h - .05, .092, .021), (.234, h - .13, .072, .021), (.242, .07, .064, .024), (.280, .030, .105, .026), (.33, .012, .15, .024)]
     path = np.array(path)
     t = np.linspace(0, len(path) - 1, 40)
     path = np.stack([np.interp(t, np.arange(len(path)), path[:, k]) for k in range(4)], 1)

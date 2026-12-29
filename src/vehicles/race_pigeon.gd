@@ -103,7 +103,7 @@ void fragment() {
 		specular = 0.5;
 		// Seen edge-on, past the curve of the head, the feathers round it close over it.
 		float turned = smoothstep(0.22, 0.45, abs(dot(NORMAL, VIEW)));
-		base = mix(vec3(0.022, 0.024, 0.030), base, turned);
+		base = mix(vec3(0.060, 0.064, 0.082), base, turned);
 		specular *= turned;
 		rough = mix(0.8, rough, turned);
 	} else {

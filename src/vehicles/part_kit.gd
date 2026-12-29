@@ -112,6 +112,8 @@ static func material(kind: String) -> Material:
 			m.metallic_specular = 0.9
 			m.albedo_color.a = 0.60      # the road has to show through the sail
 		"wax":       # beeswax: soft, never white, a little light held inside it
+			m.uv1_triplanar = true      # so its grain never stretches down the walls
+			m.uv1_scale = Vector3.ONE * 2.2
 			m.backlight_enabled = true
 			m.backlight = Color(0.50, 0.33, 0.13)
 			m.subsurf_scatter_enabled = true

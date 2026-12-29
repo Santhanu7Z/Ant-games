@@ -225,11 +225,11 @@ def wing(coat, cards, skin, skin_w, side):
     def upper(bar, light):
         def paint(a, tone):
             keep = bar * float(1 - step(.62, .74, a))
-            return lambda t, x: mix(mix(PALE, BLUE, .25 + light * float(step(.5, 1, a))) * tone, BAR, keep * step(.58, .68, t) * (1 - step(.94, .985, t)))
+            return lambda t, x: mix(mix(PALE, BLUE, .25 + light * float(step(.5, 1, a))) * tone, mix(BAR, SLATE, .55), keep * step(.58, .68, t) * (1 - step(.94, .985, t)))
         return paint
 
     def lower(smoke):
-        grey = lambda a: 1 - float(step(-.04, .34, a + .05 * math.sin(a * 97)))            # by the flank they take the body's colour
+        grey = lambda a: 1 - float(step(-.02, .46, a + .06 * math.sin(a * 97)))            # by the flank they take the body's colour
         return lambda a, tone: (lambda t, x: mix(mix(mix(LINING, mix(BLUE, PALE, .55), .85 * grey(a)), SMOKE, smoke + .25 * float(step(.7, 1, a))), EDGE, step(.86, .98, t) * .7) * tone)
 
     #        chord  long  wide  gap    paint

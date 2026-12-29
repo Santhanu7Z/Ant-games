@@ -106,7 +106,7 @@ def pennant(p):
 def pennon(p):
     """Racing colours on a splinter tied to the hull: 2.6 cm tall."""
     p.twig(V(0, -.18, 0), V(.03, 1.55, .03), .020, .02, .7, 9)
-    f = lambda s, t: V(.03 + .04 * math.sin(s * 5) * s, 1.50 - .17 * t * (1 - s * .75) - .10 * s * s - .06 * s, .03 + .62 * s + .02 * math.sin(t * 5 + s * 8))
+    f = lambda s, t: V(.03 + .04 * math.sin(s * 5) * s, 1.50 - .17 * t * (1 - s * .75) - .10 * s * s - .06 * s, .03 + .43 * s + .02 * math.sin(t * 5 + s * 8))
     rows = [[f(s, t) for s in np.linspace(0, 1, 18)] for t in np.linspace(-1, 1, 9)]
     cols = np.array([[V(1, 1, 1) * (.88 + .12 * math.sin(s * 14 + t * 3)) for s in np.linspace(0, 1, 18)] for t in np.linspace(-1, 1, 9)])
     p.grid(rows, "cloth", cols, closed=False, uvscale=(.5, .3))

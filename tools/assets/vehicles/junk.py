@@ -367,7 +367,8 @@ def stub(p, y0, y1, tip, r, paint, bites):
             k = k - r * .034 * np.clip(1.1 - d, 0, 1)
             grey = np.maximum(grey, np.clip(1.2 - d, 0, 1))
         k = k - .004 * rub
-        worn = (.90 + .10 * np.sin(yy * 7 + a * 2) * np.sin(a * 5 - yy * 3) - .06 * grey)[:, None]
+        side = np.array([1.06, .80, .97, 1.10, .84, .94])[(a / (TAU / 6)).astype(int) % 6]      # six flat sides, each its own tone
+        worn = side[:, None] * (.90 + .10 * np.sin(yy * 7 + a * 2) * np.sin(a * 5 - yy * 3) - .06 * grey)[:, None]
         m = np.clip(np.maximum(bare, rub), 0, 1)[:, None]
         k = np.where(yy > edge - .004, k - .003, k)      # lacquer has a thickness
         rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))

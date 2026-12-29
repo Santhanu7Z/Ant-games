@@ -234,7 +234,8 @@ def cap_wheel(p, r=.36):
     prof = [(.098, .001, 0), (.0985, r * .30, 0), (.098, r * .56, 0), (.0965, r * .77, 0), (.093, r * .828, 0), (.086, r * .862, 0), (.074, r * .884, 0), (.059, r * .895, 0),
             (.044, r * .897, .001), (.034, r * .907, .004), (.026, r * .914, .016), (.018, r * .920, .036), (.010, r * .925, .054), (.000, r * .930, .066), (-.018, r * .937, .076), (-.036, r * .944, .082), (-.054, r * .951, .086), (-.068, r * .957, .088)]
     # Rounded through, so the outline shows no straight pieces.
-    steps, fine = np.arange(len(prof)), np.linspace(0, len(prof) - 1, (len(prof) - 1) * 4 + 1)
+    # The printed face carries many rings, so the shade round the print has a clean edge.
+    fine = np.concatenate([np.linspace(0, 4, 65)[:-1], np.linspace(4, len(prof) - 1, (len(prof) - 5) * 4 + 1)])
     table, soft = np.array(prof, float), []
     for t in fine:
         k = min(int(t), len(prof) - 2)
