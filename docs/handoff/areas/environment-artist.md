@@ -274,3 +274,23 @@ S4 keeps the fixed calibration camera and six separated heads. The lift has cut 
 |Back, ground review at 640×360|8|8|8|8|8|8|8|—|9|8|PASS|
 
 Escalation after repeated failures. S4 still shows pointed grass at bottom centre, hard clover margins on the right and stippled fine filaments. The oak needs less luminous awnings, sculpted fungus undersides and readable landings. Home and nest regression sign-off remains open. Preserve the approved workshop and ground cameras. Godot 4.3 Forward+ quality 2 hill capture logged no errors. Environment, wake, dandelion hill, pond mirror and shared materials passed 54/54 with no script errors. Headless dummy rendering logged 81 null mesh parameters. Scale passed 206/206.
+
+### Review through 9989ae1 · open visual gate
+
+The old oak hollow followed the rotating trunk ring frame while the houses faced the Commons. Samples at the 14 terrace house centres put the old bark 0.7–6.7 cm in front of them. The hollow now follows the actual trunk bearing. Verified from both sides, including (-174,118,-229) toward (-201,119,-240), 57°. All 19,908 canopy sprig records are unchanged. The closer lighting study exposed the roofs but overlit the bark. The full-tree study at (12.5,7.1,13.1) toward (-210,183,-265), 72°, kept the dandelion and yard scale but lost the architecture. Neither is approved for the cinematic.
+
+Blind reviews with approved Pip alongside, 1280×720 Godot 4.3 Forward+ quality 2. First four rows from the six-view review at 6fea80e. Last three from the subsequent oak and settlement studies. No character criteria applied. The earlier workshop and ground passes remain specific to their archived frames. The new review did not reproduce those passes.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|S4 hill|8|8|7|7|8|8|7|8|8|8|FAIL|
+|Wide original|7|8|7|7|8|8|7|7|7|7|FAIL|
+|Ground|8|8|7|7|8|7|7|—|8|8|FAIL|
+|S3 workshop|8|8|7|7|8|8|7|8|9|8|FAIL|
+|Wide dandelion study|7|8|7|7|8|8|7|7|7|6|FAIL|
+|S1 home|8|8|8|7|7|8|7|7|8|8|FAIL|
+|S2 nest|8|8|7|7|8|8|7|7|8|7|FAIL|
+
+Escalated after repeated failures. Preserve the comb and the six framed seed heads. S2 needs a deeper cool recess behind the comb and less striped boards. S1 needs clearer stem silhouettes and a stronger focus down the path. S4 needs better stem contact, violet surfaces and seed coverage. At the bank, vary grit and soften the puddle edge. At S3, fix canopy seams and leg bindings. Prioritize one continuous camera move from the canopy to the lit town for director review before selecting an opening angle.
+
+Latest settlement build passed 54/54 checks across environment, wake, dandelion hill, pond mirror and shared materials. No script errors. Scale passed 206/206. Headless dummy renderer still reports null mesh parameters. Oak import skipped a non-finite LOD normal. No captures committed.
