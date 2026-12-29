@@ -9,6 +9,7 @@ func _initialize() -> void:
 func _shot(name: String, seconds: float = 0.9) -> void:
 	# Nothing is drawn while waiting; then a few small frames settle the light and
 	# only the picture itself is drawn at full size.
+	root.scaling_3d_scale = 0.25
 	while not world.hud.icons._queue.is_empty():
 		await process_frame
 	RenderingServer.render_loop_enabled = false
@@ -45,10 +46,92 @@ func run() -> void:
 	root.add_child(world)
 	root.scaling_3d_scale = 0.25
 	await process_frame
-	for name in ["explore", "dialogue", "choices", "tow", "aside", "confront", "countdown", "race", "result", "journal", "pause", "workshop"]:
+	for name in ["explore", "dialogue", "choices", "tow", "aside", "confront", "countdown", "race", "result", "journal", "pause", "workshop", "menu", "menu_saves", "startover", "saves", "settings", "ultrawide", "gameover"]:
 		if wanted.is_empty() or name in wanted:
 			await call("_" + name)
+	_crops()
 	quit()
+
+const Title = preload("res://src/ui/title.gd")
+
+func _title(with_saves: bool) -> Control:
+	var menu = Title.new()
+	menu.staged = true
+	if with_saves:
+		var list: Array = [{"path": "", "text": "Latest save, 4 of 9 plots"}]
+		for race in [[5, 4], [4, 5], [3, 6], [2, 7], [1, 9]]:
+			list.append({"path": "", "text": "Before race %d, %d of 9 plots" % race})
+		menu.saves = list
+	world.hide()
+	world.hud.hide()
+	root.add_child(menu)
+	return menu
+
+func _close_title(menu: Control) -> void:
+	menu.queue_free()
+	await process_frame
+	world.show()
+	world.hud.show()
+
+func _menu() -> void:
+	var menu := _title(false)
+	await _shot("menu")
+	await _close_title(menu)
+
+func _menu_saves() -> void:
+	var menu := _title(true)
+	await _shot("menu_saves")
+	await _close_title(menu)
+
+func _startover() -> void:
+	var menu := _title(true)
+	await process_frame
+	menu.new_button.grab_focus()
+	menu.new_button.pressed.emit()
+	await _shot("startover")
+	await _close_title(menu)
+
+func _saves() -> void:
+	var menu := _title(true)
+	await process_frame
+	menu.load_button.pressed.emit()
+	await _shot("saves")
+	await _close_title(menu)
+
+func _settings() -> void:
+	var menu := _title(true)
+	await process_frame
+	menu.settings_button.pressed.emit()
+	await _shot("settings")
+	await _close_title(menu)
+
+## A 21:9 window: the picture crops to fill it and every control stays on screen.
+func _ultrawide() -> void:
+	var was: Vector2i = root.size
+	root.size = Vector2i(was.y * 7 / 3, was.y)
+	var menu := _title(true)
+	await _shot("ultrawide")
+	await _close_title(menu)
+	root.size = was
+
+func _gameover() -> void:
+	world.start_mission()
+	world.game_over()
+	await _shot("gameover", 1.4)
+	var screen = world.hud.get_node("GameOver")
+	screen.queue_free()
+
+## Twice-size cuts of the hide and of the gold strip, as they appear on screen.
+func _crops() -> void:
+	for cut in [["dialogue", "crop_hide", Rect2(0.28, 0.76, 0.22, 0.20)], ["menu_saves", "crop_gold", Rect2(0.05, 0.52, 0.22, 0.12)]]:
+		var path := "res://build/ui/%s.png" % cut[0]
+		if not FileAccess.file_exists(path):
+			continue
+		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+		var size := Vector2(image.get_size())
+		var part := image.get_region(Rect2i(Vector2i(cut[2].position * size), Vector2i(cut[2].size * size)))
+		part.resize(part.get_width() * 2, part.get_height() * 2, Image.INTERPOLATE_LANCZOS)
+		part.save_png("res://build/ui/%s.png" % cut[1])
 
 func _ready_to_race() -> void:
 	world.start_mission()
@@ -91,6 +174,7 @@ func _tow() -> void:
 	await _shot("tow", 1.6)
 
 func _workshop() -> void:
+	world.hud.hush()
 	world.start_mission()
 	for item in world.pickups.duplicate():
 		world.collect(item)
@@ -118,9 +202,19 @@ func _aside() -> void:
 func _countdown() -> void:
 	_ready_to_race()
 	world.start_race()
+	# The race is held still on "2", or slow frames would run past the count.
+	world.race.set_physics_process(false)
+	for i in range(75):
+		world.race.step(1.0 / 60.0, 0.0, false, true)
+	# Keep the patch up while the slow frames are drawn.
+	for i in range(3):
+		await process_frame
+	world.hud.race.set("_go", 1000.0)
 	await _shot("countdown", 1.0)
+	world.race.set_physics_process(true)
 	world.race.reset()
 	world.state = "explore"
+	world.hud.race.hide()
 
 func _confront() -> void:
 	_ready_to_race()
@@ -132,12 +226,21 @@ func _confront() -> void:
 func _race() -> void:
 	_ready_to_race()
 	world.start_race()
-	for i in range(420):
+	world.race.set_physics_process(false)
+	# Just under five seconds in: the count is over and Pip is still gathering speed.
+	for i in range(275):
 		world.race.step(1.0 / 60.0, 0.0, false, true)
+	# Brake a moment, so that the speed bar shows part filled.
+	for i in range(32):
+		world.race.step(1.0 / 60.0, 0.0, true, false)
 	await _shot("race", 0.4)
+	world.race.set_physics_process(true)
+	world.race.reset()
+	world.state = "explore"
+	world.hud.race.hide()
 
 func _result() -> void:
-	if world.state != "race":
+	if world.state != "race" or not world.race.active:
 		_ready_to_race()
 		world.start_race()
 	world.end_race(1, 41.53)

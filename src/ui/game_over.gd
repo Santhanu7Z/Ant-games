@@ -11,6 +11,7 @@ var button: Button
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
+	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	var garden := Backdrop.new()
 	garden.dusk = 1.0
 	add_child(garden)
@@ -47,6 +48,9 @@ func _ready() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 8
 	column.add_child(gap)
-	button = Title.button(column, "Main menu", func(): leave.emit())
+	button = Title.button(column, "Main menu", func(): leave.emit(), 60.0, 400.0)
 	button.size_flags_horizontal = SIZE_SHRINK_CENTER
 	button.grab_focus()
+
+func _exit_tree() -> void:
+	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP

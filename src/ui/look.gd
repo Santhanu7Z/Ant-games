@@ -77,6 +77,18 @@ static func scrap(parent: Node, piece: String = "scrap") -> NinePatchRect:
 	parent.add_child(result)
 	return result
 
+## A narrow stitched band to set a row of keys on, so that it is not adrift.
+static func band(parent: Node) -> NinePatchRect:
+	var result := scrap(parent, "hintbar")
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		result.set_patch_margin(side, 40)
+	return result
+
+## Repeats the middle of a scrap at its own size, so the grain is never drawn out into streaks.
+static func tile(piece: NinePatchRect) -> void:
+	piece.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_TILE_FIT
+	piece.axis_stretch_vertical = NinePatchRect.AXIS_STRETCH_MODE_TILE_FIT
+
 static func cut(piece: NinePatchRect, at: Rect2) -> void:
 	piece.position = at.position
 	piece.size = at.size * 2.0

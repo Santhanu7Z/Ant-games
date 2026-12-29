@@ -4,13 +4,16 @@ extends Control
 const Look = preload("res://src/ui/look.gd")
 const Shelf = preload("res://src/ui/bench_shelf.gd")
 const Notes = preload("res://src/ui/bench_notes.gd")
+const Places = preload("res://src/mission/places.gd")
+const Colonies = preload("res://src/mission/colonies.gd")
 
 signal pointer(event: InputEvent)
 
 var shelf := Shelf.new()
 var notes := Notes.new()
 var hand: TextureRect
-var speech: TextureRect
+var speech: Control
+var speech_box: NinePatchRect
 var speech_text: Label
 var keys: Control
 ## Set by the workshop every frame: [{at, aimed}] in screen space.
@@ -19,6 +22,7 @@ var tether: Array = []
 var _icons
 var _speech_time: float = 0.0
 var _key_row: HBoxContainer
+var _band: NinePatchRect
 var _keys_for: String = ""
 
 func setup(icons) -> void:
@@ -30,13 +34,12 @@ func setup(icons) -> void:
 	shelf.position = Vector2(4, 40)
 	add_child(notes)
 	notes.position = Vector2(966, 40)
+	_band = Look.band(self)
+	_band.hide()
 	keys = Control.new()
 	keys.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(keys)
-	speech = Look.picture(self, "panel_dialogue_s")
-	speech.position = Vector2(366, 14)
-	speech_text = Look.label(speech, Look.sans(), 21, Look.CREAM)
-	Look.put(speech_text, 48, 32, 464, 62)
+	_build_speech()
 	speech_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	speech_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	speech_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -49,8 +52,36 @@ func setup(icons) -> void:
 	hand.hide()
 	hide()
 
+## Juniper speaks from a scrap cut to the line, under her own tab and crest.
+func _build_speech() -> void:
+	speech = Control.new()
+	speech.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(speech)
+	speech_box = Look.scrap(speech, "scrap_wide")
+	Look.tile(speech_box)
+	speech_text = Look.label(speech, Look.sans(), 21, Look.CREAM)
+	var juniper: Dictionary = Places.SPEAKERS.juniper
+	var tab := Look.picture(speech, "name_tab")
+	tab.custom_minimum_size = Vector2(150, 58)
+	tab.size = tab.custom_minimum_size
+	tab.position = Vector2(498, 21)
+	tab.self_modulate = (Colonies.INFO.get(juniper.colony, {"color": Color("#c9b99a")}).color as Color).lerp(Color("#2b1a10"), 0.56)
+	var who := Look.label(tab, Look.serif(), 22, Look.CREAM)
+	who.text = juniper.name
+	Look.put(who, 44, 15, 100, 28)
+	if Colonies.INFO.has(juniper.colony):
+		Look.picture(speech, "crest_" + str(juniper.colony), 60).position = Vector2(474, 15)
+
 func say(text: String) -> void:
 	speech_text.text = text
+	var wide := clampf(Look.sans().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 4.0, 220.0, 440.0)
+	var tall := Look.sans().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, 21).y
+	var box := Rect2(646.0 - wide * 0.5 - 52.0, 48.0, wide + 104.0, maxf(120.0, tall + 94.0))
+	Look.cut(speech_box, box)
+	Look.put(speech_text, 646.0 - wide * 0.5, box.position.y + (box.size.y - tall) * 0.5 + 1.0, wide, tall)
+	speech.get_child(2).position.x = box.position.x + 34
+	if speech.get_child_count() > 3:
+		speech.get_child(3).position.x = box.position.x + 10
 	_speech_time = 2.4 + text.length() * 0.045
 
 func carry(id: String, at: Vector2) -> void:
@@ -84,45 +115,50 @@ func _process(delta: float) -> void:
 	if _key_row != null:
 		_key_row.reset_size()
 		keys.position = Vector2(646 - _key_row.size.x * 0.5, 668)
+		_band.visible = _key_row.size.x > 0.0
+		Look.cut(_band, Rect2(keys.position.x - 28, 653, _key_row.size.x + 32, 60))
 	queue_redraw()
 
 func _draw() -> void:
 	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
-	if tether.size() == 2:
-		var a: Vector2 = tether[0]
-		var b: Vector2 = tether[1]
-		var line := PackedVector2Array()
-		for i in range(25):
-			var t := i / 24.0
-			line.append(a.lerp(b, t) + Vector2(0, sin(t * PI) * minf(40.0, a.distance_to(b) * 0.16)))
-		draw_polyline(line, Color(0.12, 0.07, 0.03, 0.55), 6.0, true)
-		draw_polyline(line, Look.GOLD, 3.0, true)
+	# The ring the find would go to: the one pointed at, or else the nearest to it.
+	var holding := hand.visible and hand.texture != null
+	var from := hand.position + hand.size * 0.5
+	var chosen: Variant = null
 	for place in places:
-		var strong: bool = place.aimed or place.near
-		var chalk := Color(Look.CREAM, 0.95 if strong else 0.6)
-		# A place that hangs clear of the cart gets a chalk line back to it.
-		if place.at.distance_to(place.foot) > 34.0:
-			draw_dashed_line(place.at.move_toward(place.foot, 15.0), place.foot, Color(Look.CREAM, chalk.a * 0.7), 2.5, 7.0, true, true)
 		if place.aimed:
-			_thread(place.at, 17.0)
+			chosen = place
+			break
+		if holding and (chosen == null or from.distance_to(place.at) < from.distance_to(chosen.at)):
+			chosen = place
+	if chosen != null:
+		# Its shadow and a ghost of the find show where it will sit.
+		draw_set_transform(chosen.at + Vector2(0, 22), 0.0, Vector2(1.0, 0.36))
+		draw_circle(Vector2.ZERO, 30.0, Color(0.06, 0.03, 0.01, 0.4))
+		draw_set_transform(Vector2.ZERO)
+		draw_circle(chosen.at, 34.0 + beat * 3.0, Color(Look.GOLD, 0.22))
+		if holding:
+			draw_texture_rect(hand.texture, Rect2(chosen.at - Vector2(30, 34), Vector2(60, 60)), false, Color(1, 1, 1, 0.5))
+			_stitch(tether[0] if tether.size() == 2 else from, chosen.at)
+	for place in places:
+		# A ring under the deck is held back, so that none seems to float on the ground.
+		var under: bool = place.at.y > place.foot.y + 10.0
+		if chosen != null and place.at == chosen.at:
+			_loop("loop_gold", place.at, 28.0 + beat * 2.0, 1.0)
 		else:
-			_chalk(place.at, (13.0 + beat * 2.5) if place.near else 10.5, chalk, 3.4 if place.near else 2.2)
+			_loop("loop", place.at, 17.0 if place.near else 14.0, 0.35 if under else 0.95)
 
-## A ring drawn by hand with a bit of chalk: rough strokes that overshoot.
-func _chalk(at: Vector2, r: float, color: Color, width: float) -> void:
-	draw_arc(at, r + 1.0, 0, TAU, 32, Color(0.1, 0.05, 0.02, 0.35), width + 3.0, true)
-	for stroke in range(3):
-		var line := PackedVector2Array()
-		for i in range(23):
-			var turn := stroke * 2.3 + i * TAU / 20.0
-			line.append(at + Vector2.from_angle(turn) * (r + sin(turn * 3.0 + stroke * 1.9) * 0.9 + stroke * 0.5 - 0.5))
-		draw_polyline(line, Color(color, color.a * (0.75 - stroke * 0.15)), width - stroke * 0.5, true)
+## A twine ring, drawn from the same rendered thread as the rest.
+func _loop(piece: String, at: Vector2, r: float, alpha: float) -> void:
+	draw_texture_rect(Look.art(piece), Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1, 1, 1, alpha))
 
-## A loop of the yellow thread, twisted, for the place that will be used.
-func _thread(at: Vector2, r: float) -> void:
-	draw_arc(at, r, 0, TAU, 40, Color(0.12, 0.06, 0.02, 0.75), 9.0, true)
-	draw_arc(at, r, 0, TAU, 40, Look.GOLD, 5.5, true)
-	for i in range(20):
-		var out := Vector2.from_angle(i * TAU / 20.0)
-		var along := out.orthogonal()
-		draw_line(at + out * (r - 2.6) - along * 1.6, at + out * (r + 2.6) + along * 1.6, Color(0.42, 0.24, 0.05, 0.9), 1.4, true)
+## The sagging thread from the find in hand to its place, in running stitches.
+func _stitch(a: Vector2, b: Vector2) -> void:
+	var line := PackedVector2Array()
+	for i in range(33):
+		var t := i / 32.0
+		line.append(a.lerp(b, t) + Vector2(0, sin(t * PI) * minf(46.0, a.distance_to(b) * 0.2)))
+	draw_polyline(line, Color(0.12, 0.07, 0.03, 0.55), 5.0, true)
+	draw_polyline(line, Color("#b9831c"), 2.6, true)
+	for i in range(0, 32, 2):
+		draw_line(line[i], line[i + 1], Color("#ffd25a"), 3.6, true)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqgwxif0xyrcl"
-path="res://.godot/imported/bar_health.webp-cff745b58a5f244450eaa4962393b23d.ctex"
+uid="uid://cp2j5sufni3mb"
+path="res://.godot/imported/turn_white_0.webp-0965880fcd456fd52969f7daf6b53260.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/bar_health.webp"
-dest_files=["res://.godot/imported/bar_health.webp-cff745b58a5f244450eaa4962393b23d.ctex"]
+source_file="res://assets/ui/turn_white_0.webp"
+dest_files=["res://.godot/imported/turn_white_0.webp-0965880fcd456fd52969f7daf6b53260.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ds44bur526tjw"
-path="res://.godot/imported/bar_stamina.webp-e4af6f8b21eed1aae442a0546096eb36.ctex"
+uid="uid://c52t1nylguyp2"
+path="res://.godot/imported/arrow_r.webp-195cc572a4ba0cb8937fc88311f65ab9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/bar_stamina.webp"
-dest_files=["res://.godot/imported/bar_stamina.webp-e4af6f8b21eed1aae442a0546096eb36.ctex"]
+source_file="res://assets/ui/arrow_r.webp"
+dest_files=["res://.godot/imported/arrow_r.webp-195cc572a4ba0cb8937fc88311f65ab9.ctex"]
 
 [params]
 

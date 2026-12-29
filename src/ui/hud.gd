@@ -9,11 +9,13 @@ const Journal = preload("res://src/ui/journal.gd")
 const PauseMenu = preload("res://src/ui/pause_menu.gd")
 const ResultCard = preload("res://src/ui/result_card.gd")
 const RaceReadout = preload("res://src/ui/race_readout.gd")
+const Places = preload("res://src/mission/places.gd")
+const Colonies = preload("res://src/mission/colonies.gd")
 
 signal key_pressed(key: int)
 
 var explore: Control
-var tag: TextureRect
+var tag: NinePatchRect
 var objective: Label
 var distance: Label
 var arrow: TextureRect
@@ -24,6 +26,8 @@ var bark_scrap: NinePatchRect
 var prompt_scrap: NinePatchRect
 var bark_text: Label
 var bark_name: Label
+var bark_tab: TextureRect
+var bark_crest: TextureRect
 var health: Dictionary
 var stamina: Dictionary
 var vitals: Control
@@ -57,13 +61,16 @@ func _ready() -> void:
 	_build_prompt()
 	hints = Control.new()
 	explore.add_child(hints)
+	var band := Look.band(hints)
 	var row := Look.key_row(hints, [["WASD", "Walk"], ["Shift", "Run"], ["G", "Follow the scent"], ["J", "Journal"], ["Esc", "Pause"]], 0, 0, Look.CREAM, "explore")
 	for child in row.get_children():
 		if child is Label:
 			child.add_theme_color_override("font_shadow_color", Color(0.06, 0.03, 0.01, 0.7))
 			child.add_theme_constant_override("shadow_offset_y", 1)
 			child.add_theme_constant_override("shadow_outline_size", 6)
-	hints.position = Vector2(350, 668)
+	var across := row.get_combined_minimum_size().x
+	Look.cut(band, Rect2(-28, -15, across + 46, 60))
+	hints.position = Vector2(maxf(640 - across * 0.5, 414), 668)
 	race = RaceReadout.new()
 	add_child(race)
 	workshop = BenchPanel.new()
@@ -103,8 +110,7 @@ func _plane() -> Control:
 	return plane
 
 func _build_objective() -> void:
-	tag = Look.picture(explore, "tag_s")
-	tag.position = Vector2(-46, 12)
+	tag = Look.band(explore)
 	arrow = Look.picture(explore, "compass", 46)
 	arrow.position = Vector2(20, 58)
 	arrow.pivot_offset = Vector2(23, 23)
@@ -118,19 +124,18 @@ func _bar(parent: Control, icon: String, fill_name: String, y: float) -> Diction
 	glyph.position = Vector2(0, y)
 	var frame := Look.picture(parent, "bar_frame", 244)
 	frame.position = Vector2(38, y + 5)
-	var clip := Control.new()
-	clip.clip_contents = true
-	frame.add_child(clip)
-	Look.put(clip, 17, 11, 212, 12)
-	Look.picture(clip, fill_name, 212)
-	clip.custom_minimum_size = Vector2.ZERO
-	return {"clip": clip, "share": 1.0, "glyph": glyph}
+	var yarn := Yarn.make(frame, fill_name.trim_prefix("bar_"), 30.0)
+	yarn.position = Vector2(20, 2)
+	yarn.size.x = 212.0
+	return {"yarn": yarn, "share": 1.0, "glyph": glyph}
 
 func _build_vitals() -> void:
 	vitals = Control.new()
 	explore.add_child(vitals)
-	vitals.position = Vector2(28, 612)
+	vitals.position = Vector2(28, 622)
 	vitals.modulate.a = 0.0
+	# The bars sit on a strip of hide, level with the strip of keys.
+	Look.cut(Look.band(vitals), Rect2(-14, -12, 312, 103))
 	health = _bar(vitals, "heart", "bar_health", 0)
 	stamina = _bar(vitals, "wind", "bar_stamina", 42)
 
@@ -163,21 +168,21 @@ func _build_bark() -> void:
 	bark = _plane()
 	bark.modulate.a = 0.0
 	bark_scrap = Look.scrap(bark, "scrap_wide")
-	bark_name = Look.label(bark, Look.serif(), 21, Look.GOLD, true)
-	bark_name.size = Vector2(100, 26)
-	bark_text = Look.label(bark, Look.sans(), 24, Look.CREAM, true)
-	Look.put(bark_text, 0, 0, 620, 30)
+	Look.tile(bark_scrap)
+	bark_tab = Look.picture(bark, "name_tab")
+	bark_name = Look.label(bark_tab, Look.serif(), 22, Look.CREAM)
+	Look.put(bark_name, 44, 15, 220, 28)
+	bark_crest = Look.picture(bark, "crest_leafcutter", 60)
+	bark_text = Look.label(bark, Look.sans(), 21, Look.CREAM, true)
+	Look.put(bark_text, 0, 0, 440, 30)
 	bark_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func set_objective(text: String, metres: float, angle: float) -> void:
 	if objective.text != text:
 		objective.text = text
-		var wide: bool = Look.serif().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x > 228.0
-		tag.texture = Look.art("tag_l" if wide else "tag_s")
-		tag.custom_minimum_size = Vector2(570.0 if wide else 400.0, 140)
-		tag.size = tag.custom_minimum_size
-		tag.position.x = -220.0
-		tag.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).tween_property(tag, "position:x", -46.0, 0.45)
+		var wide := maxf(220.0, Look.serif().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x)
+		Look.cut(tag, Rect2(-260, 34, wide + 122, 88))
+		tag.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).tween_property(tag, "position:x", -20.0, 0.45)
 		objective.modulate.a = 0.0
 		objective.create_tween().tween_property(objective, "modulate:a", 1.0, 0.5)
 	distance.text = "" if metres < 0.0 else ("1 pace" if roundi(metres) == 1 else "%d paces" % roundi(metres))
@@ -198,18 +203,31 @@ func set_prompt(text: String) -> void:
 		prompt.set_meta("home", prompt.position)
 		Look.enter(prompt, Vector2(0, 8), 0.2)
 
-## A line spoken in passing, without stopping the game.
+## A line spoken in passing, without stopping the game: small and low, with
+## the speaker's tab and crest as in a conversation.
 func say(who: String, text: String, seconds: float = 0.0) -> void:
+	var colony := ""
+	for speaker in Places.SPEAKERS.values():
+		if speaker.name == who:
+			colony = str(speaker.colony)
 	bark_name.text = who
-	# One line if it fits, else two; the hide is cut to match.
-	var wide := minf(620.0, Look.sans().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 4.0)
-	var tall := Look.sans().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, 24).y
-	wide = maxf(wide, Look.serif().get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x)
-	var top := 604.0 - tall - 62.0   # clear of the health bar and the load
-	Look.cut(bark_scrap, Rect2(640.0 - wide * 0.5 - 52.0, top - 40.0, wide + 104.0, tall + 110.0))
-	bark_name.position = Vector2(640.0 - wide * 0.5, top)
-	Look.put(bark_text, 640.0 - wide * 0.5, top + 28.0, wide, tall)
+	var wide := minf(440.0, Look.sans().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 4.0)
+	wide = maxf(wide, 220.0)
+	var tall := Look.sans().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, 21).y
+	var box := Rect2(640.0 - wide * 0.5 - 52.0, 0.0, wide + 104.0, maxf(120.0, tall + 94.0))
+	box.position.y = 696.0 - box.size.y
+	Look.cut(bark_scrap, box)
+	Look.put(bark_text, 640.0 - wide * 0.5, box.position.y + (box.size.y - tall) * 0.5 + 1.0, wide, tall)
 	bark_text.text = text
+	var across := maxf(130.0, Look.serif().get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 78.0)
+	bark_tab.custom_minimum_size = Vector2(across, 58)
+	bark_tab.size = bark_tab.custom_minimum_size
+	bark_tab.position = box.position + Vector2(34, -38)
+	bark_crest.visible = Colonies.INFO.has(colony)
+	if bark_crest.visible:
+		bark_crest.texture = Look.art("crest_" + colony)
+	bark_crest.position = box.position + Vector2(10, -44)
+	bark_tab.self_modulate = (Colonies.INFO.get(colony, {"color": Color("#c9b99a")}).color as Color).lerp(Color("#2b1a10"), 0.56)
 	_bark_time = maxf(seconds, 2.6 + text.length() * 0.045)
 
 func hush() -> void:
@@ -245,7 +263,7 @@ func _process(delta: float) -> void:
 		_vital_time = maxf(_vital_time, 1.0)
 	vitals.modulate.a = move_toward(vitals.modulate.a, 1.0 if _vital_time > 0.0 else 0.0, delta * 3.0)
 	for bar in [health, stamina]:
-		bar.clip.size.x = lerpf(bar.clip.size.x, 212.0 * bar.share, minf(1.0, delta * 12.0))
+		bar.yarn.size.x = lerpf(bar.yarn.size.x, 212.0 * bar.share, minf(1.0, delta * 12.0))
 	# A heart that is nearly out beats.
 	health.glyph.scale = Vector2.ONE * (1.0 + (0.08 * absf(sin(Time.get_ticks_msec() * 0.006)) if health.share < 0.35 else 0.0))
 	_hint_time -= delta
