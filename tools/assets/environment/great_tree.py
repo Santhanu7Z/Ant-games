@@ -38,12 +38,14 @@ def limb(m, pts, radii, sides, segs, seed, deep=1.6, flat_top=0.0, root=None):
         for k in range(sides):
             a = -k / sides * TAU
             r = rr[i] * (1 + .13 * fbm(v3(math.cos(a), math.sin(a), dist * .5 / rr[0]), 1, 2, seed))
+            d = side * math.cos(a) + up * math.sin(a)
             if root:
-                r = root(a, path[i][1], r)
+                # The transported ring frame twists along the trunk. Survey the
+                # hollow in the same XZ coordinates as the village platforms.
+                r = root(a, path[i][1], r, math.atan2(-d[2], d[0]))
             furrow, cross = bark_relief(a, dist + seed * 9, rr[i], seed)
             depth = min(deep, rr[i] * .12)
             r -= depth * (1 - furrow * cross)
-            d = side * math.cos(a) + up * math.sin(a)
             p = path[i] + d * r
             if flat_top:
                 ease = flat_top * math.sin(math.pi * min(1, max(0, (i / segs - .08) / .80))) ** .4 if .08 < i / segs < .88 else 0
@@ -94,11 +96,11 @@ def grow(m, path, r, length, level, seed, first=.32):
 def trunk(m):
     angles = [(.25, 1.0), (1.35, .75), (2.35, .95), (3.3, .8), (4.2, 1.0), (5.3, .7), (5.95, .55)]
 
-    def flare(a, y, r):
+    def flare(a, y, r, bearing):
         # Buttress roots stand out of the foot of the trunk and run into the soil.
         k = max(0, 1 - max(0, y) / 74) ** 2.6
         out = sum(w * max(0, math.cos(a - c)) ** 26 for c, w in angles)
-        off = math.atan2(math.sin(a - ANG_HALL), math.cos(a - ANG_HALL))
+        off = math.atan2(math.sin(bearing - ANG_HALL), math.cos(bearing - ANG_HALL))
         swell = 5.5 * math.exp(-((y - 118) / 17) ** 2) * max(0, math.cos(off)) ** 3
         # The knothole: an old wound healed round its rim, hollow behind.
         e = math.hypot(off * 33 / HOLE[0], (y - HOLE[2]) / HOLE[1]) + .10 * fbm(v3(math.cos(off * 9), y * .2, off * 5), 1, 2, 4)
