@@ -1,4 +1,6 @@
 extends SceneTree
+## BEWARE: Godot counts a batch of copies (MultiMesh) once, so all plants are far under-counted here.
+## The oak's 80 million leaf triangles showed as 0.07 M. For what a thing really costs, hide it and time a frame.
 ## What one frame of the yard costs: triangles and draw calls, split into picture and shadow,
 ## then by model. Counts do not depend on the graphics card.
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script tests/dev/profile_view.gd -- --ant-game-test --yard-quality=2 views=home,nest [course=1] [time=1] [top=14], add draws=1 to rank by draw calls, or mem=1 for memory alone

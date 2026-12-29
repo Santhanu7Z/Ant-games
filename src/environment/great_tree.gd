@@ -109,7 +109,7 @@ func _houses(spots: Array) -> void:
 
 ## Moss in cushions along the broad branch, leaning with the bark.
 func _moss(spots: Array) -> void:
-	var cushions := Scatter.new(200.0, 0.0, true)
+	var cushions := Scatter.new(16.0, 0.0, true)
 	cushions.detail = 4.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -124,6 +124,10 @@ func _moss(spots: Array) -> void:
 ## Each sprig starts 2 cm behind the mesh origin. Seat that end on the
 ## surveyed twig, including on the shorter sprays that fork off to the sides.
 const SPRIG_BASE := Vector3(0, 0, -2)
+## Every block has one level of detail, set by its nearest corner, so blocks are kept small.
+const CROWN_BLOCK := 60.0
+## A leaf's outline moves by at most 0.8 of a pixel on High when it gets simpler with distance.
+const CROWN_DETAIL := 2.5
 const SPRIGS := [&"sprig_a", &"sprig_b", &"sprig_c"]
 
 static func _seat(b: Basis, span: float, at: Vector3) -> Transform3D:
@@ -133,15 +137,18 @@ static func _seat(b: Basis, span: float, at: Vector3) -> Transform3D:
 ## Transmitted light fades deeper in the canopy.
 
 func _leaves(sprigs: Array) -> void:
-	var crown := Scatter.new(90.0, 0.0, true)
-	crown.detail = 5.0
+	var crown := Scatter.new(CROWN_BLOCK, 0.0, true)
+	crown.detail = CROWN_DETAIL
+	crown.storeys = true
 	# A third of the sprigs throw shadows, so the ground and the branches below get dapples, not dusk.
-	var quiet := Scatter.new(90.0, 0.0, false)
-	quiet.detail = 5.0
+	var quiet := Scatter.new(CROWN_BLOCK, 0.0, false)
+	quiet.detail = CROWN_DETAIL
+	quiet.storeys = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1204
-	var forks := Scatter.new(90.0, 0.0, false)
-	forks.detail = 2.5
+	var forks := Scatter.new(CROWN_BLOCK, 0.0, false)
+	forks.detail = CROWN_DETAIL
+	forks.storeys = true
 	for i in sprigs.size():
 		var row: Array = sprigs[i]
 		var ahead := Vector3(row[3], row[4], row[5])

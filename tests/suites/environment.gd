@@ -36,6 +36,9 @@ const LOADS = {
 	"seed_propeller": Vector2(42, -15),
 }
 
+const GridLeaves = preload("res://tools/import/grid_leaves.gd")
+const LeanMesh = preload("res://tools/import/lean_mesh.gd")
+
 func run(t, tree: SceneTree) -> void:
 	_check_brush(t)
 	if RenderingServer.get_rendering_device() != null:
@@ -490,6 +493,27 @@ func _owner_finds(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
 	for x in [-370.0, -250.0, -140.0, 130.0, 250.0, 370.0]:
 		stands = stands and _seen(yard.parts.boundary, Vector3(x, 4.0, -380.0))
 	t.check(stands, "bricks stand along the whole house side")
+	_far_leaves(t, yard)
+
+## The oak wears tens of thousands of sprigs: far off, each has to be nearly free.
+func _far_leaves(t, yard: Node3D) -> void:
+	var levels: Dictionary = GridLeaves.levels(yard.kit.mesh(&"great_tree", &"sprig_a"), LeanMesh.OAK)
+	var errors: Array = levels.keys()
+	var sizes: Array = levels.values().map(func(corners): return corners.size() / 3)
+	var falling := true
+	for i in range(1, errors.size()):
+		falling = falling and errors[i] > errors[i - 1] and sizes[i] < sizes[i - 1]
+	t.check(falling and sizes[-1] <= 80 and errors[-1] < 1.0, "oak sprigs simplify to %d triangles within %.2f cm" % [sizes[-1], errors[-1]])
+	var biggest := 0.0
+	for block: MultiMeshInstance3D in yard.parts.great_tree.find_children("*", "MultiMeshInstance3D", true, false):
+		if block.multimesh.mesh.resource_name.contains("sprig"):
+			var low := Vector3.INF
+			var high := -Vector3.INF
+			for i in block.multimesh.instance_count:
+				low = low.min(block.multimesh.get_instance_transform(i).origin)
+				high = high.max(block.multimesh.get_instance_transform(i).origin)
+			biggest = maxf(biggest, (high - low)[(high - low).max_axis_index()])
+	t.check(biggest <= 64.0, "and hang in blocks small enough to simplify apart (%.0f cm)" % biggest)
 
 func _seen(boundary: Node3D, p: Vector3) -> bool:
 	for rows in boundary.find_children("*", "MultiMeshInstance3D", true, false):

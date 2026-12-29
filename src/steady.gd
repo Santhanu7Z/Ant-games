@@ -1,8 +1,9 @@
 extends Node
-## Keeps the picture moving when the quality setting is Auto. It watches how long the graphics
+## Keeps the picture moving when the quality setting is Auto or Low. It watches how long the graphics
 ## card takes over a frame and draws at fewer pixels while that is too long, sharpening the
-## result, then goes back up as soon as there is room. Low, Medium and High are left alone:
-## there the player has chosen, and gets exactly that.
+## result, then goes back up as soon as there is room. Medium and High are left alone:
+## there the player has chosen a look, and gets exactly that. Low is chosen for speed.
+const Settings = preload("res://src/ui/settings.gd")
 const WANTED := 14.5        # milliseconds of drawing a frame, a little inside 60 a second
 const LEAST := 0.6          # of the screen's own height
 const STEP := 0.05
@@ -23,7 +24,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var view := get_viewport()
-	if settings.values.quality != settings.AUTO:
+	if not watches(settings.values.quality):
 		if view.scaling_3d_scale != full:
 			set_scale(full)
 		return
@@ -41,6 +42,9 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(next, view.scaling_3d_scale):
 		_room = 0.0
 		set_scale(next)
+
+static func watches(quality: int) -> bool:
+	return quality in [Settings.AUTO, 0]
 
 func set_scale(value: float) -> void:
 	var view := get_viewport()

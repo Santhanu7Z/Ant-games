@@ -11,6 +11,8 @@ var shadow: bool
 var detail: float = 1.0
 ## Nearer than this a finer set stands in; give both sets the same chunk size.
 var begin: float = 0.0
+## Also cut the squares by height: for a tree crown, not for a lawn.
+var storeys: bool = false
 var _cells: Dictionary = {}
 
 func _init(chunk_size: float, visible_to: float, casts_shadow: bool) -> void:
@@ -19,7 +21,7 @@ func _init(chunk_size: float, visible_to: float, casts_shadow: bool) -> void:
 	shadow = casts_shadow
 
 func add(shape: Mesh, at: Transform3D, tint: Color = Color.WHITE) -> void:
-	var key := [shape, floori(at.origin.x / chunk), floori(at.origin.z / chunk)]
+	var key := [shape, floori(at.origin.x / chunk), floori(at.origin.z / chunk), floori(at.origin.y / chunk) if storeys else 0]
 	if not _cells.has(key):
 		_cells[key] = [[], []]
 	_cells[key][0].append(at)
@@ -30,7 +32,7 @@ func flush(parent: Node3D) -> int:
 	for key in _cells:
 		var list: Array = _cells[key][0]
 		var tints: Array = _cells[key][1]
-		var centre := Vector3((key[1] + 0.5) * chunk, 0, (key[2] + 0.5) * chunk)
+		var centre := Vector3((key[1] + 0.5) * chunk, (key[3] + 0.5) * chunk if storeys else 0.0, (key[2] + 0.5) * chunk)
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
 		batch.use_colors = true

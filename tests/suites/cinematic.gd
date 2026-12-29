@@ -76,7 +76,10 @@ func run(t, tree) -> void:
 	# Skip at awkward moments: first frame, mid-dissolve, war, last instant.
 	var clean := true
 	var cleared := true
-	for moment in [0.0, 9.2, 58.0, 84.0, 88.0, 112.4, 149.9]:
+	var shown := func() -> Array: return world.yard.get_children().map(func(part): return part is Node3D and part.visible)
+	var garden: Array = shown.call()
+	var under: float = film.shot_start(film.shots.find(film.shots.filter(func(shot): return shot.id == "burrow")[0])) + 1.0
+	for moment in [0.0, 9.2, under, 58.0, 84.0, 88.0, 112.4, 149.9]:
 		film.begin()
 		cleared = cleared and film.overlay._caption.text.is_empty() and is_zero_approx(film.overlay._caption.modulate.a)
 		film.seek(moment)
@@ -86,8 +89,9 @@ func run(t, tree) -> void:
 		clean = clean and _look(world) == before and _visibility(world) == children and not film.overlay.visible
 		await tree.process_frame
 	t.check(cleared, "replays start with no stale caption")
+	t.check(shown.call() == garden, "the garden is back after the closed set")
 	t.check(clean, "skipping at any time leaves nothing behind")
-	t.check(ended[0] == 8, "each run completes exactly once")
+	t.check(ended[0] == 9, "each run completes exactly once")
 	var key := InputEventKey.new()
 	key.keycode = KEY_ESCAPE
 	key.pressed = true

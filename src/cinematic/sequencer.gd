@@ -14,7 +14,7 @@ const Audio = preload("res://src/audio/audio.gd")
 
 signal completed
 
-## Shot: {id, len, stage, cam, [grade, grade_to, sun, clear, cut, handheld, dof, depth, reveal, handover]}
+## Shot: {id, len, stage, cam, [grade, grade_to, sun, clear, cut, handheld, dof, depth, reveal, handover, indoors]}
 var shots: Array = []
 ## Narration: [cue, window, text]
 var lines: Array = []
@@ -194,6 +194,7 @@ func _cut(i: int, snap: bool) -> void:
 		stages[n].visible = n == i
 		stages[n].process_mode = Node.PROCESS_MODE_INHERIT if n == i else Node.PROCESS_MODE_DISABLED
 	guard.clear_for(i)
+	guard.shut(shot.get("indoors", false))
 	if shot.get("reveal", false):
 		guard.reveal()
 	else:

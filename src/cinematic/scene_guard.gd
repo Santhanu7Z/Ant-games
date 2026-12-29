@@ -15,6 +15,7 @@ var _cuts: Dictionary = {}
 var _open: Dictionary = {}
 var _key_of: Array[String] = []
 var _concealed := false
+var _outside: Array[Node3D] = []
 
 func take(world: Node, show: Node, handover: Camera3D) -> void:
 	for child in world.get_children():
@@ -55,8 +56,24 @@ func reveal() -> void:
 		if is_instance_valid(entry[0]):
 			entry[0].visible = false
 
+## For a closed set (`indoors` in a shot): scenery nobody can see through its walls is not drawn.
+## The sky and the sun stay.
+func shut(closed: bool) -> void:
+	if closed and _outside.is_empty():
+		for root in _scenery:
+			for part in root.get_children():
+				if part is Node3D and part.visible and part.find_children("*", "WorldEnvironment", true, false).is_empty():
+					part.visible = false
+					_outside.append(part)
+	elif not closed:
+		for part in _outside:
+			if is_instance_valid(part):
+				part.visible = true
+		_outside.clear()
+
 func restore() -> void:
 	reveal()
+	shut(false)
 	clear_for(-1)
 	for entry in _labels + _layers:
 		if is_instance_valid(entry[0]):

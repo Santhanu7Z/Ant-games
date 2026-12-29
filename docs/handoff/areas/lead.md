@@ -1,5 +1,13 @@
 # Lead
 
+## 29 December · Claude · Why the opening ran at 2 to 3 frames a second, even on Low
+**CAUSE** — Godot counts a MultiMesh once whatever its number of copies, so every triangle count taken so far left out the plants. The oak drew up to 80 M leaf triangles (46,000 sprigs of 1,740, no detail levels); a hedge bush never fell below 165,000 or 376,000, because Godot's simplifier will not touch an open edge; the burrow shot drew the whole garden behind its walls.
+**DONE** — `tools/import/grid_leaves.gd` makes levels from the leaves' own grids with a measured error in cm; crown, moss and hedges are cut into small blocks; `indoors` on a shot hides scenery behind a closed set; Low now adapts its resolution as Auto does (`src/steady.gd`). Close up the models are unchanged.
+- Milliseconds a frame, Low, software renderer, before and after: oak shot 13,500 / 3,200; bough fight 13,300 / 4,200; cart race 11,900 / 4,800; first shot 5,000 / 1,800; burrow 8,900 / 300; play at home 6,000 / 3,300. Not measured on a real laptop. Before and after stills compared by eye, not scored by the judge.
+- `tests/dev/profile_film.gd` lists each shot. To know what plants cost, hide them and time a frame; do not trust the counts.
+
+**NEXT STEP** — The owner's frame rate on their laptop. Still heaviest: `oak_bough`, `cart_race`, `ant_games`.
+
 ## 29 December · Claude · Owner's evening commits merged
 **DONE** — By the owner's word: `astra/combat-moveset` 1e0ba85 (forked staff: heavy, brace, plunge, sprint poke; `docs/COMBAT_DESIGN.md`), `agent/environment-artist` f985f97 (windmill, seed lanterns, open trail to the nest bridge; judge PASS for Home and Left), `agent/character-artist` 29f3b7b (Moss finished).
 - Heavy (V, right click, RT) and block (X, LT) are now in the pause menu and settings. Exploration runs with L3 instead of RT.

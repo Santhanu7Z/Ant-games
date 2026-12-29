@@ -24,3 +24,4 @@ func run(t, _tree: SceneTree) -> void:
 		if card[0] == "strong card":
 			t.check(low == card[3], "a strong card never gives up a pixel")
 	t.check(Steady.choose(1.0, 0.0, 2.0, 99.0) == 1.0, "no timing, no change")
+	t.check(Steady.watches(-1) and Steady.watches(0) and not Steady.watches(1) and not Steady.watches(2), "Auto and Low adapt, Medium and High are left alone")

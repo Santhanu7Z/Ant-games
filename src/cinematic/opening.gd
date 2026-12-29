@@ -84,7 +84,7 @@ static func shots() -> Array:
 		# 30s · Flood, displacement and invasion
 		{"id": "storm", "len": 3.2, "stage": Flood.Storm, "grade": &"storm", "sun": [10, 22], "dissolve": 0.5, "clear": [[0, -30, 11.5], [0, -22, 8.0]], "handheld": 0.7, "dof": 0.03, "depth": 7.0,
 			"cam": [[0, v(4.4, 3.4, -15.6), v(0, 1.5, -29), 50.0], [3.2, v(2.6, 2.4, -18.6), v(0.3, 1.2, -28.4), 46.0]]},
-		{"id": "burrow", "len": 4.2, "stage": Flood.Under, "grade": &"storm", "sun": [10, 40], "clear": [], "handheld": 0.6, "dof": 0.0,
+		{"id": "burrow", "len": 4.2, "stage": Flood.Under, "indoors": true, "grade": &"storm", "sun": [10, 40], "clear": [], "handheld": 0.6, "dof": 0.0,
 			"cam": [[0, v(3.9, 303.3, 3.6), v(0.0, 301.7, -2.6), 54.0], [4.2, v(3.3, 305.0, 3.6), v(0.8, 303.1, -2.2), 52.0]]},
 		{"id": "rescue", "len": 4.6, "stage": Flood.Rescue, "grade": &"storm", "sun": [-26, 20], "clear": [[0, -30, 11.5], [0, -23, 6.0]], "handheld": 0.6, "dof": 0.05, "depth": 2.5,
 			"cam": [[0, v(4.4, 3.0, -23.0), v(0.9, 2.7, -30.6), 44.0], [4.6, v(3.0, 3.3, -24.4), v(0.4, 3.5, -30.9), 36.0]]},

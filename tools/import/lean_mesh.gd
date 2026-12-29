@@ -6,10 +6,18 @@ extends EditorScenePostImport
 ## CELLS: one huge piece is cut into blocks "<name>__0", "<name>__1"… in the same space, so a
 ## camera or a lamp draws only the blocks it can see. Place them with kit.place_cells().
 ## LEAVES: loose leaves get no detail levels from Godot, which will not touch an open edge.
-## These are simplified leaf by leaf to a known error in centimetres; the engine then uses a
+## grid_leaves.gd makes them, each with its true error in centimetres; the engine then uses a
 ## level only where that error is a fraction of a pixel.
 const CELLS := {"great_tree/wood": 80.0}
-const LEAVES := {"meadow/bush_green": [0.03, 0.08, 0.2, 0.4, 0.8], "meadow/bush_mauve": [0.03, 0.08, 0.2, 0.4, 0.8]}
+const GridLeaves = preload("res://tools/import/grid_leaves.gd")
+const OAK := {"rows": 29, "columns": 3, "leaves": 15, "levels": [
+	{"strips": 14, "columns": [0, 1, 2]}, {"strips": 9, "columns": [0, 1, 2]}, {"strips": 6, "columns": [0, 1, 2]},
+	{"strips": 4, "columns": [0, 1, 2]}, {"strips": 3, "columns": [0, 2]}, {"strips": 2, "columns": [0, 2], "rest": 0.6}]}
+const SHRUB := {"rows": 6, "columns": 5, "levels": [
+	{"strips": 5, "columns": [0, 2, 4], "petals": 4, "rest": 0.1}, {"strips": 3, "columns": [0, 2, 4], "petals": 2, "rest": 0.3},
+	{"strips": 2, "columns": [0, 2, 4], "petals": 2, "rest": 0.4}, {"diamond": true, "petals": 1, "rest": 0.8}]}
+var LEAVES := {"great_tree/sprig_a": OAK, "great_tree/sprig_b": OAK, "great_tree/sprig_c": OAK,
+	"meadow/bush_green": SHRUB.merged({"leaves": 10200}), "meadow/bush_mauve": SHRUB.merged({"leaves": 6000})}
 
 func _post_import(scene: Node) -> Object:
 	var file := get_source_file().get_file().get_basename()
@@ -18,7 +26,7 @@ func _post_import(scene: Node) -> Object:
 		if CELLS.has(key):
 			_cut(scene, node, CELLS[key])
 		elif LEAVES.has(key):
-			_leaves(node, LEAVES[key])
+			node.mesh = GridLeaves.lean(node.mesh, LEAVES[key])
 	return scene
 
 func _cut(scene: Node, node: MeshInstance3D, size: float) -> void:
@@ -82,26 +90,3 @@ func _pick(arrays: Array, index: PackedInt32Array) -> Array:
 		out[slot] = to
 	out[Mesh.ARRAY_INDEX] = renumbered
 	return out
-
-func _leaves(node: MeshInstance3D, errors: Array) -> void:
-	var source: Mesh = node.mesh
-	var lean := ArrayMesh.new()
-	lean.resource_name = source.resource_name
-	for i in source.get_surface_count():
-		var arrays := source.surface_get_arrays(i)
-		var full: int = arrays[Mesh.ARRAY_INDEX].size()
-		var span := source.get_aabb().get_longest_axis_size()
-		var tool := SurfaceTool.new()
-		tool.create_from(source, i)
-		var lods := {}
-		var last := full
-		for error: float in errors:
-			var index := tool.generate_lod(error / span, 3)
-			print("lean_mesh: %s within %.2f cm: %d of %d triangles" % [node.name, error, index.size() / 3, full / 3])
-			if index.size() > 0 and index.size() < last * 0.8:
-				lods[error] = index
-				last = index.size()
-		lean.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, source.surface_get_format(i) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
-		lean.surface_set_material(i, source.surface_get_material(i))
-		lean.surface_set_name(i, source.surface_get_name(i))
-	node.mesh = lean

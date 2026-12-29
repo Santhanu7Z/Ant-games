@@ -117,7 +117,7 @@ func _neighbours(far: Node3D) -> void:
 	lawn.size = Vector2(9000, 9000)
 	lawn.material = kit.shader("backdrop", {"plain": Color("#7f9a4a"), "lawn": 1.0, "leaves": kit.texture("litter"), "noise_tex": kit.texture("noise")})
 	kit.place(far, lawn, Transform3D(Basis.IDENTITY, Vector3(0, -1.5, 0)), 0.0, false)
-	var hedge := Scatter.new(700.0, 0.0, false)
+	var hedge := Scatter.new(300.0, 0.0, false)
 	hedge.detail = 4.0 if kit.quality == 2 else 1.0
 	for run: Array in [[Vector2(-880, -900), Vector2(-880, 900)], [Vector2(880, -500), Vector2(880, 900)], [Vector2(-880, 930), Vector2(880, 930)]]:
 		var count := int(run[0].distance_to(run[1]) / 74.0)
