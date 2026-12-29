@@ -60,3 +60,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-28 12:26 **claude** took vehicle-engineer
 - 2026-12-29 06:41 **claude** took lead
 - 2026-12-29 14:03 **claude** took lead
+- 2026-12-29 18:39 **claude** took cinematic-director
