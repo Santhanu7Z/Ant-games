@@ -51,6 +51,7 @@ const MATERIALS := {
 	"wax": ["moulded", 1.15, 0.0, 0.45, "wax"],
 	"husk": ["stone", 1.0, 0.0, 1.0, "wrapped"],
 	"gum": ["", 0.12, 0.0, 0.0, "wet"],
+	"gum_clover": ["", 0.72, 0.0, 0.0, "leaf"],
 }
 static var _materials: Dictionary = {}
 static var _scenes: Dictionary = {}
@@ -145,13 +146,6 @@ static func material(kind: String) -> Material:
 			m.rim = 0.3
 			m.subsurf_scatter_enabled = true
 			m.subsurf_scatter_strength = 0.4
-		"wet":       # chewed gum: a wet skin over a soft, faintly lit body
-			m.clearcoat_enabled = true
-			m.clearcoat = 0.8
-			m.clearcoat_roughness = 0.06
-			m.metallic_specular = 0.7
-			m.subsurf_scatter_enabled = true
-			m.subsurf_scatter_strength = 0.12
 		"metal":
 			m.metallic = 0.8
 			m.metallic_specular = 0.7
@@ -177,6 +171,42 @@ static func dress(model: Node3D, owner: String) -> void:
 			if MATERIALS.has(kind + "_" + owner):
 				mi.set_surface_override_material(i, material(kind + "_" + owner))
 
+static func _gum_material(kind: String) -> ShaderMaterial:
+	if not _materials.has("track_" + kind):
+		var gum := ShaderMaterial.new()
+		if kind == "gum_wrapper":
+			gum.shader = preload("res://src/vehicles/gum_wrapper.gdshader")
+		else:
+			gum.shader = preload("res://src/vehicles/gum.gdshader")
+			gum.set_shader_parameter("mineral", kind == "gum_grit")
+		gum.set_shader_parameter("grain", preload("res://assets/textures/noise.png"))
+		_materials["track_" + kind] = gum
+	return _materials["track_" + kind]
+
+# Project a soft occlusion patch onto the actual road, including its small
+# shader displacements. The upper fade leaves the raised folds untouched.
+static var _gum_shade: GradientTexture2D
+
+static func _gum_contact() -> Decal:
+	if not _gum_shade:
+		var ramp := Gradient.new()
+		ramp.offsets = PackedFloat32Array([0.0, 0.62, 0.85, 1.0])
+		ramp.colors = PackedColorArray([Color(0.12, 0.045, 0.03, 0.85), Color(0.15, 0.05, 0.03, 0.88), Color(0.16, 0.07, 0.04, 0.29), Color(0.16, 0.07, 0.04, 0.0)])
+		_gum_shade = GradientTexture2D.new()
+		_gum_shade.gradient = ramp
+		_gum_shade.fill = GradientTexture2D.FILL_RADIAL
+		_gum_shade.fill_from = Vector2(0.5, 0.5)
+		_gum_shade.fill_to = Vector2(1.0, 0.5)
+	var patch := Decal.new()
+	patch.size = Vector3(2.55, 0.25, 2.04)
+	patch.position.y = -0.018
+	patch.texture_albedo = _gum_shade
+	patch.upper_fade = 1.6
+	patch.lower_fade = 0.5
+	patch.distance_fade_enabled = true
+	patch.distance_fade_begin = 28.0
+	return patch
+
 static func has(id: String) -> bool:
 	return ResourceLoader.exists(DIR + id + ".glb")
 
@@ -191,10 +221,17 @@ static func part(id: String) -> Node3D:
 		for mi in probe.find_children("*", "MeshInstance3D", true, false):
 			for s in range(mi.mesh.get_surface_count()):
 				var given: Material = mi.mesh.surface_get_material(s)
-				mi.mesh.surface_set_material(s, material(given.resource_name if given else ""))
+				var kind := given.resource_name if given else ""
+				if id == "track_gum" and kind in ["gum", "gum_grit", "gum_wrapper"]:
+					mi.mesh.surface_set_material(s, _gum_material(kind))
+				else:
+					mi.mesh.surface_set_material(s, material(kind))
 		probe.free()
 		_scenes[id] = scene
-	return _scenes[id].instantiate()
+	var instance: Node3D = _scenes[id].instantiate()
+	if id == "track_gum":
+		instance.add_child(_gum_contact())
+	return instance
 
 ## How a find lies when it is put down: wheels flat, long things on their side.
 const LYING := {"pencil": Vector3.FORWARD, "cocktail_stick": Vector3.FORWARD, "feather": Vector3.FORWARD, "wrap_sail": Vector3.BACK, "seed_propeller": Vector3.BACK}
