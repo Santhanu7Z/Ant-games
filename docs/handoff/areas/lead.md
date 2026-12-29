@@ -1,5 +1,29 @@
 # Lead
 
+## 29 December · Claude · Act I merge and Windows build
+**DONE** — Everything below is in `claude/gifted-dirac-idorh5`, by the owner's instruction.
+
+| Merged | Tip |
+|---|---|
+| vehicle-engineer (with mission-designer), environment-artist, character-artist | ba21fae, 58abf06, 8358e4b, 663cbd6 |
+| audio-composer and cinematic-director: 14 Bella v6 lines with the 35-shot cut | 2b353f0, f2af799 |
+| combat-designer with the owner's bundles: rolls (c274f90) and creature fight feel (df1380d) | df1380d |
+| Astra: cart, yard towing, foliage, surface particles, safe saves | 243165c, 63be07b, 2c0be85, a8e0f05, 478df01 |
+| From `claude/items-17-21` only: moss glare b8a82b2, Pip's cloth 4a142d6, dropped gum 3c0174a | the rest of that branch is superseded; do not merge it |
+| `autosave/mission-designer`: patchwork menu buttons, title, save list, the way out from behind the bench | a3fc9a7 |
+
+- Track centre (20, -19.5) and grid (20, -9.5) are unchanged. `cart_lineup.gd` and the CC0 entry for `White_Pigeon.glb` were already right.
+- 4a142d6 also needs `ground_speed` and `tail` from 298ccd0; only those lines were taken. Pip has his own skin, `clay_knit`, so his matte wool and scarf motion do not reach the child and the commander, who share plain `clay`.
+- The Moss failures came from checks written for the model before 759ee79. They now describe the rebuilt Moss: whiskers, 2.1 cm to the crown with the hood. The lead triangle check is 185,000 (Moss has 181,931; DIRECTION 15).
+- Fixed: choosing "Not yet" at the first grid brought up the last race's speech. The opening check now holds the film while the camera settles. The pause menu lists the roll, heavy strike and facing an enemy.
+- Left out: 0f3bd3d on `agent/environment-artist`, marked work in progress.
+
+**IN PROGRESS** — Nothing half-edited here.
+
+**Not passed by the judge, merged because the owner asked for a playtest:** main menu, Game Over and in-game interface; race view; spider death; centipede face, walk and death; Juniper. The rolls are posed by code because the clips are not baked into the models.
+
+**NEXT STEP** — The owner's playtest notes.  The opening still stages the war and the truce around a fallen ice cream scoop, from the old script; the owner has removed the picnic ice cream from the yard, so ask before keeping it. Then the judge failures above, and the environment work in progress.
+
 ## 27 December · Claude · The owner's full story
 - `docs/STORY.md` is the story and the authority. `docs/STORY_PLAN.md` has the order of work, conflicts, two open questions and draft script 5. Act I first; build nothing from later acts yet.
 - The owner's bundle v4 (12a8665, on top of `claude/items-17-21` b18f162) goes into `agent/mission-designer`. It is not in integration: no judge PASS yet.
