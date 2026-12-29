@@ -1,6 +1,8 @@
 # environment-artist
 
 ## State
+- Astra, foliage-physics from 5f138b7. Planting feeds visible players, carts and nearby creatures to the existing foliage materials. Eight slots hold up to five live contacts plus trails that rebound and clear in 0.8 s. For another actor call `yard.kit.brush.update_actor(get_instance_id(), global_position, radius_cm, strength)` each physics tick. Stop submitting to release. Strength defaults to 1.
+- Godot 4.3 environment, dandelion hill, shared materials and wake suites passed with no script errors. Forward+ llvmpipe 56 checks, headless 54 (dummy mesh diagnostics). Quality 0 idle S1 and S2 at 384×216 matched the base pixel-for-pixel and kept 1001 and 717 draw calls. Clover stayed at one draw call through contact. The outer lawn test now checks the raised patio at (-50, -150) and probes the lawn underneath separately.
 - In and working: golden-hour light, painted sky, haze, textured terrain with relief, planting, leafcutter settlement, pond with real reflections, ice cream, soda can, flowerpot, house, fence, trees, rival colonies, carved signs. Every part is a file in `src/environment/`, loaded by `src/yard.gd` from its `PARTS` list.
 - Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
 - Judge round 1 at 6027551: FAIL (scores and fixes below). Rounds 2 and 3 are below. Lighting, S1 and S2 have PASSED at 78ad875.

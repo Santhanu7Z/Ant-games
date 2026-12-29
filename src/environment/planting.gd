@@ -18,9 +18,13 @@ var rng := RandomNumberGenerator.new()
 var patches := FastNoiseLite.new()
 var density: float = 1.0
 var instances: int = 0
+var _carts: Array[Node3D] = []
 
 func _ready() -> void:
 	name = "Planting"
+	get_tree().node_added.connect(_notice_cart)
+	for node in get_parent().get_parent().get_children():
+		_notice_cart(node)
 	rng.seed = SEED
 	patches.seed = SEED
 	patches.frequency = 0.075
@@ -359,3 +363,40 @@ func _lawn() -> void:
 		if n > 0.0 or rng.randf() < 0.3:
 			accents.add(_pick(["daisy_b", "dandelion", "dandelion", "dandelion_puff"]), _pose(p, rng.randf_range(0.8, 1.3)), Color.WHITE)
 	instances += far.flush(self) + accents.flush(self)
+
+## Cart has no group. Observe its public interface, including newly spawned
+## racers, without loading any game or race scripts in standalone yards.
+func _notice_cart(node: Node) -> void:
+	if node is Node3D and node.has_method("race_pose") and node.has_method("load_mass"):
+		_carts.append(node)
+
+func _physics_process(dt: float) -> void:
+	var view := get_viewport().get_camera_3d()
+	var focus := view.global_position if view else global_position
+	for player in get_tree().get_nodes_in_group(&"player"):
+		if player is Node3D and player.is_visible_in_tree():
+			focus = player.global_position
+			kit.brush.update_actor(player.get_instance_id(), focus, 1.05)
+			break
+	var nearby: Array[Node3D] = []
+	for i in range(_carts.size() - 1, -1, -1):
+		var cart := _carts[i]
+		if not is_instance_valid(cart) or not cart.is_inside_tree():
+			_carts.remove_at(i)
+		elif cart.is_visible_in_tree():
+			nearby.append(cart)
+	for creature in get_tree().get_nodes_in_group(&"creatures"):
+		if creature is Node3D and creature.is_visible_in_tree():
+			nearby.append(creature)
+	nearby.sort_custom(func(a, b): return focus.distance_squared_to(a.global_position) < focus.distance_squared_to(b.global_position))
+	for actor in nearby:
+		if focus.distance_squared_to(actor.global_position) > 40.0 * 40.0:
+			break
+		var radius := 2.15 if actor in _carts else 1.25
+		kit.brush.update_actor(actor.get_instance_id(), actor.global_position, radius)
+	if kit.brush.advance(dt):
+		kit.sync_brush()
+
+func _exit_tree() -> void:
+	if kit and kit.brush.count > 0:
+		kit.sync_brush(true)
