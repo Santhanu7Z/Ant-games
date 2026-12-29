@@ -3,6 +3,8 @@
 ## State
 - Campaign v3 verifies the flushed temporary file before replacement and prunes checkpoints only after success. Load Game skips corrupt saves and discards unsafe part data.
 - Godot 4.3 mission suite passed 96 checks with zero failures or script errors, including v1/v2 migration and 60 playthroughs.
+- Astra, yard-tow-physics from 58abf06. Fixed-step towing uses cargo count and catalogue mass, tension damping, grade, coasting and a sagging 5.0 rope. Swept clearance slides along solids. Ground samples drive bed tilt and pile bounce. Pip feels loaded tension and follows the drawbar around square wall contacts. Floor snap, landing recovery and jump buffering changed without changing the jump windows.
+- Godot 4.3 at 60 Hz, mission suite 98 checks, 0 failures, no script errors. The default play_mission.gd run exited 0 after 555 simulated seconds with no stalls or script errors. It reached Game Over after two fifth places. The driver accepts either ending. Only the suite verified the winning homecoming and closing card. Both runs logged dummy renderer mesh_get_surface_count errors.
 Act I plays start to finish as in `docs/STORY.md`: find parts, build, lose the first race, rebuild in the evening, beat Ember, closing scene and card. Dialogue follows the clarity-first rules in `docs/LORE.md` (DIRECTION 31).
 
 - **Land:** `src/rules.gd`. First race 3 to 1, a win after that back to 3 (`carts_won`), then races move nothing. Losing at 1 ends the game. Saves are version 3; `progress.gd` brings older ones in.

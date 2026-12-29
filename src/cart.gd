@@ -25,6 +25,11 @@ var _pile: Dictionary = {}
 var _last_position: Vector3
 var _has_position: bool = false
 var _hitch := 1.55           # front of the bed, from the centre
+var _tow_position := Vector3.INF
+var _payload := 0.0
+var _bank := 0.0
+var _sag := 0.0
+var _clearance := CylinderShape3D.new()
 var _speed := 0.0
 var _steer := 0.0
 var _pitch := 0.0
@@ -35,6 +40,8 @@ var _rolling: AudioStreamPlayer3D
 var _heard_speed := 0.0
 
 func _ready() -> void:
+	_clearance.radius = 1.38
+	_clearance.height = 0.8
 	_visual = Visual.new()
 	_visual.name = "CartFrame"
 	_visual.livery = livery
@@ -47,17 +54,24 @@ func _ready() -> void:
 	for i in range(_cargo_kinds.size()):
 		_add_cargo_mesh(_cargo_kinds[i], i)
 
-func _process(delta: float) -> void:
-	var towing := follow_enabled and is_instance_valid(target) and not racing
-	if towing:
-		if _has_position and global_position.distance_to(_last_position) > 0.6:
-			_speed = 0.0   # placed somewhere else by the mission
+func _physics_process(delta: float) -> void:
+	if racing:
+		return
+	if follow_enabled and is_instance_valid(target):
+		if global_position.distance_to(_tow_position) > 0.6:
+			_speed = 0.0
+			_steer = 0.0
+			_bounce_velocity = 0.0
 		_tow(minf(delta, 0.05))
-		_draw_rope()
+		_tow_position = global_position
 	else:
 		_speed = 0.0
-		if not racing:
-			_visual.rotation.x = 0.0
+		_steer = 0.0
+
+func _process(delta: float) -> void:
+	if follow_enabled and is_instance_valid(target) and not racing:
+		_draw_rope()
+	else:
 		for bit in _rope:
 			bit.visible = false
 	if _has_position:
@@ -82,13 +96,9 @@ func _sound(speed: float, delta: float) -> void:
 
 # -- towing -----------------------------------------------------------------
 func load_mass() -> float:
-	return 1.0 + 0.14 * _cargo_kinds.size()
+	return 1.0 + 1.6 * _payload / (1.6 + _payload)
 
 func _tow(dt: float) -> void:
-	if global_position.distance_to(target.global_position) > 12.0:
-		var behind := target.global_transform.basis.z
-		global_position = target.global_position + Vector3(behind.x, 0, behind.z).normalized() * (_hitch + ROPE)
-		_speed = 0.0
 	var forward := -global_transform.basis.z
 	forward.y = 0.0
 	forward = forward.normalized()
@@ -101,13 +111,17 @@ func _tow(dt: float) -> void:
 	# The rope is a stiff spring; a loaded bed takes longer to get going and
 	# to stop. Wheels only roll forwards, so the pull is resolved along them.
 	var mass := load_mass()
-	var push := stretch * 34.0 * maxf(cos(angle), 0.22) / mass
-	_speed += push * dt
-	if stretch > 0.0:
-		_speed -= maxf(0.0, _speed - _target_speed(direction) - stretch * 5.0) * minf(1.0, dt * 7.0 / mass)
-	_speed = move_toward(_speed, 0.0, dt * (0.9 + 1.6 / mass))
-	if distance < ROPE - 0.9:   # do not run over the ant's heels
-		_speed = move_toward(_speed, 0.0, dt * 14.0)
+	var taut := smoothstep(0.0, 0.16, stretch)
+	var closing := _target_speed(direction) - _speed * cos(angle)
+	var tension := clampf(32.0 * stretch + 7.0 * closing * taut, 0.0, 36.0)
+	var push := tension * maxf(cos(angle), 0.22) / mass
+	var grade := sin(_pitch)
+	var hill := 13.5 * grade * (mass if grade > 0.0 else 1.0)
+	_speed += (push - hill) * dt
+	_speed = move_toward(_speed, 0.0, dt * (0.45 + 1.15 / mass))
+	if target.has_method("set_tow_drag"):
+		target.set_tow_drag((mass - 1.0) * taut * (0.7 + maxf(grade, 0.0) * 2.0), -direction)
+	_speed = move_toward(_speed, 0.0, dt * 18.0 * (1.0 - smoothstep(1.4, 3.8, distance)))
 	_speed = clampf(_speed, 0.0, 9.0)
 	# The drawbar steers the front axle; the rear wheels cut the corner.
 	var wanted := clampf(angle, -0.95, 0.95) if stretch > 0.0 else 0.0
@@ -116,15 +130,54 @@ func _tow(dt: float) -> void:
 	if absf(angle) > 1.3 and stretch > 0.0:
 		turn = signf(angle) * maxf(absf(turn), 2.2)
 	rotation.y += turn * dt
-	global_position += forward * _speed * dt
-	# Stay out of the puller.
-	var gap := global_position - target.global_position
-	gap.y = 0.0
-	var room := _hitch + ROPE - 0.5
-	if gap.length() < room and gap.length() > 0.01:
-		global_position += gap.normalized() * (room - gap.length()) * minf(1.0, dt * 10.0)
+	var gap := (global_position - target.global_position) * Vector3(1, 0, 1)
+	var away := gap.normalized() if gap.length() > 0.01 else -forward
+	var separate := away * clampf((_hitch + 1.3 - gap.length()) * 5.0, 0.0, 4.0)
+	_slide((forward * _speed + separate) * dt)
 	_follow_ground(forward, dt)
 	_ride(turn, push, dt)
+
+## Sweep the wheel track before moving, then spend the remaining travel
+## along the obstacle. A round footprint also clears the bed as it pivots.
+func _slide(motion: Vector3) -> void:
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _clearance
+	query.collision_mask = 1
+	if target is CollisionObject3D:
+		query.exclude = [target.get_rid()]
+	for pass_index in range(3):
+		if motion.length_squared() < 0.0000001:
+			break
+		# Keep the bottom parallel to the hill so the uphill rim clears it.
+		var bed := global_basis * Basis.from_euler(Vector3(_pitch, 0, _bank))
+		query.transform = Transform3D(bed, global_position + Vector3.UP * 0.92)
+		query.motion = motion
+		var fraction := space.cast_motion(query)
+		if fraction[0] >= 1.0:
+			global_position += motion
+			break
+		var safe := maxf(0.0, fraction[0] - 0.002 / motion.length())
+		global_position += motion * safe
+		query.transform.origin += motion * fraction[1] + motion.normalized() * 0.005
+		query.motion = Vector3.ZERO
+		var hit := space.get_rest_info(query)
+		if hit.is_empty():
+			break
+		var normal: Vector3 = hit.normal * Vector3(1, 0, 1)
+		if normal.length_squared() < 0.001:
+			break
+		normal = normal.normalized()
+		var remaining := motion * (1.0 - safe)
+		motion = remaining.slide(normal)
+		if pass_index == 0:
+			# A square hit has no tangent. Let the rope choose a side of
+			# the post, keeping a small sideways creep even dead centre.
+			if motion.length() < remaining.length() * 0.25 and is_instance_valid(target):
+				var tangent := normal.cross(Vector3.UP)
+				var side := tangent.dot(target.global_position - global_position)
+				motion = tangent * remaining.length() * (0.25 if side >= 0 else -0.25)
+			_speed *= lerpf(0.85, 1.0, absf(normal.dot(global_basis.x)))
 
 func _target_speed(direction: Vector3) -> float:
 	if target is CharacterBody3D:
@@ -140,8 +193,13 @@ func _ground(at: Vector3) -> float:
 	return hit.position.y if not hit.is_empty() and hit.collider is StaticBody3D and hit.normal.y > 0.5 else at.y
 
 func _follow_ground(forward: Vector3, dt: float) -> void:
+	var right := forward.cross(Vector3.UP)
+	var bank := atan2(_ground(global_position + right) - _ground(global_position - right), 2.0)
+	_bank = lerpf(_bank, bank, minf(1.0, dt * 10.0))
 	var front := _ground(global_position + forward * WHEELBASE * 0.5)
 	var rear := _ground(global_position - forward * WHEELBASE * 0.5)
+	var bump := (front + rear) * 0.5 - global_position.y
+	_bounce_velocity += clampf(bump, -0.2, 0.2) * dt * 32.0 / load_mass()
 	global_position.y = lerpf(global_position.y, (front + rear) * 0.5, minf(1.0, dt * 14.0))
 	_pitch = lerpf(_pitch, atan2(front - rear, WHEELBASE), minf(1.0, dt * 12.0))
 
@@ -151,10 +209,10 @@ func _ride(turn: float, push: float, dt: float) -> void:
 	_bounce_velocity += (-_bounce * 240.0 - _bounce_velocity * 13.0 + grit * _speed * 1.7) * dt
 	_bounce = clampf(_bounce + _bounce_velocity * dt, -0.03, 0.05)
 	_roll = lerpf(_roll, clampf(-_speed * turn * 0.012, -0.09, 0.09) + grit * minf(_speed, 4.0) * 0.004, minf(1.0, dt * 8.0))
-	_visual.rotation.x = _pitch
+	_visual.rotation = Vector3(_pitch, 0, _bank)
 	_visual.pose(_steer, _roll, clampf(push * 0.0016, 0.0, 0.05), _bounce)
-	_cargo.position.y = _bounce * 1.8
-	_cargo.rotation = Vector3(_pitch, 0.0, _roll * 1.3)
+	_cargo.position.y = _bounce * 1.8 + _bounce_velocity * 0.024
+	_cargo.rotation = Vector3(_pitch, 0.0, _bank + _roll * 1.3)
 
 func _draw_rope() -> void:
 	if _rope.is_empty():
@@ -175,12 +233,15 @@ func _draw_rope() -> void:
 			_rope.append(bit)
 	var a := _visual.global_transform * _visual.hitch()
 	var b := target.global_position + Vector3(0.0, 0.62, 0.0)
-	var slack := maxf(0.0, ROPE + 0.1 - a.distance_to(b))
+	var slack := maxf(0.0, ROPE - a.distance_to(b))
+	_sag = 0.025 + sqrt(slack * ROPE * 0.375)
+	var curve := 0.6 + minf(slack, 1.8)
 	var previous := a
 	for i in range(ROPE_BITS):
 		var t := float(i + 1) / ROPE_BITS
 		var p := a.lerp(b, t)
-		p.y = maxf(p.y - sin(t * PI) * (0.03 + slack * 0.55), minf(global_position.y, target.global_position.y) + 0.03)
+		var drop := (cosh(curve) - cosh(curve * (2.0 * t - 1.0))) / (cosh(curve) - 1.0)
+		p.y = maxf(p.y - drop * _sag, lerpf(global_position.y, target.global_position.y, t) + 0.03)
 		var d := p - previous
 		if d.length() > 0.001:
 			var bit := _rope[i]
@@ -212,12 +273,16 @@ func seat() -> Vector3:
 # -- contract ---------------------------------------------------------------
 func add_cargo(kind: String) -> void:
 	if Build.Catalogue.has(Build.id_of(kind)) or Build.Catalogue.LASHINGS.has(kind):
+		var id := Build.id_of(kind)
+		var part: Dictionary = Build.Catalogue.LASHINGS.get(id, Build.Catalogue.part(id))
+		_payload += 0.08 + float(part.get("mass", 0.0))
 		_cargo_kinds.append(kind)
 		if is_instance_valid(_cargo):
 			_add_cargo_mesh(kind, _cargo_kinds.size() - 1)
 
 func clear_cargo() -> void:
 	_cargo_kinds.clear()
+	_payload = 0.0
 	if is_instance_valid(_cargo):
 		for child in _cargo.get_children():
 			_cargo.remove_child(child)
