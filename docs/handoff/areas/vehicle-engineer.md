@@ -55,6 +55,7 @@
 | 18 `b407a0a` | 8 7/8 6/8 5/8 7/8 8 7 9 7/8, 6/7 | 8 8 9 8 8 8 8 8 8: **PASS** | 7 8 7 8 8 8 7 8 8 | 8 8 8 8 8 8 7 9 9 | 8 9 9 8 8 8 8 8 8: **PASS** | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception |
 | 19 `4a58a28` | not judged | not judged | 7 8 8 8 8 7/8 7 8 8 | 7 8 8 7 6 7/8 7 8 8 | not judged | not judged. **Approved by the owner** | 8 8 8 8 8 7/8 7 8 8: fail, winding key off its hole. **Approved by the owner** |
 | 20 `66f84ea` | not judged | not judged | 8 8 7 8 8 8 7 8 7 | 8 8 7 8 8 8 7 8 7 | not judged | not judged | not judged |
+| 21 `479d7eb` | not judged | not judged | not judged | 7 7 7 7 6 6 7 8 8: mostly the bare path and the high camera; also seeds like wound cord, flat far wing | not judged | not judged | not judged |
 
 Rounds 3 and 5 judged the pigeon only. **Silhouette row:** PASS in rounds 1, 2 and 4. Round 12 FAIL on Vale only (6: the feather was edge-on and looked like a pole); turned since, and the row **PASSED** in round 13. Render it with `tools/shoot.sh node=res://tests/dev/cart_lineup.gd set=mode:outlines cam=0,3,60 look=0,3,0 fov=24`.
 
