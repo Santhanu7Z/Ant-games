@@ -202,7 +202,7 @@ const LYING := {"pencil": Vector3.FORWARD, "cocktail_stick": Vector3.FORWARD, "f
 ## Where long finds touch the ground: [middle, size] of each soft contact shadow.
 const TOUCHING := {
 	"pencil": [[Vector2(-0.05, 0.35), Vector2(1.0, 2.7)], [Vector2(0.0, 1.3), Vector2(1.2, 0.8)]],
-	"seed_propeller": [[Vector2(-2.2, 0.9), Vector2(1.0, 0.8)], [Vector2(2.2, 0.9), Vector2(1.0, 0.8)], [Vector2(0.0, -1.35), Vector2(1.6, 0.5)], [Vector2(0.0, 0.6), Vector2(1.5, 1.1)]],
+	"seed_propeller": [[Vector2(-2.1, 0.85), Vector2(0.6, 0.5)], [Vector2(2.1, 0.85), Vector2(0.6, 0.5)], [Vector2(-0.46, -1.24), Vector2(0.34, 0.4)], [Vector2(0.46, -1.24), Vector2(0.34, 0.4)], [Vector2(0.0, 0.6), Vector2(1.2, 0.8)]],
 }
 
 ## A find lying on the ground: the same model that goes on the cart, at the
@@ -244,8 +244,8 @@ static func _contact(at: Vector2, across: Vector2) -> Decal:
 	soft.fill_to = Vector2(1.0, 0.5)
 	var mark := Decal.new()
 	mark.texture_albedo = soft
-	mark.size = Vector3(across.x, 0.3, across.y)
-	mark.position = Vector3(at.x, 0.0, at.y)
+	mark.size = Vector3(across.x, 0.14, across.y)
+	mark.position = Vector3(at.x, -0.05, at.y)
 	return mark
 
 ## Box round every mesh under a node, in the node's parent's space.

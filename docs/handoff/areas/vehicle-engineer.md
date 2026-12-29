@@ -54,6 +54,7 @@
 | 17 `58ab993` | 8 7/8 7/8 5/8 8 7/8 6/7 8 8, 6/7 | 8 8 7 8 8 8 7 8 8 | 7 8 7 8 8 8 6 8 7 | 8 8 9 8 8 8 8 8 9: **PASS** | 8 8 7 7 8 8 7 8 7 | 8 8 7 7/8 8 8 7 9 8 | 8 8 8 7/8 8 8 8 9 8: **PASS** by the owner's exception |
 | 18 `b407a0a` | 8 7/8 6/8 5/8 7/8 8 7 9 7/8, 6/7 | 8 8 9 8 8 8 8 8 8: **PASS** | 7 8 7 8 8 8 7 8 8 | 8 8 8 8 8 8 7 9 9 | 8 9 9 8 8 8 8 8 8: **PASS** | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception |
 | 19 `4a58a28` | not judged | not judged | 7 8 8 8 8 7/8 7 8 8 | 7 8 8 7 6 7/8 7 8 8 | not judged | not judged. **Approved by the owner** | 8 8 8 8 8 7/8 7 8 8: fail, winding key off its hole. **Approved by the owner** |
+| 20 `66f84ea` | not judged | not judged | 8 8 7 8 8 8 7 8 7 | 8 8 7 8 8 8 7 8 7 | not judged | not judged | not judged |
 
 Rounds 3 and 5 judged the pigeon only. **Silhouette row:** PASS in rounds 1, 2 and 4. Round 12 FAIL on Vale only (6: the feather was edge-on and looked like a pole); turned since, and the row **PASSED** in round 13. Render it with `tools/shoot.sh node=res://tests/dev/cart_lineup.gd set=mode:outlines cam=0,3,60 look=0,3,0 fov=24`.
 
@@ -128,3 +129,5 @@ Nothing to change: the seated pose, fists and cape look right in the cart. The r
 `tools/assets/vehicles/build_junk.py`, `build_parts.py`, `build_track.py [id ...]`; `tests/dev/cart_lineup.gd` for looking at vehicles.
 
 **Shadow gap, for the environment team:** `atmosphere.gd` sets the sun's `shadow_normal_bias` to 2.4, which draws every shadow a little away from its object. 0.7 with `shadow_bias` 0.03 closed it slightly in a trial on finds. Not changed here.
+
+**The pencil and Ember's cart share one model** (`part_pencil.glb`). Ember's cart is approved, so ask the owner before changing the pencil. Round 20 asks for a metal ferrule, thicker paint edges, and fixed crumbs by the rubber.

@@ -408,10 +408,10 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
     # Seed: plump, ribbed, flattened where its twin broke off.
     seed = V(.135, .058, .084) * big
     p.blob(root + d * .055 * big + e * .012, seed, "husk", lin("#d0a467") * tone, 44, 28, .045, axes=M)
-    for j in range(15):
-        ang = (j - 7) * .19 + p.rng.normal(0, .07)
+    for j in range(26):             # raised veins all round, gathered at both ends
+        ang = j / 26 * math.tau + p.rng.normal(0, .05)
         q = []
         for u in np.linspace(.25, 2.9, 12):
-            q.append(root + d * .055 * big + e * .012 + (d * -math.cos(u) * seed[0] + (n * math.cos(ang) * seed[1] + e * math.sin(ang) * seed[2]) * math.sin(u)) * 1.02)
-        p.tube(q, .0062 * big * p.rng.uniform(.6, 1.2), "samara", lin("#a56a34") * tone, 4, ends=False)
+            q.append(root + d * .055 * big + e * .012 + (d * -math.cos(u) * seed[0] + (n * math.cos(ang) * seed[1] + e * math.sin(ang) * seed[2]) * math.sin(u)) * (1.008 + .012 * math.sin(u * 5 + j * 2.1)))
+        p.tube(q, .0062 * big * p.rng.uniform(.6, 1.2), "samara", lin("#c49a66") * tone, 6, ends=False)
 
