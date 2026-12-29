@@ -3,6 +3,8 @@ extends Node3D
 ## player looks into it along the main trail: leaves glow and characters get a rim.
 const FOG := 0.0052
 const SUN_TOWARD := Vector3(0.52, 0.45, -0.79)
+## How far shadows reach at Low, Medium and High.
+const SHADOW_REACH := [24.0, 45.0, 60.0]
 var kit
 var sun: DirectionalLight3D
 var environment: Environment
@@ -52,7 +54,7 @@ func _process(_delta: float) -> void:
 		# still take precedence over the world camera.
 		focus.exposure_multiplier = lerpf(0.64, 1.0, low)
 	var rise := smoothstep(6.0, 40.0, cam.global_position.y)
-	sun.directional_shadow_max_distance = lerpf([35.0, 50.0, 60.0][kit.quality], 220.0, rise)
+	sun.directional_shadow_max_distance = lerpf(SHADOW_REACH[kit.quality], 220.0, rise)
 	environment.fog_density = lerpf(FOG, FOG * 0.36, rise)
 
 func _smooth_edges(q: int) -> void:
@@ -78,7 +80,7 @@ func _make_sun(q: int) -> void:
 	sun.shadow_bias = 0.06
 	sun.shadow_normal_bias = 2.4
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = [35.0, 50.0, 60.0][q]
+	sun.directional_shadow_max_distance = SHADOW_REACH[q]
 	sun.directional_shadow_split_1 = 0.24
 	sun.directional_shadow_blend_splits = q == 2
 	sun.light_volumetric_fog_energy = 1.0
@@ -128,7 +130,7 @@ func _make_environment(q: int) -> void:
 	# Haze pools low over the lawn, so each hedge fades before the one behind it.
 	env.fog_height = 2.5
 	env.fog_height_density = 0.02
-	env.glow_enabled = true
+	env.glow_enabled = q > 0
 	env.glow_intensity = 0.38
 	env.glow_strength = 1.05
 	env.glow_bloom = 0.018 if q == 2 else 0.0
@@ -141,7 +143,7 @@ func _make_environment(q: int) -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.15
 	env.adjustment_contrast = 1.04
-	if q > 0:
+	if q == 2:
 		env.ssao_enabled = true
 		env.ssao_radius = 0.8
 		env.ssao_intensity = 2.6

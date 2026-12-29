@@ -41,6 +41,8 @@ const GOBOS = [
 	[-2.6, -15.0, 10.0, 2.7, 1.0], [-14.0, -14.0, 9.0, 1.0, 1.0], [15.0, -8.0, 10.0, 1.9, 1.0], [-1.0, -20.5, 10.0, 0.4, 1.1],
 	[27.0, -13.0, 10.0, 0.9, 1.1], [1.0, 12.5, 9.0, 1.2, 1.0],
 ]
+## Detail of the shadows; the pieces themselves keep far more.
+const CASTER := 2.0
 var kit
 
 func _ready() -> void:
@@ -50,6 +52,7 @@ func _ready() -> void:
 		if p[0] in ["workshop", "nest"]:
 			# Keep the thimble dimples and mushroom gills visible on approach.
 			piece.lod_bias = 8.0
+			kit.cast_simply(piece, CASTER)
 		if p[0] == "workshop" and kit.quality == 2:
 			_workshop_contacts(piece)
 		if p[0] in ["fence", "lamp", "rack"]:
@@ -71,7 +74,9 @@ func _ready() -> void:
 	for c in CANOPY:
 		var mesh: Mesh = kit.mesh(&"foliage", c[0])
 		var pose: Transform3D = kit.at(c[1], c[2], c[3], c[4], kit.height(c[1], c[2]))
-		kit.place(self, mesh, pose, 160.0).lod_bias = 8.0
+		var clover: MeshInstance3D = kit.place(self, mesh, pose, 160.0)
+		clover.lod_bias = 8.0
+		kit.cast_simply(clover, CASTER)
 		if not clover_shapes.has(c[0]):
 			var shape := mesh.create_trimesh_shape()
 			shape.backface_collision = true

@@ -3,25 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dr0a8m2tt72pd"
-path="res://.godot/imported/spider_orm.webp-d9a05ba6c88b93a7c9ab00cfc5f573e6.ctex"
+path.bptc="res://.godot/imported/spider_orm.webp-d9a05ba6c88b93a7c9ab00cfc5f573e6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/creatures/spider_orm.webp"
-dest_files=["res://.godot/imported/spider_orm.webp-d9a05ba6c88b93a7c9ab00cfc5f573e6.ctex"]
+dest_files=["res://.godot/imported/spider_orm.webp-d9a05ba6c88b93a7c9ab00cfc5f573e6.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

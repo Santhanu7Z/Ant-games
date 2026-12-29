@@ -193,6 +193,16 @@ func _create(name: String) -> Material:
 	p["grain_n"] = texture(grain + "_n")
 	return shader("prop", p)
 
+## A model cut into blocks on import (tools/import/lean_mesh.gd), so each camera and lamp
+## draws only the blocks it can see. All blocks share the model's own space.
+func place_cells(parent: Node3D, file: StringName, name: StringName, at: Transform3D, detail: float) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	while out.is_empty() or _meshes.has("%s/%s__%d" % [file, name, out.size()]):
+		var node := place(parent, mesh(file, "%s__%d" % [name, out.size()]), at)
+		node.lod_bias = detail
+		out.append(node)
+	return out
+
 func place(parent: Node3D, shape: Mesh, at: Transform3D, reach: float = 0.0, shadow: bool = true) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = shape
@@ -204,6 +214,29 @@ func place(parent: Node3D, shape: Mesh, at: Transform3D, reach: float = 0.0, sha
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 	return node
+
+## Shadows need less detail than the model that casts them: the shadow map blurs what the eye
+## would see on the leaf itself. An unseen twin sharing the same model casts for it.
+static func cast_simply(node: GeometryInstance3D, detail: float) -> void:
+	if node.lod_bias <= detail or node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		return
+	var twin: GeometryInstance3D
+	if node is MultiMeshInstance3D:
+		twin = MultiMeshInstance3D.new()
+		twin.multimesh = node.multimesh
+	else:
+		twin = MeshInstance3D.new()
+		twin.mesh = node.mesh
+	twin.name = "Caster"
+	twin.lod_bias = detail
+	twin.visibility_range_end = node.visibility_range_end
+	twin.visibility_range_end_margin = node.visibility_range_end_margin
+	twin.visibility_range_begin = node.visibility_range_begin
+	twin.visibility_range_begin_margin = node.visibility_range_begin_margin
+	twin.layers = node.layers
+	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(twin)
 
 static func at(x: float, z: float, yaw: float = 0.0, size: float = 1.0, y: float = 0.0) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(x, y, z))  # scale-ok: natural variation from the layout tables

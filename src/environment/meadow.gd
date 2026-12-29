@@ -34,6 +34,11 @@ func _ready() -> void:
 	near.detail = 2.0
 	tiny.detail = 2.0
 	blooms.detail = 4.0
+	if kit.quality < 2:
+		tiny.shadow = false
+		near.reach = 44.0
+		far.begin = near.reach
+		blooms.reach = 110.0
 	_drifts()
 	_banks()
 	instances = near.flush(self) + far.flush(self) + tiny.flush(self) + blooms.flush(self)

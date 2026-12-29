@@ -12,6 +12,7 @@ const Track = preload("res://src/vehicles/race_track.gd")
 const Chase = preload("res://src/vehicles/race_camera.gd")
 const Dust = preload("res://src/vehicles/race_dust.gd")
 const Litter = preload("res://src/vehicles/race_litter.gd")
+const WarmUp = preload("res://src/warm_up.gd")
 const Pigeon = preload("res://src/vehicles/race_pigeon.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Build = preload("res://src/build_design.gd")
@@ -76,6 +77,8 @@ func start(design: Dictionary) -> void:
 	sim.shed.connect(_on_shed)
 	sim.spilled.connect(_on_spill)
 	sim.ambush.armed = pigeon_due
+	if pigeon_due:
+		Pigeon.fetch()
 	sim.ambush.struck.connect(_on_pigeon)
 	sim.traps.dropped.connect(_on_trap)
 	sim.traps.sprung.connect(_on_sprung)
@@ -111,9 +114,17 @@ func start(design: Dictionary) -> void:
 	_read()
 	_show(1.0 / 60.0, true)
 
+## The bird once in a hidden picture, long before it lands.
+func _rehearse(stage: Node3D) -> void:
+	var bird := Pigeon.new()
+	stage.add_child(bird)
+	bird.visible = true
+
 func _physics_process(dt: float) -> void:
 	if not active:
 		return
+	if sim.ambush.armed and Pigeon.arrived():
+		WarmUp.show(self, _rehearse)
 	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
 	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)
 	var steering := float(right) - float(left)
@@ -306,6 +317,8 @@ func reset() -> void:
 	if is_instance_valid(_pigeon):
 		_pigeon.queue_free()
 	_pigeon = null
+	if sim != null and sim.ambush.armed:
+		Pigeon.release()
 	_track.rest()
 	if is_instance_valid(camera):
 		camera.queue_free()

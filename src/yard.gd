@@ -3,6 +3,7 @@ extends Node3D
 ## Each part lives in src/environment/. Positions and routes are in layout.gd.
 const Kit = preload("res://src/environment/kit.gd")
 const Layout = preload("res://src/environment/layout.gd")
+const Settings = preload("res://src/ui/settings.gd")
 const PARTS = ["atmosphere", "ground", "planting", "settlement", "pond", "landmarks", "boundary", "great_tree", "colonies", "signs"]
 ## 0 low, 1 medium, 2 high. Set before adding to the tree; -1 chooses from the graphics card.
 @export_range(-1, 2) var quality: int = -1
@@ -18,7 +19,7 @@ func _ready() -> void:
 		if arg.begins_with("--yard-quality="):
 			quality = clampi(int(arg.get_slice("=", 1)), 0, 2)
 	if quality < 0:
-		quality = 1 if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU else 2
+		quality = Settings.resolved(quality)
 	kit = Kit.new()
 	kit.quality = quality
 	kit.bake_terrain()
