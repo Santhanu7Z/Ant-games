@@ -14,6 +14,7 @@ const SKINS := {
 	"amber": {"weaver": true, "skin_scale": 1.2, "skin_rough": 0.37, "skin_bump": 0.09, "skin_cavity": 0.08, "skin_coat": 0.25, "skin_through": Color(0.80, 0.40, 0.08, 0.45), "skin_sheen": Color(1.0, 0.78, 0.36, 0.40)},
 	"tin": {"skin_scale": 1.8, "skin_rough": 0.30, "skin_bump": 0.45, "skin_cavity": 0.55, "skin_metal": 0.25, "skin_coat": 0.6, "skin_dust": Color(0.35, 0.28, 0.20, 0.30), "skin_sheen": Color(0.30, 0.80, 0.62, 0.30)},
 	"terracotta": {"skin_scale": 1.9, "skin_rough": 0.62, "skin_bump": 1.0, "skin_cavity": 0.55, "skin_coat": 0.0, "skin_dust": Color(0.55, 0.40, 0.26, 0.40), "skin_sheen": Color(0.95, 0.52, 0.28, 0.35)},
+	"commander": {"commander": true, "skin_scale": 1.65, "skin_rough": 0.64, "skin_bump": 0.26, "skin_cavity": 0.29, "skin_coat": 0.03, "skin_dust": Color(0.57, 0.46, 0.38, 0.34), "skin_sheen": Color(0.66, 0.61, 0.78, 0.30)},
 	"bone": {"thistle": true, "skin_scale": 1.35, "skin_rough": 0.63, "skin_bump": 0.15, "skin_cavity": 0.22, "skin_coat": 0.10, "skin_dust": Color(0.62, 0.55, 0.42, 0.30), "skin_sheen": Color(0.85, 0.74, 0.52, 0.30)},
 	"walnut": {"skin_scale": 1.6, "skin_rough": 0.40, "skin_bump": 0.6, "skin_cavity": 0.70, "skin_coat": 0.35, "skin_sheen": Color(0.75, 0.48, 0.26, 0.25)},
 	"yarn": {"felt": true, "skin_scale": 3.4, "skin_rough": 0.93, "skin_bump": 0.7, "skin_cavity": 0.65, "skin_coat": 0.0, "skin_sheen": Color(0.93, 0.59, 0.27, 0.45)},
@@ -21,7 +22,7 @@ const SKINS := {
 }
 
 ## Skins that borrow another skin's detail texture.
-const MAPS := {"juniper": "chestnut", "lacquer": "chestnut", "amber": "chestnut", "tin": "copper", "terracotta": "clay", "bone": "clay", "walnut": "chestnut"}
+const MAPS := {"commander": "clay", "juniper": "chestnut", "lacquer": "chestnut", "amber": "chestnut", "tin": "copper", "terracotta": "clay", "bone": "clay", "walnut": "chestnut"}
 
 static var _cast: Dictionary = {}
 static var _materials: Dictionary = {}
