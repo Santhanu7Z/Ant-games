@@ -1,5 +1,12 @@
 # combat-designer
 
+## Claude · feel juice (`claude/feel-juice`, from 352b877)
+- **Landing:** tap at 4.0 cm/s (`land`, -10 dB, pitch 1.12), thump at 7.5 (-1 dB, 0.72). Landings under 4.0 are now silent.
+- **Out of stamina:** a refused swing or dodge gives a low `ui_back`, a small puff and a dull flash, at most every 0.45 s.
+- **Perfect dodge:** opening ring and `pickup` at pitch 1.45. **Empowered window running out unused:** closing ring, quieter `pickup` at 1.15, `empower_expired` signal.
+- **Creature flash:** no flash outlasts 0.25 s; `revive()` puts it out; `CreatureModel.flash()` writes the shader at once. They already faded normally; this covers a stalled fade and resets.
+- **Tests:** full suite 558 checks, 0 failures; combat 222. Scale 0 problems. Sounds and rings have not been judged by ear or eye in play.
+
 ## Claude · traversal and camera feel (`claude/traversal-camera-feel`, from df1380d)
 - **Step-up:** `Player.step_height` 0.22 cm. Needs headroom, walkable ground, a top within the limit; never onto a creature. The model glides up over about 0.12 s.
 - **Jump:** while held, gravity eases to 55% when |vy| < 0.7. **Landing:** `landed(impact)` signal; dust above 4 cm/s, camera dip above 7.5 (more than a flat jump). No shake or hit-stop.

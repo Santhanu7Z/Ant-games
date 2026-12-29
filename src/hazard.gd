@@ -24,6 +24,7 @@ const MISS_OPENING := 0.6      ## extra recovery after a strike that hit nothing
 const SETTLE_TIME := 0.45      ## turning eases back in after a blow or a stagger
 const SEPARATION := 5.0        ## how hard two creatures push apart, per unit of overlap
 const SEPARATION_SPEED := 3.0
+const FLASH_LIFE := 0.25        ## no flash outlasts this, whatever happens
 
 @export var species: StringName = &"scorpion"
 var origin: Vector3
@@ -53,6 +54,7 @@ var _missed := false
 var _recover_for := 0.0
 var _stagger_for := 0.0
 var _settling := 0.0
+var _flash_left := 0.0
 var _legacy := -1.0
 var _age := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -101,6 +103,10 @@ func _to_target() -> Vector3:
 
 # --- main loop ---
 func _physics_process(delta: float) -> void:
+	if _flash_left > 0.0:
+		_flash_left -= delta
+		if _flash_left <= 0.0:
+			model.flash(0.0)
 	if not visible:
 		return
 	_age += delta
@@ -262,11 +268,15 @@ func _windup() -> void:
 	if clock >= data.windup:
 		_enter(State.STRIKE)
 
+func _flash(amount: float) -> void:
+	_flash_left = FLASH_LIFE
+	model.flash(amount)
+
 ## The warning a player can dodge by: a sharper hiss, a pale flash, kicked dust.
 func _tell() -> void:
 	_told = true
 	Audio.sfx(&"creature_hiss", global_position, 2.0, data.voice * 1.3)
-	model.flash(0.55)
+	_flash(0.55)
 	Effects.tell(self, global_position + _heading * data.radius, data.radius)
 	telegraph.emit()
 
@@ -418,7 +428,7 @@ func take_hit(amount: float, from: Vector3, heavy: bool = false) -> float:
 	awareness = 1.0
 	_last_seen = from
 	_lost = 0.0
-	model.flash(1.0 if heavy else 0.7)
+	_flash(1.0 if heavy else 0.7)
 	hold(0.11 if heavy else 0.06)
 	Audio.sfx(&"creature_hit", global_position)
 	_push = _flat(global_position - from).normalized() * (3.0 if heavy else 1.2)
@@ -459,6 +469,8 @@ func revive() -> void:
 	_settling = 0.0
 	_push = Vector3.ZERO
 	collision_layer = 2
+	_flash_left = 0.0
+	model.flash(0.0)
 	global_position = origin
 	model.position = Vector3.ZERO
 	visible = true

@@ -48,6 +48,8 @@ const HURT_SAFE := 0.75
 signal act_changed(act: int)
 signal blow_landed(creature: Node3D, amount: float)
 signal perfect_dodge(creature: Node3D)
+signal empower_expired  ## the bonus ran out unused
+signal exhausted        ## a swing or dodge was refused for lack of stamina
 
 var body: CharacterBody3D
 var act: int = Act.FREE
@@ -116,6 +118,7 @@ func _counter() -> bool:
 ## countering: aim at the threat, whatever the stick says (it may still say back).
 func _begin(swing: Dictionary, kind: int, countering := false) -> bool:
 	if body.stamina < 4.0:
+		exhausted.emit()
 		return false
 	body.spend_stamina(swing.cost)
 	if kind == Act.SWING:
@@ -175,7 +178,10 @@ func plan_roll(steer: Vector3) -> Dictionary:
 func dodge(steer: Variant = null) -> bool:
 	var cancel: bool = act in [Act.SWING, Act.CHARGE, Act.HEAVY] and body.has_ability(&"dodge_cancel")
 	var late: bool = act == Act.SWING and clock > float(_swing.next)
-	if not (act == Act.FREE or cancel or late or act == Act.CHARGE) or body.stamina < DODGE_COST * 0.5:
+	if not (act == Act.FREE or cancel or late or act == Act.CHARGE):
+		return false
+	if body.stamina < DODGE_COST * 0.5:
+		exhausted.emit()
 		return false
 	var plan := plan_roll(steer if steer is Vector3 else body.wish_direction())
 	# Dodge bypasses normal movement. Discard any remaining attack impulse
@@ -225,6 +231,8 @@ func _watch_for_strikes() -> void:
 			empowered = EMPOWER_TIME
 			body.restore_stamina(PERFECT_REFUND)
 			body.flash_cue()
+			Effects.ring(body, 0.5, 1.7, Color(0.72, 0.93, 1.0))
+			Audio.sfx(&"pickup", body.global_position, -4.0, 1.45)
 			_slow()
 			perfect_dodge.emit(creature)
 			return
@@ -285,7 +293,12 @@ func tick(delta: float, holding: bool) -> void:
 	safe_for = maxf(0.0, safe_for - delta)
 	_queued = maxf(0.0, _queued - delta)
 	_combo_window = maxf(0.0, _combo_window - delta)
-	empowered = maxf(0.0, empowered - delta)
+	if empowered > 0.0:
+		empowered = maxf(0.0, empowered - delta)
+		if empowered <= 0.0:  # spent bonuses are zeroed elsewhere and stay quiet
+			Effects.ring(body, 1.1, 0.35, Color(0.55, 0.66, 0.85))
+			Audio.sfx(&"pickup", body.global_position, -12.0, 1.15)
+			empower_expired.emit()
 	match act:
 		Act.SWING, Act.HEAVY:
 			if not _landed and clock >= float(_swing.land):

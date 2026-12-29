@@ -123,24 +123,31 @@ static func tell(near: Node3D, at: Vector3, radius: float) -> void:
 	if _host(near) == null:
 		return
 	dust(near, at, 0.6)
-	var ring := MeshInstance3D.new()
+	ring(near, radius * 1.2, radius * 3.0, Color(1.0, 0.88, 0.45))
+
+## A flat ring on the ground about near, opening or closing from one radius to
+## the other as it fades.
+static func ring(near: Node3D, from: float, to: float, tint: Color) -> void:
+	if _host(near) == null:
+		return
+	var circle := MeshInstance3D.new()
 	var shape := TorusMesh.new()
 	shape.inner_radius = 0.88
 	shape.outer_radius = 1.0
-	ring.mesh = shape
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	circle.mesh = shape
+	circle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1.0, 0.88, 0.45, 0.95)
-	ring.material_override = mat
-	near.get_parent().add_child(ring)
-	ring.global_position = near.global_position + Vector3.UP * 0.08
-	ring.scale = Vector3.ONE * radius * 1.2  # scale-ok: an effect ring, not a model
-	var tween := ring.create_tween()
-	tween.tween_property(ring, "scale", Vector3.ONE * radius * 3.0, 0.3)
+	mat.albedo_color = Color(tint, 0.95)
+	circle.material_override = mat
+	near.get_parent().add_child(circle)
+	circle.global_position = near.global_position + Vector3.UP * 0.08
+	circle.scale = Vector3.ONE * from  # scale-ok: an effect ring, not a model
+	var tween := circle.create_tween()
+	tween.tween_property(circle, "scale", Vector3.ONE * to, 0.3)
 	tween.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tween.tween_callback(ring.queue_free)
+	tween.tween_callback(circle.queue_free)
 
 static func _puff(colour: Color, size: float, bright: bool) -> QuadMesh:
 	var quad := QuadMesh.new()
