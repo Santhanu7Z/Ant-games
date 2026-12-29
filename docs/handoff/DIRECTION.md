@@ -41,6 +41,8 @@ Decisions so far, newest last. Later ones win.
 36. All areas are merged for an Act I playtest on Windows (29 December). Windows only; no Mac or Linux builds for now.
 37. Background ants must hold up beside the leads: real character models in their colony's own design, never placeholder balls and tubes (29 December). What is on screen must match what the narrator is saying at that moment.
 38. The dark Commander is owner-approved without a judge pass (29 December). He is the one in the opening, and he must read dark there.
+39. Driving is never steered for the player (29 December). Holding straight must run off the road and never win; over the edge the cart falls and is set back. Driving should be somewhat harder overall, but winnable.
+40. What stops Pip must be visible, and what looks solid must be solid: lily pads, stairs, walls (29 December).
 
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.

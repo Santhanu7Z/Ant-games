@@ -7,6 +7,7 @@ uniform sampler2D dirt : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D dirt_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D earth : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D earth_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wood_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 
 uniform sampler2D stone_map : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -137,9 +138,17 @@ void fragment() {
 	c = mix(c, leaf * (0.7 + fine * 0.6), more.g * (1.0 - verge) * smoothstep(0.36, 0.52, blotch.r));
 	// Clover and short grass pushing up through the earth.
 	c = mix(c, mix(vec3(0.10, 0.22, 0.05), vec3(0.30, 0.45, 0.10), fine), more.b * smoothstep(0.34, 0.6, big.r + fine * 0.3) * 0.9);
-	// Roots lying across the road.
-	float root = smoothstep(0.55, 0.9, 0.5 + 0.5 * sin((UV.y * 2.5 + UV.x * 0.75) * 6.2832 / 7.0));
-	c = mix(c, vec3(0.09, 0.05, 0.025) * (0.7 + grit), more.a * root * (1.0 - verge));
+	// Roots lying across the road: each wanders, swells, thins and dives under the earth.
+	float along_roots = (UV.y * 2.5 + UV.x * 0.75) / 7.0 + 0.16 * sin(UV.x * 0.83 + UV.y * 0.19) + 0.07 * sin(UV.x * 2.1 - UV.y * 0.31) + 0.022 * sin(UV.x * 5.7 + UV.y * 0.9);
+	float which_root = floor(along_roots);
+	float across_root = fract(along_roots) - 0.5;
+	vec2 root_own = seed(vec2(which_root, 2.0));
+	float girth = 0.085 + 0.05 * root_own.x + 0.035 * sin(UV.x * 1.3 + root_own.y * 6.3) + 0.012 * sin(UV.x * 4.9 + root_own.x * 9.0);
+	float root = more.a * (1.0 - verge) * (1.0 - smoothstep(0.80, 1.0, abs(across_root) / girth));
+	float root_grain = texture(wood_map, vec2(across_root * 2.2 + root_own.x, UV.x * 0.30 + root_own.y)).r;
+	vec3 root_c = mix(vec3(0.10, 0.055, 0.03), vec3(0.34, 0.22, 0.13), smoothstep(0.35, 0.65, root_grain));
+	c *= 1.0 - 0.55 * more.a * (1.0 - verge) * (1.0 - smoothstep(0.9, 1.5, abs(across_root) / girth));   // they sit in their own shade
+	c = mix(c, root_c * (1.15 - 0.55 * abs(across_root) / girth), root);
 	// Broken paving laid by hand: every piece its own colour and lean, chipped
 	// round the edge, with moss and earth sunk in the joints.
 	float stone = UV2.x;
@@ -176,18 +185,47 @@ void fragment() {
 		slab_n = texture(stone_n, turned).rgb;
 		fall = fall * (rim * 0.55 - joint * 0.12) + (own - 0.5) * 0.16;
 	}
-	// Bark planks laid across.
-	float board = UV.y * 1.1;
-	float gap = smoothstep(0.43, 0.49, abs(fract(board) - 0.5));
-	float plank = UV2.y * (1.0 - verge);
-	vec3 wood = vec3(0.45, 0.28, 0.14) * (0.75 + texture(noise, vec2(UV.x * 0.15, floor(board) * 0.31)).g * 0.6 + 0.12 * sin(UV.x * 23.0 + floor(board)));
-	c = mix(c, mix(wood, vec3(0.06, 0.04, 0.02), gap), plank);
+	// Bark boards laid across, split by hand: no two of a width, a length or a colour.
+	float run = UV.y * 0.62 + (texture(noise, vec2(UV.x * 0.05, UV.y * 0.013)).r - 0.5) * 0.35;
+	float number = floor(run);
+	float edge_a = 0.22 * seed(vec2(number, 4.0)).x;
+	float edge_b = 0.22 * seed(vec2(number + 1.0, 4.0)).x;
+	float inside_a = fract(run) - edge_a;
+	number -= step(inside_a, 0.0);
+	float low = inside_a > 0.0 ? edge_a : 0.22 * seed(vec2(number, 4.0)).x - 1.0;
+	float high = inside_a > 0.0 ? 1.0 + edge_b : edge_a;
+	vec2 mine = seed(vec2(number, 9.0));
+	vec2 grain_at = vec2(UV.x * 0.16, UV.y * 1.5) + mine * 7.0;
+	vec2 fibre = vec2(UV.y * 0.75, UV.x * 0.22) + mine * 7.0;
+	float grain = texture(noise, grain_at).g * 0.45 + texture(wood_map, fibre).r * 0.55;
+	float ragged = (texture(noise, vec2(UV.x * 0.45, number * 0.37)).g - 0.5) * 0.035 + (texture(noise, vec2(UV.x * 0.22, number * 0.61)).r - 0.5) * 0.16;
+	float to_low = fract(run) - low + ragged;
+	float to_high = high - fract(run) + ragged * 0.8;
+	float rim_board = min(to_low, to_high);
+	float gap = 1.0 - smoothstep(0.045, 0.075, rim_board);
+	float crack = (1.0 - smoothstep(0.015, 0.05, abs(grain - 0.5))) * smoothstep(0.50, 0.66, texture(noise, grain_at * 0.7 + 0.4).r);
+	// The ends stop where they stop, short of the moss or a little over it.
+	float reach = abs(UV.x) * 2.5 - 8.0 - (UV.x > 0.0 ? mine.x : mine.y) * 1.6 - (fine - 0.5) * 0.5;
+	float plank = UV2.y * (1.0 - smoothstep(0.0, 0.12, reach));
+	vec3 wood = mix(vec3(0.17, 0.095, 0.05), vec3(0.50, 0.33, 0.19), smoothstep(0.32, 0.68, grain));
+	wood *= mix(vec3(0.72, 0.70, 0.74), vec3(1.16, 1.02, 0.88), mine.x) * (0.86 + 0.28 * mine.y);
+	wood = mix(wood, vec3(0.42, 0.38, 0.34) * (0.6 + 0.7 * grain), smoothstep(0.50, 0.80, big.g) * 0.45);      // bleached
+	wood = mix(wood, broken(moss, UV * 1.3, which) * 0.7, smoothstep(0.56, 0.68, big.r + (0.10 - min(rim_board, 0.2)) * 0.6) * 0.8);
+	wood *= 1.0 - 0.75 * crack;
+	wood *= 0.55 + 0.45 * smoothstep(0.05, 0.16, rim_board);
+	c = mix(c, mix(wood, vec3(0.035, 0.024, 0.016), gap), plank);
+	// Worn round at both edges, each board lying at its own slight tilt.
+	float roll = (1.0 - smoothstep(0.05, 0.17, to_high)) - (1.0 - smoothstep(0.05, 0.17, to_low)) + (mine.x - 0.5) * 0.28;
+	float ridges = (texture(wood_map, fibre).r - texture(wood_map, fibre + vec2(0.006, 0.0)).r) * 1.6;
+	vec2 board_lean = vec2(0.0, clamp(roll * 0.36 + ridges, -0.45, 0.45)) * (1.0 - gap);
 	ALBEDO = c * (0.84 + big.g * 0.32);
 	vec3 n = mix(broken(dirt_n, UV, which), broken(earth_n, UV * 1.35, which), verge * 0.8);
 	n = vec3(clamp(mix(n.xy, vec2(0.5), loose_here * bare * 0.8) + bumps * vec2(1.0, -1.0), 0.0, 1.0), n.z);
 	n = mix(n, vec3(clamp(slab_n.xy + fall * vec2(1.0, -1.0), 0.0, 1.0), slab_n.z), stone);
+	n = mix(n, vec3(0.5 + board_lean.x, 0.5 - board_lean.y, 1.0), plank);
+	n = mix(n, vec3(0.5, 0.5 - clamp(across_root / girth, -1.0, 1.0) * 0.40, 1.0), root * 0.85);
 	NORMAL_MAP = n;
-	NORMAL_MAP_DEPTH = mix(1.0, 0.45, dust) * mix(1.0, 0.6, mud) * mix(1.0, 0.25, plank) * mix(1.0, 1.0, stone);
+	NORMAL_MAP_DEPTH = mix(1.0, 0.45, dust) * mix(1.0, 0.6, mud) * 1.0 * mix(1.0, 1.0, stone);
 	float puddle = mud * smoothstep(0.50, 0.62, big.r);
 	AO = 1.0 - stone * joint * 0.6;
 	ROUGHNESS = mix(mix(mix(0.92, 0.84, rut), 0.68, max(stone, plank)), mix(0.42, 0.10, puddle), mud);

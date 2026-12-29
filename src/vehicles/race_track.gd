@@ -34,6 +34,7 @@ func _lay_earth() -> void:
 	m.set_shader_parameter("stone_n", load(Kit.DIR + "paving_n.png"))
 	for id in ["dirt", "dirt_n", "noise", "moss"]:
 		m.set_shader_parameter(id, load("res://assets/textures/%s.png" % id))
+	m.set_shader_parameter("wood_map", load("res://assets/textures/wood.png"))
 	for id in ["earth", "earth_n"]:
 		m.set_shader_parameter(id, load(Kit.DIR + id + ".png"))
 	var count := ceili(Course.LENGTH / CHUNK)

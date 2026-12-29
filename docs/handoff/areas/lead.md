@@ -1,5 +1,17 @@
 # Lead
 
+## 29 December · Claude · The owner's playtest faults
+**DONE**
+- The owner's interface bundle (415d118) is merged. No judge PASS; merged because the owner asked.
+- Driving: `cart_body.gd` no longer turns, centres or bounces the cart. Past `EDGE` it falls, rolls and is set back. Rivals and test drivers steer with `rival_driver.gd: hold()`. Compare skill levels with `tests/dev/race_drivers.gd`.
+- Oak: the stair reaches the lawn, ends in a railed lookout and is solid (`great_tree.gd _solid`; treads are their own surface, `tread`, so only a smooth ramp carries Pip). Walk it with `tests/dev/climb_oak.gd from=150`.
+- Lily pads are solid. Bricks now run along the house side, where the barrier could not be seen.
+- Honeycomb: the pickup on the road is the bench's comb (`part_honey`), and the wheel coating is the same comb in rows (`comb.py coat`). `track_nectar` is unused now.
+- Road (owner's screenshot): the bark bridge and the roots are no longer ruled stripes; both are redone in `track.gdshader`.
+- Lag: `src/steady.gd` lowers and restores the render scale while the quality setting is Auto, by measured graphics time. Low, Medium and High are untouched. Never tried on a real graphics card.
+
+**NEXT STEP** — The owner's frame rate with quality on Auto. If still low: the far lawn is about a third of all draw calls (`profile_view.gd draws=1`). Judge the interface, lookout and wheel comb.
+
 ## 29 December · Claude · Act I merge and Windows build
 **DONE** — Everything below is in `claude/gifted-dirac-idorh5`, by the owner's instruction.
 
