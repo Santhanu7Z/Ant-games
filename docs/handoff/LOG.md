@@ -61,3 +61,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-29 06:41 **claude** took lead
 - 2026-12-29 14:03 **claude** took lead
 - 2026-12-29 18:39 **claude** took cinematic-director
+- 2026-12-29 20:37 **claude** released cinematic-director: Opening restaged: every shot matches the line, real fights, no floating. Next: owner's reaction; minor list in the area note
