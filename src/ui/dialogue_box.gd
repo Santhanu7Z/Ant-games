@@ -8,7 +8,9 @@ const LETTERS_PER_SECOND: float = 62.0
 const TEXT: int = 26
 ## Artwork, width, height and the lines of text it holds, smallest first.
 const PANELS := [["panel_dialogue_s", 560.0, 128.0, 1], ["panel_dialogue_m", 760.0, 160.0, 2], ["panel_dialogue", 920.0, 196.0, 3]]
-const ROW: float = 50.0
+const ROW: float = 62.0
+## The answers stay right of Pip, clear of his face and scarf.
+const CHOICE_X := 815.0
 signal advanced
 signal chosen(index: int)
 
@@ -75,8 +77,9 @@ func show_line(step: Dictionary, text: String, options: Array) -> void:
 	more.visible = options.is_empty()
 	var base := panel.position.y - 30.0 if text != "" else 690.0
 	for i in range(options.size()):
-		_add_row(i, str(options[i].say), base - ROW * (options.size() - i))
-	nameplate.position = panel.position + Vector2(26, -30) if text != "" else Vector2(336, base - ROW * options.size() - 62)
+		# With nothing being said, the answers stand to one side of Pip.
+		_add_row(i, str(options[i].say), Vector2(CHOICE_X, base - ROW * (options.size() - i)))
+	nameplate.position = panel.position + Vector2(26, -30) if text != "" else Vector2(CHOICE_X + 6.0, base - ROW * options.size() - 58)
 	selected = 0
 	_highlight()
 	if fresh:
@@ -98,9 +101,9 @@ func _fit(text: String) -> void:
 	Look.put(words, 58, 30, size_id[1] - 112.0, size_id[2] - 50.0)
 	more.position = panel.size - Vector2(84, 72)
 
-func _add_row(index: int, text: String, y: float) -> void:
+func _add_row(index: int, text: String, at: Vector2) -> void:
 	var row := Look.picture(choices, "strip")
-	row.position = Vector2(320, y - 6)
+	row.position = at - Vector2(0, 6)
 	row.mouse_filter = MOUSE_FILTER_STOP
 	row.mouse_entered.connect(func():
 		selected = index
@@ -109,10 +112,15 @@ func _add_row(index: int, text: String, y: float) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_pick(index))
 	var cap := Look.key(row, str(index + 1), 32)
-	cap.position = Vector2(26, 15)
+	cap.position = Vector2(26, 21)
 	var line := Look.label(row, Look.sans(), 22, Look.CREAM)
 	line.name = "Text"
-	Look.put(line, 72, 15, 540, 36)
+	# A long answer is set a size down rather than run into the stitches.
+	for size in range(22, 15, -1):
+		line.add_theme_font_size_override("font_size", size)
+		if Look.sans().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= 354.0:
+			break
+	Look.put(line, 68, 20, 358, 36)
 	line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	line.text = text
 	rows.append(row)
@@ -122,6 +130,8 @@ func _add_row(index: int, text: String, y: float) -> void:
 func _highlight() -> void:
 	for i in range(rows.size()):
 		rows[i].texture = Look.art("strip_hot" if i == selected else "strip")
+		# Ochre, so that it is not as bright as Pip's scarf beside it.
+		rows[i].self_modulate = Color(0.93, 0.84, 0.72) if i == selected else Color.WHITE
 		rows[i].get_node("Text").add_theme_color_override("font_color", Look.INK if i == selected else Look.CREAM)
 
 func _clear() -> void:

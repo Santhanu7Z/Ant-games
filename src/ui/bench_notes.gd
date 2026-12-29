@@ -28,23 +28,25 @@ func _ready() -> void:
 	heading.position = Vector2(38, 38)
 	for i in range(STATS.size()):
 		var y := 80.0 + i * 27.0
-		var glyph := Look.picture(paper, "stat_" + STATS[i][0], 22)
-		glyph.position = Vector2(36, y + 1)
-		glyph.self_modulate = Look.INK
+		# The mark is burnt into a little slice of wood.
+		Look.picture(paper, "chip", 28).position = Vector2(33, y - 2)
+		var glyph := Look.picture(paper, "stat_" + STATS[i][0], 18)
+		glyph.position = Vector2(38, y + 3)
+		glyph.self_modulate = Look.CREAM
 		var title := Look.label(paper, Look.sans(), 18, Look.INK)
 		title.text = STATS[i][1]
-		title.position = Vector2(64, y - 1)
+		title.position = Vector2(66, y - 1)
 		var bar := StatBar.new()
 		paper.add_child(bar)
 		Look.put(bar, 150, y + 6, 122, 12)
 		rows[STATS[i][0]] = bar
 	Look.picture(paper, "divider", 246).position = Vector2(32, 276)
-	remarks = Look.label(paper, Look.sans(), 19, Look.INK)
-	Look.put(remarks, 38, 290, 236, 128)
+	remarks = Look.label(paper, Look.sans(), 17, Look.INK)
+	Look.put(remarks, 38, 288, 240, 90)
 	remarks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	remarks.add_theme_constant_override("line_spacing", -1)
 	for i in range(ACTIONS.size()):
-		_action(ACTIONS[i], 424.0 + i * 44.0)
+		_action(ACTIONS[i], 384.0 + i * 42.0)
 
 func _action(spec: Array, y: float) -> void:
 	var row := Look.picture(paper, "strip_hot")

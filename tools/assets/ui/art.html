@@ -1,5 +1,6 @@
 <!doctype html><meta charset="utf-8"><style>body{margin:0;background:transparent}svg{display:block}</style>
 <!-- Source drawings for the interface. build.mjs renders each entry of ART to assets/ui/<name>.png at 2x. -->
+<style>@font-face{font-family:AlegreyaUI;src:url(../../../assets/fonts/Alegreya.ttf);font-weight:400 900}</style>
 <div id="stage"></div>
 <script>
 const P={ink:'#3a2a1c',gold:'#e8ae2c',goldHi:'#ffdf86',goldLo:'#9a6414',bark:'#7a5236',barkHi:'#b98a5a',barkLo:'#4a2f1d',
@@ -29,7 +30,7 @@ const defs=`<defs>
  <feComposite in="lit" in2="SourceAlpha" operator="in" result="obj"/>
  <feDropShadow in="obj" dx=".6" dy="1.6" stdDeviation="1" flood-color="#160d06" flood-opacity=".6"/>
 </filter>
-<filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>
+<filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
 <linearGradient id="gBark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b58354"/><stop offset=".5" stop-color="#865a37"/><stop offset="1" stop-color="#553520"/></linearGradient>
 <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3e47c"/><stop offset=".5" stop-color="#86ad3d"/><stop offset="1" stop-color="#456b22"/></linearGradient>
 <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffdd7c"/><stop offset=".5" stop-color="#eab030"/><stop offset="1" stop-color="#b57718"/></linearGradient>
@@ -67,10 +68,14 @@ ART.stat_stability=glyph('<path d="M24 8V34M9 16H39"/><path d="M9 16l-5 12a6 6 0
 ART.up=glyph('<path d="M12 29l12-12 12 12" stroke-width="5"/>');
 // --- HUD pieces
 ART.compass=icon(`<g filter="url(#clay)"><path d="M64 10C80 34 98 62 106 108C92 98 78 93 64 93C50 93 36 98 22 108C30 62 48 34 64 10Z" fill="url(#gGold)"/></g><path d="M64 20V90M64 50L46 78M64 50L82 78" stroke="#8a5a12" stroke-opacity=".55" stroke-width="2.600" fill="none" stroke-linecap="round"/>`);
-ART.key=svg(56,56,`<g filter="url(#clay)"><circle cx="28" cy="27" r="22" fill="url(#gBone)"/></g><circle cx="28" cy="27" r="17" fill="#f3e4bf"/><circle cx="28" cy="27" r="17" fill="none" stroke="#7a5a34" stroke-opacity=".45" stroke-width="1.600"/><circle cx="28.500" cy="28.200" r="17" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>`);
-ART.key_wide=svg(104,56,`<g filter="url(#clay)"><rect x="5" y="5" width="94" height="44" rx="22" fill="url(#gBone)"/></g><rect x="10" y="10" width="84" height="34" rx="17" fill="#f3e4bf"/><rect x="10" y="10" width="84" height="34" rx="17" fill="none" stroke="#7a5a34" stroke-opacity=".45" stroke-width="1.600"/>`);
-ART.heart=icon(`<g filter="url(#clay)"><path d="M64 110C30 86 12 66 16 42C20 20 48 14 64 36C80 14 108 20 112 42C116 66 98 86 64 110Z" fill="url(#gRed)"/></g><path d="M64 38V104M64 62L42 44M64 62L86 44M64 82L48 68M64 82L80 68" stroke="#ffc9a4" stroke-opacity=".45" stroke-width="2.600" fill="none" stroke-linecap="round"/>`);
-ART.wind=icon(`<g filter="url(#clay)" fill="none" stroke="url(#gGold)" stroke-width="12" stroke-linecap="round"><path d="M14 50H78C98 50 98 22 80 22C70 22 66 30 68 36"/><path d="M26 72H98C118 72 116 100 98 100C88 100 84 92 86 86"/><path d="M14 94H56"/></g>`);
+const chip=(w,h,sd,[under,body,flat,edge,grain,shine]=['#4a2c16','#7d5130','#e6c893','#a5743f','#b08048','#fdeac0'])=>{seed=sd;const R=h/2-5,pill=(i,amp)=>{const x0=4+i,x1=w-5-i,y0=3+i,y1=h-8-i,r=(y1-y0)/2,P=[];const push=(x,y)=>P.push([x+(rnd()-.5)*amp,y+(rnd()-.5)*amp]);
+   for(let k=0;k<=8;k++){const q=Math.PI/2+k*Math.PI/8;push(x0+r+Math.cos(q)*r,y0+r+Math.sin(q)*r)}for(let k=0;k<=8;k++){const q=-Math.PI/2+k*Math.PI/8;push(x1-r+Math.cos(q)*r,y0+r+Math.sin(q)*r)}
+   let d=`M${(P[17][0]+P[0][0])/2} ${(P[17][1]+P[0][1])/2}`;P.forEach((p,i)=>{const n=P[(i+1)%18];d+=`Q${p[0]} ${p[1]} ${(p[0]+n[0])/2} ${(p[1]+n[1])/2}`});return d+'Z'};
+ const rim=pill(0,3.400),face=pill(5,2);
+ return svg(w,h,`<path d="${rim}" transform="translate(1.500 4)" fill="#140a04" fill-opacity=".4"/><g filter="url(#fine)"><path d="${rim}" transform="translate(0 2)" fill="${under}"/><path d="${rim}" fill="${body}" stroke="#3a2210" stroke-width="1.200"/><path d="${face}" fill="${flat}" stroke="${edge}" stroke-width="1.200"/><g fill="none" stroke="${grain}" stroke-linecap="round"><path d="${pill(8,3)}" stroke-width=".9" stroke-opacity=".55" stroke-dasharray="${14+rnd()*14} ${9+rnd()*12} ${5+rnd()*8} 7"/><path d="M${w*.16} ${h*.6}q4 7 11 9M${w*.82} ${h*.22}l5 6" stroke-width="1" stroke-opacity=".6"/></g><path d="M9 ${h*.34}Q12 8 ${w*.4} 6" stroke="${shine}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`)};
+ART.key=chip(56,56,61);
+ART.key_wide=chip(104,56,67);
+ART.chip=chip(64,64,5,['#2c190b','#5a3820','#764c2c','#c99a62','#c99a62','#e8bd84']);
 const lobe='M64 66C52 58 34 52 34 34C34 20 52 14 64 28C76 14 94 20 94 34C94 52 76 58 64 66Z';
 ART.plot=icon(`<g filter="url(#clay)"><path d="M62 64Q60 96 46 118" stroke="#567d2a" stroke-width="8" stroke-linecap="round" fill="none"/></g>${[0,122,-122].map(r=>`<g transform="rotate(${r} 64 66)"><g filter="url(#clay)"><path d="${lobe}" fill="url(#gLeaf)"/></g><path d="M46 38Q54 30 64 40Q74 30 82 38" stroke="#f3f8c8" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M64 62V36" stroke="#eef6b8" stroke-opacity=".55" stroke-width="2.200" stroke-linecap="round"/></g>`).join('')}`);
 // --- Surfaces. Bark-dark for the world overlay, birch paper for things Pip and Juniper write on.
@@ -94,15 +99,15 @@ const region=(w,h)=>`filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" heigh
 const surf=(w,h,dy=4,sd=4.4)=>`<defs><linearGradient id="gStitch" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="900" y2="200"><stop offset="0" stop-color="#ffd977"/><stop offset="1" stop-color="#dca032"/></linearGradient>
 <filter id="blur3"><feGaussianBlur stdDeviation="1.8"/></filter>
 <filter id="hide" ${region(w,h)}>
- <feTurbulence type="turbulence" baseFrequency=".035 .042" numOctaves="2" seed="11" result="n"/>
- <feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 .5 0 0 0" result="na"/>
- <feDiffuseLighting in="na" surfaceScale="2.6" diffuseConstant="1.13" lighting-color="#ffe9c9" result="tex"><feDistantLight azimuth="235" elevation="60"/></feDiffuseLighting>
+ <feTurbulence type="fractalNoise" baseFrequency=".022 .022" numOctaves="2" seed="11" result="n"/>
+ <feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 0 0" result="na"/>
+ <feDiffuseLighting in="na" surfaceScale="1.6" diffuseConstant="1.13" lighting-color="#ffe9c9" result="tex"><feDistantLight azimuth="235" elevation="60"/></feDiffuseLighting>
  <feComposite in="SourceGraphic" in2="tex" operator="arithmetic" k1="1.12" result="t"/>
  <feTurbulence type="fractalNoise" baseFrequency=".011 .014" numOctaves="3" seed="31" result="w"/>
  <feColorMatrix in="w" type="matrix" values="0 0 0 0 .72  0 0 0 0 .47  0 0 0 0 .27  0 3.4 0 0 -1.72" result="worn"/>
  <feColorMatrix in="w" type="matrix" values="0 0 0 0 .07  0 0 0 0 .035  0 0 0 0 .02  0 0 3.2 0 -1.62" result="dark"/>
- <feComponentTransfer in="worn" result="worn"><feFuncA type="linear" slope=".42"/></feComponentTransfer>
- <feComponentTransfer in="dark" result="dark"><feFuncA type="linear" slope=".5"/></feComponentTransfer>
+ <feComponentTransfer in="worn" result="worn"><feFuncA type="linear" slope=".24"/></feComponentTransfer>
+ <feComponentTransfer in="dark" result="dark"><feFuncA type="linear" slope=".3"/></feComponentTransfer>
  <feMerge result="col"><feMergeNode in="t"/><feMergeNode in="dark"/><feMergeNode in="worn"/></feMerge>
  <feComposite in="col" in2="tex" operator="arithmetic" k1=".5" k2=".55" result="col"/>
  <feGaussianBlur in="SourceAlpha" stdDeviation="2.6" result="b"/>
@@ -134,35 +139,37 @@ const surf=(w,h,dy=4,sd=4.4)=>`<defs><linearGradient id="gStitch" gradientUnits=
  <feDropShadow in="o" dx="0" dy="2" stdDeviation="2" flood-color="#0c0703" flood-opacity=".6"/></filter>
 <radialGradient id="gHide" cx=".4" cy=".25" r="1"><stop offset="0" stop-color="#6b4a33"/><stop offset=".6" stop-color="#4b3222"/><stop offset="1" stop-color="#301f15"/></radialGradient>
 <radialGradient id="gPaper" cx=".45" cy=".35" r=".95"><stop offset="0" stop-color="#f1e6cd"/><stop offset=".7" stop-color="#e7d6b4"/><stop offset="1" stop-color="#cdb088"/></radialGradient></defs>`;
-// Grain of real hide: small domed cells of uneven size with creases between, lit from the upper left.
-const GRAIN=(()=>{const N=640,G=70,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),H=new Float32Array(N*N),P=[];seed=77;
- for(let j=0;j<G;j++)for(let i=0;i<G;i++)P.push([(i+.5+(rnd()-.5)*1.15)*N/G,(j+.5+(rnd()-.5)*1.15)*N/G,rnd()*5.5,.7+rnd()*.5]);
- const S=N/G;for(let v=0;v<N;v++)for(let u=0;u<N;u++){let f=1e9,g=1e9,top=1;const ci=Math.floor(u/S),cj=Math.floor(v/S);
-  for(let q=-2;q<=2;q++)for(let p=-2;p<=2;p++){const k=P[((cj+q+G)%G)*G+(ci+p+G)%G];let dx=Math.abs(u-k[0]),dy=Math.abs(v-k[1]);dx=Math.min(dx,N-dx);dy=Math.min(dy,N-dy);const d=Math.hypot(dx,dy)-k[2];if(d<f){g=f;f=d;top=k[3]}else if(d<g)g=d}
-  const e=Math.min(1,(g-f)/5.5);H[v*N+u]=top*Math.sqrt(1-(1-e)*(1-e))}
- for(let v=0;v<N;v++)for(let u=0;u<N;u++){const h=(a,b)=>H[((v+b+N)%N)*N+(u+a+N)%N];const l=(h(1,0)-h(-1,0))*.62+(h(0,1)-h(0,-1))*.78,cre=1-Math.min(1,h(0,0)*1.5),t=l*.55-cre*.42,o=(v*N+u)*4;
-  if(t>0){im.data[o]=246;im.data[o+1]=205;im.data[o+2]=158;im.data[o+3]=Math.min(255,t*150)}else{im.data[o]=16;im.data[o+1]=7;im.data[o+2]=2;im.data[o+3]=Math.min(255,-t*190)}}
+// Grain of real hide: rounded pebbles of very uneven size with soft creases between, lit from the upper left.
+const GRAIN=(()=>{const N=640,G=46,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),H=new Float32Array(N*N),P=[];seed=77;
+ for(let j=0;j<G;j++)for(let i=0;i<G;i++)P.push([(i+.5+(rnd()-.5)*1.3)*N/G,(j+.5+(rnd()-.5)*1.3)*N/G,rnd()*rnd()*9,.55+rnd()*.6]);
+ const S=N/G,T=6.283185/N;for(let v=0;v<N;v++)for(let u=0;u<N;u++){const wu=(u+2.4*Math.sin(v*T*23)+1.6*Math.sin((u+v)*T*41)+N)%N,wv=(v+2.4*Math.sin(u*T*29)+1.6*Math.sin((u-v)*T*37)+N)%N;
+  let f=1e9,g=1e9,top=1;const ci=Math.floor(wu/S),cj=Math.floor(wv/S);
+  for(let q=-2;q<=2;q++)for(let p=-2;p<=2;p++){const k=P[((cj+q+G)%G)*G+(ci+p+G)%G];let dx=Math.abs(wu-k[0]),dy=Math.abs(wv-k[1]);dx=Math.min(dx,N-dx);dy=Math.min(dy,N-dy);const d=Math.hypot(dx,dy)-k[2];if(d<f){g=f;f=d;top=k[3]}else if(d<g)g=d}
+  const e=Math.min(1,(g-f)/8);H[v*N+u]=top*Math.sqrt(1-(1-e)*(1-e))}
+ for(let v=0;v<N;v++)for(let u=0;u<N;u++){const h=(a,b)=>H[((v+b+N)%N)*N+(u+a+N)%N];const l=(h(2,0)-h(-2,0))*.62+(h(0,2)-h(0,-2))*.78,cre=1-Math.min(1,h(0,0)*1.7),t=l*.45-cre*.34,o=(v*N+u)*4;
+  if(t>0){im.data[o]=244;im.data[o+1]=196;im.data[o+2]=146;im.data[o+3]=Math.min(255,t*135)}else{im.data[o]=22;im.data[o+1]=9;im.data[o+2]=3;im.data[o+3]=Math.min(255,-t*185)}}
  x.putImageData(im,0,0);return c.toDataURL()})();
 // Strong at the rim, pressed nearly flat in the middle where the words go.
-const grain=(w,h)=>`<defs><pattern id="cells" width="320" height="320" patternUnits="userSpaceOnUse" patternTransform="rotate(17)"><image href="${GRAIN}" width="320" height="320"/></pattern><filter id="mb" ${region(w,h)}><feGaussianBlur stdDeviation="${Math.min(w,h)*.1}"/></filter><mask id="press" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#e0e0e0"/><rect x="${h*.36}" y="${h*.36}" width="${Math.max(1,w-h*.72)}" height="${h*.28}" rx="${h*.14}" fill="#5c5c5c" filter="url(#mb)"/></mask></defs><rect width="${w}" height="${h}" fill="url(#cells)" mask="url(#press)"/>`;
+const grain=(w,h)=>`<defs><radialGradient id="sheen" cx=".3" cy="0" r=".9"><stop offset="0" stop-color="#ffd9ac" stop-opacity=".15"/><stop offset="1" stop-color="#ffd9ac" stop-opacity="0"/></radialGradient><pattern id="cells" width="320" height="320" patternUnits="userSpaceOnUse" patternTransform="rotate(17)"><image href="${GRAIN}" width="320" height="320"/></pattern><filter id="mb" ${region(w,h)}><feGaussianBlur stdDeviation="${Math.min(w,h)*.1}"/></filter><mask id="press" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#e0e0e0"/><rect x="${h*.36}" y="${h*.36}" width="${Math.max(1,w-h*.72)}" height="${h*.28}" rx="${h*.14}" fill="#5c5c5c" filter="url(#mb)"/></mask></defs><rect width="${w}" height="${h}" fill="url(#cells)" mask="url(#press)"/><rect width="${w}" height="${h}" fill="url(#sheen)"/>`;
 // Long-lived hide: a few long creases running every way, short scratches, and a rim rubbed pale by handling.
-const wear=(w,h,m)=>{let s='';const n=Math.round(w/170)+2;for(let i=0;i<n;i++){const l=50+rnd()*90,a=rnd()*Math.PI,x=m+rnd()*(w-2*m),y=m+rnd()*(h-2*m),ux=Math.cos(a)*l,uy=Math.sin(a)*l,b=(rnd()-.5)*24,k=(rnd()-.5)*24;const c=`M${x} ${y}c${ux*.3-uy/l*b} ${uy*.3+ux/l*b} ${ux*.7-uy/l*k} ${uy*.7+ux/l*k} ${ux} ${uy}`;s+=`<path d="${c}" stroke="#120904" stroke-opacity=".42" stroke-width="1.5"/><path d="${c}" transform="translate(.7 1.500)" stroke="#e0b07c" stroke-opacity=".24" stroke-width="1.1"/>`}
- for(let i=0;i<n*2;i++){const x=m+rnd()*(w-2*m-30),y=m+rnd()*(h-2*m),l=8+rnd()*22,d=(rnd()-.5)*40;s+=`<path d="M${x} ${y}l${l} ${d}" stroke="#e8bd8a" stroke-opacity="${.1+rnd()*.14}" stroke-width=".9"/>`}return `<g fill="none" stroke-linecap="round">${s}</g>`};
+const wear=(w,h,m)=>{let s='';const n=Math.round(w/130)+2;for(let i=0;i<n;i++){const top=rnd()<.5,x=m+14+rnd()*Math.max(1,w-2*m-28),y=top?m+1+rnd()*3:h-m-1-rnd()*3,l=4+rnd()*5,d=(rnd()-.5)*3;s+=`<path d="M${x} ${y}l${l} ${d}" stroke="#160a04" stroke-opacity=".5" stroke-width="1.8"/><path d="M${x} ${y+1.8}l${l} ${d}" stroke="#eabd88" stroke-opacity=".4" stroke-width="1.2"/>`}return `<g fill="none" stroke-linecap="round">${s}</g>`};
 const rubbed=(d,w,h)=>`<filter id="rub" ${region(w,h)}><feGaussianBlur stdDeviation="2.6" result="b"/><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="8"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 4.5 0 0 -1.7"/><feComposite in="b" operator="in"/></filter><path d="${d}" fill="none" stroke="#d6a06a" stroke-opacity=".62" stroke-width="9" filter="url(#rub)"/>`;
 // Loose fibres, for felt.
 const fibres=(w,h,m,n,lo,hi)=>{let s='';for(let i=0;i<n;i++){const x=m+rnd()*(w-2*m),y=m+rnd()*(h-2*m),a=rnd()*6.3,l=5+rnd()*10,b=(rnd()-.5)*9,ux=Math.cos(a)*l,uy=Math.sin(a)*l;s+=`<path d="M${x} ${y}q${ux*.5-uy/l*b} ${uy*.5+ux/l*b} ${ux} ${uy}" stroke="${rnd()<.5?lo:hi}" stroke-opacity="${.22+rnd()*.3}" stroke-width="${.7+rnd()*.5}"/>`}
  for(let i=0;i<(w+h)/3;i++){const t=rnd()*(w-2*m),up=rnd()<.5;const x=m+t,y=up?m:h-m;s+=`<path d="M${x} ${y+(up?3:-3)}q${(rnd()-.5)*5} ${up?-3:3} ${(rnd()-.5)*8} ${(up?-1:1)*(4+rnd()*3.5)}" stroke="${hi}" stroke-opacity=".7" stroke-width=".8"/>`}return `<g fill="none" stroke-linecap="round">${s}</g>`};
-const skin=(w,h,sd,m,r,amp,lift,o={})=>{seed=sd;const d=wob(w,h,m,r,amp);return surf(w,h,o.dy,o.sd)+`<g filter="url(#drop)"><path d="${d}" transform="translate(0 ${lift})" fill="#b98a5c"/><path d="${d}" transform="translate(0 ${lift*.55})" fill="#8d6340"/><g filter="url(#hide)"><path d="${d}" fill="url(#gHide)"/></g></g>`+`<clipPath id="cut"><path d="${d}"/></clipPath><g clip-path="url(#cut)">${w>100?grain(w,h)+wear(w,h,m+6):''}${rubbed(d,w,h)}</g>`};
+const skin=(w,h,sd,m,r,amp,lift,o={})=>{seed=sd;const d=wob(w,h,m,r,amp);return surf(w,h,o.dy,o.sd)+`<g filter="url(#drop)"><path d="${d}" transform="translate(0 ${lift})" fill="#b98a5c"/><path d="${d}" transform="translate(0 ${lift*.55})" fill="#8d6340"/><g filter="url(#hide)"><path d="${d}" fill="${o.fill||'url(#gHide)'}"/></g></g>`+`<clipPath id="cut"><path d="${d}"/></clipPath><g clip-path="url(#cut)">${w>100?grain(w,h)+wear(w,h,m+6):''}${rubbed(d,w,h)}</g>`};
+ART.heart=(seed=13,svg(112,112,surf(112,112,3,3)+`<linearGradient id="ap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8633f"/><stop offset="1" stop-color="#a52d18"/></linearGradient><g filter="url(#felt)"><path d="M56 98C22 76 8 60 10 38C13 16 40 10 56 32C72 10 99 16 102 38C104 60 90 76 56 98Z" fill="url(#ap)" stroke="url(#ap)" stroke-width="7" stroke-linejoin="round"/></g><g transform="translate(56 56) scale(.74) translate(-56 -56)" filter="url(#fine)"><path d="M56 98C22 76 8 60 10 38C13 16 40 10 56 32C72 10 99 16 102 38C104 60 90 76 56 98Z" fill="none" stroke="#ffe2bc" stroke-width="4.600" stroke-dasharray="9 7" stroke-linecap="round"/></g>`));
+ART.wind=(seed=14,svg(112,112,surf(112,112,3,3)+['M12 42H62C80 42 82 18 66 18C58 18 54 24 55 30','M22 64H84C106 64 104 92 86 92C79 92 75 87 76 82','M14 86H50'].map(d=>`<g filter="url(#drop)"><path d="${d}" fill="none" stroke="#c98a1c" stroke-width="15" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#f3c04a" stroke-width="11" stroke-linecap="round"/></g><g filter="url(#fine)"><path d="${d}" fill="none" stroke="#6a3c0c" stroke-width="2.600" stroke-dasharray="7 6" stroke-linecap="round"/></g>`).join('')));
 const hide=(w,h,sd,st=true,o={})=>svg(w,h,skin(w,h,sd,17,18,6,3.6)+(st?stitches(w,h,29,o):''));
-const birchMarks=(w,h)=>{let s='';const n=Math.round(w*h/5200);for(let i=0;i<n;i++){const edge=rnd()<.8,left=rnd()<.5,l=edge?3+rnd()*11:6+rnd()*22,x=edge?(left?20+rnd()*6:w-24-l-rnd()*6):40+rnd()*(w-120),y=26+rnd()*(h-52),t=1.2+rnd()*(edge?2.6:1.3),a=edge?.34+rnd()*.32:.035+rnd()*.04;
+const birchMarks=(w,h)=>{let s='';const n=Math.round(w*h/5200);for(let i=0;i<n;i++){const edge=rnd()<.8,left=rnd()<.5,l=edge?9+rnd()*16:6+rnd()*22,x=edge?(left?20+rnd()*6:w-24-l-rnd()*6):40+rnd()*(w-120),y=26+rnd()*(h-52),t=.8+rnd()*(edge?1.1:1.3),a=edge?.14+rnd()*.14:.035+rnd()*.04;
   s+=`<path d="M${x} ${y}q${l*.5} ${-t*.8} ${l} ${(rnd()-.5)*2}q${-l*.5} ${t*1.1} ${-l} ${(rnd()-.5)}z" fill="#4a3324" fill-opacity="${a}" stroke="#4a3324" stroke-opacity="${a*.8}" stroke-width="${t*.6}" stroke-linejoin="round"/><path d="M${x} ${y+t+1.3}q${l*.5} 1 ${l} 0" stroke="#fffaf0" stroke-opacity="${a*.8}" stroke-width="1" fill="none"/>`}return s};
 // Birch comes off in layers: older skins show at the rim, and one corner curls.
 const paper=(w,h,sd,extra='')=>{seed=sd;const layer=(m,a,c,x,y)=>`<g filter="url(#paper)" transform="translate(${x} ${y})"><path d="${wob(w,h,m,14,a)}" fill="${c}"/></g>`;
  const under=layer(17,11,'#a87850',0,2)+layer(18,12,'#cfa57a',-1,0)+layer(20,10,'#e6cda4',1,-1);seed=sd+4;const top=wob(w,h,23,16,9);
- const cx=w-23,cy=h-23,curl=`<path d="M${cx-64} ${cy+4}Q${cx-26} ${cy-6} ${cx+4} ${cy-58}L${cx+6} ${cy+6}Z" fill="#c79a6c"/><g filter="url(#paper)"><path d="M${cx-66} ${cy+3}Q${cx-52} ${cy-34} ${cx-34} ${cy-40}Q${cx-12} ${cy-46} ${cx+3} ${cy-60}Q${cx-20} ${cy-8} ${cx-66} ${cy+3}Z" fill="url(#gCurl)"/></g>`;
+ const cx=w-23,cy=h-23,curl=`<path d="M${cx-64} ${cy+4}Q${cx-26} ${cy-6} ${cx+4} ${cy-58}L${cx+6} ${cy+6}Z" fill="#c79a6c"/><path d="M${cx-60} ${cy+3}Q${cx-24} ${cy-4} ${cx+2} ${cy-50}L${cx+4} ${cy+4}Z" fill="#7a5230" fill-opacity=".55" filter="url(#soft)"/><path d="M${cx-70} ${cy}Q${cx-60} ${cy-42} ${cx-34} ${cy-46}Q${cx-12} ${cy-52} ${cx+1} ${cy-66}" fill="none" stroke="#6b4a2a" stroke-opacity=".3" stroke-width="7" filter="url(#soft)"/><g filter="url(#paper)"><path d="M${cx-66} ${cy+3}Q${cx-52} ${cy-34} ${cx-34} ${cy-40}Q${cx-12} ${cy-46} ${cx+3} ${cy-60}Q${cx-20} ${cy-8} ${cx-66} ${cy+3}Z" fill="url(#gCurl)"/></g>`;
  const g=`<defs><linearGradient id="gCurl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b98a5e"/><stop offset=".4" stop-color="#f0dcb8"/><stop offset="1" stop-color="#c79c6e"/></linearGradient></defs>`;
  return svg(w,h,surf(w,h)+g+`<g filter="url(#drop)">${under}<g filter="url(#paper)"><path d="${top}" fill="url(#gPaper)"/></g></g><clipPath id="sheet"><path d="${top}"/></clipPath><g clip-path="url(#sheet)">${birchMarks(w,h)}${curl}</g>${extra}`)};
-const lash=(x,y,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r})" filter="url(#fine)">${[0,1,2,3].map(i=>`<path d="M-10 ${-9+i*6}L10 ${-6+i*6}" stroke="url(#gGold)" stroke-width="4.600" stroke-linecap="round"/>`).join('')}</g>`;
+const lash=(x,y,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r})"><ellipse cx="2" cy="6" rx="15" ry="15" fill="#3a2210" fill-opacity=".35" filter="url(#soft)"/><g filter="url(#fine)" fill="none" stroke-linecap="round">${[0,1,2,3,4].map(i=>`<path d="M${-11+i*5} -10Q${-5+i*5} 0 ${-9+i*5} 10" stroke="${i%2?'#b88a4c':'#d2a866'}" stroke-width="5.600"/><path d="M${-10+i*5} -6Q${-6.5+i*5} 0 ${-9+i*5} 5" stroke="#f3dcae" stroke-width="1.200" stroke-opacity=".8"/>`).join('')}<path d="M-13 -2Q0 3 13 -2M-12 3Q0 8 12 3" stroke="#6b4522" stroke-width="3.400"/><path d="M-13 -3Q0 2 13 -3M-12 2Q0 7 12 2" stroke="#e8c98f" stroke-width="2"/><path d="M10 8q7 5 4 13M9 8q1 9 -4 14" stroke="#c49a58" stroke-width="3"/></g></g>`;
 const pole=(x1,y1,x2,y2,w=17)=>`<g filter="url(#clay)"><path d="M${x1} ${y1}Q${(x1+x2)/2+3} ${(y1+y2)/2+3} ${x2} ${y2}" stroke="url(#gBarkU)" stroke-width="${w}" stroke-linecap="round" fill="none"/></g><path d="M${x1+8} ${y1-2}Q${(x1+x2)/2+3} ${(y1+y2)/2} ${x2-8} ${y2-2}" stroke="#e0b27c" stroke-opacity=".35" stroke-width="2" fill="none"/>`;
 const uBark=`<defs><linearGradient id="gBarkU" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="60" spreadMethod="reflect"><stop offset="0" stop-color="#a5764a"/><stop offset="1" stop-color="#6d4629"/></linearGradient></defs>`;
 // Papers hang from a twig, tied on with thread.
@@ -171,21 +178,23 @@ ART.panel_dialogue=hide(920,196,21);
 ART.panel_dialogue_m=hide(760,160,22);
 ART.panel_dialogue_s=hide(560,128,23);
 // Tags that slide in from the left edge; the first 40 units stay off screen.
-ART.tag_s=hide(400,140,24);
-ART.tag_l=hide(570,140,25);
+ART.tag_s=hide(400,140,24,true,{knot:false});
+ART.tag_l=hide(570,140,25,true,{knot:false});
 // A scrap that carries a prompt or a remark; stretched in the middle by the engine.
 ART.scrap=hide(420,108,26,true,{t:4,len:15,gap:12,knot:false});
 // The same for a remark, long enough that the hide never repeats.
-ART.scrap_wide=hide(690,165,29,true,{t:4,len:15,gap:12});
+ART.scrap_wide=hide(690,165,29,true,{t:4,len:15,gap:12,knot:false});
+ART.hintbar=svg(300,56,skin(300,56,19,6,14,3,2,{dy:2,sd:2.200})+stitches(300,56,8,{t:2.600,len:9,gap:8,c:8,knot:false}));
+ART.ribbon=svg(84,262,skin(84,262,27,8,14,3,2.4,{dy:3,sd:3})+stitches(84,262,9,{t:2.600,len:9,gap:8,c:8,knot:false}));
 ART.panel_shelf=hung(330,640,43);
-ART.panel_notes=hung(310,640,37);
+ART.panel_notes=hung(310,590,37);
 ART.panel_journal=hung(1140,650,77);
 ART.panel_menu=hung(820,626,13);
+ART.panel_settings=hung(820,546,13);
 ART.panel_result=hung(620,430,51);
 // Answers are straps of hide; the chosen one is a strip of dyed felt.
 const strap=(w,h)=>svg(w,h,skin(w,h,3,10,14,3,2.4,{dy:2,sd:2.300})+stitches(w,h,17,{t:3,len:12,gap:10,c:6,knot:false}));
-ART.strip=strap(640,64);
-ART.strip_hot=(seed=3,svg(640,64,surf(640,64,2,2.3)+`<defs><linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3c04a"/><stop offset="1" stop-color="#dd9c26"/></linearGradient></defs><g filter="url(#felt)"><path d="${wob(640,64,10,13,3)}" fill="url(#hot)"/></g>${fibres(640,64,10,420,'#9c6212','#ffe9a8')}${stitches(640,64,15,{t:3,len:12,gap:10,c:6,col:'#8a4f17',ply:'#4d2809',knot:false})}`));
+ART.strip=strap(450,76);
 ART.name_tab=(seed=9,svg(300,66,surf(300,66,2,2.3)+`<g filter="url(#felt)"><path d="${wob(300,66,8,15,4)}" fill="#fff"/></g>${fibres(300,66,8,230,'#8f8f8f','#ffffff')}${stitches(300,66,15,{t:3,len:11,gap:9,c:7,col:'#d8d0c0',ply:'#77706a',knot:false})}`));
 // A round patch of red felt, sewn on with cream thread: the countdown is painted on it.
 ART.patch=(()=>{seed=41;const at=(r,k,n,a=2.4)=>{const t=k/n*Math.PI*2;return[100+Math.cos(t)*(r+(rnd()-.5)*a),98+Math.sin(t)*(r+(rnd()-.5)*a)]};const p=[...Array(30)].map((_,k)=>at(80,k,30,3.5));let d='';p.forEach((a,i)=>{const b=p[(i+1)%30];d+=`${i?'Q'+a[0]+' '+a[1]+' ':'M'}${(a[0]+b[0])/2} ${(a[1]+b[1])/2}`});d+=`Q${p[0][0]} ${p[0][1]} ${(p[0][0]+p[1][0])/2} ${(p[0][1]+p[1][1])/2}Z`;
@@ -195,27 +204,75 @@ ART.patch=(()=>{seed=41;const at=(r,k,n,a=2.4)=>{const t=k/n*Math.PI*2;return[10
 // Soft dark breath behind text laid straight over the world. Only its alpha matters.
 ART.wash=svg(620,170,`<defs><linearGradient id="w1" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".62"/><stop offset=".5" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><filter id="wb" filterUnits="userSpaceOnUse" x="-200" y="-100" width="900" height="400"><feGaussianBlur stdDeviation="15"/></filter></defs><rect x="-120" y="46" width="620" height="78" rx="38" fill="url(#w1)" filter="url(#wb)"/>`);
 ART.wash_mid=svg(620,130,`<defs><filter id="wb" filterUnits="userSpaceOnUse" x="-100" y="-100" width="820" height="330"><feGaussianBlur stdDeviation="17"/></filter></defs><rect x="80" y="48" width="460" height="34" rx="17" fill="#000" fill-opacity=".72" filter="url(#wb)"/>`);
-ART.bar_frame=svg(244,34,surf(244,34,1,1.4)+`<g filter="url(#drop)"><path d="M9 16Q12 7 24 7L222 8Q236 9 236 16Q235 25 220 25L24 25Q11 25 9 16Z" fill="#2c1e14"/></g><path d="M18 16Q20 11.500 28 11.500L218 12Q228 12.500 228 16Q227 21 216 21L28 21Q19 21 18 16Z" fill="#0f0905"/>`);
-const fill=(a,b,c)=>svg(212,12,`<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="212" height="12" rx="6" fill="url(#f)"/><rect x="5" y="2" width="202" height="2.600" rx="1.300" fill="#fff" fill-opacity=".35"/>`);
-ART.bar_health=fill('#ff9a6a','#d8492c','#8f2415');
-ART.bar_stamina=fill('#ffe58e','#eab030','#a36a14');
-ART.slot=(()=>{const b=skin(72,72,15,9,14,3,2,{dy:2,sd:2.100});seed=15;return svg(72,72,b+`<path d="${wob(72,72,16,12,2)}" fill="#160c06" fill-opacity=".5"/><path d="${wob(72,72,9,14,3)}" fill="none" stroke="#e8c79a" stroke-opacity=".55" stroke-width="2"/>`+stitches(72,72,14,{t:2.600,len:8,gap:8,c:8,knot:false}))})();
+// A dry twig: a lumpy outline, furrowed bark, lit above and dark below, one cut end.
+const twig=(w,h,t,sd)=>{seed=sd;const m=h/2,n=14,b1=(rnd()-.5)*4,b2=(rnd()-.5)*4,top=[],bot=[],mid=[];
+ for(let i=0;i<=n;i++){const q=i/n,x=9+q*(w-20),y=m+Math.sin(q*5+b1)*1.6+b2*(q-.5),r=t/2*(1-q*.18)+(rnd()-.5)*2.4;mid.push([x,y]);top.push([x,y-r]);bot.push([x,y+r])}
+ const d='M'+top.concat(bot.reverse()).map(p=>p.join(' ')).join('L')+'Z';
+ let bark='';for(let i=0;i<w/3;i++){const x=12+rnd()*(w-34),y=m+(rnd()-.5)*t*.85,l=3+rnd()*10,k=(rnd()-.5)*2;bark+=`<path d="M${x} ${y}q${l/2} ${k} ${l} ${k*.4}" stroke="#2a170a" stroke-width="${.9+rnd()*1.2}" stroke-opacity="${.5+rnd()*.4}"/><path d="M${x} ${y+1.4}q${l/2} ${k} ${l} ${k*.4}" stroke="#d9ab74" stroke-width=".8" stroke-opacity="${.3+rnd()*.45}"/>`}
+ let buds='';for(let i=0;i<2;i++){const j=2+Math.floor(rnd()*(n-4)),x=mid[j][0],y=mid[j][1]-t*.38;buds+=`<path d="M${x-4} ${y+2}Q${x} ${y-3} ${x+5} ${y-4-rnd()*2}Q${x+5} ${y} ${x+5} ${y+2}Z" fill="#7b5030" stroke="#3a2210" stroke-width="1"/>`}
+ const e=mid[n];
+ return svg(w,h,`<g filter="url(#fine)"><path d="${d}" transform="translate(1 2.500)" fill="#140a04" fill-opacity=".4"/>${buds}<path d="${d}" fill="#7a5130" stroke="#3a2210" stroke-width="1.200" stroke-linejoin="round"/><g fill="none" stroke-linecap="round"><path d="M${mid.map(p=>p[0]+' '+(p[1]-t*.24)).join('L')}" stroke="#b4855a" stroke-width="${t*.26}"/><path d="M${mid.map(p=>p[0]+' '+(p[1]+t*.24)).join('L')}" stroke="#4c2e18" stroke-width="${t*.24}"/>${bark}</g></g><ellipse cx="${e[0]}" cy="${e[1]}" rx="${t*.2}" ry="${t*.4}" fill="#dcb57e" stroke="#5d3a20" stroke-width="1.200"/>`)};
+ART.bar_frame=twig(244,34,13,7);
+ART.stat_rail=twig(244,24,10,19);
+ART.stat_rail_b=twig(244,24,10,43);
+ART.stat_rail_c=twig(244,24,10,71);
+// One turn of yarn round a twig. The game lays them side by side, so the edge is the yarn's own.
+const turn=(a,b,c,sd,lo,hi)=>{seed=sd;const d=`M13 ${hi}C15 ${hi-9} 20 ${lo+10} 23 ${lo}`;let fz='';for(let i=0;i<3;i++){const up=rnd()<.5,x=up?23:13,y=up?lo:hi;fz+=`<path d="M${x} ${y}q${(rnd()-.3)*7} ${up?-4:4} ${(rnd()-.2)*11} ${up?-rnd()*4-1:rnd()*4+1}" stroke="${i%2?a:b}" stroke-width=".9" stroke-opacity=".85"/>`}
+ return svg(36,52,`<g fill="none" stroke-linecap="round"><path d="${d}" transform="translate(2 3)" stroke="#120803" stroke-opacity=".3" stroke-width="12"/><g filter="url(#fine)"><path d="${d}" stroke="${c}" stroke-width="12"/><path d="${d}" stroke="${b}" stroke-width="9.400"/><path d="M14.500 ${hi-6}C16.500 ${hi-12} 18 ${lo+11} 21 ${lo+2}" stroke="${a}" stroke-width="3" stroke-opacity=".85"/><path d="M13 ${hi-4}l6 -8M15 ${hi-14}l6 -9M18 ${lo+10}l5 -7" stroke="${c}" stroke-width="1.100" stroke-opacity=".8"/>${fz}</g></g>`)};
+for(const [name,cols] of [['health',['#ffb08a','#cf4527','#6e190c']],['stamina',['#ffeea6','#e8aa26','#7c4c0a']],['white',['#ffffff','#d9d9d9','#6f6f6f']]])
+ [[9,43],[11,41],[8,42]].forEach((p,i)=>ART['turn_'+name+'_'+i]=turn(...cols,3+i*11,...p));
+// Twine tied in a ring: where a find can go on the cart.
+const loop=(a,b,c,sd)=>{seed=sd;const P=[...Array(10)].map((_,i)=>{const q=i*Math.PI/5,r=21+(rnd()-.5)*2.6;return [32+Math.cos(q)*r,31+Math.sin(q)*r]});let d=`M${(P[9][0]+P[0][0])/2} ${(P[9][1]+P[0][1])/2}`;P.forEach((p,i)=>{const n=P[(i+1)%10];d+=`Q${p[0]} ${p[1]} ${(p[0]+n[0])/2} ${(p[1]+n[1])/2}`});
+ return svg(64,64,`<g fill="none" stroke-linecap="round"><path d="${d}" transform="translate(2 4)" stroke="#120904" stroke-opacity=".45" stroke-width="8"/><g filter="url(#fine)"><path d="M32 52q-2 6 -9 10M34 52q5 4 6 10" stroke="${c}" stroke-width="4.6"/><path d="M32 52q-2 6 -9 10M34 52q5 4 6 10" stroke="${b}" stroke-width="2.8"/><path d="${d}" stroke="${c}" stroke-width="8"/><path d="${d}" stroke="${b}" stroke-width="5.6"/><path d="${d}" stroke="${a}" stroke-width="3" stroke-dasharray="4 5"/><ellipse cx="33" cy="52" rx="6.500" ry="5" fill="${b}" stroke="${c}" stroke-width="2"/><path d="M29 50q4 4 9 3" stroke="${c}" stroke-width="1.2"/></g></g>`)};
+ART.loop=loop('#f1dcae','#c79d5e','#4a2f14',9);
+ART.loop_gold=loop('#fff6b0','#ffc51f','#6a3f06',9);
+ART.slot=(()=>{const b=skin(72,72,15,9,14,3,2,{dy:2,sd:2.100});seed=15;return svg(72,72,b+`<path d="${wob(72,72,9,14,3)}" fill="#d9a46c" fill-opacity=".34"/><path d="${wob(72,72,16,12,2)}" fill="#1a0e07" fill-opacity=".34"/><path d="${wob(72,72,9,14,3)}" fill="none" stroke="#ffe6b8" stroke-opacity=".9" stroke-width="2.400"/><path d="${wob(72,72,17,12,2)}" fill="none" stroke="#fff0cf" stroke-opacity=".62" stroke-width="1.400" stroke-dasharray="5 4"/>`+stitches(72,72,13,{t:2.600,len:8,gap:8,c:8,knot:false}))})();
 const pk=(f,sw)=>(seed=23,svg(128,128,surf(128,128,3,2.5)+`<g filter="url(#paper)"><path d="${wob(128,128,12,16,5)}" fill="${f}"/></g>${sw}`));
 ART.card=pk('#dcc597','');
 ART.card_hot=pk('#f7e6b4',`<path d="${(seed=23,wob(128,128,15,16,5))}" fill="none" stroke="#d99a1d" stroke-width="4"/>`);
 ART.divider=svg(420,14,`<path d="M4 7Q110 4 200 7M220 7Q310 10 416 7" stroke="#5a3f25" stroke-opacity=".5" stroke-width="1.600" fill="none" stroke-linecap="round"/><path d="M210 2.500l5 4.500-5 4.500-5-4.500z" fill="#c98a1c"/>`);
-ART.knob=svg(40,40,btn(20,18,14,'url(#gBone)'));
-ART.track=svg(260,16,surf(260,16)+`<path d="M8 8Q130 5 252 8" stroke="#4e3620" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M8 7Q130 4 252 7" stroke="#c79a62" stroke-opacity=".5" stroke-width="1.600" stroke-linecap="round" fill="none"/>`);
-// Main menu. Each choice is its own strip: plain hide, gold-dyed felt when chosen, fire red for the one that erases a game.
-const dyed=(w,h,sd,a,b,lo,hi)=>(seed=sd,svg(w,h,surf(w,h,2,2.4)+`<defs><linearGradient id="dye" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><g filter="url(#felt)"><path d="${wob(w,h,10,14,3)}" fill="url(#dye)"/></g>${fibres(w,h,11,w*.22,lo,hi)}${stitches(w,h,18,{t:3,len:13,gap:11,c:7,col:'#5a3216',ply:'#2c1608',knot:false})}`));
-for(const [n,w,h] of [['menu',420,74],['save',460,70]]){
- ART[n]=svg(w,h,skin(w,h,n=='menu'?61:67,10,14,3,2.4,{dy:2,sd:2.400})+stitches(w,h,18,{t:3,len:13,gap:11,c:7,knot:false}));
- ART[n+'_hot']=dyed(w,h,63,'#d9a23a','#b97d22','#8a5a16','#f0cd80');
- ART[n+'_red']=dyed(w,h,65,'#b8452c','#8c2c1c','#5f170d','#dd8468');}
-// The name: letters cut from bark, sewn round with thread, standing on the cart's own kind of twig.
-ART.title=(()=>{const w=560,h=330,F='font-family="TitleSerif" font-weight="900"';
- const word=(t,x,y,z)=>{const T=(e)=>`<text x="${x}" y="${y}" font-size="${z}" letter-spacing="1" ${F} ${e}>${t}</text>`;
-  return `<g filter="url(#drop)">${T('fill="#3b2413" stroke="#3b2413" stroke-width="15" stroke-linejoin="round" transform="translate(0 5)"')}<g filter="url(#hide)">${T('fill="#4a2f1d" stroke="#4a2f1d" stroke-width="14" stroke-linejoin="round"')}</g></g><g filter="url(#clay)">${T('fill="url(#gTitle)"')}</g><g filter="url(#fine)">${T('fill="none" stroke="#e8b243" stroke-width="2.600" stroke-dasharray="9 7" stroke-linecap="round" transform="translate(0 -.5)" class="run"')}</g>`};
- return svg(w,h,surf(w,h,5,5)+uBark+`<style>@font-face{font-family:TitleSerif;src:url(../../../assets/fonts/Alegreya.ttf)}</style><defs><linearGradient id="gTitle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0cb"/><stop offset=".55" stop-color="#eed6a2"/><stop offset="1" stop-color="#c39a5e"/></linearGradient></defs>${pole(24,303,538,297,18)}${lash(40,301,20)}${lash(500,298,8)}${word('Ant',62,142,150)}${word('Games',62,284,150)}<svg x="322" y="30" width="118" height="118" viewBox="0 0 112 112">${ART.crest_leafcutter.replace(/^<svg[^>]*>/,'<svg width="112" height="112" viewBox="0 0 128 128">')}</svg>`)})();
+ART.knob=svg(40,40,`<circle cx="21" cy="22" r="13" fill="#140a04" fill-opacity=".35"/><circle cx="20" cy="19" r="14" fill="#6d4322"/><circle cx="20" cy="18.500" r="12.500" fill="#b98049"/><circle cx="20" cy="18.500" r="9" fill="#cf9b60" stroke="#7a4c27" stroke-width="1.200"/><path d="M10 14a11 11 0 0 1 9-7" stroke="#f6d6a4" stroke-width="1.800" fill="none" stroke-linecap="round"/><circle cx="16.500" cy="18.500" r="2.200" fill="#2a170a"/><circle cx="23.500" cy="18.500" r="2.200" fill="#2a170a"/><path d="M16.500 18.500Q20 16.500 23.500 18.500" stroke="#f3e3bd" stroke-width="2.200" fill="none" stroke-linecap="round"/>`);
+ART.track=svg(260,24,(()=>{seed=12;const ply=(ph,col,w)=>{let d='';for(let x=10;x<=250;x+=3){const y=11+Math.sin(x/260*Math.PI)*2.200+Math.sin(x/6.500+ph)*2.600+(rnd()-.5)*.7;d+=(d?'L':'M')+x+' '+y}return `<path d="${d}" stroke="#4a2f14" stroke-width="${w+2}"/><path d="${d}" stroke="${col}" stroke-width="${w}"/>`};
+ const knot=(x)=>`<path d="M${x} 13q${x<130?-3:3} 5 ${x<130?-6:6} 8" stroke="#8a6036" stroke-width="2.200"/><ellipse cx="${x}" cy="12" rx="7" ry="7.500" fill="#a5764a" stroke="#3f2610" stroke-width="1.500"/><path d="M${x-4} 9q5 1 8 6M${x-5} 13q3 0 6 4M${x-1} 6q4 2 6 5" stroke="#e8c98f" stroke-width="1.200"/>`;
+ return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15Q130 20 250 15" stroke="#140a04" stroke-opacity=".3" stroke-width="9"/><g filter="url(#fine)">${ply(0,'#b88a4c',5)}${ply(Math.PI,'#dfb877',4.600)}${knot(9)}${knot(251)}</g></g>`})());
+// Arrows cut into the same wood slice as the keys.
+const arrow=(flip)=>chip(56,56,61).replace('</svg>',`<g transform="translate(28 26) scale(${flip} 1)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M-6 1H11M-1 -8L-10 1L-1 10" stroke="#fff3d2" stroke-width="5.500" transform="translate(0 2)"/><path d="M-6 1H11M-1 -8L-10 1L-1 10" stroke="#4a2b10" stroke-width="5.500"/></g></svg>`);
+ART.arrow_l=arrow(1);
+ART.arrow_r=arrow(-1);
+// --- Main menu: low strips of hide, plain, dyed gold when chosen, dyed madder when something will be lost.
+const dye=(a,b)=>`<defs><linearGradient id="gDye" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
+const feltStrip=(w,h,cols,thread,ply,lo,hi,inset=23,sw=4.2,trim=false)=>{seed=31;const d=wob(w,h,12,18,5);return svg(w,h,surf(w,h,3,3)+dye(...cols)+`<g filter="url(#drop)"><g filter="url(#felt)"><path d="${d}" fill="url(#gDye)"/></g></g>${trim?`<clipPath id="fz"><path d="${d}" transform="translate(${-w*.004} ${-h*.025}) scale(1.008 1.05)"/></clipPath><g clip-path="url(#fz)">`:''}${fibres(w,h,12,Math.round(w*h/110),lo,hi)}${trim?'</g>':''}<g filter="url(#fine)" fill="none" stroke-linecap="round"><rect x="${inset+1}" y="${inset}" width="${w-2*inset-2}" height="${h-2*inset}" rx="12" stroke="${thread}" stroke-width="${sw}" stroke-dasharray="15 11"/></g>`)};
+const menuStrip=(h,sd,cols,thread,ply,w=880)=>{const body=skin(w,h,sd,11,18,4,3.2,{dy:3,sd:3,fill:cols?'url(#gDye)':null});return svg(w,h,(cols?dye(...cols):'')+body+stitches(w,h,23,{t:3.800,len:16,gap:12,c:9,knot:false,col:thread,ply}))};
+ART.menu_strip=menuStrip(120,5);
+ART.menu_strip_gold=feltStrip(880,120,['#ffcf52','#df9a1c'],'#4a2b10','#1a0b02','#a8690e','#ffefad');
+ART.menu_strip_red=feltStrip(880,120,['#b4482f','#76200f'],'#f3e3bd','#9a7f55','#5a150a','#e8785a');
+ART.row_strip=menuStrip(128,8);
+ART.back_strip=menuStrip(112,8,null,null,null,440);
+ART.back_strip_gold=feltStrip(440,112,['#ffcf52','#df9a1c'],'#4a2b10','#1a0b02','#a8690e','#ffefad');
+ART.row_strip_gold=feltStrip(880,128,['#ffcf52','#df9a1c'],'#4a2b10','#1a0b02','#a8690e','#ffefad');
+// The name of the game as a made thing: a slab of bark lashed under a twig, a hide patch sewn on it,
+// the colony's crest button and letters cut from birch.
+const sign=(text,sd)=>{const W=880,H=270;seed=sd;
+ const bark=wob(W,H-46,14,22,13);let furrows='';for(let i=0;i<17;i++){const y=12+i*12.5+(rnd()-.5)*6,x=8+rnd()*40,l=W-30-x-rnd()*90,b=(rnd()-.5)*10,c=(rnd()-.5)*10;const d=`M${x} ${y}c${l*.3} ${b} ${l*.65} ${c} ${l} ${(rnd()-.5)*8}`;furrows+=`<path d="${d}" stroke="#2f1a0c" stroke-width="${2.2+rnd()*2.4}" stroke-opacity=".7"/><path d="${d}" transform="translate(0 3.200)" stroke="#d7a06c" stroke-width="1.500" stroke-opacity=".55"/>`}
+ const cord=x=>`<ellipse cx="${x}" cy="72" rx="10" ry="6" fill="#1a0c04"/><g filter="url(#fine)" fill="none" stroke-linecap="round"><path d="M${x-4} 30Q${x-9} 52 ${x-2} 72" stroke="#c49a58" stroke-width="6"/><path d="M${x+6} 30Q${x+8} 52 ${x+2} 72" stroke="#d8b272" stroke-width="6"/></g>`;
+ const patch=skin(822,166,sd+2,10,22,7,3,{dy:4,sd:4})+stitches(822,166,24,{t:4,len:17,gap:13,c:10});
+ const mark=`<g transform="translate(34 24) scale(.93)"><g filter="url(#clay)"><circle cx="64" cy="64" r="56" fill="#6f9433"/></g><circle cx="64" cy="64" r="45" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="2.500"/><g filter="url(#fine)"><path d="M38 92C32 58 52 36 92 34C94 48 91 58 86 66C78 62 72 68 76 77C68 88 54 96 38 92Z" fill="#fff1cf"/><path d="M34 98C48 78 62 62 82 46" stroke="#5c8130" stroke-width="4" fill="none" stroke-linecap="round"/></g></g>`;
+ const font=`font-family="AlegreyaUI" font-weight="900" font-size="112" text-anchor="middle"`;
+ const letters=`<text x="490" y="120" ${font} fill="#1c0e05" stroke="#1c0e05" stroke-width="12" stroke-linejoin="round" opacity=".75" transform="translate(2 5)">${text}</text><g filter="url(#fine)"><text x="490" y="120" ${font} fill="#f4e3bd" stroke="#f4e3bd" stroke-width="2">${text}</text></g><text x="490" y="120" ${font} fill="none" stroke="#8a5a2c" stroke-width="1.400" stroke-dasharray="7 6">${text}</text>`;
+ return svg(W,H,uBark+`<g transform="translate(0 44)"><g filter="url(#clay)"><path d="${bark}" fill="url(#gBark)"/></g><clipPath id="bk"><path d="${bark}"/></clipPath><g clip-path="url(#bk)" fill="none" stroke-linecap="round">${furrows}</g></g>`+`<g transform="translate(29 75)">${patch}${mark}${letters}</g>`+cord(92)+cord(W-92)+pole(12,34,W-12,28,22)+lash(92,33)+lash(W-92,30))};
+const felted=(gone)=>(seed=17,svg(128,128,surf(128,128,3,2.5)+[0,120,-120].map(r=>`<g transform="rotate(${r} 64 66)">${gone?`<path d="${lobe}" fill="#1a0e06" fill-opacity=".45" stroke="#d9c49a" stroke-width="4.500" stroke-dasharray="10 8" stroke-linecap="round"/>`:`<g filter="url(#felt)"><path d="${lobe}" fill="#86ad3d"/></g><path d="M64 60V34" stroke="#eef6b8" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round"/>`}</g>`).join('')));
+ART.plot_felt=felted(false);
+ART.plot_gone=felted(true);
+// The slip that says what starting over costs.
+ART.slip=svg(880,120,surf(880,120,3,3)+`<g filter="url(#drop)"><g filter="url(#paper)"><path d="${(seed=29,wob(880,120,8,14,5))}" fill="url(#gPaper)"/></g></g><rect x="18" y="16" width="844" height="88" rx="10" fill="none" stroke="#8a2a16" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/>`);
+ART.tab=(seed=33,svg(128,56,surf(128,56,2,2)+`<g filter="url(#drop)"><g filter="url(#paper)"><path d="${wob(128,56,6,10,3)}" fill="#d9bf90"/></g></g>`));
+ART.tab_hot=(seed=33,svg(128,56,surf(128,56,2,2)+`<g filter="url(#felt)"><path d="${wob(128,56,6,10,3)}" fill="#a83c22"/></g><rect x="9" y="8" width="110" height="39" rx="11" fill="none" stroke="#f3e3bd" stroke-width="2" stroke-dasharray="7 5" stroke-linecap="round"/>`));
+ART.pocket=(seed=23,svg(128,128,surf(128,128,2,2)+`<path d="${wob(128,128,12,16,5)}" fill="#b89a68" fill-opacity=".38"/><rect x="23" y="17" width="82" height="64" rx="13" fill="none" stroke="#6b4a2a" stroke-width="3.400" stroke-dasharray="11 8" stroke-linecap="round"/>`));
+// The chosen answer and row: the same gold felt, drawn at its own size.
+ART.strip_hot=feltStrip(450,76,['#ffcf52','#df9a1c'],'#4a2b10','#1a0b02','#a8690e','#ffefad',18,3,true);
+ART.sign_title=sign('Ant Games',61);
+ART.sign_load=sign('Load Game',63);
+// Where Pip stands in the menu picture (its own pixel space), so Game Over can put him in shadow.
+ART.menu_pip_mask=svg(1672,941,`<rect width="1672" height="941" fill="#000"/><defs><filter id="pm"><feGaussianBlur stdDeviation="1.200"/></filter></defs><g filter="url(#pm)" fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="1098" cy="292" rx="94" ry="77" stroke="none"/><path d="M1056 232Q1032 185 1044 145L1124 100M1112 232Q1135 165 1188 149L1250 185" fill="none" stroke-width="19"/><ellipse cx="1092" cy="420" rx="52" ry="68" stroke="none"/><ellipse cx="1060" cy="555" rx="76" ry="75" stroke="none"/><path d="M1032 374Q1090 356 1150 378L1126 412L1118 442L1098 412L1068 462L1056 424L1028 392Z" stroke-width="6"/><path d="M1048 408L985 424L948 362M1138 402L1217 420L1200 482M1045 446L970 476L998 522M1132 456L1167 482L1136 540" fill="none" stroke-width="23"/><circle cx="940" cy="354" r="30" stroke="none"/><circle cx="1208" cy="496" r="31" stroke="none"/><path d="M1048 565L1018 650L974 772M1122 562L1138 658L1152 770" fill="none" stroke-width="27"/><ellipse cx="972" cy="785" rx="33" ry="15" stroke="none"/><ellipse cx="1180" cy="781" rx="42" ry="16" stroke="none"/></g>`);
 window.ART=ART;
 </script>

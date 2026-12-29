@@ -90,15 +90,52 @@ Menu without saves 8 7 7 7 8 7; with saves 7 7 7 7 8 7; Start over? 7 7 7 7 8 7;
 
 Also asked by the lead: Settings on the main menu (same as pause), and a 21:9 window filled by cropping with everything on screen. Round 2 needs menu with saves, Start over, full save list, Game Over at 1920x1080 and a 200% crop of the gold strip. Keep the dark left side, faded Load Game, birch card, withered clovers, motes and wording.
 
+## Interface round 3 and menu round 2 (2026-12-28/29): menu fixed to the list, NOT passed
+All items listed in round 2 of the interface and round 1 of the menu were built. The strict blind judges still fail both sets. Judges saw no earlier scores; scores differ noticeably between judges on the same art.
+
+Latest in-game judge (light, colour, materials, form, composition, clean, identity, craft):
+
+| Frame | Scores | |
+|---|---|---|
+| explore | 8 8 7 8 7 8 8 7 | FAIL |
+| dialogue | 8 8 8 8 8 8 8 8 | PASS |
+| choices | 8 8 8 8 8 8 8 8 | PASS |
+| aside | 8 8 7 8 8 8 8 7 | FAIL |
+| pause | 8 8 7 7 8 7 8 7 | FAIL |
+| race | 8 8 7 7 8 8 8 7 | FAIL |
+| countdown | 8 8 7 7 8 8 8 7 | FAIL |
+| bench | 8 8 7 8 8 8 8 7 | FAIL |
+| bench_hold | 8 8 7 8 8 7 8 7 | FAIL |
+| bench_push | 8 8 7 8 8 8 8 7 | FAIL |
+| hide crop, 200% | 8 8 8 8 n/a 8 8 8 | PASS |
+
+Latest menu judge (light, colour, materials, form, composition, clean, identity, craft, wow):
+
+| Frame | Scores | |
+|---|---|---|
+| menu | 9 9 8 8 8 8 8 7 8 | FAIL |
+| menu with saves open | 9 9 8 8 8 8 8 7 8 | FAIL |
+| Start over? | 9 9 8 8 8 8 8 7 n/a | FAIL |
+| save list | 9 8 8 8 8 8 8 7 n/a | FAIL |
+| settings | 8 8 7 7 7 7 7 6 n/a | FAIL |
+| 21:9 | 9 9 8 8 7 8 8 7 7 | FAIL |
+| Game Over | 7 7 8 8 8 7 8 8 n/a | FAIL |
+| gold strip crop, 200% | n/a 9 7 8 n/a 8 n/a 7 n/a | FAIL |
+
+An earlier judge of the menu round, before the keys, panel lashings and slider changed, passed all seven screens at 8 or more (the 21:9 view re-judged alone after its crop was fixed). Do not count that as a pass for the current art.
+
 ## Next
-1. Finish the round 2 list below, then judge round 3. Done: items 2, 3 and 5, the race bar's symbol, the pause spacing. Open: item 1, the countdown, the choice strips' stitching, the empty slots (all in `tools/assets/ui/art.html`).
-2. Main menu round 2, above.
-2. True size (`docs/SCALE.md`): pickups and cargo come from `Cart`, so check them after each merge of `agent/vehicle-engineer`.
-3. Dialogue avoids saying how many laps a race has.
-4. `tests/dev/play_mission.gd` plays the whole act. It never takes the spoon, so the patrol, a defeat and the combat finds are only covered by the suites.
-5. Render explore and pause again: the scent key now reads G.
+1. Yarn, twig, slider cord, button knob, keys and arrows are drawn as SVG and have failed three rounds running as flat vector art beside the hide and paper. Render them from modelled pieces in Blender (bpy): two or three plied strands with fibre and contact shadow, bark with relief and a cut end, a wooden or bone button, carved twig-slice keys. A coarser yarn with half as many turns for the small bench stats.
+2. Menu: three or four strip variants so none repeats beside itself; a thread divider with a knot; real grain and end grain on the title board; settings header clear of the rod, and less blur behind it; felt direction and volume in the gold strip and its stitches; foliage layers for the left of 21:9; Pip's eyes and a believable light source on Game Over.
+3. Layout: centre or shrink the hint strip in explore; move "Paused" down clear of the lashing; make the race "You" tag stitched to the ribbon.
+4. World faults the judges listed (flat house and fence, faceted bushes, grid paving, Pip filling the dialogue corner, flat sign lettering) belong to other areas.
+5. True size (`docs/SCALE.md`): check pickups and cargo after each merge of `agent/vehicle-engineer`. `tests/dev/play_mission.gd` never takes the spoon.
+6. `origin/autosave/mission-designer` holds an older unfinished menu attempt that was not merged; this work replaces it.
 
 ## Tools
+- `tests/shots_ui.gd`: on software rendering each frame takes minutes and the workshop run about 25; run one Godot at a time (it reaches 4.6 GB). Run `workshop` in its own process.
+- `src/ui/yarn.gd` lays yarn one turn at a time along the twigs.
+- `tools/assets/ui/pip_mask.py` (needs opencv) refines Pip's Game Over mask; `build.mjs` runs it.
 - `tests/shots_ui.gd` renders the interface into `build/ui/`. Name frames after `--ant-game-test` to render only those; add `hd` for 1920x1080 (needs an Xvfb screen of that size).
 - `tools/assets/ui/build.mjs [piece ...]` draws the interface artwork from `art.html` with Chrome, then `to_webp.py` converts it. Needs `NODE_PATH=$(npm root -g)` with Playwright. Building everything takes several minutes; name the pieces.
 - `tests/suites/mission.gd` checks every conversation label, plays 60 random missions and tests saves. `tests/suites/bench.gd` tests the bench.
