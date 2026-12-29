@@ -142,7 +142,7 @@ static func shots() -> Array:
 			"cam": [[0, Places.road(13.0, 1.6, 8.0), Places.road(-3, 1.2, 1.0), 52.0], [1.8, Places.road(16.0, 1.6, 8.4), Places.road(8.0, 1.2, 1.0), 56.0]]},
 		{"id": "pip_hero", "len": 2.2, "stage": Heroes.PipHero, "grade": &"none", "sun": [3, 15], "on": [18.8, 7.9], "clear": [[18.6, 8.4, 5.0], [16.6, 11.0, 2.2]], "handheld": 0.15, "dof": 0.05, "depth": 2.5,
 			"cam": [[0, v(16.0, 2.6, 11.9), v(19.0, 1.35, 7.6), 40.0], [2.2, v(16.4, 2.3, 11.4), v(18.8, 1.2, 7.9), 36.0]]},
-		{"id": "stakes", "len": 2.2, "stage": Heroes.Stakes, "grade": &"warm", "sun": [-26, 17], "gobo": [6.0, 1.3], "clear": [[0, -9, 5.5], [0.5, -5, 3.5]], "handheld": 0.2, "dof": 0.06, "depth": 1.6,
+		{"id": "stakes", "len": 2.2, "stage": Heroes.Stakes, "grade": &"warm", "sun": [-26, 17], "gobo": [6.0, 1.3], "clear": [[0, -9, 5.5], [0.5, -5, 3.5]], "handheld": 0.2, "dof": 0.04, "depth": 2.8,
 			"cam": [[0, v(-1.2, 1.35, -4.2), v(0.6, 1.2, -10), 42.0], [2.2, v(-0.5, 1.35, -4.6), v(1.6, 1.4, -10.8), 38.0]]},
 		{"id": "home", "len": 1.2, "stage": Oak.Home, "grade": &"morning", "sun": [55, 28], "handheld": 0.12, "dof": 0.0,
 			"cam": [[0, o(12, 78, 118), o(0, 98, 20), 52.0], [1.2, o(10.6, 79.4, 112.5), o(0, 99, 20), 52.0]]},

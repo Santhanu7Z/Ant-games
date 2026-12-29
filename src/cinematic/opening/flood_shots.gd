@@ -170,7 +170,7 @@ class Rescue extends Nest:
 		for i in 4:
 			var one = cast("soldier_fire")
 			cue(0.0, one.unarm)
-			one.at([-1.0, -1.9, -0.6, -1.7][i], [-31.2, -31.7, -32.5, -33.0][i], Vector3(1.4, 0, -28))
+			one.at([-0.9, -1.5, -0.5, -1.4][i], [-31.2, -31.7, -32.5, -33.0][i], Vector3(1.4, 0, -28))
 			act(0.1 * i, one, &"mourn")
 			mood(0.0, one, &"sad")
 		# She counts who is on the hill, then looks back at the water.

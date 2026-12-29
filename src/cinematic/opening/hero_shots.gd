@@ -38,7 +38,6 @@ class Stakes extends Stage:
 		for t in [0.5, 1.4]:
 			sound(t, &"hit", there, -4.0)
 		focus(0.0, actors[2])
-		focus(0.7, there)
 
 	func update(t: float, _dt: float) -> void:
 		marker.position.y = seq.terrain.height(PLOT.x + 2.9, PLOT.z - 2.3) + 0.55 - 0.28 * ramp(t, 0.45, 0.55) - 0.27 * ramp(t, 1.35, 1.45)
