@@ -50,6 +50,12 @@ func run(suite, scene_tree) -> void:
 	await _separation()
 	await _time_restored()
 	await _lock_camera()
+	await _step_ups()
+	await _apex()
+	await _landing()
+	await _recenter()
+	await _switching()
+	await _halting()
 	await _vitals()
 	for species: StringName in Species.DATA:
 		await _hunt(species)
@@ -536,6 +542,190 @@ func _lock_camera() -> void:
 	t.check(is_equal_approx(pip.yaw, settled + 1.0), "the player's own look overrides it")
 	var one: float = pip.pivot.lock_yaw(PI, Vector3.ZERO, Vector3(0.3, 0, 0.3), 0.016)
 	t.check(one == PI, "a foe underfoot does not whip the view")
+	beast.free()
+	pip.free()
+
+func _block(at: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = size
+	body.add_child(shape)
+	body.position = at
+	arena.add_child(body)
+	return body
+
+## Run Pip forward (-z) into a block whose near face is 1 cm ahead. Returns his
+## position after a second.
+func _run_at(height: float, ceiling: float = 0.0, assist: float = 0.22) -> Vector3:
+	var pip = await _ready_pip()
+	pip.step_height = assist
+	var things := [_block(FIELD + Vector3(0, height * 0.5, -4.0), Vector3(4, height, 6.0))]
+	if ceiling > 0.0:
+		things.append(_block(FIELD + Vector3(0, ceiling + 0.25, -4.0), Vector3(4, 0.5, 6.0)))
+	await _wait(0.1)
+	Input.action_press(&"move_forward")
+	await _wait(0.9)
+	Input.action_release(&"move_forward")
+	var at: Vector3 = pip.position - FIELD
+	pip.free()
+	for thing in things:
+		thing.free()
+	return at
+
+func _step_ups() -> void:
+	for height in [0.12, 0.18, 0.22]:
+		var at := await _run_at(height)
+		t.check(at.z < -1.8 and absf(at.y - height) < 0.04, "runs up a %.2f cm ledge (z %.2f, y %.2f)" % [height, at.z, at.y])
+	var bare := await _run_at(0.18, 0.0, 0.0)
+	t.check(bare.z > -1.1 and bare.y < 0.1, "without the assist that ledge stops him (z %.2f)" % bare.z)
+	for height in [0.3, 0.45]:
+		var at := await _run_at(height)
+		t.check(at.z > -1.1 and at.y < 0.1, "a %.2f cm wall stops him (z %.2f, y %.2f)" % [height, at.z, at.y])
+	var low := await _run_at(0.18, 1.45)
+	t.check(low.z > -1.1 and low.y < 0.1, "no step without headroom (z %.2f, y %.2f)" % [low.z, low.y])
+	var pip = await _ready_pip()
+	var beast := _dummy(FIELD + Vector3(0, 0, -1.6), FIELD)
+	Input.action_press(&"move_forward")
+	var highest := 0.0
+	for i in 60:
+		await tree.physics_frame
+		highest = maxf(highest, pip.position.y - FIELD.y)
+	Input.action_release(&"move_forward")
+	t.check(highest < 0.1, "he does not step up onto a creature (%.2f)" % highest)
+	beast.free()
+	pip.free()
+
+## Jump and return the gravity felt while rising fast and near the top.
+func _jump_pulls(hold: bool) -> Dictionary:
+	var pip = await _ready_pip()
+	Input.action_press(&"jump")
+	pip.set("_buffered", 0.1)
+	var seen := {}
+	var was := 0.0
+	for i in 90:
+		await tree.physics_frame
+		var now: float = pip.velocity.y
+		if not hold and i == 1:
+			Input.action_release(&"jump")
+		if i > 2 and not pip.is_on_floor():
+			var pull := (was - now) * 60.0
+			if was > 2.0 and now > 2.0:
+				seen.rise = pull
+			elif absf(was) < 0.5 and absf(now) < 0.5:
+				seen.apex = pull
+		was = now
+	Input.action_release(&"jump")
+	pip.free()
+	return seen
+
+func _apex() -> void:
+	var held := await _jump_pulls(true)
+	t.check(held.has("apex") and held.apex < held.rise * 0.7, "a held jump floats at the top (%.1f against %.1f)" % [held.get("apex", -1.0), held.get("rise", -1.0)])
+	var tapped := await _jump_pulls(false)
+	t.check(tapped.has("apex") and tapped.apex > held.apex * 2.0, "a released one does not (%.1f)" % tapped.get("apex", -1.0))
+
+func _landing() -> void:
+	var impacts := {}
+	var dips := {}
+	for drop in [0.8, 4.0]:
+		var pip = await _ready_pip()
+		var heard: Array = []
+		pip.landed.connect(func(speed): heard.append(speed))
+		pip.position.y += drop
+		await _until(func() -> bool: return heard.size() > 0, 2.0)
+		impacts[drop] = heard[0] if heard else 0.0
+		dips[drop] = pip.pivot.get("_dip")
+		t.check(heard.size() == 1 and pip.get("_hold") <= 0.0, "a %.1f cm drop lands once, with no hit-stop" % drop)
+		await _wait(0.8)
+		t.check(pip.pivot.get("_dip") == 0.0 and absf(pip.camera.v_offset) < 0.001, "and the view settles")
+		pip.free()
+	t.check(impacts[4.0] > impacts[0.8], "a longer fall lands harder (%.1f, %.1f)" % [impacts[0.8], impacts[4.0]])
+	t.check(dips[0.8] == 0.0 and dips[4.0] > 0.0, "only the big drop dips the camera")
+
+func _recenter() -> void:
+	var pip = await _ready_pip()
+	pip.face(Vector3.RIGHT)
+	pip.yaw = 2.0
+	pip.pitch = -0.7
+	t.check(not pip.toggle_lock() and not pip.locked_on(), "nothing to lock: no lock")
+	await _wait(0.1)
+	var part: float = absf(angle_difference(pip.yaw, pip.visual.rotation.y))
+	t.check(part > 0.1, "the camera eases rather than cuts")
+	await _wait(0.8)
+	t.check(absf(angle_difference(pip.yaw, pip.visual.rotation.y)) < 0.02 and absf(pip.pitch + 0.16) < 0.02, "and ends behind Pip, level")
+	pip.yaw = 2.0
+	pip.toggle_lock()
+	pip.call("_look", Vector2(0.05, 0.0))
+	var mine: float = pip.yaw
+	await _wait(0.3)
+	t.check(is_equal_approx(pip.yaw, mine), "the player's look cancels it")
+	pip.free()
+
+func _switching() -> void:
+	var pip = await _ready_pip()
+	t.check(not pip.switch_lock(1), "no switching without a lock")
+	var middle := _dummy(FIELD + Vector3(0, 0, -3.0), FIELD)
+	pip.toggle_lock()
+	t.check(not pip.switch_lock(1) and pip.focus_target() == middle, "one foe: the lock stays put")
+	var right := _dummy(FIELD + Vector3(3.0, 0, -3.0), FIELD)
+	var left := _dummy(FIELD + Vector3(-3.5, 0, -3.0), FIELD)
+	var away := _dummy(FIELD + Vector3(0, 0, -20.0), FIELD)
+	t.check(pip.switch_lock(1) and pip.focus_target() == right, "+1 takes the foe to the right")
+	t.check(pip.switch_lock(-1) and pip.focus_target() == middle, "-1 comes back")
+	t.check(pip.switch_lock(-1) and pip.focus_target() == left, "-1 again goes left")
+	t.check(pip.switch_lock(-1) and pip.focus_target() == right, "and round past the end")
+	t.check(pip.focus_target() != away and pip.locked_on(), "out of range is never picked")
+	for pair in [[KEY_BRACKETRIGHT, left], [KEY_BRACKETLEFT, right]]:
+		var key := InputEventKey.new()
+		key.physical_keycode = pair[0]
+		key.pressed = true
+		pip.call("_unhandled_input", key)
+		t.check(pip.focus_target() == pair[1], "bracket keys switch")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	pip.call("_unhandled_input", wheel)
+	t.check(pip.focus_target() == left, "so does the wheel")
+	pip.switch_lock(1)  # middle
+	await _wait(0.1)
+	Input.action_press(&"look_right", 1.0)
+	await _wait(0.4)
+	t.check(pip.focus_target() == right, "a stick flick switches once, however long it is held")
+	Input.action_release(&"look_right")
+	await _wait(0.1)
+	Input.action_press(&"look_left", 1.0)
+	await _wait(0.1)
+	Input.action_release(&"look_left")
+	t.check(pip.focus_target() == middle and pip.locked_on(), "released, it can flick again")
+	for beast in [middle, right, left, away]:
+		beast.free()
+	pip.free()
+
+func _halting() -> void:
+	var pip = await _ready_pip()
+	var beast := _dummy(FIELD + Vector3(0, 0, -3.0), FIELD)
+	pip.toggle_lock()
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await _wait(0.2)
+	t.check(pip.sprinting and pip.locked_on(), "running, locked on")
+	pip.set("_buffered", 0.13)
+	pip.sneaking = true
+	pip.can_move = false
+	t.check(pip.get("_buffered") == 0.0 and not pip.sprinting and not pip.sneaking and not pip.locked_on(), "losing control clears jump, sprint, sneak and lock at once")
+	await _wait(0.2)
+	pip.can_move = true
+	Input.action_release(&"move_forward")
+	Input.action_release(&"sprint")
+	await _wait(0.1)
+	t.check(pip.position.y - FIELD.y < 0.05 and not pip.locked_on(), "and nothing fires when control returns")
+	pip.apply_xp(100)
+	pip.staff.press()
+	pip.staff.tick(0.4, true)
+	t.check(pip.staff.act == Staff.Act.CHARGE, "charging a blow")
+	pip.can_move = false
+	t.check(pip.staff.act == Staff.Act.FREE, "a held charge is dropped, not loosed")
 	beast.free()
 	pip.free()
 

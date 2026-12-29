@@ -1,5 +1,13 @@
 # combat-designer
 
+## Claude · traversal and camera feel (`claude/traversal-camera-feel`, from df1380d)
+- **Step-up:** `Player.step_height` 0.22 cm. Needs headroom, walkable ground, a top within the limit; never onto a creature. The model glides up over about 0.12 s.
+- **Jump:** while held, gravity eases to 55% when |vy| < 0.7. **Landing:** `landed(impact)` signal; dust above 4 cm/s, camera dip above 7.5 (more than a flat jump). No shake or hit-stop.
+- **Lock-on:** with nothing in range, Tab / right-stick click swings the view behind Pip. While locked, `switch_lock(±1)` on a sideways right-stick flick, `[` `]` or the wheel. **Sideways stick no longer turns the view while locked**; mouse and vertical stick still do.
+- **`can_move = false`** clears buffered jump, sprint, sneak, lock, recentring and a held charge.
+- **Tests:** full suite 537 checks, 0 failures; combat 201. Scale 0 problems. Ledges tested against box blocks only, not on the real garden's pebbles and roots. Not played by hand.
+- The pause menu's control list does not mention lock-on or switching (UI file, left alone).
+
 ## Claude · creature fight feel (`claude/creature-fight-feel`, from c274f90)
 - **Stagger:** `Hazard.stagger(impulse, duration)` is public; a shorter call never cuts a longer one short. A charged hit gives 1.0 s; a poise break 1.4 s.
 - **Openings:** a strike that does no harm (missed, or rolled through) adds 0.6 s to recovery.
