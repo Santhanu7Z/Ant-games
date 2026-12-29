@@ -18,6 +18,7 @@ var _speed := 1.0
 var _skin: ShaderMaterial
 var _eye: ShaderMaterial
 var _fur: ShaderMaterial
+var _contact
 
 func _ready() -> void:
 	var data: Dictionary = Species.of(species)
@@ -39,6 +40,11 @@ func _ready() -> void:
 		bend.chain = data.chain
 		bend.subject = self
 		skeleton.add_child(bend)
+	if data.has("rests"):
+		_contact = preload("res://src/combat/contact_shade.gd").new()
+		_contact.skeleton = skeleton
+		_contact.points = data.rests
+		add_child(_contact)
 	play(&"idle")
 
 func _material(label: String, stem: String, data: Dictionary) -> ShaderMaterial:
@@ -56,6 +62,7 @@ func _material(label: String, stem: String, data: Dictionary) -> ShaderMaterial:
 		mat.set_shader_parameter("hair", label == "hair")
 		if label == "eye":
 			_eye = mat
+			mat.set_shader_parameter("dead_dark", data.get("dead_eye", 0.0))
 	_mats.append(mat)
 	return mat
 
@@ -120,6 +127,8 @@ func _process(delta: float) -> void:
 	if _dull != want and _eye:
 		_dull = move_toward(_dull, want, delta * (0.8 if want > 0.0 else 9.0))
 		_eye.set_shader_parameter("dull", _dull)
+		if _contact:
+			_contact.amount = _dull
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta * 6.0)
 		for mat in _mats:
@@ -133,6 +142,8 @@ func pose(spec: String) -> void:
 	_dull = 1.0 if parts[0] == "death" else 0.0
 	if _eye:
 		_eye.set_shader_parameter("dull", _dull)
+		if _contact:
+			_contact.amount = _dull
 	player.seek(float(parts[1]), true)
 	player.speed_scale = 0.0
 	_speed = 0.0

@@ -6,6 +6,8 @@ signal finished(action: StringName)
 
 const LOOPS: Array[StringName] = [&"talk", &"carry", &"sit", &"mourn", &"celebrate", &"drive", &"pull"]
 const SHOTS: Array[StringName] = [&"wave", &"point", &"cheer", &"attack", &"attack2", &"hurt", &"dodge", &"fall"]
+## Only some exports have these; each is offered when its clip is there.
+const ROLLS: Array[StringName] = [&"roll_forward", &"roll_back"]
 ## Actions that may play on the arms alone while the legs keep walking.
 const UPPER: Array[StringName] = [&"talk", &"carry", &"wave", &"point", &"cheer", &"attack", &"attack2", &"hurt", &"pull"]
 const PICKS := ["act_up", "act_low"]
@@ -28,12 +30,15 @@ var _upper := 0.0
 var _lower := 0.0
 var _left := 0.0
 var _has_free := false
+var _shots: Array[StringName] = []
 
 func setup(player: AnimationPlayer, skeleton: Skeleton3D, info: Dictionary) -> void:
 	_player = player
 	_stride = info.stride
 	_tempo = info.get("tempo", 1.0)
 	_has_free = player.has_animation(&"free_idle")
+	_shots = SHOTS.duplicate()
+	_shots.append_array(ROLLS.filter(func(n): return player.has_animation(n)))
 	var root := AnimationNodeBlendTree.new()
 	_clip(root, "idle", &"idle")
 	_clip(root, "walk", &"walk")
@@ -61,7 +66,7 @@ func setup(player: AnimationPlayer, skeleton: Skeleton3D, info: Dictionary) -> v
 	# A node can feed only one input, so the arms and the legs each get their own copy of the action list.
 	for id in PICKS:
 		var pick := AnimationNodeTransition.new()
-		var names := LOOPS + SHOTS
+		var names := LOOPS + _shots
 		pick.input_count = names.size()
 		pick.xfade_time = 0.16
 		root.add_node(id, pick)
@@ -104,14 +109,14 @@ func _mix(root: AnimationNodeBlendTree, id: String, a: String, b: String, bones:
 	root.connect_node(id, 1, b)
 
 func has_action(name: StringName) -> bool:
-	return name == &"idle" or name in LOOPS or name in SHOTS
+	return name == &"idle" or name in LOOPS or name in _shots
 
 func play(name: StringName) -> void:
 	if name == &"idle":
 		action = name
 		return
 	action = name
-	_left = _player.get_animation(name).length if name in SHOTS else INF
+	_left = _player.get_animation(name).length if name in _shots else INF
 	# The cart places the rider's origin on the seat immediately. Blending
 	# from a standing pose would leave the rider upright on top of the seat.
 	var mount := name == &"drive"

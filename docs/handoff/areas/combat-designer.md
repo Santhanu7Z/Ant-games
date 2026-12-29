@@ -1,15 +1,70 @@
 # combat-designer
 
+## Claude · creature fight feel (`claude/creature-fight-feel`, from c274f90)
+- **Stagger:** `Hazard.stagger(impulse, duration)` is public; a shorter call never cuts a longer one short. A charged hit gives 1.0 s; a poise break 1.4 s.
+- **Openings:** a strike that does no harm (missed, or rolled through) adds 0.6 s to recovery.
+- **Tell:** 0.42 s before impact for every species: a second, sharper hiss, a pale flash and a ground ring with dust (`telegraph` signal). Hiss pitch: spider 1.35, centipede 1.0, scorpion 0.72. Reacting about 0.24 s after it perfect-dodges, forward or back.
+- **Aim:** eases off, then locks no later than the tell; turning eases back in for 0.45 s after a blow or stagger. (It already locked at 70% of the wind-up before this.)
+- **Spacing:** living creatures push apart; a committed lunge keeps its line.
+- **Safety and camera:** `clear()` and leaving the tree end slow motion at time scale 1.0; stale restore timers are ignored. Lock-on eases the view off the shoulder; the player's own look overrides it for 1 s.
+- **Outside combat files:** `Audio.sfx` and `audio_director.gd` take an optional pitch.
+- **Tests:** full suite 500 checks, 0 failures; combat 164. Scale 0 problems. The ring was rendered once. Not played by hand: hiss pitches, camera feel and difficulty (longer openings make fights easier).
+
+## Claude · rolls and combat feel (`claude/combat-feel-rolls`, from 488bbb8)
+- **Rolls** (`staff.gd` `ROLLS`): forward 0.50 s, safe 0.04-0.34; backward 0.46 s, safe 0.02-0.28. Holding away from the threat (or from Pip's facing) rolls back and keeps facing it; anything else, including no input, rolls forward. **A neutral dodge used to step back; it now rolls forward.**
+- **Counter:** attack during a roll fires from 64% of it (cost 5, power 1.35, lunge).
+- **Perfect dodge:** a strike landing inside the safe window on a creature that had Pip in reach refunds 16 stamina, gives 0.14 s of slow motion, a pale flash, and x1.6 on the next attack within 1.4 s.
+- **Impact:** hit-stop 40 / 55 / 65 ms (light, finisher, heavy), clamped at 65; micro push-in; a charged blow shoves a living creature and breaks its wind-up.
+- **Focus:** Tab or right-stick click locks on (9 cm). Unlocked, a hunter within 5 cm sets which way counts as "back".
+- **Clips:** `roll_forward`, `roll_back` in `tools/assets/characters/clips.py`. **Not baked into the GLBs**; until then `ant_life.gd` `apply_tumble` poses the roll. Baked in a scratch copy of Pip: combat suite passes, joints within 6 mm of the floor. `ROLL_LIFT` was measured on Pip only.
+- `_stagger` uses `hazard.gd`'s private `_push` and `_enter`; give it a public method when that file is next open.
+- **Tests:** 460 checks, 0 failures; scale 180 models, 0 problems. Headless only: slow motion, shake, flash and lock-on have not been played by hand.
+
 ## State
 - Astra, 26 December: a successful dodge now discards the previous swing's remaining forward impulse. Both light and heavy cancellations previously pulled Pip back into reach after the dodge. Seven regression checks cover movement, unlock level and rejected cancellation in `tests/suites/combat.gd`.
 - Recovered Claude's round-two scorpion textures, shader changes and creature generator edits from autosave `05dbdb8`. Round two still needs visual review.
 - Player, camera, staff combat, creature senses, AI and progression work; `tests/suites/combat.gd` covers them. Jump, staff reach and camera range follow `docs/SCALE.md`.
 - Scorpion, wolf spider and centipede: sculpted, rigged, ten baked clips each, all with final 2048 maps.
 - Checked only in a throwaway merge with `agent/character-artist`: a fight with the new Pip works from the follow camera. This branch still shows the old primitive Pip.
-- Judge round 2: five of eight frames pass; see below. Spider and centipede not submitted yet.
+- Scorpion passed in round 3. Spider death and centipede still have failing frames; see the 28 December round.
 
-## Next
-1. Spider round 2 (c0000d13) is with the judge. Centipede (b0a520b2) is reworked but its frames are not rendered yet: do that, then submit it for round 1.
+## DONE
+- Scorpion: unchanged (`scorpion.glb` md5 b913982c); death and face re-rendered, both passed.
+- Spider death: legs solved against both side cameras so they show gaps; head propped, dark glossy dead eyes, wider contact shade.
+- Centipede: antennae clear of the eyes, S-curve and leg wave, higher threat rear, parted forcipules, tapered cuffed legs with bristles, belly plates, pitted head, less gloss, belly-up death.
+- Tests 0 failures, 0 script errors. Scale 0 problems, 0 unlisted (added Pip's `Hair`, unlisted before this work).
+
+## IN PROGRESS
+- Spider death: left and right views still fail.
+- Centipede: face, walk and death still fail.
+- Not merged: the judge rule needs every frame to pass.
+
+## NEXT STEP
+1. Spider death left and right: moving legs alone has not been enough from two opposite cameras. Change the body pose too: roll and prop the head toward a camera so both main eyes sit in one furred face, and give the near legs two or three separate arcs.
+2. Centipede face: sink the small eye beads into sockets under a continuous brow ridge; break up the gloss on the forcipules. The right antenna has a dark cross-hatched patch, cause unknown (still there without feeler hairs).
+3. Centipede walk: the near legs still read as identical smooth rods with bead joints at this distance; the taper, cuffs and bristles are too small to show. Exaggerate them.
+4. Centipede death: spread the tail legs into a loose uneven curl and roll the head until a dull eye shows.
+
+## Judge: 28 December, final (independent, stills only, no judge-chosen angles)
+Order: colour / materials / form / depth / clean / character / identity / craft.
+
+| Frame | Scores |
+|---|---|
+| spider death left | 8 8 7 8 7 7 8 8, fail |
+| spider death right | 8 9 7 8 7 7 8 8, fail |
+| spider death top front | 8 9 8 8 8 8 8 9, narrow |
+| centipede threat | 8 8 8 8 8 8 8 8 |
+| centipede face | 8 7 7 8 8 8 8 7, fail |
+| centipede flank | 9 8 8 8 8 8 9 8 |
+| centipede walk | 9 8 7 8 8 8 8 7, fail |
+| centipede death | 8 7 7 8 7 7 8 7, fail |
+| centipede with Pip | 8 8 8 8 8 8 9 8 |
+| scorpion death | 8 8 8 8 8 8 8 8 |
+| scorpion face | 8 9 8 8 8 9 8 9 |
+
+Walk has swung between pass and fail across runs; expect one point of judge variance.
+The spider rows are from the run before the last centipede edit; the spider did not change after it.
+The centipede death is viewed from (5, 4, -3.5) looking at (0, 0.2, 1) at 1.55 s, the side that shows the belly.
 
 ## Judge: scorpion PASS (round 3, b3653ea, scorpion.glb md5 b913982c)
 Order: colour / materials / form / depth / clean / character / identity / craft.
@@ -41,6 +96,24 @@ Standard views: with Pip, quarter, face, rear, wind-up, strike from both sides, 
 
 Required: in the threat, jaws apart and down with fangs in profile, eyes and brows clear, bare jaw dark; in death, legs in an uneven curl crossing over a visible belly, one fallen open, a dulled eye showing. Polish: finer tufted fur with worn patches; a broken red to pale border on the abdomen. All done for round 2.
 Keep: the face, green eyes, banded legs, rim light on the fur, feet, the airborne pounce.
+
+## Judge: wolf spider round 2 (93bd4fb, md5 c0000d13): FAIL on the death pose only
+| Frame | Scores |
+|---|---|
+| with Pip | 8 9 8 8 8 9 8 9 |
+| quarter | 8 9 8 8 8 8 8 9 |
+| face | 9 9 9 8 8 9 9 9 |
+| rear | 9 9 8 8 8 8 8 9 |
+| wind-up | 8 9 8 8 8 9 8 9 |
+| strike, both sides | 8 throughout |
+| front threat | 9 9 8 8 8 9 9 9 |
+| threat, further back | 9 9 8 8 8 8 9 9 |
+| death left | 8 7 7 8 6 7 8 7, fail |
+| death right | 7 7 6 7 6 6 8 7, fail |
+
+Required: dead eyes stay dark and wet under a thin film, small eyes black; the body and two knees press into the soil. Polish: front legs aside so face and belly show; fang tips inward or the belly edge darker, so the far threat does not grin.
+Measured cause: the pose was tilted, abdomen 0.46 under the ground and the front legs 0.5 above it. Corrected.
+Keep: the threat, the fur, the deep red jaws, the open rear leg.
 
 ## How it fits together
 - `src/player.gd` moves Pip; `src/combat/staff.gd` decides swings, dodge, flinch; `follow_camera.gd` is the camera rig. `player.apply_xp(total)` sets level from `progression.gd`.

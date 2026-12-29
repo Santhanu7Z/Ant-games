@@ -29,10 +29,10 @@ static func ambience(id: StringName, fade: float = 2.0) -> void:
 		node.play_ambience(id, fade)
 
 ## Play a one-shot; pass a world position (Vector3) for positional sound.
-static func sfx(id: StringName, at: Variant = null, volume_db: float = 0.0) -> void:
+static func sfx(id: StringName, at: Variant = null, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	var node = _get_director()
 	if node:
-		node.play_sfx(id, at, volume_db)
+		node.play_sfx(id, at, volume_db, pitch)
 
 ## Attach a looping effect (`cart_roll`) to a Node3D. Returns the player so its owner can
 ## drive `volume_db` and `pitch_scale`, or null when silent. It is freed with its parent.

@@ -45,6 +45,13 @@ def lag(key):
     return next((v for k, v in LAG.items() if key.startswith(k)), 0.0)
 
 
+# Extra hip height through each roll (forward -1, back +1), at even steps of u:
+# just what keeps Pip's joints above the floor, measured on his baked clips.
+ROLL_LIFT = {
+    -1: [0, 0, .01, .04, .09, .18, .31, .29, .25, .14, .04, .03, .01, 0, 0, 0, 0, 0, 0, 0, 0],
+    1: [0, 0, 0, 0, 0, .01, .04, .03, .11, .23, .27, .32, .21, .07, .02, 0, 0, 0, 0, 0, 0],
+}
+
 class Clips:
     def __init__(self, style, prop=True):
         self.y = dict(STYLE, **style)
@@ -393,6 +400,8 @@ class Clips:
     # -- one-shots -------------------------------------------------------
     def keyed(self, keys, seconds):
         """Interpolates pose overrides; heads, lower arms and antennae trail slightly behind."""
+        if callable(keys):
+            return keys  # already a continuous function of 0..1
         base = self.base()
         full, cur = [], dict(base)
         for t, over in keys:
@@ -524,6 +533,42 @@ class Clips:
         return [(0, {}), (0.10, dict(tuck, **{"+hips": (0, -0.17, 0.0), "+hips_r": (-22, 0, 0), "+chest": (-26, 0, 0), "+head": (22, 0, 0), "+foot_r": (0, 0, -0.16), "+foot_l": (0, 0.03, 0.22), "foot_l_a": (-40, 0)})),
                 (0.30, {"+hips": (0, -0.19, 0.0), "+foot_r": (0, 0, -0.12)}), (0.50, None)]
 
+    def _roll(self, way):
+        """A full tuck roll, continuous so the turn never stalls on a key. way: -1 forward, +1 back.
+        The body is upright again by u = 0.8, ahead of the game's blend out of the clip."""
+        base = self.base()
+        staff = self.y["hold"] == "staff" and self.prop
+        # Staff crosswise in both upper hands, parallel to the axis of the turn.
+        arms = dict(arm_r=(0.10, -0.30, -0.62), arm_r_f=(0, 0, -1), arm_r_n=(0, -1, 0), arm_r_p=(1, -0.6, 0.3), arm_r_c=1.0, grip_r=0.95)
+        arms.update(dict(both=1.0, both_at=0.42, both_f=(0, 0, -1), grip_l=0.95, arm_l_p=(1, -0.8, 0.2)) if staff else
+                    dict(arm_l=(0.10, -0.30, -0.62), arm_l_f=(0, 0, -1), arm_l_n=(0, -1, 0), grip_l=0.8))
+        tucked = dict(arms, chest=(-34, 0, 0), neck=(-22, 0, 0), head=(-26, 0, 0),
+                      low_r=(0.05, -0.20, -0.55), low_l=(0.05, -0.20, -0.55),
+                      foot_r=(0.03, 0.24, -0.20), foot_l=(0.03, 0.24, -0.12), foot_r_a=(-20, -10), foot_l_a=(-20, -10),
+                      knee=(0.30, 0.2, -1), ant_r=(-55, 6), ant_l=(-55, 6))
+
+        def f(u):
+            curl = float(ease(u / 0.18) * (1 - ease((u - 0.62) / 0.34)))
+            turn = float(ease((u - 0.06) / 0.74))
+            p = dict(base)
+            for key, value in tucked.items():
+                v = np.asarray(base[key], float) * (1 - curl) + np.asarray(value, float) * curl
+                p[key] = float(v) if v.ndim == 0 else tuple(v)
+            table = ROLL_LIFT[way]
+            lift = float(np.interp(u, np.linspace(0.0, 1.0, len(table)), table))
+            p["hips"] = tuple(np.asarray(base["hips"], float) + (0, -0.20 * curl + lift, 0))
+            p["hips_r"] = (way * 360.0 * turn, 0, 0)
+            # Planted through the crouch, carried once the tuck has closed.
+            p["feet_c"] = float(ease((curl - 0.45) / 0.45))
+            return p
+        return f
+
+    def roll_forward(self):
+        return self._roll(-1)
+
+    def roll_back(self):
+        return self._roll(1)
+
     def fall(self):
         """Staggers, drops to the knees, then settles on its side. Holds the last frame."""
         limp = {"arm_l": (0.55, -0.45, -0.52), "arm_l_f": (0.2, -0.3, -1), "grip_l": 0.25, "low_r": (0.55, -0.45, -0.55), "low_l": (0.2, -0.5, -0.65), "ant_r": (-38, 20), "ant_l": (-30, 24),
@@ -538,4 +583,4 @@ class Clips:
 WALK_L, RUN_L, SPRINT_L = 0.98, 1.85, 2.35
 
 LOOPS = dict(idle=None, walk=1.0, run=1.0, sprint=1.0, jump=1.0, talk=2.6, carry=3.0, pull=3.0, sit=3.2, drive=1.6, mourn=4.2, celebrate=1.1)
-SHOTS = dict(wave=1.75, point=2.0, cheer=1.70, attack=0.72, attack2=0.70, hurt=0.62, dodge=0.50, fall=1.5)
+SHOTS = dict(wave=1.75, point=2.0, cheer=1.70, attack=0.72, attack2=0.70, hurt=0.62, dodge=0.50, roll_forward=0.50, roll_back=0.46, fall=1.5)

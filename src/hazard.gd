@@ -14,6 +14,16 @@ enum State { PATROL, NOTICE, STALK, WINDUP, STRIKE, RECOVER, STAGGER, RETURN, DE
 signal caught  ## this creature brought the target down
 signal slain(species: StringName)
 signal state_changed(state: int)
+signal telegraph  ## the blow lands TELL_LEAD seconds from now
+
+## Every species gives its tell this long before the blow: a reaction of about
+## 0.15 to 0.35 s then puts a roll's safe window over the impact.
+const TELL_LEAD := 0.42
+const BROKEN_STAGGER := 1.4    ## seconds, when poise breaks
+const MISS_OPENING := 0.6      ## extra recovery after a strike that hit nothing
+const SETTLE_TIME := 0.45      ## turning eases back in after a blow or a stagger
+const SEPARATION := 5.0        ## how hard two creatures push apart, per unit of overlap
+const SEPARATION_SPEED := 3.0
 
 @export var species: StringName = &"scorpion"
 var origin: Vector3
@@ -38,6 +48,11 @@ var _hold := 0.0
 var _push := Vector3.ZERO
 var _circle := 1.0
 var _felled := false
+var _told := false
+var _missed := false
+var _recover_for := 0.0
+var _stagger_for := 0.0
+var _settling := 0.0
 var _legacy := -1.0
 var _age := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -94,6 +109,7 @@ func _physics_process(delta: float) -> void:
 		return
 	clock += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
+	_settling = maxf(0.0, _settling - delta)
 	_poise = maxf(0.0, _poise - delta * data.poise * 0.25)
 	if state in [State.PATROL, State.NOTICE, State.STALK, State.RETURN]:
 		_sense(delta)
@@ -105,10 +121,12 @@ func _physics_process(delta: float) -> void:
 		State.WINDUP: _windup()
 		State.STRIKE: wish = _strike()
 		State.RECOVER:
-			if clock >= data.recover:
+			if clock >= _recover_for:
+				_settling = SETTLE_TIME
 				_enter(State.STALK)
 		State.STAGGER:
-			if clock >= 1.4:
+			if clock >= _stagger_for:
+				_settling = SETTLE_TIME
 				_enter(State.STALK)
 		State.RETURN: wish = _return()
 		State.DEAD:
@@ -130,16 +148,19 @@ func _enter(next: int) -> void:
 			_lost = 0.0
 			_circle = 1.0 if _rng.randf() > 0.5 else -1.0
 		State.WINDUP:
+			_told = false
 			model.play(&"windup", data.windup, 1.0, 0.12)
-			Audio.sfx(&"creature_hiss", global_position)
+			Audio.sfx(&"creature_hiss", global_position, -3.0, data.voice)
 		State.STRIKE:
 			_struck = false
+			_missed = true
 			model.play(&"strike", data.strike, 1.0, 0.04)
 		State.RECOVER:
+			_recover_for = data.recover + (MISS_OPENING if _missed else 0.0)
 			_cooldown = data.pause
-			model.play(&"recover", data.recover, 1.0, 0.08)
+			model.play(&"recover", _recover_for, 1.0, 0.08)
 		State.STAGGER:
-			model.play(&"stagger", 1.4, 1.0, 0.06)
+			model.play(&"stagger", _stagger_for, 1.0, 0.06)
 		State.RETURN:
 			_goal = origin
 		State.PATROL:
@@ -224,11 +245,30 @@ func _should_give_up() -> bool:
 	return awareness <= 0.0 or _lost > 5.0 or out > data.leash \
 		or (is_instance_valid(target) and Species.in_home(target.global_position))
 
+## Seconds into the wind-up after which the aim cannot change: never later than the tell.
+func commit_time() -> float:
+	return minf(data.windup * 0.7, tell_time())
+
+func tell_time() -> float:
+	return maxf(0.0, data.windup + data.impact - TELL_LEAD)
+
 func _windup() -> void:
-	if _target_active() and clock < data.windup * 0.7:  # then the aim is committed
-		_face(_to_target())
+	var committed := commit_time()
+	if _target_active() and clock < committed:
+		# The aim slows as it settles, so a late sidestep is not snapped after.
+		_face(_to_target(), clampf((committed - clock) / 0.2, 0.3, 1.0))
+	if not _told and clock >= tell_time():
+		_tell()
 	if clock >= data.windup:
 		_enter(State.STRIKE)
+
+## The warning a player can dodge by: a sharper hiss, a pale flash, kicked dust.
+func _tell() -> void:
+	_told = true
+	Audio.sfx(&"creature_hiss", global_position, 2.0, data.voice * 1.3)
+	model.flash(0.55)
+	Effects.tell(self, global_position + _heading * data.radius, data.radius)
+	telegraph.emit()
 
 func _strike() -> float:
 	if not _struck and clock >= data.impact:
@@ -253,12 +293,16 @@ func _connect() -> void:
 	if absf(target.global_position.y - global_position.y) > 1.5:
 		return
 	if not target.has_method("take_damage"):
+		_missed = false
 		caught.emit()
 		return
 	_felled = false
 	if target.has_signal("defeated"):
 		target.connect("defeated", _on_felled, CONNECT_ONE_SHOT)
+	var before: Variant = target.get("health")
 	target.take_damage(data.damage, global_position - _heading * 0.5)
+	# A roll through the blow takes no harm, and counts as a miss.
+	_missed = before is float and float(target.get("health")) >= float(before)
 	if target.has_signal("defeated") and target.is_connected("defeated", _on_felled):
 		target.disconnect("defeated", _on_felled)
 	hold(0.07)
@@ -285,11 +329,12 @@ func _return() -> float:
 func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
-func _face(direction: Vector3) -> void:
+func _face(direction: Vector3, scale_turn: float = 1.0) -> void:
 	direction = _flat(direction)
 	if direction.length() < 0.05:
 		return
-	var step: float = data.turn * get_physics_process_delta_time()
+	var settled := 1.0 - 0.75 * (_settling / SETTLE_TIME)
+	var step: float = data.turn * scale_turn * settled * get_physics_process_delta_time()
 	var angle := _heading.signed_angle_to(direction, Vector3.UP)
 	_heading = _heading.rotated(Vector3.UP, clampf(angle, -step, step)).normalized()
 
@@ -307,6 +352,8 @@ func _travel(wish: float, delta: float) -> void:
 				_face(to_goal)
 			move = (to_goal.normalized() if circling else _heading) * _speed
 	move += _push
+	if state != State.STRIKE:  # a committed lunge keeps its line
+		move += _apart()
 	_push = _push.move_toward(Vector3.ZERO, delta * 18.0)
 	if move.length_squared() > 0.0001:
 		var before := global_position
@@ -319,6 +366,22 @@ func _travel(wish: float, delta: float) -> void:
 	_settle(delta)
 	if state in [State.PATROL, State.STALK, State.RETURN]:
 		model.locomote(_speed)
+
+## Push out of any other living creature, so two never stand in one spot.
+func _apart() -> Vector3:
+	var away := Vector3.ZERO
+	for other in get_tree().get_nodes_in_group(&"creatures"):
+		if other == self or not other.can_be_hit():
+			continue
+		var gap := _flat(global_position - other.global_position)
+		var room: float = data.radius + other.body_radius()
+		var overlap := room - gap.length()
+		if overlap <= 0.0:
+			continue
+		if gap.length() < 0.01:  # exactly on top: the two go opposite ways
+			gap = Vector3.RIGHT if get_instance_id() > other.get_instance_id() else Vector3.LEFT
+		away += gap.normalized() * overlap * SEPARATION
+	return away.limit_length(SEPARATION_SPEED)
 
 ## Rest on the ground and lean with its slope.
 func _settle(delta: float) -> void:
@@ -333,6 +396,19 @@ func _settle(delta: float) -> void:
 	global_basis = Basis(global_basis.get_rotation_quaternion().slerp(want.get_rotation_quaternion(), 1.0 - exp(-delta * 16.0)))
 
 # --- being hit ---
+## Knock it off balance: it slides by impulse and can do nothing for duration
+## seconds. A shorter stagger never cuts a longer one short.
+func stagger(impulse: Vector3, duration: float) -> bool:
+	if not can_be_hit() or duration <= 0.0:
+		return false
+	_push = _flat(impulse)
+	awareness = 1.0
+	if state == State.STAGGER and _stagger_for - clock >= duration:
+		return true
+	_stagger_for = duration
+	_enter(State.STAGGER)
+	return true
+
 ## Returns the damage dealt. Armour blunts weak blows; heavy ones break stance.
 func take_hit(amount: float, from: Vector3, heavy: bool = false) -> float:
 	if not can_be_hit() or _age - _legacy < 0.25:
@@ -355,7 +431,7 @@ func take_hit(amount: float, from: Vector3, heavy: bool = false) -> float:
 	_poise += dealt * (3.0 if heavy else 1.0)
 	if _poise >= data.poise and state != State.STAGGER:
 		_poise = 0.0
-		_enter(State.STAGGER)
+		stagger(_push, BROKEN_STAGGER)
 	elif state in [State.PATROL, State.NOTICE, State.RETURN]:
 		_enter(State.STALK)
 	elif state == State.STALK and dealt > amount * 0.5:
@@ -380,6 +456,8 @@ func hold(seconds: float) -> void:
 func revive() -> void:
 	health = max_health
 	awareness = 0.0
+	_settling = 0.0
+	_push = Vector3.ZERO
 	collision_layer = 2
 	global_position = origin
 	model.position = Vector3.ZERO

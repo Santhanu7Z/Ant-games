@@ -129,7 +129,7 @@ func stop_voice() -> void:
 	if _voice:
 		_voice.stop()
 
-func play_sfx(id: StringName, at: Variant, volume_db: float) -> void:
+func play_sfx(id: StringName, at: Variant, volume_db: float, pitch: float = 1.0) -> void:
 	if silent:
 		return
 	var options = Mix.variants(id)
@@ -140,11 +140,11 @@ func play_sfx(id: StringName, at: Variant, volume_db: float) -> void:
 		return
 	_last_time[id] = now
 	if not is_node_ready():
-		_queue.append(_start_sfx.bind(id, options, at, volume_db))
+		_queue.append(_start_sfx.bind(id, options, at, volume_db, pitch))
 	else:
-		_start_sfx(id, options, at, volume_db)
+		_start_sfx(id, options, at, volume_db, pitch)
 
-func _start_sfx(id: StringName, options: Array[AudioStream], at: Variant, volume_db: float) -> void:
+func _start_sfx(id: StringName, options: Array[AudioStream], at: Variant, volume_db: float, pitch: float = 1.0) -> void:
 	# Any variant except the one heard last.
 	var pick = randi() % options.size()
 	if options.size() > 1 and pick == _last_variant.get(id, -1):
@@ -157,7 +157,7 @@ func _start_sfx(id: StringName, options: Array[AudioStream], at: Variant, volume
 	var spread: float = PITCH.get(id, DEFAULT_PITCH)
 	player.stream = options[pick]
 	player.volume_db = volume_db
-	player.pitch_scale = 1.0 + randf_range(-spread, spread)
+	player.pitch_scale = pitch * (1.0 + randf_range(-spread, spread))
 	player.play()
 
 func loop_on(node: Node3D, id: StringName, volume_db: float) -> AudioStreamPlayer3D:

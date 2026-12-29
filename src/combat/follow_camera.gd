@@ -5,6 +5,13 @@ extends Node3D
 const HEIGHT := 1.17
 const NEAR := 4.2
 const FIGHT := 5.3
+## Lock-on framing: the foe sits this far off centre, so Pip does not hide it.
+const LOCK_SHOULDER := 0.24
+const LOCK_SLACK := 0.14       # no correction this close to the framed angle
+const LOCK_EASE := 4.0
+const LOCK_SPEED := 2.6        # most radians a second the lock may turn
+const LOCK_TOO_NEAR := 1.2     # inside this the bearing swings wildly: hold still
+const LOOK_REST := 1.0         # seconds the lock waits after the player looks
 
 var yaw: float = 0.0
 var pitch: float = -0.16
@@ -16,6 +23,8 @@ var _anchor := Vector3.INF
 var _length := NEAR
 var _trauma := 0.0
 var _clock := 0.0
+var _punch := 0.0
+var _looked := 0.0
 
 func setup(body: CollisionObject3D) -> void:
 	name = "LookYaw"
@@ -39,6 +48,7 @@ func setup(body: CollisionObject3D) -> void:
 	arm.add_child(camera)
 
 func turn(by: Vector2) -> void:
+	looked(by)
 	yaw = wrapf(yaw - by.x, -PI, PI)
 	pitch = clampf(pitch - by.y, -0.95, 0.28)
 	aim()
@@ -47,8 +57,33 @@ func aim() -> void:
 	rotation.y = yaw
 	arm.rotation.x = pitch
 
+## The player moved the view: their own look always wins over the lock.
+func looked(by: Vector2) -> void:
+	if by.length_squared() > 0.000001:
+		_looked = LOOK_REST
+
+## The yaw that keeps a locked foe framed, eased from the current one.
+func lock_yaw(current: float, from: Vector3, to: Vector3, delta: float) -> float:
+	_looked = maxf(0.0, _looked - delta)
+	var gap := Vector2(to.x - from.x, to.z - from.z)
+	if _looked > 0.0 or gap.length() < LOCK_TOO_NEAR:
+		return current
+	var bearing := atan2(-gap.x, -gap.y)
+	# Frame it over whichever shoulder the camera is already on.
+	var side := 1.0 if wrapf(current - bearing, -PI, PI) >= 0.0 else -1.0
+	var error := wrapf(bearing + side * LOCK_SHOULDER - current, -PI, PI)
+	if absf(error) <= LOCK_SLACK:
+		return current
+	error -= signf(error) * LOCK_SLACK
+	var step := clampf(error * (1.0 - exp(-delta * LOCK_EASE)), -LOCK_SPEED * delta, LOCK_SPEED * delta)
+	return wrapf(current + step, -PI, PI)
+
 func shake(amount: float) -> void:
 	_trauma = clampf(_trauma + amount, 0.0, 0.8)
+
+## A micro push-in on a heavy blow.
+func punch(amount: float) -> void:
+	_punch = clampf(maxf(_punch, amount), 0.0, 1.0)
 
 func follow(delta: float, speed: float, sprinting: bool) -> void:
 	aim()
@@ -73,4 +108,6 @@ func follow(delta: float, speed: float, sprinting: bool) -> void:
 	var force := _trauma * _trauma
 	camera.h_offset = force * 0.22 * sin(_clock * 71.0)
 	camera.v_offset = force * 0.18 * sin(_clock * 83.0 + 1.3)
+	_punch = maxf(0.0, _punch - delta * 7.0)
+	camera.position.z = -0.14 * _punch * _punch
 	camera.rotation.z = force * 0.05 * sin(_clock * 57.0 + 0.7)

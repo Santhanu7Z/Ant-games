@@ -23,6 +23,9 @@ var focused := false ## no blinking, during a strike or a dodge
 var target: Variant = null
 var step := 0.0 ## seconds to advance, fed by AntModel each frame
 var resting := 0.0 ## 1 closes the eyes (sleep, death)
+var rolling := false      ## a dodge roll is under way
+var tumble := -1.0        ## 0..1 through a hand-posed roll, else -1
+var tumble_back := false
 
 var _face := {"lid": 0.1, "slant": 0.0, "low": 0.0, "brow": 0.0, "tilt": 0.0, "cock": 0.0}
 var _shape_now := {}
@@ -76,6 +79,10 @@ func _process_modification() -> void:
 	if not info.rank:
 		_gaze(skeleton, delta)
 		_emote(skeleton, delta)
+	if tumble >= 0.0:
+		apply_tumble(skeleton, tumble, tumble_back)
+	if rolling or tumble >= 0.0:
+		_settle = true  # springs would whip through the floor mid-turn
 	if not _chains.is_empty():
 		_swing(skeleton, delta)
 
@@ -227,3 +234,71 @@ func _outside(p: Vector3, goal: Vector3, balls: Array, clear: float) -> Vector3:
 	var out: Vector3 = (goal - near[0]).normalized()
 	var short: float = clear - (p - goal).dot(out)
 	return p + out * short if short > 0.0 else p
+
+# --- the roll, for models exported without roll clips ---
+## Local pitch per bone at the tightest of the tuck: + swings a hanging limb
+## forward and leans an upright one back.
+const TUCK := {"chest": -0.75, "neck": -0.45, "head": -0.55, "leg1_r": 1.35, "leg1_l": 1.35, "leg2_r": -1.9, "leg2_l": -1.9,
+	"arm1_r": 0.55, "arm1_l": 0.55, "arm2_r": 1.3, "arm2_l": 1.3, "low1_r": 0.7, "low1_l": 0.7, "low2_r": 0.9, "low2_l": 0.9}
+## The staff runs along the hand's -z: a third of it behind the grip.
+const STAFF_AHEAD := 1.35
+const STAFF_BEHIND := 0.7
+const FLOOR_GAP := 0.03
+
+static func tuck_amount(progress: float) -> float:
+	return smoothstep(0.0, 0.2, progress) * (1.0 - smoothstep(0.72, 1.0, progress))
+
+## Tuck, hold the staff crosswise, turn a full circle about the middle of the
+## body, resting on the floor without going through it.
+func apply_tumble(sk: Skeleton3D, progress: float, backward: bool) -> void:
+	var curl := tuck_amount(progress)
+	for bone in TUCK:
+		var i := sk.find_bone(bone)
+		if i >= 0:
+			var goal := Quaternion(Vector3.RIGHT, TUCK[bone])
+			sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i).slerp(goal, curl))
+	var hand := sk.find_bone("hand_r")
+	if hand >= 0:
+		# Shaft across the body, so it turns with the roll instead of into the ground.
+		var above := sk.get_bone_global_pose(sk.get_bone_parent(hand)).basis.get_rotation_quaternion()
+		var across := above.inverse() * Quaternion(Vector3.UP, PI * 0.5)
+		sk.set_bone_pose_rotation(hand, sk.get_bone_pose_rotation(hand).slerp(across, curl))
+	var root := sk.find_bone("root")
+	var hips := sk.find_bone("hips")
+	if root < 0 or hips < 0:
+		return
+	var turn := TAU * smoothstep(0.08, 0.86, progress) * (1.0 if backward else -1.0)
+	var spin := Basis(Vector3.RIGHT, turn)
+	var rest := sk.get_bone_rest(root)
+	var start := Transform3D(rest.basis, rest.origin)
+	sk.set_bone_pose_rotation(root, rest.basis.get_rotation_quaternion())
+	sk.set_bone_pose_position(root, rest.origin)
+	var middle := sk.get_bone_global_pose(hips).origin
+	middle.y *= 0.95
+	var turned := Transform3D(spin, middle - spin * middle) * start
+	sk.set_bone_pose_rotation(root, turned.basis.get_rotation_quaternion())
+	sk.set_bone_pose_position(root, turned.origin)
+	# Up clear of the floor; and, as the legs fold, down to roll along it.
+	var lift := FLOOR_GAP - lowest_point(sk)
+	if lift < 0.0:
+		lift *= curl
+	sk.set_bone_pose_position(root, turned.origin + Vector3.UP * lift)
+
+## The lowest of the joints (padded for the flesh round them) and the staff's ends.
+func lowest_point(sk: Skeleton3D) -> float:
+	var size: float = float(info.get("height", 1.47)) / 1.47
+	var low := INF
+	for i in sk.get_bone_count():
+		var bone := sk.get_bone_name(i)
+		var pad := 0.26 if bone == "head" else (0.16 if bone in ["hips", "chest"] else 0.03)
+		if bone == "root" or bone.begins_with("tail") or bone.begins_with("cape"):
+			continue  # cloth follows its springs; the root is a marker at the feet
+		low = minf(low, sk.get_bone_global_pose(i).origin.y - pad * size)
+	for b in _balls:
+		low = minf(low, (sk.get_bone_global_pose(b.bone) * (b.at as Vector3)).y - b.r)
+	var hand := sk.find_bone("hand_r")
+	if hand >= 0 and info.get("hold") == "staff":
+		var grip := sk.get_bone_global_pose(hand)
+		for along in [-STAFF_AHEAD, STAFF_BEHIND]:
+			low = minf(low, (grip * Vector3(0, 0, along * size)).y - 0.04)
+	return low
