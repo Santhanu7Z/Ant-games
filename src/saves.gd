@@ -48,5 +48,5 @@ static func listed(dir: String = DIR) -> Array:
 		if dir == DIR and path == latest(dir):
 			path = Campaign.SAVE_PATH
 		if campaign.load_campaign(path) and campaign.land > 0:
-			out.append({"path": path, "text": "%s, %d of 9 plots" % [entry[1], campaign.land]})
+			out.append({"path": path, "name": entry[1], "land": campaign.land})
 	return out
