@@ -61,7 +61,6 @@ func run(t, tree: SceneTree) -> void:
 	_check_floor(t, yard, space)
 	_check_loads(t, yard, space)
 	_check_pads(t, yard)
-	await _check_surface_fx(t, tree, yard)
 
 	var level := true
 	for spot in SPOTS:
@@ -89,6 +88,9 @@ func run(t, tree: SceneTree) -> void:
 		rooted = rooted and not hit.is_empty() and absf(hit.position.y - yard.ground_height(p.x, p.y)) < 0.15
 	t.check(rooted and yard.ground_height(18, 7.5) > 3.0, "collision follows the hills")
 	await _contacts(t, tree, yard)
+	# The rendered FX probe registers a player and leaves a grass trail.
+	# Run it after the contact probe has checked the pristine yard.
+	await _check_surface_fx(t, tree, yard)
 	yard.queue_free()
 	await tree.process_frame
 
