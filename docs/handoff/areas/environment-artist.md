@@ -1,5 +1,9 @@
 # environment-artist
 
+## Owner approval
+
+The owner approved all environment work through `0f3bd3d` on `agent/environment-artist`, including home, the revised nest, workshop, hill, low trail, meadow, oak village and wide view. This closes the owner review for this build. The independent visual scores below remain unchanged.
+
 ## State
 - In and working: golden-hour light, painted sky, haze, textured terrain with relief, planting, leafcutter settlement, pond with real reflections, ice cream, soda can, flowerpot, house, fence, trees, rival colonies, carved signs. Every part is a file in `src/environment/`, loaded by `src/yard.gd` from its `PARTS` list.
 - Tests pass, including `tests/suites/environment.gd` (load, solid floor, clear trails and mission spots).
