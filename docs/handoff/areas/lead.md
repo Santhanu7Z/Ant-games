@@ -114,7 +114,7 @@ Judge priorities: irregular sculpted meadow drifts with shaded gaps and richer m
 - Open for Astra: pigeon and cloth in the judge pass (pigeon seen only in a studio view, not mid-race), the neckerchief roots, Forward+ judge pass and frame rate on real hardware, the outer meadow's dressing, the old oval still painted in the yard, and Pip cannot walk the course (Territory stops at 115).
 
 ## 29 December · Claude · Laptop performance (`claude/laptop-perf-lods`, from 7a6b3ab)
-Owner's order: make Act I run on integrated graphics, with nothing lost on High. Not merged into integration yet. The branch also holds `claude/traversal-camera-feel` (352b877) and `claude/feel-juice` (7ee4977).
+Owner's order: make Act I run on integrated graphics, with nothing lost on High. Merged into integration on the owner's word; Medium, Low and the new rings have no judge PASS. The branch also holds `claude/traversal-camera-feel` (352b877) and `claude/feel-juice` (7ee4977).
 
 Measured with `tests/dev/profile_view.gd` (same script on both builds; millions of triangles / draw calls, shadows included). Frame time is **software rendering in the cloud, not a laptop**: use it only to compare the two columns. Single runs vary by a tenth or more; Low wide oak was timed twice in turn.
 
