@@ -318,3 +318,84 @@ The owner approved the oak village (v_oak56.png, 50fcb84) and hill (v_hill.png, 
 The fungus comb and its brackets follow the left wall, exposing a cooler bend at the back. The bridge uses contoured wood grain and twisted lashings. Moved stones clear of the arch and softened the light on the comb. No changes to the approved oak or hill assets or camera values.
 
 Blind S2 review at 1280×720, Godot 4.3 Forward+ quality 2, remains open. Light 8, colour 8, materials 7, form 7, composition 8, density 8, cleanliness 7, wow 7, identity 8, craft 7. The next issues are clover overlapping the left binding, daylight under the root arch and the matching cyan caps. All 54 automated checks passed without script errors. Scale passed 206/206. The headless dummy renderer still logged 81 null mesh parameters.
+
+### Commons sightlines and distant oak lighting — visual gate open
+Moved the west lamp with its collision and light to clear the nest from both approaches.
+Turned the foreground clover and kept one roof-to-roof garland. Oak terrace bounce
+and lamp gain fade in from 120 to 280 cm to keep the approved close lighting.
+Camera positions unchanged. Godot 4.3 Forward+ quality 2, 1280×720, independent review.
+Wide was captured before the final near-lamp adjustment. The first lamp position
+obstructed the nest close-up and was rejected.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Home|8|8|8|8|8|8|8|7|9|8|
+|Nest|8|8|7|8|8|8|8|8|9|8|
+|Left|8|8|8|8|7|8|7|—|9|8|
+|Wide|8|8|8|7|8|8|7|7|8|8|
+
+Remaining issues are the empty road focal point, smooth teal caps, vertical stems
+and fine canopy edges. Environment, wake, hill, pond mirror and shared materials
+passed 54 checks with zero failures or script errors. Scale passed all 206 models.
+
+### Wax and spore detail — gate open
+Added mottling and roughness variation to glow caps and stronger teal spill onto the boards.
+Discarded trial canopy, scatter and Commons lighting changes after two reviews.
+Final independent review, Godot 4.3 Forward+ quality 2 at 1280×720. Different reviewer
+from the previous checkpoint. All four views still fall short of 8 across the board.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Nest|8|8|8|7|8|8|7|8|9|8|
+|Home|8|8|7|7|7|8|7|7|8|8|
+|Left|8|7|7|7|7|8|7|—|8|8|
+|Wide|7|7|7|7|8|8|7|7|7|7|
+
+Next address angular clover silhouettes and stippled edges, the empty road focal point,
+and separation of the oak cranes from the canopy. 54 checks passed, no script errors,
+206 models passed scale.
+
+### Home — Commons lantern garland (visual review still open)
+Nest checkpoint 2087e7f is on origin. Rebuilt the Commons span at roof width with
+four caged seed pods and stitched flags. Added a rolled foreground clover rim.
+Regenerate both meshes with Blender 4.3 via tools/assets/environment/commons.py.
+Keep full geometry for this pair to preserve tips and avoid automatic LOD warnings.
+No camera changes. Godot 4.3 Forward+ quality 2, 1280×720. 54 checks passed, no
+script errors, 208 models passed scale. Independent review with Pip and style guide
+(five external reference frames unavailable), both below threshold.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Home|8|8|7|7|7|8|7|7|9|8|
+|Nest|8|8|7|7|8|8|7|7|9|8|
+
+Next move the centre pod off the road axis, establish a landmark beyond it,
+soften grit and sculpt curled litter. Check the daylight gap under the nest arch.
+
+### S1 Home — independent PASS, iteration 69
+A thread spool supports the five-petal windmill at the crossing. The seed pods
+leave a window over the road. Added rolled foreground clover, raised leaf ribs,
+a break in the sunlight and a ground fade for light shafts. Same Home camera.
+Godot 4.3 Forward+ quality 2 at 1280×720. Independent judge reviewed against
+approved Pip and the written guides. Character criteria inapplicable.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Home PASS|8|8|8|8|8|8|8|8|9|8|
+|Left FAIL|8|8|8|8|7|8|8|7|9|8|
+
+Home alone cleared. Left needs an open sightline past the stems and a stronger
+lead to the bridge. 54 checks passed without script errors. Scale passed 212 models.
+
+### Side approach and Home — independent PASS, iteration 71
+Clustered the tall clover away from the bridge sightline, carried the teal light
+onto the planks and opened a worn approach with crumb plates and smaller intact
+moss cushions. Both cameras unchanged. Godot 4.3 Forward+ quality 2, 1280×720.
+Independent review against the guides and approved Pip. Character criteria N/A.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Left PASS|8|8|8|8|8|8|8|8|9|8|
+|Home PASS|8|8|8|8|8|8|8|8|9|8|
+
+54 checks passed without script errors. Scale passed 212 models.

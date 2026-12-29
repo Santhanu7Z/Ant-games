@@ -67,6 +67,9 @@ void fragment() {
 	float islands = smoothstep(0.53, 0.70, broad.g * 0.6 + near.r * 0.5) * smoothstep(-3.8, -0.9, od.x) * 0.95;
 	float wb = max(smoothstep(-0.9, 0.7, d), islands);
 	float wc = smoothstep(0.50, 0.66, near.r * 0.55 + broad.b * 0.15 + broad.g * 0.35) * smoothstep(0.4, 2.0, d) * (1.0 - away * 0.6);
+	// Worn approach to the nest bridge, matching planting.gd.
+	float verge = seg(p, vec4(-2.1, 0.9, -6.5, -3.65));
+	wb *= smoothstep(0.34, 1.15, verge + (near.g - 0.5) * 0.36);
 	float wa = 1.0 - wb;
 	wb *= 1.0 - wc;
 	wc *= 1.0 - wa;

@@ -49,6 +49,8 @@ def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0
         y = abs(x) * fold - droop * L * rr ** 2.4 + 0.05 * L * math.sin(th * 5 + twist * 9) * rr ** 3
         if na > 20:
             y += L * (.021 * rib(u, v) - .058 * v**6 + .029 * math.sin(10 * th + twist) * v**4)
+        if na > 53:
+            y -= .034 * L * v**15 * rr
         y, z = y * math.cos(tilt) + z * math.sin(tilt), z * math.cos(tilt) - y * math.sin(tilt)
         return origin + v3(x * cy + z * sy, y, -x * sy + z * cy)
 
@@ -63,7 +65,9 @@ def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0
             c = mix(c * .79, "#dbeb93", .36 * rib(u, v) + .42 * v**34)
         return np.append(c, 1.0)
 
-    if na > 20:
+    if na > 53:
+        nr = max(nr, 41)
+    elif na > 20:
         na, nr = 53, 33
     m.sheet(pt, na, nr, "plant", pigment, uv)
 
@@ -72,7 +76,7 @@ def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0
 def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb56")):
     m = Mesh(seed)
     g = m.rng
-    if na > 30:
+    if 30 < na <= 53:
         na, nr = 53, 16
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
     spine = [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top]

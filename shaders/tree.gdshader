@@ -86,5 +86,11 @@ void fragment() {
 	SPECULAR = 0.25 * (1.0 - air);
 	// Light thrown up from the sunlit garden keeps the underside of the crown from going black.
 	vec3 bounce = base * vec3(0.30, 0.28, 0.16) * (0.35 + 0.65 * max(-normalize(wn).y, 0.0));
-	EMISSION = (mix(haze * 0.54, sunward * 1.15, toward)) * air + (bounce + pow(COLOR.rgb, vec3(2.2)) * glow) * (1.0 - air);
+	// Preserve the warm pool around the inhabited terraces as individual
+	// lanterns shrink below a pixel. Leave the close-up lighting intact.
+	vec3 terrace = (from_fork - vec3(0.0, 7.0, 29.0)) / vec3(34.0, 30.0, 25.0);
+	float distant = smoothstep(120.0, 280.0, far);
+	bounce += base * vec3(1.8, 0.86, 0.28) * exp(-dot(terrace, terrace)) * distant;
+	float lamp_gain = 1.0 + 1.4 * distant;
+	EMISSION = (mix(haze * 0.54, sunward * 1.15, toward)) * air + (bounce + pow(COLOR.rgb, vec3(2.2)) * glow * lamp_gain) * (1.0 - air);
 }
