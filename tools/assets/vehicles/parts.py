@@ -406,7 +406,7 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
     t = np.linspace(0, .995, 40)
     p.tube([at(s, 0) for s in t], (1 - t) ** .8 * .030 * big + .0012, "samara", lin("#a5814f") * tone, 8)
     # Seed: plump, ribbed, flattened where its twin broke off.
-    seed = V(.140, .029, .084) * big
+    seed = V(.135, .058, .084) * big
     p.blob(root + d * .055 * big + e * .012, seed, "husk", lin("#d0a467") * tone, 44, 28, .045, axes=M)
     for j in range(15):
         ang = (j - 7) * .19 + p.rng.normal(0, .07)

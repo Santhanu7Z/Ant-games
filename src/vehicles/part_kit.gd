@@ -199,6 +199,12 @@ static func part(id: String) -> Node3D:
 ## How a find lies when it is put down: wheels flat, long things on their side.
 const LYING := {"pencil": Vector3.FORWARD, "cocktail_stick": Vector3.FORWARD, "feather": Vector3.FORWARD, "wrap_sail": Vector3.BACK, "seed_propeller": Vector3.BACK}
 
+## Where long finds touch the ground: [middle, size] of each soft contact shadow.
+const TOUCHING := {
+	"pencil": [[Vector2(-0.05, 0.35), Vector2(1.0, 2.7)], [Vector2(0.0, 1.3), Vector2(1.2, 0.8)]],
+	"seed_propeller": [[Vector2(-2.2, 0.9), Vector2(1.0, 0.8)], [Vector2(2.2, 0.9), Vector2(1.0, 0.8)], [Vector2(0.0, -1.35), Vector2(1.6, 0.5)], [Vector2(0.0, 0.6), Vector2(1.5, 1.1)]],
+}
+
 ## A find lying on the ground: the same model that goes on the cart, at the
 ## same size, set down on y = 0. Its extent is in the "size" meta value.
 static func pickup(id: String, model: Node3D, flat: bool) -> Node3D:
@@ -223,7 +229,24 @@ static func pickup(id: String, model: Node3D, flat: bool) -> Node3D:
 	elif id == "seed_propeller":
 		model.position.y = 0.195
 	holder.set_meta("size", box.size)
+	for place: Array in TOUCHING.get(id, []):
+		holder.add_child(_contact(place[0], place[1]))
 	return holder
+
+## The soft dark where a find meets the ground, which the sun's shadow leaves pale.
+static func _contact(at: Vector2, across: Vector2) -> Decal:
+	var soft := GradientTexture2D.new()
+	soft.gradient = Gradient.new()
+	soft.gradient.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+	soft.gradient.colors = PackedColorArray([Color(0.02, 0.015, 0.02, 0.88), Color(0.02, 0.015, 0.02, 0.62), Color(0.02, 0.015, 0.02, 0.0)])
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	var mark := Decal.new()
+	mark.texture_albedo = soft
+	mark.size = Vector3(across.x, 0.3, across.y)
+	mark.position = Vector3(at.x, 0.0, at.y)
+	return mark
 
 ## Box round every mesh under a node, in the node's parent's space.
 static func bounds(model: Node3D) -> AABB:
