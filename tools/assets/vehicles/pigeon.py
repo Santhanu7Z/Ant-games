@@ -252,8 +252,8 @@ def forehead(p):
     out = p.copy()
     out[:, 1] -= h * (1 - s) * step(0, .012, h)                     # eased in just above the eye, so there is no crease
     # The brow is drawn back over the cere, the chin hardly at all.
-    f = .80 - .44 * step(.086, .100, p[:, 1])
-    ahead = np.clip(p[:, 2] - .091, 0, None)
+    f = .80 - .62 * step(.086, .102, p[:, 1])
+    ahead = np.clip(p[:, 2] - .0895, 0, None)
     out[:, 2] -= ahead ** 2 / (ahead + .004) * (1 - f)
     return out
 
@@ -434,9 +434,9 @@ def bill(part):
     mouth = np.where(upper, facing < -.80, facing > .84) & (p[:, 2] < .1165)
     part["colour"][start:][mouth, :3] = lin("#a8383a")
     for s in (-1, 1):
-        a, b = np.array([s * .0017, .1012, .0950]), np.array([s * .0013, .0976, .1040])
+        a, b = np.array([s * .0022, .1012, .0965]), np.array([s * .0012, .0975, .1062])
         chalk = lambda t: (CERE * .46 * (.62 + .38 * math.sin(math.pi * min(1.0, t + .15))), math.sqrt(max(0.0, 1 - (2 * t - 1) ** 2)) + .02)
-        tube(part, [a, a * .5 + b * .5 + [0, .0010, 0], b], [.0021, .0023, .0013], ["beak_001_T"] * 3, chalk, 12, 12, .8)
+        tube(part, [a, a * .5 + b * .5 + [0, .0004, 0], b], [.0034, .0031, .0012], ["beak_001_T"] * 3, chalk, 22, 16, .62)
     tube(part, [low + [0, .0008, .003], low + line * .32 + [0, .0016, 0], low + line * .62 + [0, .0010, 0]], [.0016, .0019, .0004],
          ["beak_001_B"] * 3, lambda t: (lin("#a5484a"), 1.0), 14, 10, .5)       # tongue
     gape(part)
@@ -521,7 +521,7 @@ def feet(part):
             if t > claw:
                 return HORN * 1.1, 1.0
             ring = .5 + .5 * math.cos(math.tau * t * count)
-            return CORAL * (.72 + .34 * ring ** .5), .95 + .07 * ring
+            return CORAL * (.88 + .16 * ring ** .5), .985 + .02 * ring
         return at
 
     for s, sign in (("_L", 1.0), ("_R", -1.0)):
@@ -533,7 +533,7 @@ def feet(part):
              ["thigh" + s, "shin" + s, "shin" + s, "shin" + s], lambda t: (feathered * (1 - .15 * t), 1.0), 14, 16, bare=0.0)
         tube(part, [knee + (ankle - knee) * .4, ankle + (knee - ankle) * .22, ankle, toe], [.0030, .0027, .0033, .0036],
              ["shin" + s, "shin" + s, "foot" + s, "toe" + s], plates(11), 45, 14)
-        for name, splay, r in (("t_middle", 0.0, .0026), ("t_ring", .0040, .0024), ("t_index", -.0040, .0024), ("t_thumb", 0.0, .0022)):
+        for name, splay, r in (("t_middle", 0.0, .0023), ("t_ring", .0040, .0021), ("t_index", -.0040, .0021), ("t_thumb", 0.0, .0019)):
             chain = [n for n in ("%s_00%d%s" % (name, k, s) for k in (1, 2, 3)) if n in BONE]
             line = [SOLE[BONE[n]].copy() for n in chain]
             run = line[-1] - line[-2]
@@ -545,7 +545,12 @@ def feet(part):
             for k in range(len(line)):                  # spread, so no toe lies on another
                 line[k] = line[k] + [sign * splay * k / (len(line) - 1), .0012 if 0 < k < len(line) - 1 else 0.0, 0]
             thick = [r * 1.15] + [r * f for f in np.linspace(1.06, .80, len(line) - 2)] + [r * .10]
-            tube(part, line, thick, ["toe" + s] + chain + [chain[-1]] * 2, plates(2.6 * len(line), 1 - .92 / (len(line) - 1)), 12 * len(line), 12, .9)
+            scutes, joints_n = plates(4.2 * len(line), 1 - .92 / (len(line) - 1)), len(line) - 1
+
+            def knuckled(t, scutes=scutes, joints_n=joints_n):
+                tone, swell = scutes(t)
+                return tone, swell * (1 + .15 * math.cos(math.tau * t * joints_n)) * (1 if t < .75 else 1 - .1 * (t - .75))
+            tube(part, line, thick, ["toe" + s] + chain + [chain[-1]] * 2, knuckled, 18 * len(line), 14, .82)
 
 
 # -- writing ------------------------------------------------------------------

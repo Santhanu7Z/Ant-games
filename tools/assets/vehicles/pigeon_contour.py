@@ -41,6 +41,7 @@ def contour(coat, skins, eyes, thigh_bones):
     arm = np.arange(len(pos)) >= DENSE
     size = size_at(pos) * np.where(np.arange(len(pos)) >= DENSE, .62, 1.0)
     size = size * (1 - .50 * step(.2, .9, full[:, thigh_bones].sum(1)))        # small and tight down the thigh
+    size = size * (1 - .40 * step(-.025, -.050, pos[:, 2]))                    # and where the tail grows out
     leg = full[:, thigh_bones].sum(1) * (1 - step(.030, .044, pos[:, 1]))
     thigh = full[:, thigh_bones].sum(1)
     seam = np.clip(4 * thigh * (1 - thigh), 0, 1)           # where thigh meets belly: short, so none is dragged
@@ -83,6 +84,8 @@ def contour(coat, skins, eyes, thigh_bones):
             if arm[i] or np.abs(full[i] - full[k]).sum() > .7:       # its tip lies on something that moves on its own
                 w_tip = full[i]
         else:
+            if p[2] < .02:            # nothing under its tip: it would stand off the body by itself
+                continue
             drop, w_tip = 0.0, full[i]
         tone, warm = rng.uniform(.97, 1.03), rng.uniform(-.015, .015)
         tint = base[i] * tone * (1 + np.array([warm, 0, -warm]))

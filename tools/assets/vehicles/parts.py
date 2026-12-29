@@ -172,6 +172,7 @@ def button_wheel(p, r=.34):
         front = np.abs(v[:, 0]) > r * .06          # both faces: the back is what the race camera sees
         k = np.exp(-((q - r * .735) / (r * .040)) ** 2) * front * .75 * patchy
         k = np.maximum(k, (q > r * .97) * np.exp(-((v[:, 0] - .002) / .016) ** 2) * .42 * patchy)
+        k = np.maximum(k, (np.abs(v[:, 0]) > r * .05) * (q > r * .80) * np.clip(.35 * np.sin(a * 3 + 2) * np.sin(a * 7) + .30 * np.sin(a * 17 + q * 60) * np.sin(a * 4) + .10, 0, .5))      # road dust on the rim
         o = r * .41
         near = np.min([np.hypot(v[:, 1] - y * o, v[:, 2] - z * o) for y in (-1, 1) for z in (-1, 1)], axis=0)
         k = np.maximum(k, np.clip(1.5 - near / .062, 0, 1) * .6)
@@ -238,7 +239,7 @@ def cap_wheel(p, r=.36):
     # Cut edge: rolled over, rubbed to bright metal.
     lip = [(-.066, r * .957, .088), (-.069, r * .972, .088), (-.076, r * .981, .088), (-.085, r * .981, .088), (-.092, r * .972, .088), (-.094, r * .958, .088), (-.090, r * .944, .088), (-.081, r * .938, .088)]
     grit = np.clip(.5 + .5 * np.sin(a * 5 + 1) * np.sin(a * 13) + .3 * np.sin(a * 37), 0, 1)[:, None]
-    worn = lin("#c9cccb") * (1 - grit * .8) + lin("#7a3b17") * grit * .8
+    worn = lin("#8f8a80") * (1 - grit * .8) + lin("#7a3b17") * grit * .8
     p.grid([ring(*q) for q in lip], "steel", np.repeat(worn[None], len(lip), 0), uvscale=(6, .2), flip=True)
     inner = [(-.081, r * .938, .088), (-.055, r * .932, .084), (-.020, r * .915, .074), (.010, r * .900, .050), (.026, r * .885, .012), (.045, r * .862, .004), (.060, r * .82, 0)]
     p.grid([ring(*q) for q in inner], "brightedge", lin("#b9b2a2"), uvscale=(4, .6), flip=True)
@@ -376,8 +377,8 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
     vein = np.zeros((len(S), len(K)))
     for j in range(21):
         s0, reach = -.30 + 1.10 * (j / 21) ** 1.05 + p.rng.uniform(-.006, .006), p.rng.uniform(.40, .52)
-        main = s0 + reach * K ** .62 * (1 - .35 * K)
-        for c, k0, strong in ((0, 0, 1.0), (-.16, .22, .75), (.13, .45, .6), (-.26, .58, .55)):
+        main = s0 + reach * K ** .62 * (1 - .35 * K) + .006 * np.sin(K * 9 + j * 2.4) + .003 * np.sin(K * 23 + j)
+        for c, k0, strong in ((0, 0, 1.0), (.055, .30, .7), (-.045, .52, .55), (.10, .62, .5)):
             line, w = main + c * np.maximum(K - k0, 0), .0052 * (1 - .35 * K)
             vein = np.maximum(vein, strong * (1 - .35 * K) * (K >= k0) * np.exp(-((S[:, None] - line) / w) ** 2))
     rows = [[at(s, k, .0045 * vein[a, b]) for b, k in enumerate(K)] for a, s in enumerate(S)]

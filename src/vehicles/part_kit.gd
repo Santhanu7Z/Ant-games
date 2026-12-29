@@ -30,7 +30,7 @@ const MATERIALS := {
 	"spoonplastic": ["moulded", 0.9, 0.0, 0.5, "plastic:#5fae9f"],
 	"wrap": ["wrap", 1.0, 0.0, 1.0, "film"],
 	"rubber": ["painted", 1.25, 0.0, 0.5],
-	"pencil": ["moulded", 0.95, 0.0, 0.16, "lacquer"],
+	"pencil": ["moulded", 1.0, 0.0, 0.16, "gloss"],
 	"ferrule": ["steel", 0.95, 0.85, 0.5],
 	"tin": ["tin", 1.45, 0.45, 0.6, "dull"],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
@@ -199,8 +199,8 @@ static func pickup(id: String, model: Node3D, flat: bool) -> Node3D:
 		model.basis = Basis(Quaternion(Vector3.RIGHT, Vector3.UP))
 	elif LYING.has(id):
 		model.basis = Basis(Quaternion(Vector3.UP, LYING[id]))
-		if id == "pencil":      # rests on its struts at one end and its point at the other
-			model.basis = Basis(Vector3.RIGHT, -0.131) * model.basis
+		if id == "pencil":      # rolled on to two of its struts, its point on the ground
+			model.basis = Basis(Vector3.RIGHT, -0.058) * model.basis * Basis(Vector3.UP, 4.887)
 	var box := bounds(model)
 	model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
 	holder.set_meta("size", box.size)

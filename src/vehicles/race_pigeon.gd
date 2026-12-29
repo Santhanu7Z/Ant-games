@@ -200,6 +200,15 @@ func _jaw(angle: float) -> void:
 	_turn("beak_001_B", head_turn.x.normalized(), angle)
 	_skeleton.set_bone_pose_position(i, _skeleton.get_bone_pose_position(i) + before - _skeleton.get_bone_pose(i) * in_bone)
 
+## Feet flat on the road, whatever the body and legs above them do.
+func _plant(weight: float) -> void:
+	for bone in ["foot_L", "foot_R"]:
+		var i := _skeleton.find_bone(bone)
+		var turned := _skeleton.get_bone_global_pose(i).basis.orthonormalized() * _skeleton.get_bone_global_rest(i).basis.orthonormalized().inverse()
+		var up := (_skeleton.global_basis.orthonormalized().inverse() * Vector3.UP).normalized()
+		var fix := Quaternion((turned * Vector3.UP).normalized(), up)
+		_turn(bone, fix.get_axis(), wrapf(fix.get_angle(), -PI, PI) * weight)
+
 ## The time of a point in the beat: 0 wings up, 0.5 wings down.
 func _beat(beats: float) -> float:
 	return BEAT_FROM + fposmod(beats, 1.0) * BEAT_LENGTH
@@ -291,6 +300,8 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		roll = -0.25 * smoothstep(0.5, 1.4, climb)
 		_pose(RAISED if climb <= 0.0 else _beat(climb * 3.8), 0.0, -0.1, 0.0, 0.3)
 	global_basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, _pitch) * Basis(Vector3.BACK, roll)
+	if t >= GUST and t < LIFT:
+		_plant(smoothstep(GUST + 0.2, TAKE - 0.18, t))
 	if t >= TAKE - 0.18 and t < LIFT:
 		# Its weight is on its feet: whatever the body does, the soles stay down.
 		var sole := minf(_at("toe_L").y, _at("toe_R").y)

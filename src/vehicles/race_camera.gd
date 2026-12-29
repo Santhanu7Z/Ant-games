@@ -28,7 +28,11 @@ static func graded(yard: Environment) -> Environment:
 	environment.fog_light_color = Color("#c99f86")
 	environment.volumetric_fog_density *= 0.45
 	environment.tonemap_exposure *= 0.84
-	environment.adjustment_contrast = 1.15
+	# Sunlit ground throws warm light back up: without it the shaded side of a cart is black.
+	environment.ambient_light_color = Color("#d8a982")
+	environment.ambient_light_sky_contribution = 0.55
+	environment.ambient_light_energy *= 1.35
+	environment.adjustment_contrast = 1.12
 	environment.adjustment_saturation = 1.24
 	return environment
 
@@ -104,8 +108,8 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	at.y = body.height
 	var ahead := Course.tangent(body.distance)
 	var out := Course.normal(body.distance)
-	var back := lerpf(5.2, 6.0, _pace) - 0.4 * minf(1.0, body.boost)
-	var lift := lerpf(4.7, 5.1, _pace)
+	var back := lerpf(4.8, 5.5, _pace) - 0.4 * minf(1.0, body.boost)
+	var lift := lerpf(4.5, 4.9, _pace)
 	# Follow the road, not the tail: inside the bunting and the kerbs.
 	var trail := Course.flat_point(body.distance - back, clampf(body.lane + ASIDE - _swing * 1.6, -7.6, 7.6))
 	trail.y = at.y

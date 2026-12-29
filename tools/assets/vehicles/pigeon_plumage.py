@@ -174,7 +174,7 @@ def wing(coat, cards, skin, skin_w, side):
         layers = len(rows_of)
         for k, (c, long, wide, gap, paint, pale) in enumerate(rows_of):
             count = int(round(.262 * squeeze / gap))
-            inner = -int(count * .09) if over < 0 else 0          # under the wing the rows run on in to the flank
+            inner = -int(count * .06) if over < 0 else 0          # under the wing the rows run on in to the flank
             row = np.arange(inner, count + 1)
             humps = []
             for i in row:
@@ -207,6 +207,8 @@ def wing(coat, cards, skin, skin_w, side):
                 plan.append((a, s, n, base, r, e, lift if lift > -1 else .002))
             rise = np.minimum(np.array([q[-1] for q in plan]), .012)                # neighbours rise together, so the row stays a row
             rise = np.maximum(np.maximum(rise, np.r_[rise[1:], rise[-1]]), np.r_[rise[0], rise[:-1]])
+            if long < .015:                                      # the marginals lie tight round the edge
+                rise = np.minimum(rise, .0008)
             rise = Curve(row, rise[:, None], 3.0)
             for i, (a, s, n, base, r, e, _) in zip(row, plan):
                 e = e + n * rise(i)[0]
@@ -231,7 +233,7 @@ def wing(coat, cards, skin, skin_w, side):
     cover([(1.00, .060, .021, .0085, upper(1.0, .5), .7), (.78, .046, .019, .0085, upper(0, .45), .8), (.58, .036, .018, .0085, upper(1.0, .4), .8),
            (.40, .029, .016, .0080, upper(0, .35), .9), (.22, .024, .014, .0075, upper(0, .3), .9), (.05, .021, .013, .0044, upper(0, .3), .9), (-.02, .013, .010, .0034, upper(0, .3), .9)], 1.0)
     cover([(1.00, .046, .021, .0085, lower(.60), 0.0), (.74, .042, .019, .0085, lower(.34), 0.0), (.50, .034, .017, .0085, lower(.16), 0.0),
-           (.28, .027, .015, .0080, lower(.06), 0.0), (.07, .021, .013, .0044, lower(0), 0.0), (-.01, .013, .010, .0034, lower(0), 0.0)], -1.0)
+           (.28, .027, .015, .0080, lower(.06), 0.0), (.07, .021, .013, .0044, lower(0), 0.0), (.02, .013, .010, .0034, lower(0), 0.0)], -1.0)
 
 
 def tail(coat, cards):

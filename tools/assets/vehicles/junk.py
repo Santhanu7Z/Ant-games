@@ -347,7 +347,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
         return k, bare
     rows, cols = [], []
     corner = ss(np.cos(a * 6 + math.pi), .90, 1.0)
-    rubs = [(p.rng.integers(6) * TAU / 6 + TAU / 12, p.rng.uniform(y0, y1), p.rng.uniform(.015, .09) ** 1.0, p.rng.uniform(.10, .26)) for _ in range(26)]
+    rubs = [(p.rng.integers(6) * TAU / 6 + TAU / 12, p.rng.uniform(y0, y1), .012 + .13 * p.rng.random() ** 2.5, .05 + .38 * p.rng.random() ** 2) for _ in range(22)]
     rubs += [(p.rng.uniform(0, TAU), p.rng.uniform(y0 + .1, y1), p.rng.uniform(.10, .30), p.rng.uniform(.012, .022)) for _ in range(16)]      # long scratches
     dings = [(p.rng.uniform(0, TAU), p.rng.uniform(y0, y1 * .98), p.rng.uniform(.012, .034), p.rng.uniform(.06, .16)) for _ in range(20)]
     for t in np.linspace(0, 1, 340):
@@ -355,7 +355,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
         k, bare = bitten(yy)
         rub, grey, lip = corner * .18, np.zeros(n), np.zeros(n)
         for ra, ry, ly, la in rubs:       # corners knocked back to the wood, each a different size
-            d = ((yy - ry) / ly) ** 2 + (((a - ra + math.pi) % TAU - math.pi) / la) ** 2 + .22 * np.sin(yy * 71 + a * 9 + ra) + .20 * np.sin(yy * 163 - a * 23 + ry * 40) + .14 * np.sin(a * 61 + yy * 37)
+            d = ((yy - ry) / ly) ** 2 + (((a - ra + math.pi) % TAU - math.pi) / la) ** 2 + .30 * np.sin(yy * (38 + 20 * la) + a * 9 + ra * 7) + .22 * np.sin(yy * 113 - a * 15 + ry * 40) + .10 * np.sin(a * 61 + yy * 37 + ra * 11)
             rub = np.maximum(rub, ss(1.0 - d, 0, .07))
             lip = np.maximum(lip, ss(1.0 - d, -.30, -.04))
         for ra, ry, ly, la in dings:
@@ -614,7 +614,7 @@ def band_stub(p):
         rr = .186 + lay * .018 + .004 * np.sin(a * 2.3)
         path = np.stack([off + (t * 2 - 1) * w, rr * np.cos(a), rr * np.sin(a)], 1)
         ribbon(p, path, .022, .008, "rubber", BAND * (1.0 + .12 * lay), np.stack([path[:, 0], np.zeros(150), np.zeros(150)], 1))
-    P.match(p, V(.47, -.04, 0), V(.48, .52, .02), .050)
+    P.match(p, V(.47, -.04, 0), V(.48, .34, .02), .050)
     p.lash(V(.46, 0, 0), V(0, 1, 0), V(0, 0, 1), .10, .10, 2, .014, tail=False)
 
 

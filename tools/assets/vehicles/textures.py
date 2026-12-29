@@ -199,19 +199,21 @@ def main():
 
     # Bottle-cap lacquer: chips with crisp edges, bright tin under them, rust
     # only in the middle of the old ones.
-    raw = noise(7, 7, 65, 5, .55) + (noise(38, 38, 165, 3) - .5) * .10
-    chip = smooth(raw, .655, .664)
+    # Flakes break along straight cracks, so the edge is stepped from cell to cell.
+    e7, w7 = voronoi(44, 44, 167, x + (noise(30, 30, 168) - .5) * .012, y)
+    raw = noise(7, 7, 65, 5, .55) + (w7 - .5) * .13
+    chip = smooth(raw, .672, .676)
     chip = np.maximum(chip, smooth(sc, .62, .70))
-    rim = smooth(raw, .640, .655) * (1 - chip)
+    rim = smooth(raw, .655, .668) * (1 - chip)
     old = smooth(raw, .705, .73) * smooth(noise(5, 5, 166, 3), .45, .5)
     rn = noise(24, 24, 66, 4)
     rustc = ramp(rn * 1.3 - .15, [(0, "#4a200e"), (.45, "#8a3d16"), (.75, "#c0651f"), (1, "#e0994a")])
-    lac = np.clip(.96 + (c - .5) * .08 - hair * .03, 0, 1)[..., None] * hexc("#cf3a24") * (1 - rim[..., None] * .30)
+    lac = np.clip(.96 + (c - .5) * .08 - hair * .03, 0, 1)[..., None] * hexc("#bb3522") * (1 - rim[..., None] * .30)
     # Vertex colour multiplies this, so the metal is lifted to stay bright.
-    tinned = np.clip(hexc("#fff6e4") * (.92 + fine[..., None] * .1), 0, 1)
+    tinned = np.clip(hexc("#cfc3ae") * (.80 + fine[..., None] * .3), 0, 1)
     m, o = chip[..., None], old[..., None]
     save("cappaint", lac * (1 - m) + (tinned * (1 - o) + rustc * o) * m, -chip * .55 + rn * .12 * old, 1.6,
-         (.24 + sc * .2 + scuff * .12) * (1 - chip) + chip * (.30 * (1 - old) + .9 * old), chip * (1 - old))
+         (.24 + sc * .2 + scuff * .12) * (1 - chip) + chip * (.52 * (1 - old) + .9 * old), chip * (1 - old))
 
     rust, rh = rust_mask(69, .67)
     brush = noise(3, 160, 70, 3)
