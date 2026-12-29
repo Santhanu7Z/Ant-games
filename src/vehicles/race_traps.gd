@@ -21,7 +21,7 @@ func left(who: int) -> int:
 	return CHARGES - int(_used.get(who, 0))
 
 func drop(who: int, body) -> bool:
-	if left(who) <= 0 or body.finished_at >= 0.0 or body.spilled > 0.0:
+	if left(who) <= 0 or body.finished_at >= 0.0 or body.down():
 		return false
 	_used[who] = int(_used.get(who, 0)) + 1
 	var trap := {"id": _next, "distance": body.distance - BEHIND, "lane": body.lane, "age": 0.0}

@@ -76,6 +76,7 @@ func start(design: Dictionary) -> void:
 	sim.took_gate.connect(_on_gate)
 	sim.shed.connect(_on_shed)
 	sim.spilled.connect(_on_spill)
+	sim.fell.connect(_on_fall)
 	sim.ambush.armed = pigeon_due
 	if pigeon_due:
 		Pigeon.fetch()
@@ -196,9 +197,9 @@ func _show(dt: float, snap: bool = false) -> void:
 		var way := -turned.z
 		# Sit on the ground's own slope; the body moves on top of it.
 		turned = turned * Basis(Vector3.RIGHT, body.pitch) * Basis(Vector3.BACK, Course.bank_slope(body.distance) * 0.8)
-		var over: float = body.tilt * body.tilt * (1.35 if body.spilled > 0.0 else 0.35)
+		var over: float = body.tilt * body.tilt * (1.35 if body.down() else 0.35)
 		if over > 0.001:
-			turned = turned * Basis(Vector3.BACK, -over)
+			turned = turned * Basis(Vector3.BACK, -over * (body.side_off if body.fallen > 0.0 else 1.0))
 			at.y += sin(over) * 1.0
 		cart.global_transform = Transform3D(turned, at)
 		var bob := sin(body.distance * 3.7 + i) * 0.010 * minf(body.speed, 15.0) / 15.0 - (body.load - 1.0) * 0.05
@@ -243,7 +244,7 @@ func _on_gate(who: int, gate: int, gum: bool) -> void:
 	if who != 0:
 		return
 	Audio.sfx(&"sticky" if gum else &"boost", drivers[0].global_position)
-	_say("Gum on the wheels" if gum else "Nectar!")
+	_say("Gum on the wheels" if gum else "Honey!")
 
 func _on_shed(who: int, keys: Array, before: Dictionary) -> void:
 	var cart = drivers[who]
@@ -301,6 +302,12 @@ func _on_spill(who: int) -> void:
 	Audio.sfx(&"clash", drivers[who].global_position)
 	if who == 0:
 		_say("Over it goes!")
+
+func _on_fall(who: int) -> void:
+	_dust.burst(drivers[who].global_position, 1.0)
+	Audio.sfx(&"clash", drivers[who].global_position, 0.0 if who == 0 else -8.0)
+	if who == 0:
+		_say("Off the track!")
 
 func reset() -> void:
 	active = false

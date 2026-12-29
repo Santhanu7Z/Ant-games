@@ -38,7 +38,7 @@ def shell(rings):
     return v, f
 
 
-def fuse(shells, voxel, rounds):
+def fuse(shells, voxel, rounds, keep=.85):
     """Union, by voxels, then relaxed."""
     v, f, base = [], [], 0
     for a, b in shells:
@@ -53,7 +53,7 @@ def fuse(shells, voxel, rounds):
     m.mode, m.voxel_size = "VOXEL", voxel
     m = ob.modifiers.new("s", "SMOOTH")
     m.iterations, m.factor = rounds, .5
-    ob.modifiers.new("d", "DECIMATE").ratio = .85
+    ob.modifiers.new("d", "DECIMATE").ratio = keep
     out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     out.calc_loop_triangles()
     v = np.array([q.co[:] for q in out.vertices])
@@ -151,3 +151,64 @@ def honeycomb(p):
     v, f = fuse(pools, .0105, 7)
     v[:, 1] = np.maximum(v[:, 1], .001)
     add(p, v, f, "honey", amberlight)
+
+
+# Parts are drawn at two thirds and enlarged on export: cells here are 5 mm across in the game,
+# as in the shard, so six go round a button. RADIUS .34 is the .51 wheel the game measures from.
+ROUND = 6
+RADIUS = .34
+SPREAD = TAU * RADIUS / ROUND / APART
+HALF = .112          # half the width of the strip, cut to fit a tyre
+
+
+def round_wheel(v):
+    """From flat comb, laid along z and standing up y, to a tyre of it."""
+    turn = v[:, 2] / RADIUS
+    r = RADIUS - .012 + v[:, 1]
+    return np.stack([v[:, 0], r * np.cos(turn), r * np.sin(turn)], 1)
+
+
+def coat(p):
+    """A strip of the same comb pressed round a tyre: most cells full, honey run over the edge."""
+    out = (APART / math.sqrt(3) + .014) * SPREAD
+    rng = np.random.default_rng(31)
+    a = np.arange(96) / 96 * TAU
+    walls, pools = [], []
+    for i in range(ROUND):
+        z = i * APART * SPREAD
+        h, inner = rng.uniform(.055, .078), out - .034
+        torn = .007 * np.sin(a * 2 + i) + .005 * np.sin(a * 5 + i * 2)
+
+        def cell(r, y, soft, wave=0.0):
+            q = hexagon((0, 0), r, y, soft, n=96, wave=wave)
+            side = HALF - (out - r)                   # the knife went through the outer corners
+            q[:, 0] = np.clip(q[:, 0], -max(side, .002), max(side, .002))
+            q[:, 2] = np.clip(q[:, 2], -r * .87, r * .87) + z
+            return q
+        s, f = shell([cell(out - .006, 0, .1), cell(out, .012, .04), cell(out, h - .012, .04, torn), cell(out - .007, h, .1, torn), cell(inner + .006, h, .15, torn), cell(inner, h - .014, .2, torn), cell(inner, .022, .2), cell(.12, .016, .3)])
+        walls.append((round_wheel(s), f))
+        if i == 4:
+            continue                                   # an empty cell
+        lid = out - .024
+        s, f = shell([cell(lid, .010, .2), cell(lid, h - .014, .2)] + [cell(out - (out - lid) - (1 - k) * .10, h - .010 + .016 * (1 - k ** 2.4), .2 + .5 * (1 - k)) for k in (.93, .8, .6, .35, .1)])
+        pools.append((round_wheel(s), f))
+        if i % 2 == 0:
+            side = 1 if i % 4 else -1                  # a run down the side of the tyre
+            b = np.arange(20) / 20 * TAU
+            at = z + rng.uniform(-.05, .05)
+            rings = [np.stack([side * x + np.cos(b) * .013, y + np.sin(b) * w * .4, at + np.sin(b + .5) * w], 1) for x, y, w in ((.060, h, .050), (.095, h + .003, .046), (.118, h - .018, .036), (.124, h - .050, .024), (.123, h - .085, .023), (.121, h - .102, .012))]
+            s, f = shell(rings)
+            pools.append((round_wheel(s), f))
+    v, f = fuse(walls, .0075, 3, .45)
+    pale, amber, old = lin("#f0d79c"), lin("#dcb468"), lin("#8a5a28")
+    away = np.hypot(v[:, 1], v[:, 2]) - RADIUS
+    v = v + np.stack([lumps(v, 13, 1), lumps(v, 13, 2), lumps(v, 13, 3)], 1) * .003
+
+    def wax(q, n):
+        t = np.clip(away / .07 + .18 * lumps(q, 34, 5), 0, 1)[:, None]
+        c = (old * (1 - ss(t, 0, .30)) + amber * ss(t, 0, .30)) * (1 - ss(t, .25, .95)) + pale * ss(t, .25, .95)
+        grime = ss(lumps(q, 21, 8), .3, .9)[:, None] * .35     # it has been on the road
+        return c * (1 - grime) + old * grime
+    add(p, v, f, "wax", wax)
+    v, f = fuse(pools, .0075, 4, .45)
+    add(p, v, f, "honey", lambda q, n: np.ones_like(q))

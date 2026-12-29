@@ -344,17 +344,19 @@ def town(m, wood):
     huts = []          # x, y, z, yaw, which: placed by the game from the settlement's own houses
     crowd = np.array([p for p in wood.v[380 * 340:]])
     # The climb winds once and a half round the trunk, passing under the knothole.
-    n, outer = 430, []
+    n, outer, climb = 430, [], []
+    even = stair_line(n)
     for i in range(n):
         t = i / (n - 1)
         y = 2 + t * (FORK - 3)
         a = ANG_HALL + .8 + t * TAU * 1.42
         p, d = on_bark(a, y, -.6)
-        e = p + d * 2.9
-        m.plank(p - d * 1.0, e, .95, .16, col="#8f6d48" if i % 7 else "#74563a", segs=2)
+        e = v3(0, y, AXIS(y)) + d * (even[i] + 2.3)
+        m.plank(p - d * 1.0, e, .95, .16, col="#8f6d48" if i % 7 else "#74563a", segs=2, mat="tread")
         if i % 6 == 0:
             m.tube([p - UP * 1.9, e - UP * .2 - d * .4], [.16, .12], "bark", "#654a36", None, 5, 3)
         outer.append(e - d * .1)
+        climb.append((p, e))
         if i % 26 == 13:
             m.tube([e, e + UP * 1.9, e + UP * 2.2 + d * .35], [.07, .05, .04], "bark", "#654a36", None, 5, 5)
             lantern(m, e + UP * 1.75 + d * .4, .95)
@@ -421,8 +423,63 @@ def town(m, wood):
             moss.append([round(float(q), 2) for q in (*p, *nrm, G.uniform(.8, 1.9))])
     landing(m, -2.67, 99, 43)
     landing(m, -.58, 74, 32)
+    foot = stair_foot(m)
+    climb = foot + climb + lookout(m, n, even)
     print("huts", len(huts), "moss", len(moss))
-    return {"huts": [[round(float(q), 3) for q in h] for h in huts], "moss": moss}
+    return {"huts": [[round(float(q), 3) for q in h] for h in huts], "moss": moss,
+            # Inner and outer edge of every tread from the ground up: great_tree.gd makes them solid.
+            "climb": [[round(float(q), 2) for q in (*p, *e)] for p, e in climb]}
+
+
+def stair_line(n):
+    """How far out the stair runs at each tread: clear of every bulge in the bark, without jumping in and out."""
+    r = np.array([np.linalg.norm((on_bark(ANG_HALL + .8 + i / (n - 1) * TAU * 1.42, 2 + i / (n - 1) * (FORK - 3))[0] - v3(0, 0, AXIS(2 + i / (n - 1) * (FORK - 3))))[[0, 2]]) for i in range(n)])
+    high = np.array([r[max(0, i - 5):i + 6].max() for i in range(n)])
+    return np.array([high[max(0, i - 6):i + 7].mean() for i in range(n)])
+
+
+def lookout(m, n, even):
+    """The stair ends in a level deck over the yard, with a rail, two lanterns and a bench."""
+    out, outer = [], []
+    y = FORK - 1
+    for i in range(1, 19):
+        a = ANG_HALL + .8 + (1 + i / (n - 1)) * TAU * 1.42
+        p, d = on_bark(a, y, -.6)
+        wide = 2.3 + 4.2 * math.sin(min(1, i / 6) * math.pi / 2)
+        e = v3(0, y, AXIS(y)) + d * (even[-1] + wide)
+        m.plank(p - d, e, .95, .16, col="#8f6d48" if i % 5 else "#74563a", segs=2, mat="tread")
+        if i % 4 == 2:
+            m.tube([p - UP * 6, e - UP * .2 - d * .8], [.30, .20], "bark", "#654a36", None, 6, 4)
+        if i in (7, 16):
+            m.tube([e - d * .1, e + UP * 2.2 - d * .1], [.09, .06], "bark", "#654a36", None, 5, 3)
+            lantern(m, e + UP * 1.75 + d * .2, .95)
+        outer.append(e - d * .1)
+        out.append((p, e))
+    # The end is railed too.
+    end = [p + (e - p) * k for k in np.linspace(1, .15, 8)]
+    rail(m, outer + [q - d * .1 for q in end], every=3)
+    return out
+
+
+def stair_foot(m):
+    """The last treads, down to the lawn, wider as they go. Its own pass, so nothing above moves."""
+    out, outer = [], []
+    down = 9
+    for i in range(down, 0, -1):
+        t = -i / 429
+        y = max(-.02, 2 + t * (FORK - 3) * (2.2 / (down * .3613)) )
+        a = ANG_HALL + .8 + t * TAU * 1.42
+        p, d = on_bark(a, y, -.6)
+        e = p + d * (2.9 + .16 * i)
+        m.plank(p - d * 1.0, e, .95, .16, col="#8f6d48" if i % 4 else "#74563a", segs=2, mat="tread")
+        if i % 3 == 0 and y > .5:
+            m.tube([e - d * .4 - UP * (y + .3), e - UP * .1 - d * .4], [.16, .12], "bark", "#654a36", None, 5, 3)
+        outer.append(e - d * .1)
+        out.append((p, e))
+    rail(m, outer, every=4)
+    lantern(m, outer[0] + UP * 1.75, .95)
+    m.tube([outer[0] - UP * .2, outer[0] + UP * 2.2], [.09, .06], "bark", "#654a36", None, 5, 3)
+    return out
 
 
 def knothole(m, huts):

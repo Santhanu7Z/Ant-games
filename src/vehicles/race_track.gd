@@ -20,7 +20,7 @@ func _ready() -> void:
 	add_child(_decor)
 	for gate in range(1, Course.GATES + 1):
 		var gum := Course.gate_is_gum(gate)
-		var prize := Kit.part("track_gum" if gum else "track_nectar")
+		var prize := Kit.part("track_gum" if gum else "part_honey")
 		add_child(prize)
 		prize.position = Course.point(Course.gate_distance(gate), Course.gate_lane(gate))
 		prize.rotation.y = gate * 1.9

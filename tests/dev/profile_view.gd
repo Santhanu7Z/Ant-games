@@ -1,7 +1,7 @@
 extends SceneTree
 ## What one frame of the yard costs: triangles and draw calls, split into picture and shadow,
 ## then by model. Counts do not depend on the graphics card.
-## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script tests/dev/profile_view.gd -- --ant-game-test --yard-quality=2 views=home,nest [course=1] [time=1] [top=14], or mem=1 for memory alone
+## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script tests/dev/profile_view.gd -- --ant-game-test --yard-quality=2 views=home,nest [course=1] [time=1] [top=14], add draws=1 to rank by draw calls, or mem=1 for memory alone
 const Views = preload("res://tests/yard_views.gd")
 
 func _initialize() -> void:
@@ -76,12 +76,12 @@ func run() -> void:
 			var now := await _count()
 			for node in mine:
 				node.visible = false
-			rows.append([now[4] - empty[4], now[0] - empty[0], now[2] - empty[2], key, mine.size()])
+			rows.append([now[4] - empty[4], now[0] - empty[0], now[2] - empty[2], key, mine.size(), now[1] - empty[1], now[3] - empty[3]])
 		for node in shown:
 			node.visible = true
-		rows.sort_custom(func(a, b): return a[0] > b[0])
+		rows.sort_custom(func(a, b): return a[0] > b[0] if not opts.has("draws") else a[5] + a[6] > b[5] + b[6])
 		for row in rows.slice(0, int(opts.top)):
-			printerr("   %-34s total %6.2f M  picture %6.2f  shadow %6.2f  nodes %d" % [row[3], row[0] / 1e6, row[1] / 1e6, row[2] / 1e6, row[4]])
+			printerr("   %-34s total %6.2f M  picture %6.2f  shadow %6.2f  nodes %d  draws %d + %d" % [row[3], row[0] / 1e6, row[1] / 1e6, row[2] / 1e6, row[4], row[5], row[6]])
 	quit()
 
 ## Peak memory of the whole program (Linux).

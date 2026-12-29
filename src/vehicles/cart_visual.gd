@@ -135,8 +135,14 @@ static func is_wheel(id: String) -> bool:
 ## burrs, so a bigger wheel simply takes more of them.
 func _smear(holder: Node3D, id: String, radius: float, width: float) -> void:
 	if id != "burr":
-		holder.add_child(_model(id, "coat"))
-		holder.scale = Vector3(clampf(width / 0.20, 0.7, 3.6), radius / 0.51, radius / 0.51)   # scale-ok: honey spreads
+		# Whole rows of cells side by side, as many as the wheel is wide; never stretched.
+		var rows := maxi(1, roundi(width / 0.34))
+		for i in rows:
+			var row := _model(id, "coat")
+			holder.add_child(row)
+			row.position.x = (i - (rows - 1) * 0.5) * 0.34
+			row.rotation.x = i * (PI / 9.0 + TAU / 3.0)      # the next row sits in the gaps of the last
+		holder.scale = Vector3(1.0, radius / 0.51, radius / 0.51)   # scale-ok: pressed round this wheel
 		return
 	var count := maxi(4, int(TAU * radius / 0.62))
 	for i in range(count):

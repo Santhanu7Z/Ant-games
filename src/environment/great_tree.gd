@@ -24,6 +24,7 @@ func _ready() -> void:
 	var grown: Dictionary = load(LEAVES).data
 	_leaves(grown.sprigs)
 	_houses(grown.huts)
+	_solid(homes.mesh, grown.climb, grown.huts)
 	_moss(grown.moss)
 	# Grazing amber light from the two loading lanterns above the rail.
 	if kit.quality > 0:
@@ -43,6 +44,60 @@ func _ready() -> void:
 		lamp.omni_range = 21.0
 		lamp.omni_attenuation = 1.2
 		add_child(lamp)
+
+## Everything built on the oak can be walked on: decks, shelves and rope walks as they are
+## modelled, and the stair as one ramp over its treads, with its rail to lean against.
+const TREAD := 0.24          # cm the ramp lies above the middle of a tread, over every corner
+const GUARD := 1.25
+func _solid(built: Mesh, climb: Array, huts: Array) -> void:
+	for i in built.get_surface_count():
+		if built.surface_get_name(i) in ["wood", "cap"] or built.surface_get_material(i).get_meta("label", "") in ["wood", "cap"]:
+			_faces(_corners(built.surface_get_arrays(i)), "Decks")
+	# The treads step in and out with the bark; the way over them is evened out.
+	var edges: Array = []
+	for i in climb.size():
+		var inner := Vector3.ZERO
+		var outer := Vector3.ZERO
+		var near := mini(4, mini(i, climb.size() - 1 - i))
+		for k in range(i - near, i + near + 1):
+			inner += Vector3(climb[k][0], climb[k][1], climb[k][2]) / (near * 2 + 1)
+			outer += Vector3(climb[k][3], climb[k][4], climb[k][5]) / (near * 2 + 1)
+		edges.append([inner + (inner - outer) * 0.35 + Vector3.UP * TREAD, outer + Vector3.UP * TREAD])
+	# Lead in from the lawn, one tread out.
+	edges.push_front([edges[0][0] * 2.0 - edges[1][0], edges[0][1] * 2.0 - edges[1][1]])
+	for side in 2:
+		edges[0][side].y = -0.1
+	var ramp := PackedVector3Array()
+	var guard := PackedVector3Array()
+	for i in edges.size() - 1:
+		var a: Vector3 = edges[i][0]
+		var b: Vector3 = edges[i][1]
+		var c: Vector3 = edges[i + 1][0]
+		var d: Vector3 = edges[i + 1][1]
+		ramp.append_array([a, c, b, b, c, d])      # clockwise from above
+		if i > 1:
+			var up := Vector3.UP * GUARD
+			guard.append_array([b, b + up, d, d, b + up, d + up])
+	# The far end of the lookout.
+	var last: Array = edges[-1]
+	var over := Vector3.UP * GUARD
+	guard.append_array([last[0], last[0] + over, last[1], last[1], last[0] + over, last[1] + over])
+	_faces(ramp, "Stair", false)
+	_faces(guard, "StairRail")
+	for h: Array in huts:
+		kit.pillar(self, h[0], h[2], 1.05, 2.0).position.y += h[1]
+
+func _corners(arrays: Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for v in arrays[Mesh.ARRAY_INDEX]:
+		out.append(arrays[Mesh.ARRAY_VERTEX][v])
+	return out
+
+func _faces(corners: PackedVector3Array, title: String, both_sides := true) -> void:
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = both_sides
+	shape.set_faces(corners)
+	kit.solid(self, shape, Transform3D.IDENTITY).name = title
 
 ## The settlement's own twig-and-acorn houses, at the size ants build them.
 func _houses(spots: Array) -> void:

@@ -2,6 +2,7 @@ extends Node3D
 ## Vehicle contact sheet for tools/shoot.sh. Everything at true size.
 ## set=mode:one|carts|rear|rivals|finds   one: set=who:starter|onyx|ember|mint|vale
 ## set=mode:outlines  the five builds in black on white, side on
+## who:honey is the first cart with honeycomb on its front wheel and the two behind
 ## finds: set=only:pencil,honey shows just those
 ## set=pip:true seats Pip.   finds: set=page:0|1
 const Cart = preload("res://src/cart.gd")
@@ -52,6 +53,11 @@ func _ready() -> void:
 			_cart({"chassis": Build.STOCK.chassis[i], "wheels": Build.STOCK.wheels[i], "propulsion": Build.STOCK.propulsion[i]}, (i - 1) * 4.6, PI if mode == "rear" else 0.0)
 
 func _design(id: String) -> Dictionary:
+	if id == "honey":
+		var coated := Build.starter()
+		for key in ["button", "button#2", "button#3"]:
+			coated.parts.append({"id": "honey", "mount": key + "/coat", "slide": 0, "turn": 0})
+		return coated
 	return Build.starter() if id == "starter" else Rivals.design(id)
 
 func _cart(value: Dictionary, x: float, yaw: float) -> void:

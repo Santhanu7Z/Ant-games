@@ -5,6 +5,7 @@ const Scatter = preload("res://src/environment/scatter.gd")
 const EDGE := 380.0
 const FENCE := 450.0
 const HOUSE_Z := -1030.0
+const PATIO := Vector2(-135.0, 121.0)      # west and east ends of its front row
 var kit
 var rng := RandomNumberGenerator.new()
 
@@ -42,6 +43,16 @@ func _edging() -> void:
 			var v := rng.randf_range(0.8, 1.1)
 			bricks.add(kit.mesh(&"edging", names[rng.randi() % 3]), Transform3D(turn * Basis(Vector3.UP, rng.randf_range(-0.03, 0.03)) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05)), p), Color(v, v, v))
 		kit.block(self, Vector3(EDGE * 2.0, 40, 10), Transform3D(turn, middle + Vector3.UP * 20.0))
+	# Toward the house the same bricks run up to the patio on either side of it, so the
+	# lawn never seems to go on where Pip cannot.
+	var own := RandomNumberGenerator.new()
+	own.seed = 23
+	for span: Vector2 in [Vector2(-EDGE, PATIO.x), Vector2(PATIO.y, EDGE)]:
+		var count := ceili((span.y - span.x) / 21.9)
+		for i in count:
+			var x := lerpf(span.x, span.y, (i + 0.5) / count)
+			var v := own.randf_range(0.8, 1.1)
+			bricks.add(kit.mesh(&"edging", names[own.randi() % 3]), Transform3D(Basis(Vector3.UP, own.randf_range(-0.03, 0.03)) * Basis(Vector3.RIGHT, own.randf_range(-0.05, 0.05)), Vector3(x, own.randf_range(-0.5, 0.4), -EDGE + 1.6 + own.randf_range(-0.4, 0.4))), Color(v, v, v))
 	bricks.flush(self)
 
 func _patio() -> void:

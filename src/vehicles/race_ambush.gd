@@ -68,7 +68,7 @@ func _gap(sim, body) -> float:
 ## leader, and Onyx too, so that the player sees what the pigeon does.
 func chase(sim, who: int, dt: float) -> void:
 	var body = sim.bodies[who]
-	if not armed or body.spilled > 0.0 or body.finished_at >= 0.0:
+	if not armed or body.down() or body.finished_at >= 0.0:
 		return
 	if at >= 0.0 and who == victim:
 		# He overtakes the empty air where Pip was, in full view.
@@ -102,7 +102,7 @@ func step(sim) -> void:
 			sim.bodies[0].jolt = 14.0
 		return
 	var pip = sim.bodies[0]
-	if not armed or pip.finished_at >= 0.0 or sim.goal - pip.distance > RANGE or sim.rank_of(0) != 1:
+	if not armed or pip.finished_at >= 0.0 or sim.goal - pip.distance > RANGE or sim.rank_of(0) != 1 or pip.fallen > 0.0:
 		return
 	for i in range(1, sim.bodies.size()):
 		if sim.bodies[i].rider == PREY:

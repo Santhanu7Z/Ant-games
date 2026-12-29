@@ -4,29 +4,34 @@ extends RefCounted
 ##
 ## Everything it knows about the vehicle comes from Assembly.stats(): engines
 ## and sails push, wheels roll and hold, weight sits where the parts are.
-## Heading is measured from the course direction. The cart follows most of the
-## bend by itself (the ants lean and the rut guides the wheels); the rest is
-## the driver's. Ask for more grip than the wheels have and it slides; ask for
+## Heading is measured from the course direction, but nothing turns the cart
+## except its driver: hold the wheels straight and it leaves the road at the
+## first bend, over the kerb and down the bank. Ask for more grip than the wheels have and it slides; ask for
 ## more than its width will bear and it lifts a wheel, then goes over.
 const Course = preload("res://src/vehicles/race_course.gd")
 const Assembly = preload("res://src/vehicles/assembly.gd")
 const Balance = preload("res://src/vehicles/assembly_stats.gd")
 const GRAVITY := 9.8
-const FOLLOW := 0.55         # share of the bend taken without steering
 ## Race feel. Engines, wheels and air are worked out at speed / PACE, so every
 ## build keeps its character and all of them move this much faster.
 const PACE := 2.3
-const CORNER := 1.7          # sideways hold beyond gravity: karts, not carts
+const CORNER := 1.25          # sideways hold beyond gravity: karts, not carts
 ## Drifting: brake while on the throttle and steering hard, at speed.
 const DRIFT_FROM := 0.45     # share of top speed
 const DRIFT_STEER := 0.45
 const TURBO_AFTER := 0.6     # seconds of drift that earn a push on release
 const BRAKE := 9.0
+const KERB_DRAG := 14.0      # cm/s lost each second on the pebbles
 const BRAKED_PACE := 0.40    # brake and throttle together: a crawl
 const HIKE := 0.22           # g of cornering the driver saves by leaning out
 const SPILL_TIME := 0.9      # seconds to set it back on its wheels
 const WORK := 0.8            # how much faster knots work loose than wood breaks
 const NECTAR := 6.0          # extra push from a drop
+const SLIDE := 12.0           # fastest it can go sideways
+const KEEN := 0.95           # how sharply the wheels turn it
+const FALL_TIME := 2.6       # seconds from leaving the road to standing on it again
+const FALL_SET := 0.9        # ... the last of them spent being set back
+const GRACE := 1.5           # seconds after that when nobody may ram it
 
 var design: Dictionary = {}
 var rider := "pip"
@@ -66,7 +71,11 @@ var tilt := 0.0              # 0 on its wheels .. 1 going over
 var spilled := 0.0           # seconds left of picking it up
 var lost: Array[String] = [] # keys that have come off, for the race to collect ...
 var lost_from: Dictionary = {} # ... and the design they are keys of
+var fallen := 0.0            # seconds left of being off the road
+var falls := 0
+var grace := 0.0
 var finished_at := -1.0
+var side_off := 1.0              # the side it fell off
 var drifting := false
 var drift_charge := 0.0
 var turbos := 0              # how many drift pushes have been earned
@@ -165,7 +174,11 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	boost = maxf(0.0, boost - dt)
 	gum = maxf(0.0, gum - dt)
 	snagged = maxf(0.0, snagged - dt)
+	grace = maxf(0.0, grace - dt)
 	sail_set = move_toward(sail_set, 1.0 if sail_up else 0.0, dt * 2.2)
+	if fallen > 0.0:
+		_tumble(dt)
+		return
 	if spilled > 0.0:
 		drifting = false
 		drift_charge = 0.0
@@ -174,7 +187,6 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	_drift(dt, steering, brake, throttle)
 	var u := speed / PACE
 	var grip := grip_limit()
-	var curve := Course.curvature(distance) / (1.0 + Course.curvature(distance) * lane)
 	var before := speed
 
 	# -- Along the cart. Engines work through the wheels, sails do not.
@@ -228,41 +240,99 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	var front := clampf(1.0 - dive * 0.42 * stats.transfer / stability, 0.72, 1.40)
 	var lively: float = 0.6 + stats.loose * 0.7
 	_loose = lerpf(_loose, clampf((-dive * 1.5 + spin_up * 0.7) * absf(steer) * lively, 0.0, 1.0), minf(1.0, dt * 7.0))
-	var bite := clampf(grip / (8.5 * CORNER), 0.25, 1.1)
-	var keen := 1.7 if drifting else 1.3
-	var turn: float = (steer * keen * (0.42 + 0.30 * handling) * front * bite + stats.pull * 0.55 + side_wind / mass * 0.02) * clampf(speed / 3.0, 0.0, 1.0)
+	var turn: float = steer * front * _swing(grip) + (stats.pull * 0.55 + side_wind / mass * 0.02) * clampf(speed / 3.0, 0.0, 1.0)
 	if not airborne:
 		turn += _sag.x * clampf(speed * 0.025, 0.0, 0.4)
-	var settle: float = heading * (2.7 if absf(steer) < 0.05 else 1.5) * (1.0 + 0.4 * maxf(0.0, stats.steady))
-	var over_ground := speed * cos(heading) / (1.0 + Course.curvature(distance) * lane)
-	heading += (turn * (1.0 + _loose * 0.7) - settle + Course.curvature(distance) * over_ground * (1.0 - FOLLOW)) * dt
-	heading = clampf(heading, -0.85, 0.85)
+	var scale := maxf(0.25, 1.0 + Course.curvature(distance) * lane)
+	heading += (turn * (1.0 + _loose * 0.7) + Course.curvature(distance) * speed * cos(heading) / scale) * dt
+	heading = clampf(heading, -1.3, 1.3)
 
 	# -- Sideways. Wheels resist slip up to the grip limit; the bank helps.
-	var yaw := curve * speed * FOLLOW - turn
+	var yaw := -turn
 	var bank := GRAVITY * Course.bank_slope(distance)
 	var sideways := speed * yaw - bank
 	slip += (sideways + side_wind / mass * 0.6) * dt
 	var hold := minf(absf(slip) * (1.0 - exp(-24.0 * dt)), grip * dt)
-	slip = clampf(slip - signf(slip) * hold, -4.5, 4.5)
+	slip = clampf(slip - signf(slip) * hold, -SLIDE, SLIDE)
 	if absf(slip) > 0.6 and not drifting:
 		speed = maxf(0.0, speed - (absf(slip) - 0.6) * 1.5 * dt)
 	_topple(dt, clampf(sideways, -grip, grip) / (GRAVITY * CORNER) + over * 0.45 / (mass * GRAVITY * stats.balance.y))
 
-	var scale := 1.0 + Course.curvature(distance) * lane
 	distance += (speed * cos(heading) - slip * sin(heading)) / scale * dt
 	lane += (speed * sin(heading) + slip * cos(heading)) * dt
 	if absf(lane) > Course.WALL:
-		var hit := absf(speed * sin(heading) + slip)
-		var side := signf(lane)
-		lane = side * Course.WALL
-		heading *= -0.25
-		slip *= -0.25
-		speed *= 1.0 - minf(0.22, hit * 0.07 + 0.018)   # the kerb also drags
-		if hit > 0.8 * PACE:   # leaning on the pebbles costs speed, not parts
-			drift_charge = 0.0
-			hurt(hit * 1.8 / PACE, Vector3(side, 0, -0.6))
+		# Up on the pebbles: they shake and drag, but they do not turn it back.
+		speed = maxf(0.0, speed - KERB_DRAG * minf(1.0, speed / 6.0) * dt)
+		jolt = maxf(jolt, 2.0)
+		drift_charge = 0.0
+		if absf(lane) > Course.EDGE:
+			_fall()
+			return
 	_suspend(dt, yaw)
+
+## Radians a second the front wheels can turn it at full lock.
+func _swing(grip: float) -> float:
+	return KEEN * (1.3 if drifting else 1.0) * (0.42 + 0.30 * handling) * clampf(grip / (8.5 * CORNER), 0.25, 1.1) * clampf(speed / 3.0, 0.0, 1.0)
+
+## The steering that would hold it on the bend it is in.
+func steer_for_bend() -> float:
+	var bend := Course.curvature(distance)
+	return -bend * speed / maxf(0.25, 1.0 + bend * lane) / maxf(0.1, _swing(grip_limit()))
+
+func _fall() -> void:
+	fallen = FALL_TIME
+	falls += 1
+	side_off = signf(lane)
+	drifting = false
+	drift_charge = 0.0
+	boost = 0.0
+	tilt = 0.0
+	rise = 2.2
+	slip = clampf(absf(speed * sin(heading) + slip), 4.0, 9.0) * side_off
+	speed *= 0.6
+	hurt(7.0, Vector3(side_off, 0.6, 0.0))
+
+## Over the edge, down the bank on its side, and then its driver puts it back.
+func _tumble(dt: float) -> void:
+	fallen = maxf(0.0, fallen - dt)
+	drifting = false
+	spin = 0.0
+	spin_up = 0.0
+	airborne = false
+	if fallen > FALL_SET:
+		distance += speed * cos(heading) * dt
+		lane += slip * dt
+		speed = maxf(0.0, speed - 11.0 * dt)
+		slip = move_toward(slip, 0.0, dt * 4.5)
+		rise -= GRAVITY * 1.6 * dt
+		height += rise * dt
+		var ground := Course.bank_height(distance, lane)
+		if height <= ground:
+			if rise < -2.0:
+				jolt = 6.0
+			height = ground
+			rise = maxf(0.0, -rise * 0.3)
+		tilt = move_toward(tilt, 1.0, dt * 1.6)
+		roll = lerpf(roll, 0.0, dt * 5.0)
+		return
+	if tilt > 0.0:
+		tilt = 0.0
+		speed = 0.0
+		slip = 0.0
+		steer = 0.0
+		heading = 0.0
+		pitch = 0.0
+		roll = 0.0
+		lane = side_off * 3.0
+		height = Course.height(distance, lane) + 1.6
+		rise = 0.0
+		grace = GRACE + FALL_SET
+	rise -= GRAVITY * dt
+	height = maxf(Course.height(distance, lane), height + rise * dt)
+
+## Off the road or being picked up: not driving.
+func down() -> bool:
+	return spilled > 0.0 or fallen > 0.0
 
 ## More sideways g than its width can bear lifts the inside wheels. There is
 ## time to steer out of it before it goes over.

@@ -93,12 +93,21 @@ func _shore(c: Vector2) -> void:
 		var at: Transform3D = kit.at(pad.x, pad.y, rng.randf() * TAU, pad.z, Wake.WATER_Y + 0.016 * pad.z)
 		set_.add(mesh, at)
 		dew.sprinkle(at, i)
+		_firm(at, pad.z)
 	var caps := dew.finish()
 	caps.surface_set_material(0, kit.shader("lily_dew"))
 	var lenses: MeshInstance3D = kit.place(self, caps, Transform3D.IDENTITY, 16.0, false)
 	lenses.name = "LilyDew"
 	lenses.layers = Mirror.WATER_LAYER
 	set_.flush(self)
+
+## A leaf bears an ant: solid from its face down to the bed, so Pip hops up on it and cannot
+## wade through the stalk and under the blade.
+func _firm(at: Transform3D, size: float) -> void:
+	var leaf := CylinderShape3D.new()
+	leaf.radius = 1.42 * size
+	leaf.height = 1.4
+	kit.solid(self, leaf, Transform3D(Basis.IDENTITY, Vector3(at.origin.x, at.origin.y + 0.05 * size - leaf.height * 0.5, at.origin.z))).name = "Pad"
 
 func _physics_process(dt: float) -> void:
 	if not is_instance_valid(_player):

@@ -26,6 +26,10 @@ func _init(role: String) -> void:
 	style = STYLES[role]
 	_phase = role.length() * 1.7
 
+## Steer round the bend and ease over to a lane.
+static func hold(body, target: float) -> float:
+	return clampf(body.steer_for_bend() + (target - body.lane) * 0.25 - body.heading * 3.0 - body.slip * 0.25, -1.0, 1.0)
+
 ## others: every body in the race; me and player are indices into it.
 func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, assist: float) -> void:
 	var body = bodies[me]
@@ -70,13 +74,13 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 			target = lerpf(target, other.lane, 0.35 * style.lunge)
 	target = clampf(target, -7.4, 7.4)
 	# Ease into lane changes and unwind the steering before crossing the target.
-	steering = clampf((target - body.lane) * 0.35 - body.heading * 3.0 - body.slip * 0.25, -1.0, 1.0)
+	steering = hold(body, target)
 	# Corner speed: what the wheels can hold, and what its width can bear.
 	var look: float = body.distance + 1.0 + body.speed * 0.45
 	var bending := Course.curvature(look)
 	var curve: float = maxf(0.0001, absf(bending / (1.0 + bending * body.lane)))
-	var hold: float = minf(body.traction * body.surface_grip(Course.surface(look, body.lane)) * 0.93 * style.nerve, body.tip_limit() * minf(1.0, 0.92 * style.nerve)) * 9.8 * body.CORNER
-	var safe: float = sqrt(hold / curve)
+	var grip: float = minf(body.traction * body.surface_grip(Course.surface(look, body.lane)) * 0.93 * style.nerve, body.tip_limit() * minf(1.0, 0.92 * style.nerve)) * 9.8 * body.CORNER
+	var safe: float = sqrt(grip / curve)
 	if body.tilt > 0.25:
 		safe = minf(safe, body.speed - 0.8)
 	var last_lap: bool = body.distance > (laps - 1) * Course.LENGTH

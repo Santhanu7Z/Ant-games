@@ -945,21 +945,6 @@ def motor_key(p):
     p.blob(V(.135, 0, 0), V(.030, .026, .0105), "brass", brass, 16, 8)
 
 
-def honey_coat(p):
-    """Honey round a wheel of radius .34 and width .13."""
-    a = np.arange(80) / 80 * TAU
-    rows = []
-    for t in np.linspace(0, TAU, 13)[:-1]:
-        fat = .030 + .016 * np.sin(a * 3 + 1) + .012 * np.sin(a * 7)
-        rr = .345 + fat * (.4 + np.cos(t)) + .010 * np.sin(a * 11 + t)
-        rows.append(np.stack([np.sin(t) * (.075 + fat * .4), rr * np.cos(a), rr * np.sin(a)], 1))
-    rows.append(rows[0])
-    p.grid(rows, "honey", (1, 1, 1), flip=_flip(rows))
-    for i in range(5):
-        t = i * 1.31 + .4
-        p.blob(V(.085, math.cos(t) * .30, math.sin(t) * .30), V(.022, .045 + .01 * i % .03, .032), "nectar", (1, 1, 1), 12, 8)
-
-
 def burr(p, c=(0, 0, 0), r=.13, spines=95, keep=None):
     c = np.asarray(c, float)
     p.blob(c, V(r, r, r) * .72, "samara", lin("#8a6a35"), 16, 12, .08)

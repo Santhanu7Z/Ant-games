@@ -182,12 +182,15 @@ func _check_floor(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
 			for j in range(-12, 13):
 				for f in [Vector2(0.2, 0.35), Vector2(0.65, 0.8)]:
 					var p: Vector2 = center + (Vector2(i, j) + f) * Yard.Kit.STEP
+					if yard.parts.pond.PADS.any(func(pad): return p.distance_to(Vector2(pad.x, pad.y)) < 1.6 * pad.z):
+						continue      # a leaf bears weight there
 					var hit := _drop(space, p)
 					if hit.is_empty() or absf(hit.position.y - yard.ground_height(p.x, p.y)) > 0.001:
 						if matches:
 							printerr("  first floor mismatch at ", p)
 						matches = false
 	t.check(matches, "physics and ground_height agree on pond and hill triangles")
+	_owner_finds(t, yard, space)
 	var bed := _drop(space, Layout.POND_CENTER)
 	t.check(not bed.is_empty() and bed.position.y < -1.0, "the pond floor is below the water")
 
@@ -462,3 +465,33 @@ func _idle_pixels(t, tree: SceneTree, fx) -> void:
 	fx.set_physics_process(true)
 	for view in views:
 		view.queue_free()
+
+## Faults the owner met while playing, 29 December.
+func _owner_finds(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
+	var firm := true
+	for pad: Vector3 in yard.parts.pond.PADS:
+		var hit := _drop(space, Vector2(pad.x, pad.y))
+		firm = firm and not hit.is_empty() and absf(hit.position.y - (-0.05)) < 0.12
+	t.check(firm, "every lily pad bears an ant at the water's face")
+	var oak: Node3D = yard.parts.great_tree
+	var climb: Array = load(oak.LEAVES).data.climb
+	t.check(climb[0][1] < 0.1, "the oak's stair starts on the lawn")
+	var walk := true
+	for i in range(0, climb.size(), 6):
+		var row: Array = climb[i]
+		var p: Vector3 = oak.to_global(Vector3(row[0], row[1], row[2]).lerp(Vector3(row[3], row[4], row[5]), 0.6))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.3, p + Vector3.DOWN * 0.5))
+		walk = walk and not hit.is_empty() and hit.normal.y > 0.7
+	t.check(walk, "and every tread of it can be stood on")
+	# Wherever the house side stops Pip, something can be seen there.
+	var stands: bool = yard.parts.boundary.PATIO.x < -100.0
+	for x in [-370.0, -250.0, -140.0, 130.0, 250.0, 370.0]:
+		stands = stands and _seen(yard.parts.boundary, Vector3(x, 4.0, -380.0))
+	t.check(stands, "bricks stand along the whole house side")
+
+func _seen(boundary: Node3D, p: Vector3) -> bool:
+	for rows in boundary.find_children("*", "MultiMeshInstance3D", true, false):
+		var gap: Vector3 = rows.global_position - p      # the middle of a 60 cm square of bricks
+		if absf(gap.x) < 45.0 and absf(gap.z) < 45.0:
+			return true
+	return false

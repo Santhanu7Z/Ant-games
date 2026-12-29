@@ -64,7 +64,7 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 				if file == &"meadow" and node.name.begins_with("bush"):
 					label = "shrub"
 				if file == &"great_tree":
-					label = {"bark": "tree_bark", "wood": "tree_wood", "thread": "tree_wood", "leafcloth": "tree_cloth", "glow": "tree_glow", "ember": "tree_ember", "plant": "oak_leaves", "cap": "tree_fungus"}.get(label, "tree_wood")
+					label = {"bark": "tree_bark", "wood": "tree_wood", "tread": "tree_wood", "thread": "tree_wood", "leafcloth": "tree_cloth", "glow": "tree_glow", "ember": "tree_ember", "plant": "oak_leaves", "cap": "tree_fungus"}.get(label, "tree_wood")
 				if file == &"landmarks" and node.name == &"pot" and label == "soil":
 					label = "soil_plain"
 				if file == &"backdrop":

@@ -184,9 +184,9 @@ func race() -> void:
 	var pictured := false
 	while world.state == "race" and seen < 300.0:
 		var me = world.race.sim.bodies[0]
-		var steer: float = -me.lane * 0.75 - me.heading * 3.0 - me.slip * 0.35
-		hold(KEY_D, steer > 0.35)
-		hold(KEY_A, steer < -0.35)
+		var steer: float = preload("res://src/vehicles/rival_driver.gd").hold(me, 0.0)
+		hold(KEY_D, steer > 0.25)
+		hold(KEY_A, steer < -0.25)
 		await wait(1.0 / 60.0)
 		seen += 1.0 / 60.0
 		if seen > 20.0 and not pictured:

@@ -2,7 +2,7 @@ extends SceneTree
 ## Many stills from one race, loading the yard once.
 ##   tools/race_shots.sh out=build/c at=9,40,60            seconds into the race
 ##   ... at=0.4,0.9,1.7 pigeon=1                           seconds after the pigeon's shadow
-##   ... d=60,700,1300                                      places on the lap, in cm
+##   ... d=60,700,1300                                      places on the lap, in cm; lead=100 frames driven up to each
 ##   yard=0 leaves the garden out; race=2 is without Onyx
 ##   driver=ember drives Pip's cart in that rival's manner, so he races in the pack
 ##   from=-6,4,3 to=0,1,0 fov=50                           free camera, measured from Pip
@@ -55,7 +55,7 @@ func run() -> void:
 	for i in range(marks.size()):
 		if opts.has("d"):
 			_place(marks[i])
-			for k in range(100):
+			for k in range(int(opts.get("lead", "100"))):
 				_play()
 				await process_frame
 		else:

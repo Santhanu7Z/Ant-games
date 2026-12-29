@@ -17,7 +17,9 @@ func run(t, _tree) -> void:
 	var guided := _race(true)
 	var straight := _race(false)
 	t.check(guided.time > 0.0 and guided.place == 1, "starter can win on a good line %s" % [guided])
-	t.check(straight.time > guided.time and straight.place == 5, "holding throttle alone loses %s" % [straight])
+	t.check(straight.place == 5 and (straight.time < 0.0 or straight.time > guided.time * 1.5), "holding throttle alone never wins %s" % [straight])
+	_no_autosteer(t)
+	_fall(t)
 	t.check(_race(true) == guided, "fixed inputs reproduce finish time and place")
 
 func _race(guided: bool) -> Dictionary:
@@ -156,11 +158,45 @@ func _hump(t) -> void:
 			peak = maxf(peak, body.compression)
 	t.check(flew and peak > 0.005 and body.compression < peak, "bridge hump launches, compresses and rebounds")
 
+## Nothing but the driver turns the cart: on any bend, wheels held straight leave the road.
+func _no_autosteer(t) -> void:
+	var stayed := []
+	for start in [330.0, 800.0, 1150.0, 1480.0, 1900.0, 2500.0, 3000.0]:
+		var body := Sim.new(Build.starter(), false).bodies[0]
+		body.distance = start
+		body.speed = 16.0
+		for tick in range(60 * 14):
+			body.step(DT, 0.0, 0.0, 1.0)
+			if body.falls > 0:
+				break
+		if body.falls == 0:
+			stayed.append(start)
+	t.check(stayed.is_empty(), "wheels held straight run off every bend %s" % [stayed])
+
+func _fall(t) -> void:
+	var body := Sim.new(Build.starter(), false).bodies[0]
+	body.distance = 100.0
+	body.lane = Course.EDGE - 0.1
+	body.speed = 18.0
+	body.heading = 0.5
+	var out := 0.0
+	var turned := 0.0
+	for tick in range(60 * 3):
+		body.step(DT, 0.0, 0.0, 0.0)
+		out = maxf(out, body.lane)
+		turned = maxf(turned, body.tilt)
+	t.check(body.falls == 1 and out > Course.EDGE + 1.0 and turned >= 1.0, "over the edge it rolls down the bank (%.1f)" % out)
+	t.check(body.fallen <= 0.0 and absf(body.lane) < 4.0 and body.tilt == 0.0, "then stands on the road again")
+
 func _kerb(t) -> void:
 	var body := Sim.new(Build.starter(), false).bodies[0]
 	body.distance = 100
-	body.lane = Course.WALL
+	body.lane = Course.WALL + 0.2
 	body.speed = 18
-	body.heading = 0.3
-	body.step(DT, 0, 0, 1)
-	t.check(body.speed < 16 and body.spin < 0 and body.slip < 0, "kerb scrubs speed and kicks nose away")
+	var clear := Sim.new(Build.starter(), false).bodies[0]
+	clear.distance = 100
+	clear.speed = 18
+	for tick in range(30):
+		body.step(DT, 0, 0, 1)
+		clear.step(DT, 0, 0, 1)
+	t.check(body.speed < clear.speed - 2.0 and body.jolt > 0 and body.lane > Course.WALL and absf(body.heading) < 0.001, "kerb shakes and scrubs speed but does not steer")

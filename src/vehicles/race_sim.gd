@@ -22,6 +22,7 @@ signal clash(a: int, b: int, strength: float)
 signal took_gate(who: int, gate: int, gum: bool)
 signal shed(who: int, keys: Array, before: Dictionary)   # parts fell off; design as it was
 signal spilled(who: int)
+signal fell(who: int)                                    # over the edge of the road
 
 var bodies: Array[Body] = []
 var drivers: Array[Driver] = []
@@ -72,6 +73,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		var body := bodies[i]
 		pre_contact.append(body.distance)
 		var upright := body.spilled <= 0.0
+		var falls := body.falls
 		body.wind = Course.wind_felt(body.distance, elapsed)
 		if body.finished_at >= 0.0:
 			_roll_out(body, dt)
@@ -97,6 +99,8 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			body.lost.clear()
 		if upright and body.spilled > 0.0:
 			spilled.emit(i)
+		if body.falls > falls:
+			fell.emit(i)
 		_collect_gates(i, before, crossings)
 		traps.cross(i, body, before)
 		pre_contact[i] = body.distance
@@ -123,7 +127,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			body.finished_at = elapsed
 
 func _roll_out(body: Body, dt: float) -> void:
-	body.step(dt, 0.0, 0.0, 0.0)
+	body.step(dt, Driver.hold(body, clampf(body.lane, -6.0, 6.0)), 0.0, 0.0)
 
 func _collect_gates(who: int, before: float, crossings: Array[Dictionary]) -> void:
 	var body := bodies[who]
@@ -158,6 +162,8 @@ func _contacts(dt: float) -> void:
 			var b := bodies[j]
 			if a.finished_at >= 0.0 or b.finished_at >= 0.0 or ambush.removes(i) or ambush.removes(j):
 				continue
+			if a.fallen > 0.0 or b.fallen > 0.0 or a.grace > 0.0 or b.grace > 0.0:
+				continue
 			var along := Course.separation(a.distance, b.distance)
 			var across := b.lane - a.lane
 			var deep: float = (a.stats.length + b.stats.length) * 0.5 * SNUG - absf(along)
@@ -186,8 +192,9 @@ func _contacts(dt: float) -> void:
 				a.lane -= side * SHOULDER * share * dt
 				b.lane += side * SHOULDER * (1.0 - share) * dt
 				force = closing
-			a.lane = clampf(a.lane, -Course.WALL, Course.WALL)
-			b.lane = clampf(b.lane, -Course.WALL, Course.WALL)
+			# A shove may put a cart on the kerb; only its own way carries it over.
+			a.lane = clampf(a.lane, -Course.EDGE, Course.EDGE)
+			b.lane = clampf(b.lane, -Course.EDGE, Course.EDGE)
 			force /= Body.PACE   # damage is judged as before the pace went up
 			if force > 0.8:
 				# Side by side they touch sixty times a second. That is one blow.

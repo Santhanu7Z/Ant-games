@@ -101,6 +101,10 @@ func _ready() -> void:
 	if "quality" in yard and not test_mode:
 		yard.quality = settings.resolved(settings.values.quality)
 	add_child(yard)
+	if not test_mode:
+		var steady := preload("res://src/steady.gd").new()
+		steady.settings = settings
+		add_child(steady)
 	pip = Player.new()
 	pip.can_move = false
 	add_child(pip)
