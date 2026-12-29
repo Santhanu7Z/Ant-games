@@ -81,7 +81,7 @@ function wob(w,h,m,r,amp){const pts=[],n=26;const per=[];const add=(x,y)=>per.pu
 function stitches(w,h,m,o={}){const len=o.len||19,gap=o.gap||13,t=o.t||5,c=o.c||12,col=o.col||'url(#gStitch)',ply=o.ply||'#7d4f10';let pull='',holes='',thread='',last=null;
  const run=(x1,y1,x2,y2)=>{const L=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.floor((L+gap)/(len+gap))),g=n>1?(L-n*len)/(n-1):0,ux=(x2-x1)/L,uy=(y2-y1)/L;
   for(let i=0;i<n;i++){const s=i*(len+g),j=()=>(rnd()-.5)*2.2,ax=x1+ux*s+j(),ay=y1+uy*s+j(),bx=x1+ux*(s+len)+j(),by=y1+uy*(s+len)+j(),mx=(ax+bx)/2-uy*1.2,my=(ay+by)/2-1.2;
-   for(const [x,y] of [[ax,ay],[bx,by]]){pull+=`<circle cx="${x}" cy="${y}" r="${t*1.5}" fill="#000" fill-opacity=".34"/><circle cx="${x+1.5}" cy="${y+t*1.5}" r="${t*.9}" fill="#ffd9a0" fill-opacity=".16"/>`;holes+=`<ellipse cx="${x}" cy="${y}" rx="${t*.72}" ry="${t*.66}" fill="#0d0603"/>`}
+   for(const [x,y] of [[ax,ay],[bx,by]]){pull+=`<circle cx="${x}" cy="${y}" r="${t*1.9}" fill="#000" fill-opacity=".5"/><circle cx="${x+1.5}" cy="${y+t*1.5}" r="${t*.9}" fill="#ffd9a0" fill-opacity=".16"/>`;holes+=`<ellipse cx="${x}" cy="${y}" rx="${t*.72}" ry="${t*.66}" fill="#0d0603"/>`}
    thread+=`<path d="M${ax} ${ay}Q${mx} ${my} ${bx} ${by}" stroke="${col}" stroke-width="${t}"/>`;
    for(let k=1;k<5;k++){const q=k/5,x=ax+(bx-ax)*q-uy*.6,y=ay+(by-ay)*q-.6;thread+=`<path d="M${x-ux*1.5+uy*t*.42} ${y-uy*1.5-ux*t*.42}L${x+ux*1.5-uy*t*.42} ${y+uy*1.5+ux*t*.42}" stroke="${ply}" stroke-opacity=".6" stroke-width="1.1"/>`}
    last=[bx,by]}};
@@ -94,9 +94,9 @@ const region=(w,h)=>`filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" heigh
 const surf=(w,h,dy=4,sd=4.4)=>`<defs><linearGradient id="gStitch" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="900" y2="200"><stop offset="0" stop-color="#ffd977"/><stop offset="1" stop-color="#dca032"/></linearGradient>
 <filter id="blur3"><feGaussianBlur stdDeviation="1.8"/></filter>
 <filter id="hide" ${region(w,h)}>
- <feTurbulence type="turbulence" baseFrequency=".17 .19" numOctaves="2" seed="11" result="n"/>
+ <feTurbulence type="turbulence" baseFrequency=".035 .042" numOctaves="2" seed="11" result="n"/>
  <feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 .5 0 0 0" result="na"/>
- <feDiffuseLighting in="na" surfaceScale="1.15" diffuseConstant="1.13" lighting-color="#ffe9c9" result="tex"><feDistantLight azimuth="235" elevation="60"/></feDiffuseLighting>
+ <feDiffuseLighting in="na" surfaceScale="2.6" diffuseConstant="1.13" lighting-color="#ffe9c9" result="tex"><feDistantLight azimuth="235" elevation="60"/></feDiffuseLighting>
  <feComposite in="SourceGraphic" in2="tex" operator="arithmetic" k1="1.12" result="t"/>
  <feTurbulence type="fractalNoise" baseFrequency=".011 .014" numOctaves="3" seed="31" result="w"/>
  <feColorMatrix in="w" type="matrix" values="0 0 0 0 .72  0 0 0 0 .47  0 0 0 0 .27  0 3.4 0 0 -1.72" result="worn"/>
@@ -134,10 +134,25 @@ const surf=(w,h,dy=4,sd=4.4)=>`<defs><linearGradient id="gStitch" gradientUnits=
  <feDropShadow in="o" dx="0" dy="2" stdDeviation="2" flood-color="#0c0703" flood-opacity=".6"/></filter>
 <radialGradient id="gHide" cx=".4" cy=".25" r="1"><stop offset="0" stop-color="#6b4a33"/><stop offset=".6" stop-color="#4b3222"/><stop offset="1" stop-color="#301f15"/></radialGradient>
 <radialGradient id="gPaper" cx=".45" cy=".35" r=".95"><stop offset="0" stop-color="#f1e6cd"/><stop offset=".7" stop-color="#e7d6b4"/><stop offset="1" stop-color="#cdb088"/></radialGradient></defs>`;
-// Long-lived hide: a few creases that catch light on one side, and scratches.
-const wear=(w,h,m)=>{let s='';const n=Math.round(w/190)+1;for(let i=0;i<n;i++){const x=m+rnd()*(w-2*m-90),y=m+10+rnd()*(h-2*m-20),l=40+rnd()*70,d=(rnd()-.5)*26,b=(rnd()-.5)*22;const c=`M${x} ${y}q${l*.4} ${b} ${l} ${d}`;s+=`<path d="${c}" stroke="#120904" stroke-opacity=".5" stroke-width="1.7"/><path d="${c}" transform="translate(.6 1.700)" stroke="#d9a873" stroke-opacity=".28" stroke-width="1.2"/>`}
- for(let i=0;i<n*2;i++){const x=m+rnd()*(w-2*m-30),y=m+rnd()*(h-2*m),l=8+rnd()*22,d=(rnd()-.5)*24;s+=`<path d="M${x} ${y}l${l} ${d}" stroke="#e8bd8a" stroke-opacity="${.12+rnd()*.16}" stroke-width=".9"/>`}return `<g fill="none" stroke-linecap="round">${s}</g>`};
-const skin=(w,h,sd,m,r,amp,lift,o={})=>{seed=sd;const d=wob(w,h,m,r,amp);return surf(w,h,o.dy,o.sd)+`<g filter="url(#drop)"><path d="${d}" transform="translate(0 ${lift})" fill="#b98a5c"/><path d="${d}" transform="translate(0 ${lift*.55})" fill="#8d6340"/><g filter="url(#hide)"><path d="${d}" fill="url(#gHide)"/></g></g>`+`<clipPath id="cut"><path d="${d}"/></clipPath><g clip-path="url(#cut)">${w>100?wear(w,h,m+6):''}</g>`};
+// Grain of real hide: small domed cells of uneven size with creases between, lit from the upper left.
+const GRAIN=(()=>{const N=640,G=70,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),H=new Float32Array(N*N),P=[];seed=77;
+ for(let j=0;j<G;j++)for(let i=0;i<G;i++)P.push([(i+.5+(rnd()-.5)*1.15)*N/G,(j+.5+(rnd()-.5)*1.15)*N/G,rnd()*5.5,.7+rnd()*.5]);
+ const S=N/G;for(let v=0;v<N;v++)for(let u=0;u<N;u++){let f=1e9,g=1e9,top=1;const ci=Math.floor(u/S),cj=Math.floor(v/S);
+  for(let q=-2;q<=2;q++)for(let p=-2;p<=2;p++){const k=P[((cj+q+G)%G)*G+(ci+p+G)%G];let dx=Math.abs(u-k[0]),dy=Math.abs(v-k[1]);dx=Math.min(dx,N-dx);dy=Math.min(dy,N-dy);const d=Math.hypot(dx,dy)-k[2];if(d<f){g=f;f=d;top=k[3]}else if(d<g)g=d}
+  const e=Math.min(1,(g-f)/5.5);H[v*N+u]=top*Math.sqrt(1-(1-e)*(1-e))}
+ for(let v=0;v<N;v++)for(let u=0;u<N;u++){const h=(a,b)=>H[((v+b+N)%N)*N+(u+a+N)%N];const l=(h(1,0)-h(-1,0))*.62+(h(0,1)-h(0,-1))*.78,cre=1-Math.min(1,h(0,0)*1.5),t=l*.55-cre*.42,o=(v*N+u)*4;
+  if(t>0){im.data[o]=246;im.data[o+1]=205;im.data[o+2]=158;im.data[o+3]=Math.min(255,t*150)}else{im.data[o]=16;im.data[o+1]=7;im.data[o+2]=2;im.data[o+3]=Math.min(255,-t*190)}}
+ x.putImageData(im,0,0);return c.toDataURL()})();
+// Strong at the rim, pressed nearly flat in the middle where the words go.
+const grain=(w,h)=>`<defs><pattern id="cells" width="320" height="320" patternUnits="userSpaceOnUse" patternTransform="rotate(17)"><image href="${GRAIN}" width="320" height="320"/></pattern><filter id="mb" ${region(w,h)}><feGaussianBlur stdDeviation="${Math.min(w,h)*.1}"/></filter><mask id="press" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#e0e0e0"/><rect x="${h*.36}" y="${h*.36}" width="${Math.max(1,w-h*.72)}" height="${h*.28}" rx="${h*.14}" fill="#5c5c5c" filter="url(#mb)"/></mask></defs><rect width="${w}" height="${h}" fill="url(#cells)" mask="url(#press)"/>`;
+// Long-lived hide: a few long creases running every way, short scratches, and a rim rubbed pale by handling.
+const wear=(w,h,m)=>{let s='';const n=Math.round(w/170)+2;for(let i=0;i<n;i++){const l=50+rnd()*90,a=rnd()*Math.PI,x=m+rnd()*(w-2*m),y=m+rnd()*(h-2*m),ux=Math.cos(a)*l,uy=Math.sin(a)*l,b=(rnd()-.5)*24,k=(rnd()-.5)*24;const c=`M${x} ${y}c${ux*.3-uy/l*b} ${uy*.3+ux/l*b} ${ux*.7-uy/l*k} ${uy*.7+ux/l*k} ${ux} ${uy}`;s+=`<path d="${c}" stroke="#120904" stroke-opacity=".42" stroke-width="1.5"/><path d="${c}" transform="translate(.7 1.500)" stroke="#e0b07c" stroke-opacity=".24" stroke-width="1.1"/>`}
+ for(let i=0;i<n*2;i++){const x=m+rnd()*(w-2*m-30),y=m+rnd()*(h-2*m),l=8+rnd()*22,d=(rnd()-.5)*40;s+=`<path d="M${x} ${y}l${l} ${d}" stroke="#e8bd8a" stroke-opacity="${.1+rnd()*.14}" stroke-width=".9"/>`}return `<g fill="none" stroke-linecap="round">${s}</g>`};
+const rubbed=(d,w,h)=>`<filter id="rub" ${region(w,h)}><feGaussianBlur stdDeviation="2.6" result="b"/><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="8"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 4.5 0 0 -1.7"/><feComposite in="b" operator="in"/></filter><path d="${d}" fill="none" stroke="#d6a06a" stroke-opacity=".62" stroke-width="9" filter="url(#rub)"/>`;
+// Loose fibres, for felt.
+const fibres=(w,h,m,n,lo,hi)=>{let s='';for(let i=0;i<n;i++){const x=m+rnd()*(w-2*m),y=m+rnd()*(h-2*m),a=rnd()*6.3,l=5+rnd()*10,b=(rnd()-.5)*9,ux=Math.cos(a)*l,uy=Math.sin(a)*l;s+=`<path d="M${x} ${y}q${ux*.5-uy/l*b} ${uy*.5+ux/l*b} ${ux} ${uy}" stroke="${rnd()<.5?lo:hi}" stroke-opacity="${.22+rnd()*.3}" stroke-width="${.7+rnd()*.5}"/>`}
+ for(let i=0;i<(w+h)/3;i++){const t=rnd()*(w-2*m),up=rnd()<.5;const x=m+t,y=up?m:h-m;s+=`<path d="M${x} ${y+(up?3:-3)}q${(rnd()-.5)*5} ${up?-3:3} ${(rnd()-.5)*8} ${(up?-1:1)*(4+rnd()*3.5)}" stroke="${hi}" stroke-opacity=".7" stroke-width=".8"/>`}return `<g fill="none" stroke-linecap="round">${s}</g>`};
+const skin=(w,h,sd,m,r,amp,lift,o={})=>{seed=sd;const d=wob(w,h,m,r,amp);return surf(w,h,o.dy,o.sd)+`<g filter="url(#drop)"><path d="${d}" transform="translate(0 ${lift})" fill="#b98a5c"/><path d="${d}" transform="translate(0 ${lift*.55})" fill="#8d6340"/><g filter="url(#hide)"><path d="${d}" fill="url(#gHide)"/></g></g>`+`<clipPath id="cut"><path d="${d}"/></clipPath><g clip-path="url(#cut)">${w>100?grain(w,h)+wear(w,h,m+6):''}${rubbed(d,w,h)}</g>`};
 const hide=(w,h,sd,st=true,o={})=>svg(w,h,skin(w,h,sd,17,18,6,3.6)+(st?stitches(w,h,29,o):''));
 const birchMarks=(w,h)=>{let s='';const n=Math.round(w*h/5200);for(let i=0;i<n;i++){const edge=rnd()<.8,left=rnd()<.5,l=edge?3+rnd()*11:6+rnd()*22,x=edge?(left?20+rnd()*6:w-24-l-rnd()*6):40+rnd()*(w-120),y=26+rnd()*(h-52),t=1.2+rnd()*(edge?2.6:1.3),a=edge?.34+rnd()*.32:.035+rnd()*.04;
   s+=`<path d="M${x} ${y}q${l*.5} ${-t*.8} ${l} ${(rnd()-.5)*2}q${-l*.5} ${t*1.1} ${-l} ${(rnd()-.5)}z" fill="#4a3324" fill-opacity="${a}" stroke="#4a3324" stroke-opacity="${a*.8}" stroke-width="${t*.6}" stroke-linejoin="round"/><path d="M${x} ${y+t+1.3}q${l*.5} 1 ${l} 0" stroke="#fffaf0" stroke-opacity="${a*.8}" stroke-width="1" fill="none"/>`}return s};
@@ -159,7 +174,7 @@ ART.panel_dialogue_s=hide(560,128,23);
 ART.tag_s=hide(400,140,24);
 ART.tag_l=hide(570,140,25);
 // A scrap that carries a prompt or a remark; stretched in the middle by the engine.
-ART.scrap=hide(420,108,26,true,{t:4,len:15,gap:12});
+ART.scrap=hide(420,108,26,true,{t:4,len:15,gap:12,knot:false});
 // The same for a remark, long enough that the hide never repeats.
 ART.scrap_wide=hide(690,165,29,true,{t:4,len:15,gap:12});
 ART.panel_shelf=hung(330,640,43);
@@ -168,10 +183,15 @@ ART.panel_journal=hung(1140,650,77);
 ART.panel_menu=hung(820,626,13);
 ART.panel_result=hung(620,430,51);
 // Answers are straps of hide; the chosen one is a strip of dyed felt.
-const strap=(w,h)=>svg(w,h,skin(w,h,3,10,14,3,2.4,{dy:2,sd:2.300})+stitches(w,h,19,{t:3.800,len:13,gap:11,c:2,sides:'rl',knot:false}));
+const strap=(w,h)=>svg(w,h,skin(w,h,3,10,14,3,2.4,{dy:2,sd:2.300})+stitches(w,h,17,{t:3,len:12,gap:10,c:6,knot:false}));
 ART.strip=strap(640,64);
-ART.strip_hot=(seed=3,svg(640,64,surf(640,64,2,2.3)+`<defs><linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3c04a"/><stop offset="1" stop-color="#dd9c26"/></linearGradient></defs><g filter="url(#felt)"><path d="${wob(640,64,10,13,3)}" fill="url(#hot)"/></g>${stitches(640,64,15,{t:3,len:12,gap:10,c:6,col:'#8a4f17',ply:'#4d2809',knot:false})}`));
-ART.name_tab=(seed=9,svg(300,66,surf(300,66,2,2.3)+`<g filter="url(#felt)"><path d="${wob(300,66,8,15,4)}" fill="#fff"/></g>${stitches(300,66,15,{t:3,len:11,gap:9,c:7,col:'#d8d0c0',ply:'#77706a',knot:false})}`));
+ART.strip_hot=(seed=3,svg(640,64,surf(640,64,2,2.3)+`<defs><linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3c04a"/><stop offset="1" stop-color="#dd9c26"/></linearGradient></defs><g filter="url(#felt)"><path d="${wob(640,64,10,13,3)}" fill="url(#hot)"/></g>${fibres(640,64,10,420,'#9c6212','#ffe9a8')}${stitches(640,64,15,{t:3,len:12,gap:10,c:6,col:'#8a4f17',ply:'#4d2809',knot:false})}`));
+ART.name_tab=(seed=9,svg(300,66,surf(300,66,2,2.3)+`<g filter="url(#felt)"><path d="${wob(300,66,8,15,4)}" fill="#fff"/></g>${fibres(300,66,8,230,'#8f8f8f','#ffffff')}${stitches(300,66,15,{t:3,len:11,gap:9,c:7,col:'#d8d0c0',ply:'#77706a',knot:false})}`));
+// A round patch of red felt, sewn on with cream thread: the countdown is painted on it.
+ART.patch=(()=>{seed=41;const at=(r,k,n,a=2.4)=>{const t=k/n*Math.PI*2;return[100+Math.cos(t)*(r+(rnd()-.5)*a),98+Math.sin(t)*(r+(rnd()-.5)*a)]};const p=[...Array(30)].map((_,k)=>at(80,k,30,3.5));let d='';p.forEach((a,i)=>{const b=p[(i+1)%30];d+=`${i?'Q'+a[0]+' '+a[1]+' ':'M'}${(a[0]+b[0])/2} ${(a[1]+b[1])/2}`});d+=`Q${p[0][0]} ${p[0][1]} ${(p[0][0]+p[1][0])/2} ${(p[0][1]+p[1][1])/2}Z`;
+ let th='',ho='';for(let k=0;k<22;k++){const a=at(68,k,22),b=at(68,k+.58,22);th+=`<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}" stroke="#f3e3bd" stroke-width="4.4"/>`;for(const q of[a,b])ho+=`<circle cx="${q[0]}" cy="${q[1]}" r="6" fill="#2a0704" fill-opacity=".45"/>`}
+ let fz='';for(let i=0;i<150;i++){const a=at(77,i,150),b=at(85,i+(rnd()-.5)*3,150,5);fz+=`<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}" stroke="#e8785a" stroke-opacity=".7" stroke-width=".9"/>`}
+ return svg(200,200,surf(200,200,4,4)+`<g filter="url(#drop)"><g filter="url(#felt)"><path d="${d}" fill="url(#gRed)"/></g></g><g stroke-linecap="round">${fz}</g><clipPath id="pc"><circle cx="100" cy="98" r="78"/></clipPath><g clip-path="url(#pc)">${fibres(200,200,16,420,'#7d1f12','#f59a78')}</g><g filter="url(#blur3)">${ho}</g><g filter="url(#fine)" stroke-linecap="round">${th}</g>`)})();
 // Soft dark breath behind text laid straight over the world. Only its alpha matters.
 ART.wash=svg(620,170,`<defs><linearGradient id="w1" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".62"/><stop offset=".5" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><filter id="wb" filterUnits="userSpaceOnUse" x="-200" y="-100" width="900" height="400"><feGaussianBlur stdDeviation="15"/></filter></defs><rect x="-120" y="46" width="620" height="78" rx="38" fill="url(#w1)" filter="url(#wb)"/>`);
 ART.wash_mid=svg(620,130,`<defs><filter id="wb" filterUnits="userSpaceOnUse" x="-100" y="-100" width="820" height="330"><feGaussianBlur stdDeviation="17"/></filter></defs><rect x="80" y="48" width="460" height="34" rx="17" fill="#000" fill-opacity=".72" filter="url(#wb)"/>`);
@@ -179,7 +199,7 @@ ART.bar_frame=svg(244,34,surf(244,34,1,1.4)+`<g filter="url(#drop)"><path d="M9 
 const fill=(a,b,c)=>svg(212,12,`<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="212" height="12" rx="6" fill="url(#f)"/><rect x="5" y="2" width="202" height="2.600" rx="1.300" fill="#fff" fill-opacity=".35"/>`);
 ART.bar_health=fill('#ff9a6a','#d8492c','#8f2415');
 ART.bar_stamina=fill('#ffe58e','#eab030','#a36a14');
-ART.slot=(()=>{const b=skin(72,72,15,9,14,3,2,{dy:2,sd:2.100});seed=15;return svg(72,72,b+`<path d="${wob(72,72,16,12,2)}" fill="#160c06" fill-opacity=".6"/>`+stitches(72,72,14,{t:2.600,len:8,gap:8,c:8,knot:false}))})();
+ART.slot=(()=>{const b=skin(72,72,15,9,14,3,2,{dy:2,sd:2.100});seed=15;return svg(72,72,b+`<path d="${wob(72,72,16,12,2)}" fill="#160c06" fill-opacity=".5"/><path d="${wob(72,72,9,14,3)}" fill="none" stroke="#e8c79a" stroke-opacity=".55" stroke-width="2"/>`+stitches(72,72,14,{t:2.600,len:8,gap:8,c:8,knot:false}))})();
 const pk=(f,sw)=>(seed=23,svg(128,128,surf(128,128,3,2.5)+`<g filter="url(#paper)"><path d="${wob(128,128,12,16,5)}" fill="${f}"/></g>${sw}`));
 ART.card=pk('#dcc597','');
 ART.card_hot=pk('#f7e6b4',`<path d="${(seed=23,wob(128,128,15,16,5))}" fill="none" stroke="#d99a1d" stroke-width="4"/>`);

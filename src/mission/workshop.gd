@@ -76,6 +76,8 @@ func open() -> bool:
 	world.trolley.rotation = Vector3(0, PI, 0)
 	world.show_cargo()
 	_lamp.show()
+	if world.story.rebuilding():
+		world.evening.fall(STAND + Vector3(2.4, 3.2, 1.6))
 	world.encounters.stand_juniper(STAND + Vector3(2.7, 0, -2.2), STAND)
 	_undo.clear()
 	held = {}
@@ -99,6 +101,7 @@ func leave() -> void:
 	_put_back()
 	world.state = "explore"
 	_lamp.hide()
+	world.evening.lift()
 	world.encounters.stand_juniper(Places.PEOPLE[0].at, Places.HOME)
 	panel.hide()
 	_glow("")
@@ -131,6 +134,10 @@ func commit() -> bool:
 	world.hud.say("Juniper", remark.say)
 	if remark.id not in said:
 		world.campaign.flags.remarks = said + [remark.id]
+	if world.story.rebuilding():
+		world.campaign.flags.rebuild = "done"
+		world.hud.hush()
+		world.story.begin("evening_late")
 	world._save()
 	return true
 
@@ -195,6 +202,7 @@ func take(id: String) -> void:
 	held = {"id": id, "slide": 0, "turn": 0, "riders": [], "before": world.quest.design}
 	_bare = world.quest.design
 	chosen = ""
+	panel.shelf.select(id)
 	_aim_at("")
 	Audio.sfx(&"ui_move")
 
@@ -211,6 +219,7 @@ func lift(key: String) -> void:
 	var entry: Dictionary = design.parts[index]
 	held = {"id": entry.id, "slide": entry.slide, "turn": entry.turn, "riders": riders, "key": key, "before": design}
 	_bare = Assembly.detach(design, key)
+	panel.shelf.select(entry.id)
 	chosen = ""
 	_aim_at(str(entry.mount) if _by_keys else "")
 	Audio.sfx(&"ui_move")
@@ -500,7 +509,9 @@ func _draw_marks() -> void:
 	panel.tether = []
 	if not held.is_empty() and _is_part():
 		for spot in Picker.spots(world.trolley, camera, _bare, held.id):
-			marks.append({"at": spot.at, "aimed": spot.id == aim})
+			marks.append({"at": spot.at, "foot": spot.foot, "aimed": spot.id == aim, "near": false})
+	if aim == "" and not marks.is_empty():
+		marks.reduce(func(a, b): return a if a.at.distance_to(_mouse) < b.at.distance_to(_mouse) else b).near = true
 	panel.places = marks
 	var loose: bool = not held.is_empty() and aim == "" and not _by_keys
 	panel.carry(held.id if loose else "", _mouse)

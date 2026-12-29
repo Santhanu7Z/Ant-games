@@ -15,14 +15,15 @@ const MATERIALS := {
 	"matchwood": ["matchwood", 1.0, 0.0, 0.8],
 	"matchhead": ["stone", 0.95, 0.0, 1.2],
 	"button": ["moulded", 0.9, 0.0, 0.6, "gloss"],
-	"cappaint": ["cappaint", 1.0, 0.85, 0.9],
+	"rimtin": ["steel", 0.75, 0.55, 0.4],
+	"cappaint": ["cappaint", 1.75, 0.7, 0.9, "lacquer"],
 	"brightedge": ["", 0.32, 0.45, 0.0],
 	"steel": ["steel", 1.1, 0.6, 0.7],
 	"samara": ["samara", 1.0, 0.0, 0.8, "leaf"],
-	"wingskin": ["wingskin", 1.0, 0.0, 0.6, "leaf"],
+	"wingskin": ["wingskin", 1.1, 0.0, 0.10, "leaf"],
 	"cedar": ["cedar", 1.0, 0.0, 0.8],
 	"graphite": ["moulded", 1.1, 0.0, 0.8, "metal"],
-	"foil": ["", 0.5, 0.0, 0.0],
+	"foil": ["", 0.42, 0.0, 0.0],
 	"earth": ["earth", 1.0, 0.0, 1.0],
 	"stone": ["stone", 1.0, 0.0, 1.0],
 	"cloth": ["painted", 0.95, 0.0, 0.3, "leaf"],
@@ -30,23 +31,39 @@ const MATERIALS := {
 	"spoonplastic": ["moulded", 0.9, 0.0, 0.5, "plastic:#5fae9f"],
 	"wrap": ["wrap", 1.0, 0.0, 1.0, "film"],
 	"rubber": ["painted", 1.25, 0.0, 0.5],
-	"pencil": ["moulded", 1.05, 0.0, 0.7, "gloss"],
-	"tin": ["tin", 1.0, 0.7, 0.6],
+	"pencil": ["moulded", 1.7, 0.0, 0.16, "dull"],
+	"ferrule": ["steel", 1.4, 0.12, 0.5, "dull"],
+	"brass": ["steel", 0.9, 0.75, 0.30, "wrapped"],
+	"tin": ["tin", 1.45, 0.45, 0.6, "dull"],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
 	"turned": ["moulded", 1.7, 0.0, 0.6],
-	"penny": ["tin", 1.1, 0.6, 0.6],
+	"penny": ["steel", 0.72, 0.85, 0.35],
 	"feather": ["", 0.75, 0.0, 0.0, "leaf"],
 	"dew": ["", 0.05, 0.0, 0.0, "glass:#dff2f0:0.35"],
 	"nectar": ["", 0.06, 0.0, 0.0, "glow:#ffae1a:0.75"],
-	"honey": ["", 0.04, 0.0, 0.0, "honey:#ffffff:0.86"],
-	"gum": ["", 0.24, 0.0, 0.0, "tint:#ee7fae"],
+	"enamel": ["enamel", 1.2, 0.6, 0.8, "dull"],
+	"housing": ["housing", 1.0, 0.8, 0.9],
+	"housing_onyx": ["housing_onyx", 1.0, 0.8, 0.9, "sheen"],
+	"roller": ["roller", 1.0, 0.0, 0.8],
+	"roller_onyx": ["roller", 1.0, 0.0, 0.8, "shade:#d2bfa6"],
+	"matchhead_onyx": ["stone", 0.85, 0.0, 1.4, "shade:#d8ccc4"],
+	"matchwood_onyx": ["matchwood", 1.0, 0.0, 0.8, "shade:#b39c86"],
+	"wax": ["moulded", 1.15, 0.0, 0.45, "wax"],
+	"husk": ["stone", 1.0, 0.0, 1.0, "wrapped"],
+	"gum": ["", 0.12, 0.0, 0.0, "wet"],
 }
 static var _materials: Dictionary = {}
 static var _scenes: Dictionary = {}
 
-static func material(kind: String) -> StandardMaterial3D:
+static func material(kind: String) -> Material:
 	if _materials.has(kind):
 		return _materials[kind]
+	if kind == "honey":
+		var honey := ShaderMaterial.new()
+		honey.shader = preload("res://src/vehicles/honey.gdshader")
+		honey.resource_name = kind
+		_materials[kind] = honey
+		return honey
 	var spec: Array = MATERIALS.get(kind, ["", 0.8, 0.0, 0.0])
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
@@ -67,8 +84,9 @@ static func material(kind: String) -> StandardMaterial3D:
 	match option[0]:
 		"leaf":
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.disable_receive_shadows = kind == "wingskin"      # light comes straight through it, so its own veins never shade it in steps
 			m.backlight_enabled = true
-			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.8, 0.62, 0.34) if kind == "wingskin" else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
+			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.80, 0.69, 0.46) if kind == "wingskin" else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
 		"plastic":   # thin moulded plastic: light comes through it
 			m.backlight_enabled = true
 			m.backlight = Color(option[1])
@@ -79,8 +97,8 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.clearcoat_roughness = 0.35
 		"gloss":     # polished button: a hard sheen over a soft body
 			m.clearcoat_enabled = true
-			m.clearcoat = 0.7
-			m.clearcoat_roughness = 0.16
+			m.clearcoat = 0.4
+			m.clearcoat_roughness = 0.3
 			m.rim_enabled = true
 			m.rim = 0.06
 		"film":      # cling film: nearly clear, with bright creases
@@ -92,6 +110,33 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.rim = 1.0
 			m.rim_tint = 0.0
 			m.metallic_specular = 0.9
+			m.albedo_color.a = 0.60      # the road has to show through the sail
+		"wax":       # beeswax: soft, never white, a little light held inside it
+			m.uv1_triplanar = true      # so its grain never stretches down the walls
+			m.uv1_scale = Vector3.ONE * 2.2
+			m.backlight_enabled = true
+			m.backlight = Color(0.50, 0.33, 0.13)
+			m.subsurf_scatter_enabled = true
+			m.subsurf_scatter_strength = 0.35
+			m.metallic_specular = 0.25
+			m.emission_enabled = true
+			m.emission = Color(0.26, 0.15, 0.05)
+			m.emission_energy_multiplier = 0.45
+		"lacquer":   # thin hard paint that shows the sky
+			m.metallic_specular = 0.10
+			m.clearcoat_enabled = true
+			m.clearcoat = 0.09
+			m.clearcoat_roughness = 0.52
+		"sheen":     # dark lacquer, its edges picked out by the sky
+			m.rim_enabled = true
+			m.rim = 0.55
+			m.rim_tint = 0.25
+			m.metallic_specular = 0.6
+		"dull":      # handled and dusty: the low sun must not blow it out
+			m.metallic_specular = 0.22
+		"wrapped":   # projected from three sides, so no pole pinches it
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3.ONE * (2.6 if kind == "brass" else 1.6)
 		"shade":
 			m.albedo_color = Color(option[1])
 		"tint":
@@ -100,23 +145,16 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.rim = 0.3
 			m.subsurf_scatter_enabled = true
 			m.subsurf_scatter_strength = 0.4
+		"wet":       # chewed gum: a wet skin over a soft, faintly lit body
+			m.clearcoat_enabled = true
+			m.clearcoat = 0.8
+			m.clearcoat_roughness = 0.06
+			m.metallic_specular = 0.7
+			m.subsurf_scatter_enabled = true
+			m.subsurf_scatter_strength = 0.12
 		"metal":
 			m.metallic = 0.8
 			m.metallic_specular = 0.7
-		"honey":     # light goes in and comes out again
-			m.albedo_color = Color(Color(option[1]), float(option[2]))
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-			m.backlight_enabled = true
-			m.backlight = Color(0.65, 0.28, 0.02)
-			m.emission_enabled = true
-			m.emission = Color("#e0760a")
-			m.emission_energy_multiplier = 0.14
-			m.metallic_specular = 0.8
-			m.clearcoat_enabled = true
-			m.clearcoat = 1.0
-			m.clearcoat_roughness = 0.03
-			m.rim_enabled = true
-			m.rim = 0.35
 		"glass", "glow":
 			m.albedo_color = Color(Color(option[1]), float(option[2]))
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -126,8 +164,18 @@ static func material(kind: String) -> StandardMaterial3D:
 				m.emission_enabled = true
 				m.emission = Color("#e27a08")
 				m.emission_energy_multiplier = 0.55
+	m.resource_name = kind
 	_materials[kind] = m
 	return m
+
+## The same part in one owner's colours: swaps surfaces that have a version
+## of their own, such as housing for housing_onyx.
+static func dress(model: Node3D, owner: String) -> void:
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		for i in range(mi.mesh.get_surface_count()):
+			var kind: String = mi.mesh.surface_get_material(i).resource_name
+			if MATERIALS.has(kind + "_" + owner):
+				mi.set_surface_override_material(i, material(kind + "_" + owner))
 
 static func has(id: String) -> bool:
 	return ResourceLoader.exists(DIR + id + ".glb")
@@ -149,7 +197,13 @@ static func part(id: String) -> Node3D:
 	return _scenes[id].instantiate()
 
 ## How a find lies when it is put down: wheels flat, long things on their side.
-const LYING := {"pencil": Vector3.FORWARD, "cocktail_stick": Vector3.FORWARD, "feather": Vector3.FORWARD, "wrap_sail": Vector3.BACK}
+const LYING := {"pencil": Vector3.FORWARD, "cocktail_stick": Vector3.FORWARD, "feather": Vector3.FORWARD, "wrap_sail": Vector3.BACK, "seed_propeller": Vector3.BACK}
+
+## Where long finds touch the ground: [middle, size] of each soft contact shadow.
+const TOUCHING := {
+	"pencil": [[Vector2(-0.05, 0.35), Vector2(1.0, 2.7)], [Vector2(0.0, 1.3), Vector2(1.2, 0.8)]],
+	"seed_propeller": [[Vector2(-2.1, 0.85), Vector2(0.6, 0.5)], [Vector2(2.1, 0.85), Vector2(0.6, 0.5)], [Vector2(-0.46, -1.24), Vector2(0.34, 0.4)], [Vector2(0.46, -1.24), Vector2(0.34, 0.4)], [Vector2(0.0, 0.6), Vector2(1.2, 0.8)]],
+}
 
 ## A find lying on the ground: the same model that goes on the cart, at the
 ## same size, set down on y = 0. Its extent is in the "size" meta value.
@@ -160,10 +214,39 @@ static func pickup(id: String, model: Node3D, flat: bool) -> Node3D:
 		model.basis = Basis(Quaternion(Vector3.RIGHT, Vector3.UP))
 	elif LYING.has(id):
 		model.basis = Basis(Quaternion(Vector3.UP, LYING[id]))
+		if id == "pencil":      # its lashing and the shoulder of its barrel on the ground
+			model.basis = Basis(Vector3.RIGHT, -0.045) * model.basis * Basis(Vector3.UP, 4.887)
+		elif id == "seed_propeller":      # turned level on its pin, so both wing tips and both ends of the crossbar touch
+			model.basis = Basis(Quaternion(Vector3(0.0, -0.293, 0.956).normalized(), Vector3.DOWN))
+			var key: Node3D = model.find_child("spin", true, false)
+			if key != null:
+				key.rotation.z -= 0.302
 	var box := bounds(model)
 	model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	# Boxes count loose thread, which bends under the weight; these are where the solid parts touch.
+	if id == "pencil":
+		model.position.y = 0.385
+	elif id == "seed_propeller":
+		model.position.y = 0.195
 	holder.set_meta("size", box.size)
+	for place: Array in TOUCHING.get(id, []):
+		holder.add_child(_contact(place[0], place[1]))
 	return holder
+
+## The soft dark where a find meets the ground, which the sun's shadow leaves pale.
+static func _contact(at: Vector2, across: Vector2) -> Decal:
+	var soft := GradientTexture2D.new()
+	soft.gradient = Gradient.new()
+	soft.gradient.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+	soft.gradient.colors = PackedColorArray([Color(0.02, 0.015, 0.02, 0.88), Color(0.02, 0.015, 0.02, 0.62), Color(0.02, 0.015, 0.02, 0.0)])
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	var mark := Decal.new()
+	mark.texture_albedo = soft
+	mark.size = Vector3(across.x, 0.14, across.y)
+	mark.position = Vector3(at.x, -0.05, at.y)
+	return mark
 
 ## Box round every mesh under a node, in the node's parent's space.
 static func bounds(model: Node3D) -> AABB:
@@ -174,7 +257,15 @@ static func bounds(model: Node3D) -> AABB:
 		while node != model:
 			at = node.transform * at
 			node = node.get_parent()
-		var one: AABB = model.transform * at * mi.mesh.get_aabb()
+		# From the vertices themselves: the box of a turned box is too big, and
+		# whatever was set down by it would hover.
+		var points := ArrayMesh.new()
+		for s in range(mi.mesh.get_surface_count()):
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = model.transform * at * mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			points.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, arrays)
+		var one := points.get_aabb()
 		box = one if box.size == Vector3.ZERO else box.merge(one)
 	return box
 

@@ -67,25 +67,25 @@ static func remark(design: Dictionary, said: Array = []) -> Dictionary:
 			"sail": sails += 1
 	var on := func(id: String, mount: String) -> bool: return layout.any(func(p): return p.id == id and p.type == mount)
 	var lines := [
-		["runners", int(wheels.get("paperclip", 0)) >= 2 and wheels.size() == 1, "So it hasn't got any wheels. I'm not saying it won't work. I'd like to be there when it does."],
-		["many", ground >= 6, "That's %d wheels. I counted twice. You'll be fine in the mud, but they all have to turn." % ground],
+		["runners", int(wheels.get("paperclip", 0)) >= 2 and wheels.size() == 1, "This cart hasn't got any wheels, so it'll slide along like a sledge. I've never seen anyone race like that."],
+		["many", ground >= 6, "That's %d wheels. They'll grip well in mud, but they'll slow you down on hard ground." % ground],
 		["three", ground == 3, "Three wheels. Lean in when you turn, or it'll go over."],
-		["sail_only", engines == 0 and sails > 0, "There's no engine. If the wind drops you'll just be sitting there."],
-		["two_sails", sails >= 2, "Two sails. Hold on to something when you get out past the grass, it's windy there."],
-		["two_engines", engines >= 2, "Two engines pulling at once. I haven't got enough thread to hold that together, so I've used all of it."],
-		["odd", wheels.size() >= 3, "None of the wheels match. I had to file the axles down one at a time."],
-		["penny_nose", on.call("coin", "nose"), "You've put a penny on the front. Is that for Ember?"],
+		["sail_only", engines == 0 and sails > 0, "There's no engine, only the sail. If the wind drops, the cart will stop."],
+		["two_sails", sails >= 2, "Two sails. You'll be very fast when the wind's behind you, but hold on tight."],
+		["two_engines", engines >= 2, "Two engines pulling at once. It'll be fast, but the frame might not hold together."],
+		["odd", wheels.size() >= 3, "The wheels are all different sizes, so it won't drive as smoothly."],
+		["penny_nose", on.call("coin", "nose"), "That penny on the front will protect you if you crash into someone."],
 		["penny_wheels", int(wheels.get("coin", 0)) >= 2, "Pennies for wheels. Please don't brake on the moss."],
-		["lance", on.call("pencil", "nose"), "Pip, that's a lance. Thistle's going to ask me about it."],
-		["burr_nose", on.call("burr", "nose") or on.call("burr", "side"), "Somebody's going to get stuck to that. Don't let it be you."],
-		["honey", bill.has("honey"), "I got honey on the hammer, and the hammer's stuck to the bench. Your wheels should grip, anyway."],
-		["brick_seat", on.call("toy_brick", "seat"), "You're very high up. Can you still reach everything?"],
-		["bands", design.get("lashing", "") == "rubber_band", "It all moves when I push it. That's the rubber bands. It's supposed to do that."],
+		["lance", on.call("pencil", "nose"), "That pencil sticks out of the front. If you hit another cart with it, you'll damage it."],
+		["burr_nose", on.call("burr", "nose") or on.call("burr", "side"), "That burr will catch on any cart that touches you."],
+		["honey", bill.has("honey"), "The honey will help the wheels grip, but it'll slow you down a little."],
+		["brick_seat", on.call("toy_brick", "seat"), "You'll be sitting very high up. The cart could tip over in the corners."],
+		["bands", design.get("lashing", "") == "rubber_band", "The rubber bands make it bouncy, so it'll be softer over the bumps."],
 		["pull", absf(float(stats.get("pull", 0.0))) > 0.1, "It pulls to the %s. I could put something heavy on the other side." % ("right" if float(stats.get("pull", 0.0)) > 0.0 else "left")],
 		["tippy", float(stats.get("tip", 1.0)) < 0.55, "It's top heavy. Slow down before the bends, please."],
-		["heavy", float(stats.get("weight", 1.0)) > 1.7, "I couldn't lift the back end. It'll take you a while to get going."],
-		["light", float(stats.get("weight", 1.0)) < 0.7, "I can pick it up with one hand. Try not to get hit."],
-		["plain", true, "It's a bit stiff on the left, but it rolls. I'll bring the hammer with me."],
+		["heavy", float(stats.get("weight", 1.0)) > 1.7, "It's very heavy, so it'll take a while to reach full speed."],
+		["light", float(stats.get("weight", 1.0)) < 0.7, "It's very light, so it'll be quick, but other carts can push you around."],
+		["plain", true, "It's a good, simple cart. I think it'll do well."],
 	]
 	var fallback := {}
 	for line in lines:
@@ -98,11 +98,11 @@ static func remark(design: Dictionary, said: Array = []) -> Dictionary:
 ## What she says, and what she writes in the journal, when two finds turn out
 ## to do something together. [spoken, written]
 const PAIRS := {
-	"gale_rig": ["Look at that, they're both pulling now.", "Juniper: The feather goes well with the plastic wrap. The wrap stops flapping about and they both pull harder."],
-	"catapult_seat": ["That's wound twice. Please hold on to something.", "Juniper: The rubber band winds the spring up as well. It goes off like a grasshopper."],
-	"lance": ["With that penny behind it, it's going to hurt.", "Juniper: A pencil on the front with a penny behind it will move another cart. I've told Pip to be careful with it."],
-	"sticky_burr": ["Oh, the honey keeps the hooks in. I'd never have tried that.", "Juniper: Honey stops the burr's hooks pulling out. It grips a lot better, and it's horrible to clean."],
-	"flywheel": ["It's slower to wind up, but listen, it keeps going.", "Juniper: A penny next to the wind-up motor keeps it turning after the spring's run down. It takes longer to get going."],
+	"gale_rig": ["The feather holds the sail steady, so they both pull harder now.", "Juniper: The feather goes well with the plastic wrap. The wrap stops flapping about and they both pull harder."],
+	"catapult_seat": ["The rubber band winds up the spring as well, so you'll shoot off the starting line.", "Juniper: The rubber band winds the spring up as well. It gives a much stronger start."],
+	"lance": ["With that penny behind it, the pencil will hit much harder.", "Juniper: A pencil on the front with a penny behind it will move another cart. I've told Pip to be careful with it."],
+	"sticky_burr": ["The honey stops the burr's hooks from slipping. That's a clever idea.", "Juniper: Honey stops the burr's hooks pulling out. It grips a lot better, but it's hard to clean."],
+	"flywheel": ["It takes longer to wind up, but it keeps going for longer too.", "Juniper: A penny next to the wind-up motor keeps it turning after the spring's run down. It takes longer to get going."],
 }
 
 static func pair_words(reaction: Dictionary) -> Array:
@@ -120,12 +120,12 @@ static func push_words(design: Dictionary) -> String:
 	if float(s.nose_down) < -0.1:
 		return "There's not much weight on the front. It might not turn when you ask it to."
 	if s.drives.is_empty():
-		return "It rolls. I can't blow on it hard enough to test the sail."
+		return "It rolls well. We can't test the sail until there's some wind."
 	if float(s.acceleration) > 6.5:
-		return "Whoa. All right. It wants to go."
+		return "It starts off really fast!"
 	if float(s.weight) > 1.6:
-		return "I had to put my back into that. It rolls, though."
-	return "It rolls straight. That's all I wanted to know."
+		return "It's heavy and hard to push, but it rolls."
+	return "It rolls straight. It's ready to race."
 
 ## The same cart with the next base, set of wheels or drive that is in hand.
 static func swap(design: Dictionary, owned: Dictionary, group: String) -> Dictionary:

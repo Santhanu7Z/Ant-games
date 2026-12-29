@@ -11,6 +11,7 @@ const MOODS := {
 	&"surprised": {"lid": -0.12, "slant": -0.05, "low": -0.10, "brow": 0.026, "tilt": -0.12, "cock": 0.0, "mouth": {"ooh": 1.0}},
 	&"afraid": {"lid": -0.08, "slant": -0.20, "low": 0.0, "brow": 0.018, "tilt": -0.38, "cock": 0.0, "mouth": {"frown": 0.7, "open": 0.4}},
 }
+const CLEAR := 0.025   # cm kept outside the sculpted shape
 const SHAPES := ["smile", "frown", "open", "ooh", "grit"]
 
 var info: Dictionary
@@ -189,6 +190,8 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 			var reach: float = l.len * size
 			p = hinge + (p - hinge).normalized() * reach
 			if c.solid:
+				p = _outside(p, goal, balls, CLEAR * size)
+				p = hinge + (p - hinge).normalized() * reach
 				for b in balls:
 					var away: Vector3 = p - b[0]
 					if away.length_squared() < b[1] * b[1]:
@@ -203,3 +206,16 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 			frame = frame * Transform3D(Basis(q), sk.get_bone_rest(l.bone).origin)
 			n += 1
 	_settle = false
+
+## Cloth may swing away from the body but never sinks inside the shape it was
+## sculpted in, which clears the body. The balls alone are smaller than it.
+func _outside(p: Vector3, goal: Vector3, balls: Array, clear: float) -> Vector3:
+	if balls.is_empty():
+		return p
+	var near: Array = balls[0]
+	for b in balls:
+		if goal.distance_squared_to(b[0]) - b[1] * b[1] < goal.distance_squared_to(near[0]) - near[1] * near[1]:
+			near = b
+	var out: Vector3 = (goal - near[0]).normalized()
+	var short: float = clear - (p - goal).dot(out)
+	return p + out * short if short > 0.0 else p

@@ -4,15 +4,19 @@ const Course = preload("res://src/vehicles/race_course.gd")
 const Body = preload("res://src/vehicles/cart_body.gd")
 const Driver = preload("res://src/vehicles/rival_driver.gd")
 const Build = preload("res://src/build_design.gd")
+const Traps = preload("res://src/vehicles/race_traps.gd")
+const Ambush = preload("res://src/vehicles/race_ambush.gd")
 const Rivals = preload("res://src/vehicles/rival_builds.gd")
-const LAPS := 3
+const LAPS := 1              # one lap of the long course is over two minutes
 const SNUG := 0.86           # ragged shapes can overlap a little before they touch
 const BUMP := 1.4            # damage for each m/s of closing speed
 const SHOULDER := 2.4        # cm/s that carts nose to tail squeeze past each other
+const SCRAPE := 0.7         # seconds a pair must part before rubbing counts as a new blow
 const REFILL := 4.0          # seconds before a nectar drop swells again
-const BAND := 0.02           # most a rival's pace shifts with the gap to Pip
+const BAND := 0.12           # most a rival's pace shifts with the gap to Pip
+const BAND_GAP := 80.0       # cm apart at which it shifts that far
 const RIVALS := ["onyx", "ember", "mint", "vale"]
-const GRID := [Vector2(5.3, 1.7), Vector2(10.6, -1.7), Vector2(10.6, 1.7), Vector2(5.3, -1.7), Vector2(0.0, 1.7)]   # Pip starts in the middle
+const GRID := [Vector2(6.0, 2.5), Vector2(13.0, -4.0), Vector2(13.0, 4.0), Vector2(6.0, -4.0), Vector2(0.0, 0.5)]   # Pip starts in the middle
 
 signal clash(a: int, b: int, strength: float)
 signal took_gate(who: int, gate: int, gum: bool)
@@ -24,17 +28,24 @@ var drivers: Array[Driver] = []
 var refill: Array[float] = []
 var debris := preload("res://src/vehicles/debris.gd").new()
 var elapsed := 0.0
+var _struck: Dictionary = {}    # pair of racers -> time of their last contact
+var laps := LAPS
 var goal := Course.LENGTH * LAPS
+var traps := Traps.new()
+var ambush := Ambush.new()
 
-func _init(player_design: Dictionary, with_rivals: bool = true) -> void:
+## absent: rivals who will never race again.
+func _init(player_design: Dictionary, with_rivals: bool = true, absent: Array = []) -> void:
 	refill.resize(Course.GATES + 1)
 	refill.fill(0.0)
 	_enter(player_design, 0, "pip")
 	drivers.append(null)
 	if with_rivals:
-		for i in range(RIVALS.size()):
-			_enter(Rivals.design(RIVALS[i]), i + 1, RIVALS[i])
-			drivers.append(Driver.new(RIVALS[i]))
+		for id in RIVALS:
+			if id in absent:
+				continue
+			_enter(Rivals.design(id), bodies.size(), id)
+			drivers.append(Driver.new(id))
 
 func _enter(design: Dictionary, slot: int, rider: String) -> void:
 	var body := Body.new()
@@ -42,6 +53,10 @@ func _enter(design: Dictionary, slot: int, rider: String) -> void:
 	body.lane = GRID[slot].y
 	body.setup(Build.modern(design), rider)
 	bodies.append(body)
+
+func set_laps(value: int) -> void:
+	laps = value
+	goal = Course.LENGTH * value
 
 func open_gates() -> Array:
 	return refill.map(func(t): return t <= 0.0)
@@ -62,12 +77,20 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			_roll_out(body, dt)
 			continue
 		var before := body.distance
-		if i == 0:
+		if i == ambush.victim and ambush.taken(self):
+			body.speed = 0.0
+			continue
+		if i == 0 and ambush.holds_pip:
+			ambush.pin(body, dt, elapsed)
+		elif i == 0:
 			body.step(dt, steering, brake, throttle)
 		else:
 			var lead := body.distance - bodies[0].distance
-			drivers[i].think(bodies, i, elapsed, LAPS, open, 1.0 - clampf(lead / 12.0, -1.0, 1.0) * BAND)
-			body.step(dt, drivers[i].steering, drivers[i].brake, drivers[i].throttle)
+			var effort := ambush.effort(self, i)
+			drivers[i].think(bodies, i, elapsed, laps, open, (1.0 - clampf(lead / BAND_GAP, -1.0, 1.0) * BAND) * effort)
+			body.step(dt, drivers[i].steering, 1.0 if effort <= 0.0 else drivers[i].brake, drivers[i].throttle if effort > 0.0 else 0.0)
+		ambush.chase(self, i, dt)
+		ambush.hold(self, i)
 		if not body.lost.is_empty():
 			debris.drop(body, body.lost)
 			shed.emit(i, body.lost.duplicate(), body.lost_from)
@@ -75,6 +98,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		if upright and body.spilled > 0.0:
 			spilled.emit(i)
 		_collect_gates(i, before, crossings)
+		traps.cross(i, body, before)
 		pre_contact[i] = body.distance
 		if body.distance >= goal:
 			body.finished_at = elapsed - dt + dt * (goal - before) / maxf(0.001, body.distance - before)
@@ -84,10 +108,14 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	crossings.clear()
 	_contacts(dt)
 	for i in range(bodies.size()):
+		ambush.hold(self, i)
+	for i in range(bodies.size()):
 		if bodies[i].finished_at < 0.0 and bodies[i].distance > pre_contact[i]:
 			_collect_gates(i, pre_contact[i], crossings)
 	_apply_gates(crossings)
 	debris.step(dt, bodies)
+	traps.step(dt, self)
+	ambush.step(self)
 	# Contact correction can push a cart over the line at the end of the tick.
 	# Record it now, before the next step interpolates from beyond the goal.
 	for body in bodies:
@@ -102,7 +130,7 @@ func _collect_gates(who: int, before: float, crossings: Array[Dictionary]) -> vo
 	var lap := floorf(before / Course.LENGTH) * Course.LENGTH
 	for gate in range(1, Course.GATES + 1):
 		var at := lap + Course.gate_distance(gate)
-		if before >= at or body.distance < at or absf(body.lane - Course.gate_lane(gate)) > 1.15:
+		if before >= at or body.distance < at or absf(body.lane - Course.gate_lane(gate)) > 1.4:
 			continue
 		crossings.append({"who": who, "gate": gate, "fraction": (at - before) / (body.distance - before)})
 
@@ -128,7 +156,7 @@ func _contacts(dt: float) -> void:
 		for j in range(i + 1, bodies.size()):
 			var a := bodies[i]
 			var b := bodies[j]
-			if a.finished_at >= 0.0 or b.finished_at >= 0.0:
+			if a.finished_at >= 0.0 or b.finished_at >= 0.0 or ambush.removes(i) or ambush.removes(j):
 				continue
 			var along := Course.separation(a.distance, b.distance)
 			var across := b.lane - a.lane
@@ -160,7 +188,14 @@ func _contacts(dt: float) -> void:
 				force = closing
 			a.lane = clampf(a.lane, -Course.WALL, Course.WALL)
 			b.lane = clampf(b.lane, -Course.WALL, Course.WALL)
+			force /= Body.PACE   # damage is judged as before the pace went up
 			if force > 0.8:
+				# Side by side they touch sixty times a second. That is one blow.
+				var pair := i * 16 + j
+				var fresh: bool = elapsed - float(_struck.get(pair, -9.0)) > SCRAPE
+				_struck[pair] = elapsed
+				if not fresh:
+					continue
 				var way := Vector3(across, 0, -along * 0.6).normalized()
 				_knock(a, b, way, (force - 0.5) * bump * share)
 				_knock(b, a, -way, (force - 0.5) * bump * (1.0 - share))
@@ -180,10 +215,12 @@ func _sideways(body: Body) -> float:
 	return body.speed * sin(body.heading) + body.slip
 
 func rank_of(who: int) -> int:
+	if who == ambush.victim:
+		return bodies.size()
 	var me := bodies[who]
 	var place := 1
 	for i in range(bodies.size()):
-		if i == who:
+		if i == who or i == ambush.victim:
 			continue
 		var other := bodies[i]
 		if me.finished_at >= 0.0:

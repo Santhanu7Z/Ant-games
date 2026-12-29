@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from kit import V, Part, reset
 from build_parts import finish, place, simple
+import comb as C
 import junk as J
 import parts as P
 
@@ -45,15 +46,16 @@ BUILD = {
     "cocktail_stick": lambda: simple("part_cocktail_stick", 332, J.cocktail_stick, None),
     "wrap_sail": lambda: [two("part_wrap_sail", 312, J.sail_rig, J.sail_cloth, "sail", V(0, -.15, -.13), also=(J.sail_sheets, "sheets"), reach=.25, strength=.6),
                           two("part_wrap_sail_mast", 314, mast_sail, lambda p: J.sail_cloth(p, .70, .92, .32), "sail", V(0, .97, -.12), also=(lambda p: J.sail_sheets(p, .70, .92, .32, V(-.06, -.12, .34)), "sheets"), reach=.25, strength=.6)],
-    "band_drive": lambda: two("part_band_drive", 316, lambda p: (J.band_frame(p), p.grow(1.3)), J.band_stub, "spin_x", V(0, .46, .10), reach=.25),
+    "band_drive": lambda: two("part_band_drive", 316, lambda p: (J.band_frame(p), p.grow(1.3)), J.band_stub, "spin_x", V(0, .27, .10), reach=.25),
     "toy_wheel": lambda: simple("part_toy_wheel", 318, J.toy_wheel, None, reach=.12, strength=.8),
     "coin": lambda: [simple("part_coin", 319, lambda p: (J.coin(p), J.coin_strap(p)), None, reach=.08, strength=.7)],
     "paperclip": lambda: [simple("part_paperclip", 321, lambda p: (J.clip_runner(p), p.grow(1.3)), None, reach=.15), simple("part_paperclip_side", 322, J.clip_outrigger, None, reach=.15)],
     "feather": lambda: simple("part_feather", 323, lambda p: (J.feather(p), p.grow(2.1)), None, reach=.08, strength=.4),
     "cap_tub": lambda: simple("part_bottle_cap_seat", 333, P.cap_tub, None, reach=.3, strength=.8),
     "toy_brick": lambda: simple("part_toy_brick", 324, lambda p: J.toy_block(p, (1.0, .44, .93)), None, reach=.2, strength=.6),
-    "windup_motor": lambda: two("part_windup_motor", 325, lambda p: (J.motor_body(p), p.grow(1.7)), lambda p: (J.motor_key(p), p.grow(2.0)), "spin_x", V(.42, .425, .22), reach=.25),
-    "honey": lambda: [simple("part_honey_coat", 327, J.honey_coat, None, strength=0.0), simple("part_honey", 328, J.honey_dab, None, reach=.15, strength=.5)],
+    "windup_motor": lambda: two("part_windup_motor", 325, lambda p: (J.motor_body(p), p.grow(1.7)), lambda p: (J.motor_key(p), p.grow(2.0)), "spin_x", V(.42, .53, .22), reach=.25),
+    "honey": lambda: [simple("part_honey_coat", 327, J.honey_coat, None, strength=0.0), simple("part_honey", 328, lambda p: (C.honeycomb(p), p.grow(.96)), None, reach=.15, strength=.5)],
+    "tube_cap": lambda: simple("part_tube_cap", 9, P.tube_cap, None, reach=.15, strength=.8),
     "burr": lambda: [simple("part_burr", 329, lambda p: J.burr(p, r=.25), None, reach=.08)],
     "rubber_band": lambda: simple("part_rubber_band", 331, lambda p: (J.rubber_band(p), p.grow(V(2.2, 1.3, 2.2))), 0.0),
 }

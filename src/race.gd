@@ -12,6 +12,8 @@ const Track = preload("res://src/vehicles/race_track.gd")
 const Chase = preload("res://src/vehicles/race_camera.gd")
 const Dust = preload("res://src/vehicles/race_dust.gd")
 const Litter = preload("res://src/vehicles/race_litter.gd")
+const Pigeon = preload("res://src/vehicles/race_pigeon.gd")
+const Kit = preload("res://src/vehicles/part_kit.gd")
 const Build = preload("res://src/build_design.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const LAPS: int = Sim.LAPS
@@ -36,11 +38,19 @@ var message_timer: float = 0.0
 ## What came off Pip's vehicle, as {id: count}, for collecting afterwards.
 var lost_parts: Dictionary = {}
 var sim: Sim
+## Set before start() for the first race: the pigeon may come.
+var pigeon_due: bool = false
+## Also set before start().
+var laps: int = LAPS
+var absent: Array = []
+var _pigeon: Pigeon
 var _track: Track
 var _dust: Dust
 var _litter: Litter
 var _said_count := 4
 var _skid := 0.0
+var _turbos := 0
+var _blobs: Dictionary = {}   # trap id -> its gum on the ground
 
 static func point(distance: float, lane: float = 0.0) -> Vector3:
 	return Course.point(distance, lane)
@@ -59,11 +69,16 @@ func _ready() -> void:
 func start(design: Dictionary) -> void:
 	if active:
 		return
-	sim = Sim.new(design)
+	sim = Sim.new(design, true, absent)
+	sim.set_laps(laps)
 	sim.clash.connect(_on_clash)
 	sim.took_gate.connect(_on_gate)
 	sim.shed.connect(_on_shed)
 	sim.spilled.connect(_on_spill)
+	sim.ambush.armed = pigeon_due
+	sim.ambush.struck.connect(_on_pigeon)
+	sim.traps.dropped.connect(_on_trap)
+	sim.traps.sprung.connect(_on_sprung)
 	stats = Build.stats(design)
 	active = true
 	countdown = COUNT
@@ -72,9 +87,12 @@ func start(design: Dictionary) -> void:
 	message = ""
 	message_timer = 0.0
 	lost_parts = {}
-	finish_times = [-1.0, -1.0, -1.0, -1.0, -1.0]
-	for i in range(RACER_ROLES.size()):
-		var role: String = RACER_ROLES[i]
+	_turbos = 0
+	finish_times = []
+	finish_times.resize(sim.bodies.size())
+	finish_times.fill(-1.0)
+	for i in range(sim.bodies.size()):
+		var role: String = sim.bodies[i].rider
 		var cart := Cart.new()
 		cart.follow_enabled = false
 		cart.racing = true
@@ -114,6 +132,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if (event is InputEventKey and event.physical_keycode == KEY_SPACE) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_X):
 		toggle_sail()
+	if (event is InputEventKey and event.physical_keycode == KEY_F) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B):
+		sabotage()
+
+## Leave a wad of gum behind for whoever is following.
+func sabotage() -> bool:
+	return active and countdown <= 0.0 and not sim.ambush.holds_pip and sim.traps.drop(0, sim.bodies[0])
 
 ## Drop or raise Pip's sail. Does nothing on a cart without one.
 func toggle_sail() -> void:
@@ -166,7 +190,7 @@ func _show(dt: float, snap: bool = false) -> void:
 			turned = turned * Basis(Vector3.BACK, -over)
 			at.y += sin(over) * 1.0
 		cart.global_transform = Transform3D(turned, at)
-		var bob := sin(body.distance * 7.3 + i) * 0.010 * minf(body.speed, 8.0) / 8.0 - (body.load - 1.0) * 0.05
+		var bob := sin(body.distance * 3.7 + i) * 0.010 * minf(body.speed, 15.0) / 15.0 - (body.load - 1.0) * 0.05
 		cart.race_pose(-body.steer * 0.42, -body.roll, body.dive * 0.05, bob, body.speed, maxf(0.0, body.dive), dt, body.sail_set, body.sail_fill)
 		Seating.steer(cart.rider_mount().get_node_or_null("Rider"), body.steer)
 		if Engine.get_physics_frames() % 12 == i:
@@ -174,12 +198,21 @@ func _show(dt: float, snap: bool = false) -> void:
 				cart.visual().set_loose(bit.key, body.looseness(bit.key))
 		_dust.follow(i, cart.global_transform, way, body)
 	_litter.move(dt, sim)
+	if is_instance_valid(_pigeon):
+		_bird()
 	_track.live(dt, sim)
 	if is_instance_valid(camera):
 		camera.chase(dt, sim.bodies[0], countdown, snap)
-		camera.clear_view(drivers)
+		if is_instance_valid(_pigeon):
+			camera.witness(sim.elapsed - sim.ambush.at, _pigeon, drivers[0].global_position, Course.tangent(sim.bodies[0].distance))
+		camera.clear_view(drivers, dt)
 	_skid = maxf(0.0, _skid - dt)
-	if sim.bodies[0].sliding() and _skid <= 0.0 and speed > 3.0:
+	if sim.bodies[0].turbos != _turbos:
+		_turbos = sim.bodies[0].turbos
+		Audio.sfx(&"boost", drivers[0].global_position)
+		_dust.burst(drivers[0].global_position, 0.6)
+		_say("Turbo!")
+	if (sim.bodies[0].sliding() or sim.bodies[0].drifting) and _skid <= 0.0 and speed > 3.0:
 		_skid = 0.35
 		Audio.sfx(&"footstep", drivers[0].global_position, -6.0)
 
@@ -219,6 +252,39 @@ func _on_shed(who: int, keys: Array, before: Dictionary) -> void:
 		cart.rider_mount().add_child(rider)
 		Seating.settle(cart, rider)
 
+func _bird() -> void:
+	var t := sim.elapsed - sim.ambush.at
+	_pigeon.fly(t, drivers)
+	if t >= Pigeon.GUST and not _pigeon.gusted:
+		_pigeon.gusted = true
+		_dust.gust(_pigeon.global_position, Course.tangent(sim.bodies[0].distance))
+		Audio.sfx(&"clash", drivers[0].global_position)
+		Audio.sfx(&"staff_swing", drivers[0].global_position, 6.0)
+		_say("A pigeon!")
+		message_timer = 3.0
+
+func _on_pigeon(victim: int) -> void:
+	_pigeon = Pigeon.new()
+	_pigeon.victim = victim
+	_pigeon.stage_lane = sim.bodies[0].lane
+	add_child(_pigeon)
+
+func _on_trap(id: int, who: int, distance: float, lane: float) -> void:
+	var blob := Kit.part("track_gum")
+	add_child(blob)
+	blob.position = Course.point(distance, lane)
+	_blobs[id] = blob
+	if who == 0:
+		_say("Gum dropped, %d left" % sim.traps.left(0))
+
+func _on_sprung(id: int, who: int) -> void:
+	if _blobs.has(id):
+		_blobs[id].queue_free()
+		_blobs.erase(id)
+	if who == 0:
+		Audio.sfx(&"sticky", drivers[0].global_position)
+		_say("Gum on the wheels")
+
 func _on_spill(who: int) -> void:
 	_dust.burst(drivers[who].global_position, 1.0)
 	Audio.sfx(&"clash", drivers[who].global_position)
@@ -234,6 +300,12 @@ func reset() -> void:
 	finish_times.clear()
 	_dust.clear()
 	_litter.clear()
+	for blob in _blobs.values():
+		blob.queue_free()
+	_blobs.clear()
+	if is_instance_valid(_pigeon):
+		_pigeon.queue_free()
+	_pigeon = null
 	_track.rest()
 	if is_instance_valid(camera):
 		camera.queue_free()
@@ -252,12 +324,12 @@ func get_telemetry() -> Dictionary:
 	var places: Array = order.map(func(i): return sim.rank_of(i))
 	order.sort_custom(func(a, b): return places[a] < places[b])
 	return {
-		"place": rank, "racers": sim.bodies.size(), "lap": clampi(1 + int(maxf(0.0, me.distance) / LENGTH), 1, LAPS), "laps": LAPS,
+		"place": rank, "racers": sim.bodies.size(), "lap": clampi(1 + int(maxf(0.0, me.distance) / LENGTH), 1, sim.laps), "laps": sim.laps,
 		"time": elapsed, "speed": me.speed, "top_speed": maxf(me.top, me.stats.wind_speed), "progress": clampf(me.distance / sim.goal, 0.0, 1.0),
 		"countdown": countdown, "message": message if message_timer > 0.0 else "", "off_track": me.surface == Course.Surface.MOSS,
-		"order": order.map(func(i): return RACER_ROLES[i]),
+		"order": order.map(func(i): return sim.bodies[i].rider),
 		"durability": me.condition(), "sail": -1 if me.stats.sails.is_empty() else int(me.sail_up), "wind": me.wind, "surface": Course.SURFACE_NAMES[me.surface],
-		"boost": me.boost, "tilt": me.tilt, "lost": lost_parts.duplicate(),
+		"boost": me.boost, "drifting": me.drifting, "gum_left": sim.traps.left(0), "tilt": me.tilt, "lost": lost_parts.duplicate(),
 	}
 
 func status_text() -> String:

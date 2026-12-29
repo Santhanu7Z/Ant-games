@@ -23,11 +23,18 @@ func run() -> void:
 	check(Build.stats(alternative).speed > Build.stats(Build.defaults()).speed,"component choice changes speed")
 	check(Rules.finish_time(13,6) < Rules.finish_time(10,6),"faster build completes same course sooner")
 	var campaign = Campaign.new()
+	campaign.apply_result(3)
+	check(campaign.land == 1,"the first race leaves the leafcutters one plot")
 	campaign.apply_result(1)
-	check(campaign.land == 4 and campaign.region_open(4),"victory unlocks east trail")
-	for n in range(12):
+	check(campaign.land == 3,"winning after that brings back all three")
+	for n in range(3):
+		campaign.apply_result(1)
 		campaign.apply_result(5)
-	check(campaign.land == 1,"loss cannot destroy home territory")
+	check(campaign.land == 3,"later cart races move no land")
+	var lost = Campaign.new()
+	lost.apply_result(2)
+	lost.apply_result(2)
+	check(lost.land == 0,"losing the last plot ends the game")
 	await _play_mission()
 	# Each file in tests/suites defines `func run(t, tree) -> void`; t.check(ok, text).
 	for file in DirAccess.get_files_at("res://tests/suites"):
@@ -37,6 +44,17 @@ func run() -> void:
 			await suite.run(self, self)
 	print("ANT GAMES TESTS: %d failure(s)" % failures)
 	quit(1 if failures else 0)
+
+## Get to the end of a conversation, taking the last answer each time.
+func _hush(world) -> void:
+	for i in range(80):
+		if not world.story.talking():
+			return
+		var options: Array = world.story.dialogue.options
+		if options.is_empty():
+			world.story.dialogue.advance()
+		else:
+			world.story.dialogue.choose(options.size() - 1)
 
 ## The whole first mission through the calls other areas rely on.
 func _play_mission() -> void:
@@ -50,7 +68,7 @@ func _play_mission() -> void:
 	world.cinematic.skip()
 	check(world.state == "explore" and world.pip.camera.current,"opening returns control to Pip")
 	check(world._allowed(Vector3(-14.5,0,-68)),"shared trail to the patio is open")
-	check(not world._allowed(Vector3(-45,0,-45)),"contested area remains locked")
+	check(world._allowed(Vector3(-45,0,-45)),"Pip may explore contested land without owning it")
 	check(not world.start_build(),"must collect materials first")
 	check(not world.start_race(),"cannot race without a cart")
 	world.start_mission()
@@ -68,18 +86,28 @@ func _play_mission() -> void:
 	check(world.start_race(),"race entered")
 	check(world.race.drivers.size() == 5,"four distinct rival racers")
 	world.race.reset()
-	var land = world.campaign.land
+	world.end_race(2,41.5)
+	_hush(world)
+	check(world.campaign.land == 1 and not world.quest.built and world.campaign.flags.rebuild == "due","the first loss leaves one plot and a cart to rebuild")
+	world.menus.on_key(KEY_E)
+	world.story.begin("evening")
+	_hush(world)
+	check(world.state == "build" and world.evening.on,"the evening scene leads to the bench")
+	check(world.commit_build() and world.story.dialogue.scene_id == "evening_late","building it leads to the late scene")
+	_hush(world)
+	check(not world.evening.on and world.quest.built,"and the day comes back")
 	world.end_race(1,41.5)
-	check(world.state == "explore" and world.campaign.races == 1,"result awarded exactly once")
-	check(world.campaign.land == land+1 and world.campaign.wins == 1,"a win gains a plot")
+	var land = world.campaign.land
+	check(world.state == "explore" and world.campaign.races == 2,"result awarded exactly once")
+	check(land == 3 and world.campaign.wins == 1,"the comeback wins back three plots")
 	check(world.story.talking(),"the leaders answer the result")
 	check(world.start_race(),"can race again straight away")
 	world.race.set_physics_process(false)
-	for i in range(18000):
+	for i in range(60 * 900):   # one long lap at a crawl
 		if world.state != "race":
 			break
 		world.race.step(1.0/60.0,0.0,true,true)
 	check(world.state == "explore","a braked race still finishes")
-	check(world.campaign.races == 2 and world.campaign.land == land and world.campaign.wins == 1,"a braked race loses the plot again")
+	check(world.campaign.races == 3 and world.campaign.land == land and world.campaign.wins == 1,"a race after the act costs nothing")
 	world.queue_free()
 	await process_frame

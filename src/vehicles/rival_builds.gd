@@ -20,6 +20,7 @@ const COLOURS := {"onyx": "#e9dcc0", "ember": "#d2452a", "mint": "#58d39b", "val
 static func design(role: String) -> Dictionary:
 	var build: Dictionary = BUILDS[role]
 	var out := Assembly.empty(build.base, build.lashing)
+	out.finish = role      # surfaces with a version in this owner's colours use it
 	for mount in build.wheels:
 		out = Assembly.attach(out, build.wheels[mount], mount)
 	for part in build.parts:

@@ -54,9 +54,12 @@ func _speaker(id: String) -> void:
 	var width := Look.serif().get_string_size(who.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
 	tab.custom_minimum_size.x = maxf(150.0, width + 92.0)
 	tab.size.x = tab.custom_minimum_size.x
-	crest.texture = Look.art("crest_" + str(who.colony))
+	# Thistle belongs to no colony and wears no crest.
+	crest.visible = Colonies.INFO.has(who.colony)
+	if crest.visible:
+		crest.texture = Look.art("crest_" + str(who.colony))
 	# Deep enough for cream lettering in every colony's colour.
-	tab.self_modulate = (Colonies.INFO[who.colony].color as Color).lerp(Color("#2b1a10"), 0.56)
+	tab.self_modulate = (Colonies.INFO.get(who.colony, {"color": Color("#c9b99a")}).color as Color).lerp(Color("#2b1a10"), 0.56)
 
 func show_line(step: Dictionary, text: String, options: Array) -> void:
 	var fresh := not visible

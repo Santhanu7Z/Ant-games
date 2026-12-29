@@ -17,3 +17,7 @@ Build tools only, not distributed: FluidSynth (LGPL 2.1), FFmpeg, eSpeak NG (GPL
 | Alegreya Sans, © 2013 The Alegreya Sans Project Authors (Juan Pablo del Peral, Huerta Tipográfica) | Dialogue and notes | SIL Open Font License 1.1, `assets/fonts/AlegreyaSans-OFL.txt` |
 
 Icons, crests and panels were drawn for Ant Games; the sources are in `tools/assets/ui/`.
+
+## Pigeon model
+`tools/assets/vehicles/source/White_Pigeon.glb`, prepared into `assets/models/vehicles/pigeon.glb` by `tools/assets/vehicles/pigeon.py`.
+Supplied by the owner on 27 December 2026. The owner confirmed that `White_Pigeon.glb` is licensed under **[CC0 1.0 (Public Domain)](https://creativecommons.org/publicdomain/zero/1.0/)**. The original author and source are unknown.

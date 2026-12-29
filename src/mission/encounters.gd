@@ -32,6 +32,7 @@ func setup(player: Node3D, ground_at: Callable, conditions: Callable) -> void:
 		people[entry.id] = actor
 	_face(people.juniper, Places.HOME)
 	_face(people.moss, Vector3(0, 0, -8))
+	_face(people.dock, Vector3(0, 0, -2))
 	_face(people.tansy, Places.part("twig_frame").at)
 	_face(people.rue, Vector3(3, 0, -25))
 	_face(people.mint, Vector3(7, 0, -12))
@@ -69,18 +70,36 @@ func _face(actor: Node3D, at: Vector3) -> void:
 func actor(id: String) -> Node3D:
 	if id == "pip":
 		return pip
-	if gathered and leaders.has(id):
+	if gathered and leaders.has(id) and leaders[id].visible:
 		return leaders[id]
 	return people.get(id)
 
 ## Show whoever belongs in the world as things now stand.
 func refresh() -> void:
 	for entry in Places.PEOPLE:
-		people[entry.id].visible = holds.call(entry.get("when", []))
+		people[entry.id].visible = holds.call(entry.get("when", [])) and not _dead(entry.id)
+	# With Onyx dead Burl leads the carpenters, and has called his patrol in.
+	for soldier in patrol:
+		soldier.visible = not _dead("onyx")
+
+func _dead(id: String) -> bool:
+	return holds.call(["%s_dead" % id])
 
 func stand_juniper(at: Vector3, towards: Vector3) -> void:
 	people.juniper.position = Vector3(at.x, ground.call(at), at.z)
 	_face(people.juniper, towards)
+
+## People come to Juniper's bench for an evening scene. gather() sends them back.
+func sit(ids: Array) -> void:
+	gather(false)
+	for id in ids:
+		people[id].position = Places.EVENING[id] + Vector3.UP * ground.call(Places.EVENING[id])
+		_face(people[id], Places.EVENING.pip)
+
+func _home(id: String) -> void:
+	for entry in Places.PEOPLE:
+		if entry.id == id:
+			people[id].position = entry.at + Vector3.UP * ground.call(entry.at)
 
 ## The rivals come to the grid, and Juniper with them, for as long as a scene needs.
 func gather(value: bool, with_juniper: bool = false) -> void:
@@ -89,8 +108,10 @@ func gather(value: bool, with_juniper: bool = false) -> void:
 			leaders[entry.id] = _ant(entry.role, entry.at)
 			_face(leaders[entry.id], Places.GRID_SIDE)
 	for id in leaders:
-		leaders[id].visible = value
+		leaders[id].visible = value and not _dead(id) and (id != "burl" or _dead("onyx"))
 	gathered = value
+	for id in ["moss", "dock"]:
+		_home(id)
 	people.juniper.position = Places.JUNIPER_AT_GRID if with_juniper else Places.PEOPLE[0].at
 	_face(people.juniper, Places.GRID if with_juniper else Places.HOME)
 
@@ -115,7 +136,7 @@ func nearest(from: Vector3, reach: float) -> Dictionary:
 			best.distance = d
 	for soldier in patrol:
 		var d := _flat(from, soldier.position)
-		if d < distance:
+		if soldier.visible and d < distance:
 			distance = d
 			best = {"id": "burl", "scene": "burl", "prompt": "Talk to the sergeant", "distance": d}
 	return best
@@ -153,7 +174,7 @@ func _walk_patrol(delta: float) -> void:
 		_step(patrol[1], behind, delta)
 	else:
 		patrol[1].set_locomotion(0.0, true)
-	if _escort <= 0.0 and sees(pip.position):
+	if _escort <= 0.0 and patrol[0].visible and sees(pip.position):
 		spotted.emit()
 
 func _step(actor_node: Node3D, goal: Vector3, delta: float) -> void:

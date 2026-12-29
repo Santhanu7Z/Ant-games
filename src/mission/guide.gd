@@ -37,10 +37,12 @@ func nearest() -> Dictionary:
 		best = {"type": "person", "id": person.id, "prompt": person.prompt}
 	if world._flat(world.pip.position, BENCH) < minf(REACH + 0.4, distance):
 		best = {"type": "bench", "prompt": "Work at Juniper's bench"}
-	if world.quest.built and best.get("type", "") != "bench" and world._flat(world.pip.position, GRID) < 4.2:
+	if world.quest.built and world.quest.hitched and best.get("type", "") != "bench" and world._flat(world.pip.position, GRID) < 4.2:
 		best = {"type": "race", "prompt": "Step up to the grid"}
 	if not world.story.flag("peg") and world._flat(world.pip.position, Places.PEG) < REACH:
 		best = {"type": "peg", "prompt": "Pull it out of the moss"}
+	if best.is_empty() and world.quest.started and not world.quest.hitched and world.trolley_in_reach():
+		best = {"type": "trolley", "prompt": "Take the trolley (R)"}
 	return best
 
 func point() -> void:
@@ -56,6 +58,8 @@ func point() -> void:
 func _objective() -> Array:
 	if not world.quest.started:
 		return ["Find Juniper", Places.PEOPLE[0].at]
+	if world.story.rebuilding() and not world.quest.built and world.quest.can_build():
+		return ["Rebuild the cart with Juniper", BENCH]
 	if not world.quest.built:
 		if world.quest.can_build():
 			return ["Build the cart at Juniper's bench", BENCH]
@@ -66,8 +70,8 @@ func _objective() -> Array:
 		return ["Find " + text, part.position if part != null else BENCH]
 	if not world.story.flag("first_race"):
 		return ["Go to the grid", GRID]
-	if not world.story.flag("talked_after"):
-		return ["Talk to Juniper", Places.PEOPLE[0].at]
+	if not world.story.flag("carts_won"):
+		return ["Beat Ember at the grid", GRID]
 	if not world.quest.has("seed_propeller") and world.campaign.region_open(4) and world.quest.pickup("seed_propeller") != null:
 		return ["Bring back the winged seed", Places.part("seed_propeller").at]
-	return ["Race again when you're ready", GRID]
+	return ["Race for fun at the grid", GRID]

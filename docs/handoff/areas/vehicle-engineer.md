@@ -1,5 +1,88 @@
 # vehicle-engineer
 
+## 29 December · Claude · Pigeon and vehicles round 4
+**Pigeon and Round 4 closed by the owner, 29 Dec 2026.** Not every item has a blind PASS: bottle cap and honeycomb passed in round 18; Onyx's cart, Ember's cart, the pigeon, the pencil and the maple key are approved by the owner; the race view is left as it is and has not passed. Every round below used a new `visual-judge` that saw no earlier scores. 8 on every criterion is a pass. "7/8" means as rendered / with the wider garden (hedges, fence, lawn, planters) set aside.
+
+**Owner's exception:** an item whose only faults are in the garden team's scenery counts as a PASS. The real score is still shown.
+
+**Second exception (owner, 29 Dec 2026):** the race view is left as it is for now. If the only fault left on the chase set is that it feels parked, or shows only one rival nearby, it counts as a PASS, with the real score still shown. Do not change rival pace or spacing for this.
+
+**Approved by the owner (29 Dec 2026), at `4a58a28`:** Onyx's cart, Ember's cart and the pigeon. This is the owner's approval, not a judge PASS; the judges' scores stay in the tables. Do not rework them unless the owner asks. The pencil and maple key were approved the same way at `479d7eb`.
+
+**Judges disagree with each other.** Unchanged work moved 1 or 2 points between rounds, and items that passed later failed almost untouched. Read the trend, not one round.
+
+### Pigeon (mid-dive 0.9 s, peck 1.75 s, full wing from a free camera; three scores in that order)
+| Round | light | colour | materials | form | comp. | density | clean | appeal | wow | identity | craft | Result |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 `29ecc7f` | 6 6 6 | 6 6 5 | 6 6 5 | 6 6 5 | 7 7 6 | 5 5 5 | 5 5 5 | 6 6 4 | 7 7 6 | 7 7 7 | 6 6 5 | fail |
+| 2 `b207f3c` | 7 7 7 | 7 7 7 | 6 6 6 | 7 6 7 | 8 8 8 | 7 8 7 | 6 5 6 | 7 7 7 | 8 8 7 | 8 8 8 | 7 6 6 | fail |
+| 3 `5a951c9` | 7/8 7 7 | 7/8 7 7 | 6 6 6 | 6 6 6 | 8 7 8 | 7/8 7/8 6/7 | 6 6 6 | 7 6 7 | 7 7 7 | 8 8 8 | 6 6 6 | fail |
+| 4 `829b0a1` | 8 8 8 | 8 8 8 | 7/8 all | 6/7 all | 8 8 7/8 | 7/8 7/8 6/8 | 8 7 7 | 8 8 7 | 8 8 7 | 8 8 8 | 7/8 all | fail |
+| 5 `87a3b57` | 8 8 8 | 8 8 8 | 7/8 6/7 8 | 6/8 6/7 7/8 | 8 9 8 | 7/8 all | 8 7 8 | 8 8 8 | 8 9 8 | 8 8 8 | 8 8 8 | **mid-dive and full wing PASS (exception)**, peck fail |
+| 6 `3c5ad99` | 7/8 7 8 | 7/8 7 7 | 6/7 6 6/7 | 6/7 5 6/7 | 8 7 8 | 6/8 all | 6 5 6 | 7 5 7 | 7 6 7 | 8 8 8 | 7 6 7 | fail |
+| 7 `90ad51b` | 7/8 7 7/8 | 7 7 7 | 6/7 all | 6/7 6/7 7 | 8 8 8 | 7/8 all | 7 6 7 | 8 7 7 | 8 8 7 | 8 8 7/8 | 7 7 6/7 | fail |
+| 8 `fa5b53b` | 8 8 8 | 8 8 8 | 7 7/8 7 | 7 7 7/8 | 8 8 8 | 7/8 all | 7 7 7 | 8 8 8 | 8 8 8 | 8 8 8 | 7 7 7 | fail, 7s only |
+| 9 `e7a2034` | 8 8 8 | 8 8 8 | 7 6 7 | 7/8 6/7 8 | 8 8 8 | 7/8 all | 7 7 7 | 8 7 8 | 8 8 8 | 8 8 8 | 7 7 7 | fail |
+| 10 `629b903` | 8 8 8 | 8 8 8 | 6/8 6/7 7/8 | 6/8 6/7 7/8 | 8 8 8 | 7/8 all | 8 7 7 | 8 7 7 | 8 8 8 | 8 8 8 | 7/8 6/7 7/8 | **mid-dive PASS (exception)**, others fail on the eyelid and wing-edge cards |
+| 11 `c9201e8` | 8 8 8 | 8 8 8 | 7 7/8 7 | 6/7 6/8 7/8 | 8 8 7 | 7/8 8 7/8 | 7 7 7 | 7 7 8 | 8 8 7 | 8 8 8 | 8 8 8 | fail: chin, top of the shank, tail feathers, gap at the inner wing |
+| 12 `aadf3de` | 8 8 7/8 | 8 8 8 | 7/8 7 7/8 | 7 6/7 7 | 8 8 8 | 7/8 8 7/8 | 8 7 7 | 8 8 8 | 8 8 7 | 8 8 8 | 7/8 7 7 | fail: tuft at the wrist, mouth corner, near leg |
+| 13 `d2edb8f` | 7/8 7 8 | 7/8 7/8 8 | 7/8 all | 6/7 all | 8 8 8 | 7/8 7/8 6/8 | 6/7 7 7 | 7 7 7 | 8 8 7 | 8 8 8 | 7/8 all | fail: chin flap, short standing legs, ragged flank |
+| 14 `a79e27d` | 8 8 7 | 8 8 8 | 7/8 6/8 8 | 6/7 6/7 7 | 8 7 8 | 7/8 all | 8 8 7 | 8 8 8 | 8 8 7 | 8 8 8 | 7/8 7/8 8 | fail: bill joins the face too squarely, arch behind the crown, thick toes |
+| 15 `125cacb` | 8 8 7 | 8 8 8 | 7/8 7 8 | 7 6 7 | 8 8 7/8 | 7/8 all | 7 7 7 | 8 7 8 | 8 8 7 | 8 8 8 | 8 8 8 | fail: straight wing root, tan scrap at the armpit, narrow breast, far eye proud |
+| 16 `d3237a6` | 8 8 7 | 8 8 8 | 6/8 6/8 7/8 | 6/7 6/7 7 | 8 8 7 | 7/8 all | 8 7 7 | 8 8 7 | 8 9 7 | 8 8 8 | 7/8 all | fail: wing root still squared, mouth corner, black bars read as holes, blunt brow |
+| 17 `58ab993` | 8 8 7 | 8 8 7/8 | 7/8 all | 7 7/8 7 | 8 8 8 | 7/8 all | 7 7 7 | 7 7 7 | 8 8 7 | 8 8 8 | 8 8 8 | fail: bill base and gape, breast, bare strip at the wing; peck feet, grip on the ant, straight paving edge |
+| 18 `b407a0a` | 7/8 8 7 | 7/8 all | 6/7 7/8 6/7 | 6/7 all | 8 9 7 | 7/8 7/8 6/8 | 7 7 7 | 7 8 7 | 7/8 8 7 | 8 8 8 | 8 8 7 | fail: breast too slim, bill cushions like pebbles, boxy brow, ruler-clean tail band, thighs |
+| 19 `4a58a28` | 8 8 8 | 8 8 8 | 7/8 7/8 8 | 6/8 6/7 7/8 | 8 9 8 | 7/8 8 7/8 | 7/8 7 7 | 8 7 8 | 8 9 8 | 8 8 8 | 8 8 8 | mid-dive **PASS** by the garden exception; peck and full wing fail on the corner of the mouth, peck also on the feet. **Approved by the owner** |
+
+### Vehicles (light, colour, materials, form, composition, density, clean, identity, craft)
+| Round | Chase (+ wow) | Bottle cap | Pencil | Maple key | Honey | Onyx | Ember |
+|---|---|---|---|---|---|---|---|
+| 1 `b207f3c` | 8 7 7 6 7 7 6 8 7, 7 | 7 8 7 8 8 8 7 8 7 | 8 8 8 8 8 8 8 8 7 | 8 8 8 8 8 8 7 8 8 | 7 7 5 5 7 7 6 8 5 | 8 7 7 8 8 8 7 8 7 | 8 8 7 8 8 8 8 8 7 |
+| 2 `5a951c9` | 8 7/8 7 6/8 7 7 7 8 8, 7 | 8 8 8 7 8 8 8 8 8 | 8 8 7 7 8 8 8 8 7 | 8 8 7 8 8 8 8 8 8 | 7 8 7 8 8 8 7 8 7 | 7 8 8 7/8 8 7/8 7 8 8 | 8 8 8 7/8 8 7/8 8 8 7 |
+| 4 `829b0a1` | 8 8 7/8 6/8 6/8 8 5/7 8 8, 6/7 | **PASS** | 6 8 7 8 8 8 4 8 8 | 8 8 7 8 8 8 7 8 8 | 8 8 7 8 8 8 8 8 7 | 8 7 7 7/8 8 8 8 9 8 | **PASS (exception)** |
+| 6 `3c5ad99` | 8 7/8 7 6/8 7 8 6/7 8 8, 7 | 7 8 7 8 8 8 7 8 8 | 7 8 7 7 8 8 6 8 7 | 8 8 8 7 8 8 7 8 8 | **PASS** | 7 7 7 7/8 8 8 7 9 8 | 7 8 8 7/8 8 8 8 9 8 |
+| 7 `90ad51b` | 8 7/8 7/8 5/8 7 7/8 6/7 8 8, 6/7 | 8 8 7 8 8 8 7 8 7 | 8 8 7 8 8 8 7 8 8 | 8 8 7 8 7 8 8 8 8 | 8 7 7 7 8 8 8 8 7 | 7 7 7 7 7 8 7 8 8 | 8 8 7 8 7/8 8 7 8 8 |
+| 8 `fa5b53b` | 8 7/8 7 6/8 7 8 7 8 8, 7 | 8 8 7 8 8 7/8 8 8 8 | 8 8 7 7 8 8 7 8 8 | 8 8 7 7 8 8 8 8 8 | 8 7 7 8 8 8 7 8 7 | **PASS (exception)** 8 8 8 7/8 8 8 8 9 9 | **PASS (exception)** 8 8 8 7/8 8 8 8 8 8 |
+| 9 `e7a2034` | 7 7/8 6/8 5/8 8 7/8 6/7 9 8, 6/7 | 7 7 7 7 8 8 8 8 7 | 7 8 7 8 8 8 7 8 8 | 7 8 7 7 8 8 7 9 8 | **PASS** | 7 7 8 7/8 8 8 7 9 8 | 7 8 8 7/8 7 8 7 9 8 |
+| 10 `629b903` | 8 7/8 6/8 6/8 7 8 7 8 8, 7 | 8 8 7 7 8 8 8 8 7 | **PASS** | 8 8 7 7 8 8 7 8 8 | 8 7 7 8 8 8 7 8 8 | 7 7 7 7 8 8 7 8 8 | 7 8 7 7 8 8 8 8 8 |
+| 11 `c9201e8` | 8 8 7/8 6/8 8 8 7 9 8, 7 | 7 7 7 7 8 8 8 8 7 | 8 8 8 8 8 8 7 8 8 | 8 8 7 7 8 8 7 8 8 | 8 8 8 8 8 8 7 8 8 | 7 7 7 7/8 8 8 7 9 8 | 8 7 7/8 7/8 8 8 7 9 8 |
+| 12 `aadf3de` | 8 8 7/8 6/7 8 8 7/8 9 8, 7 | 7 8 8 7 8 8 8 8 8 | **PASS** | 8 8 7 8 8 8 7 8 8 | 8 8 8 7 8 8 7 8 8 | 8 8 7/8 7 8 8 8 9 8 | 8 8 7 8 8 8 8 9 8 |
+| 13 `d2edb8f` | 8 7/8 7/8 6/8 8 8 7 9 8, 7/8 | 7 8 7 8 8 8 8 8 8 | 8 8 8 8 8 8 7 8 8 | 8 8 7 8 8 8 7 8 8 | **PASS** | 7 8 7/8 7/8 8 8 8 9 8 | 8 8 7 7/8 8 8 8 8 7 |
+| 14 `a79e27d` | 8 8 7/8 6/8 8 8 7 9 8, 7 | 7 7 7 8 8 8 8 8 7 | 8 8 7 8 8 8 8 8 7 | 8 7 8 7 8 8 8 9 8 | 8 8 8 7 8 8 7 8 8 | 8 8 7/8 7/8 8 8 8 9 8: **PASS** by the owner's exception | 8 7 7 7/8 8 8 8 9 8 |
+| 15 `125cacb` | 8 7/8 6/8 6/8 8 8 7 9 8, 7 | 8 8 7 8 8 8 8 8 8 | 7 8 7 7 8 8 7 8 8 | 8 8 9 8 8 8 8 8 9: **PASS** | 8 8 7 7 8 8 8 8 7 | 8 8 7 7/8 8 8 7 9 8 | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception |
+| 16 `d3237a6` | 8 8 7/8 5/8 7 7/8 7 8 8, 6/7 | 8 8 7 7 8 8 7 8 7 | 7 8 7 7 8 8 8 8 7 | 8 8 9 8 8 8 8 8 8: **PASS** | 8 8 7 6 8 8 7 8 7 | 7 8 7/8 7/8 8 8 8 9 8 | 8 8 7/8 7/8 8 8 7 9 8 |
+| 17 `58ab993` | 8 7/8 7/8 5/8 8 7/8 6/7 8 8, 6/7 | 8 8 7 8 8 8 7 8 8 | 7 8 7 8 8 8 6 8 7 | 8 8 9 8 8 8 8 8 9: **PASS** | 8 8 7 7 8 8 7 8 7 | 8 8 7 7/8 8 8 7 9 8 | 8 8 8 7/8 8 8 8 9 8: **PASS** by the owner's exception |
+| 18 `b407a0a` | 8 7/8 6/8 5/8 7/8 8 7 9 7/8, 6/7 | 8 8 9 8 8 8 8 8 8: **PASS** | 7 8 7 8 8 8 7 8 8 | 8 8 8 8 8 8 7 9 9 | 8 9 9 8 8 8 8 8 8: **PASS** | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception |
+| 19 `4a58a28` | not judged | not judged | 7 8 8 8 8 7/8 7 8 8 | 7 8 8 7 6 7/8 7 8 8 | not judged | not judged. **Approved by the owner** | 8 8 8 8 8 7/8 7 8 8: fail, winding key off its hole. **Approved by the owner** |
+| 20 `66f84ea` | not judged | not judged | 8 8 7 8 8 8 7 8 7 | 8 8 7 8 8 8 7 8 7 | not judged | not judged | not judged |
+| 21 `479d7eb` | not judged | not judged | not judged | 7 7 7 7 6 6 7 8 8: mostly the bare path and the high camera; also seeds like wound cord, flat far wing | not judged | not judged | not judged |
+
+Rounds 3 and 5 judged the pigeon only. **Silhouette row:** PASS in rounds 1, 2 and 4. Round 12 FAIL on Vale only (6: the feather was edge-on and looked like a pole); turned since, and the row **PASSED** in round 13. Render it with `tools/shoot.sh node=res://tests/dev/cart_lineup.gd set=mode:outlines cam=0,3,60 look=0,3,0 fov=24`.
+
+
+### Done
+- Bird at true size: 67 cm span, 33 cm bill to tail (it was 54 and 20). About 8300 modelled feathers, some 610k triangles; the owner allows it.
+- Mouth corner: the owner spotted a gap. The jaw now hinges at the corner of the mouth, with a pocket of flesh (`gape()` in `pigeon.py`).
+- Eyes seated in the skin with a fleshy rim (`eye_rings()`), neck of overlapping hackles, feet turned flat to the road with their own contact shadows (`_plant()`), far wing lowered toward the lens, warm bounce light on the shaded side.
+- Race camera: cart in the left third, warm ambient, strong small contact shadows. This is set in `race_camera.gd`, not in the shared atmosphere.
+- Parts: stamped brass keys, fine wear on the motor tins, steel cap rim, papery maple wing with a husk, darker honey, chipped pencil.
+
+### Still open
+1. Chase view: judges want a second rival close by (rival pace, a design choice), Pip more readable behind the motor, and better hedges and fence (environment-artist).
+2. Maple husk and wing read as clay and thin wood; bottle cap flutes as thick plastic.
+3. Bird: finer scales on the toes, softer join between bill and face.
+
+### How to capture
+- Bird: `tools/race_shots.sh race=1 pigeon=1 at=0.9,1.25,1.75 --yard-quality=2`; full wing adds a free camera, view `36,-5,22>0,4,0>68`.
+- Chase: `tools/race_shots.sh race=1 driver=mint at=9,13,17,19 --yard-quality=2`. `driver=mint` holds Pip in mid-pack. The default driver leads alone, with no rivals in view, so these are staged to show traffic.
+- Finds and rivals: `tools/course_stills.sh finds=bottle_cap,pencil yaw=-0.6 …` or `who=onyx driver=0 …`. At most two finds a run, or it times out.
+- Import after every model or texture build, before rendering.
+
+### Pigeon traps
+- `reset_bone_poses()` must come before every `metarigAction_004` seek, or bone offsets add up. Godot drops tracks that do not change.
+- The clip's keys are offsets from the rest pose; played raw, the bird collapses to a point.
+- Licence is CC0 1.0, recorded in `docs/CREDITS.md`. Leave that entry as it is.
+
 ## State
 - Astra, Dec 26: nectar goes to the first cart across the gate within each tick. Contact pushes now trigger gum and nectar too. Both regressions failed before the fix and pass now. Guided starter finishes first in 29.94 s, throttle alone fifth in 54.53 s at 60 Hz.
 - Claude completed a second pass on the buttons, sail, lashings and cocktail stick through 1f7a31d. Keep the detailed mast. The next step is to render round 2 for the judge.
@@ -15,21 +98,24 @@ The course centre moved from (18, -18) to (20, -19.5) so that the road clears th
 
 ## Judge
 **Spoon cart: PASS in round 2** (3966a5b; 8 or 9 on everything). It is the quality mark for every other part. Keep: button wheels with bored rope holes, handle repair, thread-reel motor, match, sail patch, rope, translucent spoon edge. Best angle: `cam=20.4,2.0,-14.4 look=16.4,2.4,-8.6 fov=56` with the cart at (16,0,-8.3), yaw -1.2.
-Open: Pip's seated pose failed (forearm through the cape, one idle hand on the plastic). I supply the grips (`cart_visual.gd` `grips()`), character-artist the arms and cape. Then send the judge seated Pip and one frame from the real race camera while driving.
-character-artist's pose is in (e2e2efc) and closes on the pegs.
-Mint now drives a twig tricycle with a bottle cap behind and a maple-key propeller, so all four rivals differ in outline; paces are 5.00, 5.05, 4.50 and 4.20 (a careful driver always wins, a clumsy one nearly always).
-Next submissions: the other parts as a line-up, then two or three builds, each recognisable in black at 100 px.
-Pictures with the new yard and Pip: a throwaway merge of the three branches in `build/shots` (never commit or push it). Painted bands need separate skins or `generate_lods=false`, or the engine's distant versions smear them.
+**Round 3 (a031a10): PASS** seated Pip, start grid, Vale's build, Mint's build. **FAIL** race camera, Onyx's build, Ember's build. No size faults. Scores colour/materials/form/composition/clean/identity/craft: seated 8 8 8 8 8 9 9; grid 8 8 8 8 8 9 9; chase 8 8 8 4-6 5-7 9 8; Vale 8 8 8 - 8 9 8; Mint 8 9 8 - 8 9 9; Ember 8 7 7 - 8 9 7; Onyx 8 7 6 - 7 9 7.
+Required, and what was done since:
+1. Race camera: rivals out of the way, never inside a cart; Pip visible and about an eighth of frame height; his cart the clearest thing; next bend in view; wheels clear of the fence. Done: camera follows the road from above (`race_camera.gd`), `clear_view()` fades carts in front of him or at the lens, motor moved down and back (`deck_rear` of the spoon), kerb moved out to 4.6 and `Course.WALL` in to 3.2.
+2. Bottle cap: 21 even flutes, rolled metal edge, crisp chips. Done (`cap_wheel`).
+3. Pencil: scalloped paint edge, grain, flat sides, stamp, tooth marks. Done (`stub`).
+4. Maple key: papery, veined, light through it (`samara`). Honey: sagging, glossy (`honey_dab`). Done.
+Do not lose: arch and banner, button start line, stone-edged track, Vale's leaf hull and feather, Mint's lashed twigs and burr, wind-up key motor, tyres.
+Rival paces 5.00, 5.05, 4.46, 4.20. The kerb must drag (0.013 in `cart_body.gd`) or a cart leaning on it all the way round wins.
+Painted bands need separate skins or `generate_lods=false`, or the engine's distant versions smear them.
 
-**With the judge now (a031a10):** seated Pip, race camera, start grid, four rival builds, the sheet of finds. No verdict yet.
 Parts now come loose from repeated hits only (`WORK` 0.8 in `cart_body.gd`). All vehicle and track meshes are in `docs/scale.json`.
 
 ## For character-artist
 Nothing to change: the seated pose, fists and cape look right in the cart. The rivals' own models are still needed; Ember's stands in for all four.
 
 ## Next
-1. Act on the judge's verdict for the frames above.
-2. Known weak points: the motor hides most of the driver from the chase camera; a big cart beside you can fill a third of the picture; one maple key looks like a plank edge-on.
+1. Finish round 4: see "Still open" at the top, then one more blind round.
+2. For environment-artist: a moss cushion near (33.5, 0, -11) lies in the outer edge of the track; carts lean into it at 17 s.
 3. Check that each rival's fists meet the bar and pegs once their own models exist (`seat_points()`).
 4. Set 2 towards 40 finds. Tell mission-designer each new id.
 `chassis_twig` is 92k triangles; the owner prefers quality over savings, so leave it.
@@ -42,3 +128,7 @@ Nothing to change: the seated pose, fists and cape look right in the cart. The r
 
 ## Tools
 `tools/assets/vehicles/build_junk.py`, `build_parts.py`, `build_track.py [id ...]`; `tests/dev/cart_lineup.gd` for looking at vehicles.
+
+**Shadow gap, for the environment team:** `atmosphere.gd` sets the sun's `shadow_normal_bias` to 2.4, which draws every shadow a little away from its object. 0.7 with `shadow_bias` 0.03 closed it slightly in a trial on finds. Not changed here.
+
+**The pencil and Ember's cart share one model** (`part_pencil.glb`). Ember's cart is approved, so ask the owner before changing the pencil. Round 20 asks for a metal ferrule, thicker paint edges, and fixed crumbs by the rubber.
