@@ -60,6 +60,8 @@ func _ready() -> void:
 	_windmill()
 	for p in PIECES:
 		var piece: MeshInstance3D = kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
+		if p[0] == "nest":
+			kit.place(self, kit.mesh(&"commons", &"lintel"), piece.transform, 140.0)
 		if p[0] in ["workshop", "nest"]:
 			# Keep the thimble dimples and mushroom gills visible on approach.
 			piece.lod_bias = 8.0

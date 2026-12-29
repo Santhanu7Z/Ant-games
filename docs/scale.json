@@ -33,6 +33,8 @@
     ["environment/rocks", "plates_[ab]", "height", 0.1, 0.16, "earth flakes"],
     ["environment/rocks", "stone_[abcd]", "width", 1.7, 2.5, "trail stone"],
     ["environment/rocks", "twig_[ab]", "longest", 1.6, 2.9, "broken twig"],
+    ["environment/commons", "lintel", "longest", 4, 5.5, "nest arch backing root"],
+    ["environment/commons", "sprouts", "height", 0.35, 0.8, "small clover beside bridge"],
     ["environment/commons", "tower", "height", 5, 5.6, "spool and spindle"],
     ["environment/commons", "sails", "longest", 3, 4, "petal wheel"],
     ["environment/commons", "curl", "longest", 2, 4, "curled oak leaf"],

@@ -407,3 +407,19 @@ petal. Near-white fraction 1.146%. The earlier alternate tree angle failed and i
 not approved. Home and nest rerendered for regression inspection, no new verdict.
 54 checks passed without script errors. Scale passed 213 models. Additional rolled
 clover and plied lashings increase commons.glb from 5.75 to 11.34 MB.
+
+### S2 Nest — independent PASS, iteration 83
+The inner root now closes the daylight gap behind the arch. Forks follow both
+shoulders. Rolled clover replaces angular ground cover along the bridge and on
+the bank behind it. A ray through the offending leaf traced it to a patch near
+(-6.16, -7.00). The camera, bridge and fungus comb are unchanged.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Nest PASS|8|8|8|8|8|8|8|8|9|8|
+
+Independent review of the final Godot 4.3 Forward+ quality 2 frame at 1280×720.
+Character criteria N/A. Home, Left and Wide rerendered for regression comparison.
+The separate exploratory tree angle still failed on glare across the Commons sign.
+54 checks passed, no script errors. Scale passed all 215 models. The detailed
+clover and backing root add 1.46 MB to commons.glb.
