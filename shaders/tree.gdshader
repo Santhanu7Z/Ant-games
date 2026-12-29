@@ -91,6 +91,8 @@ void fragment() {
 	vec3 terrace = (from_fork - vec3(0.0, 7.0, 29.0)) / vec3(34.0, 30.0, 25.0);
 	float distant = smoothstep(120.0, 280.0, far);
 	bounce += base * vec3(1.8, 0.86, 0.28) * exp(-dot(terrace, terrace)) * distant;
+	float sun_edge = smoothstep(0.28, 0.86, dot(normalize(wn), normalize(sun_dir)));
+	bounce += base * vec3(2.8, 1.36, 0.45) * sun_edge * distant;
 	float lamp_gain = 1.0 + 1.4 * distant;
 	EMISSION = (mix(haze * 0.54, sunward * 1.15, toward)) * air + (bounce + pow(COLOR.rgb, vec3(2.2)) * glow * lamp_gain) * (1.0 - air);
 }

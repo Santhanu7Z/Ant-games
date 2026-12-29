@@ -30,7 +30,7 @@ const LINES = [
 const CANOPY = [
 	["clover_rim_a", -4.05, 4.24, 1.06, 0.89], ["clover_giant_c", -4.15, 5.15, -0.35, 0.80], ["clover_giant_b", -4.85, 6.25, -0.2, 0.95],
 	["clover_rim_a", 5.0, 2.6, 3.86, 1.04], ["clover_rim", 4.7, 0.3, 2.8, 0.85], ["clover_giant_c", 5.9, 1.3, 2.9, 0.9],
-	["clover_giant_c", -16.4, 0.6, 0.9, 0.95], ["clover_giant_c", -6.25, -7.35, 1.35, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
+	["clover_rim_c", -16.4, 0.6, 0.9, 0.95], ["clover_rim_c", -6.25, -7.35, 1.35, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
 const GOBOS = [

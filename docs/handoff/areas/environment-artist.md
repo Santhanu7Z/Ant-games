@@ -389,3 +389,21 @@ Independent review against the guides and approved Pip. Character criteria N/A.
 |Home PASS|8|8|8|8|8|8|8|8|9|8|
 
 54 checks passed without script errors. Scale passed 212 models.
+
+### Wide opening — independent PASS, iteration 79
+For cinematic-director use position (-3.75, 2.67, 1.98), look at (-167, 111, -265),
+vertical FOV 94°, 16:9. This is the wide preset in tests/yard_views.gd. The camera
+sees the entire crown above the nest entrance and pinwheel. Keep the shaft falloff,
+distant canopy light and atmospheric separation. Authored camera attributes override
+the yard focus, so compare film exposure and focus to this frame before cutting.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Wide PASS|8|8|8|8|8|8|8|8|8|8|
+
+Godot 4.3 Forward+ quality 2, 1280×720. Character criteria N/A. Judge suggested
+less glare by the right lantern, more space around the sign and clearing a cropped
+petal. Near-white fraction 1.146%. The earlier alternate tree angle failed and is
+not approved. Home and nest rerendered for regression inspection, no new verdict.
+54 checks passed without script errors. Scale passed 213 models. Additional rolled
+clover and plied lashings increase commons.glb from 5.75 to 11.34 MB.

@@ -29,6 +29,8 @@ func _process(_delta: float) -> void:
 	# attributes (including the opening film) overrides this world default.
 	if focus:
 		var low := 1.0 - smoothstep(2.4, 6.5, cam.global_position.y)
+		# Lift focus toward the horizon above the roofline.
+		low *= 1.0 - 0.80 * smoothstep(2.25, 2.66, cam.global_position.y) * smoothstep(0.17, 0.30, -cam.global_basis.z.y)
 		focus.dof_blur_far_enabled = low > 0.01
 		# Pull focus toward the axle when the viewer leans into the bench.
 		# Keep the tabletop and adjacent tools in the sharp band.

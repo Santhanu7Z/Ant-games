@@ -66,6 +66,7 @@ if __name__ == "__main__":
     export("commons", {
         "tower": tower(), "sails": sails(), "curl": litter(),
         "garland": close_tips(bunting(5, 15.8, .76, {9: .76, 14: 1.18, 19: 1.04, 22: .73})),
+        "clover_rim_c": close_tips(clover(53, 7.4, 2.9, .30, 143, 43)),
         "clover_rim_a": close_tips(clover(51, 6.2, 2.7, .42, 119, 41)),
         "clover_rim": close_tips(clover(52, 5.0, 2.3, .55, 119, 41, 4)),
     })
