@@ -18,7 +18,7 @@
 | 49.2–52.6 | take | Flood.Take |
 | 52.6–56.6 | raid_crossroads | Raids.Crossroads |
 | 56.6–62.0 | armies | War.Armies |
-| 62.0–67.4 | scoop | War.Scoop |
+| 62.0–67.4 | joined | War.Joined |
 | 67.4–70.0 | everyone | War.Everyone |
 | 70.0–75.8 | commander | War.Commander |
 | 75.8–79.0 | charge | War.Charge |
@@ -31,7 +31,7 @@
 | 100.2–104.4 | carrying | Truce.Carrying |
 | 104.4–107.8 | trust | Truce.Trust |
 | 107.8–112.0 | white_petal | Truce.WhitePetal |
-| 112.0–116.8 | sit_down | Truce.SitDown |
+| 112.0–116.8 | signing | Truce.Signing |
 | 116.8–121.4 | truce | Truce.Law |
 | 121.4–125.0 | stakes | Heroes.Stakes |
 | 125.0–126.8 | wheel | Heroes.Wheel |
@@ -46,7 +46,7 @@
 
 ## Music and framing
 
-The scoop lands at 64.75. The duel cuts overhead at the 84 climax, then to the aftermath at 88 for silence. The motifs at 125, 126.8, 129 and 131.2 precede the names. Line 11 stays with the wheel, Pip and the home he could lose. Line 12 opens on Onyx, cuts to Vale on the 134 theme and holds Mint through the end of the line. Ember gets line 13 alone. The workshop answers line 14 before the gameplay handover.
+The first standard (carpenters) lands at 64.75, then the weavers and trap-jaws. The duel cuts overhead at the 84 climax, then to the aftermath at 88 for silence. The motifs at 125, 126.8, 129 and 131.2 precede the names. Line 11 stays with the wheel, Pip and the home he could lose. Line 12 opens on Onyx, cuts to Vale on the 134 theme and holds Mint through the end of the line. Ember gets line 13 alone. The workshop answers line 14 before the gameplay handover.
 
 The 26 December camera rules apply through shake and handover. Juniper and the nest establish the yard without the failed flat garden panorama. The rig allows 1.05 units before shake and enforces a final floor above 1.0.
 

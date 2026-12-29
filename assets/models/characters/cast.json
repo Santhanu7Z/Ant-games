@@ -1471,6 +1471,1147 @@
   "tempo": 0.8,
   "tris": 119915
  },
+ "queen_carpenter": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.198,
+     0.44
+    ],
+    "bone": "hips",
+    "r": 0.3964
+   },
+   {
+    "at": [
+     0.0,
+     -0.0735,
+     0.8553
+    ],
+    "bone": "hips",
+    "r": 0.359
+   },
+   {
+    "at": [
+     0.0,
+     0.1747,
+     1.2107
+    ],
+    "bone": "hips",
+    "r": 0.2468
+   },
+   {
+    "at": [
+     0.0,
+     0.425,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.3465
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "mantle1_1",
+     "mantle1_2",
+     "mantle1_3",
+     "mantle1_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     0.1507,
+     -0.3881,
+     0.0597
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "mantle2_1",
+     "mantle2_2",
+     "mantle2_3",
+     "mantle2_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     0.0,
+     -0.3881,
+     0.1826
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "mantle3_1",
+     "mantle3_2",
+     "mantle3_3",
+     "mantle3_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     -0.1507,
+     -0.3881,
+     0.0597
+    ],
+    "weight": 7.0
+   }
+  ],
+  "cock": 0.0,
+  "eye": {
+   "dn": -0.2705,
+   "r": 0.116,
+   "side": 0.5436,
+   "slant": 0.04,
+   "up": 0.3298
+  },
+  "eye_height": 0.2865,
+  "eye_pitch": 0.0,
+  "eye_yaw": 0.4045,
+  "height": 3.439,
+  "hold": null,
+  "iris": 0.0405,
+  "lid": 0.16,
+  "lid_travel": 0.6003,
+  "rank": false,
+  "seat": {
+   "behind": 1.68,
+   "grip": [
+    0.349,
+    0.843,
+    -0.807
+   ],
+   "rest": [
+    0.603,
+    0.685,
+    -0.472
+   ],
+   "sole": [
+    0.274,
+    0.3,
+    -1.247
+   ]
+  },
+  "skin": "rank_carpenter",
+  "slant": -0.02,
+  "stride": [
+   1.8045,
+   3.4065,
+   4.3272
+  ],
+  "tempo": 0.8,
+  "tris": 119916
+ },
+ "queen_fire": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.1908,
+     0.424
+    ],
+    "bone": "hips",
+    "r": 0.382
+   },
+   {
+    "at": [
+     0.0,
+     -0.0709,
+     0.8242
+    ],
+    "bone": "hips",
+    "r": 0.346
+   },
+   {
+    "at": [
+     0.0,
+     0.1684,
+     1.1667
+    ],
+    "bone": "hips",
+    "r": 0.2379
+   },
+   {
+    "at": [
+     0.0,
+     0.4096,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.3339
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "mantle1_1",
+     "mantle1_2",
+     "mantle1_3",
+     "mantle1_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     0.1452,
+     -0.374,
+     0.0575
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "mantle2_1",
+     "mantle2_2",
+     "mantle2_3",
+     "mantle2_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     0.0,
+     -0.374,
+     0.176
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "mantle3_1",
+     "mantle3_2",
+     "mantle3_3",
+     "mantle3_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     -0.1452,
+     -0.374,
+     0.0575
+    ],
+    "weight": 7.0
+   }
+  ],
+  "cock": 0.0,
+  "eye": {
+   "dn": -0.2438,
+   "r": 0.116,
+   "side": 0.5436,
+   "slant": 0.24,
+   "up": 0.2656
+  },
+  "eye_height": 0.2761,
+  "eye_pitch": 0.0,
+  "eye_yaw": 0.4758,
+  "height": 3.314,
+  "hold": null,
+  "iris": 0.0405,
+  "lid": 0.16,
+  "lid_travel": 0.5093,
+  "rank": false,
+  "seat": {
+   "behind": 1.619,
+   "grip": [
+    0.336,
+    0.812,
+    -0.778
+   ],
+   "rest": [
+    0.581,
+    0.66,
+    -0.455
+   ],
+   "sole": [
+    0.264,
+    0.289,
+    -1.201
+   ]
+  },
+  "skin": "rank_fire",
+  "slant": 0.05,
+  "stride": [
+   1.7389,
+   3.2827,
+   4.1699
+  ],
+  "tempo": 0.8,
+  "tris": 119916
+ },
+ "queen_trapjaw": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.1854,
+     0.412
+    ],
+    "bone": "hips",
+    "r": 0.3712
+   },
+   {
+    "at": [
+     0.0,
+     -0.0689,
+     0.8009
+    ],
+    "bone": "hips",
+    "r": 0.3362
+   },
+   {
+    "at": [
+     0.0,
+     0.1636,
+     1.1337
+    ],
+    "bone": "hips",
+    "r": 0.2311
+   },
+   {
+    "at": [
+     0.0,
+     0.398,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.3245
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "mantle1_1",
+     "mantle1_2",
+     "mantle1_3",
+     "mantle1_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     0.1411,
+     -0.3634,
+     0.0559
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "mantle2_1",
+     "mantle2_2",
+     "mantle2_3",
+     "mantle2_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     0.0,
+     -0.3634,
+     0.171
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "mantle3_1",
+     "mantle3_2",
+     "mantle3_3",
+     "mantle3_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     -0.1411,
+     -0.3634,
+     0.0559
+    ],
+    "weight": 7.0
+   }
+  ],
+  "cock": 0.0,
+  "eye": {
+   "dn": -0.2705,
+   "r": 0.116,
+   "side": 0.5436,
+   "slant": 0.16,
+   "up": 0.3298
+  },
+  "eye_height": 0.2393,
+  "eye_pitch": 0.0,
+  "eye_yaw": 0.4047,
+  "height": 3.187,
+  "hold": null,
+  "iris": 0.0405,
+  "lid": 0.16,
+  "lid_travel": 0.6003,
+  "rank": false,
+  "seat": {
+   "behind": 1.573,
+   "grip": [
+    0.327,
+    0.789,
+    -0.756
+   ],
+   "rest": [
+    0.565,
+    0.642,
+    -0.442
+   ],
+   "sole": [
+    0.256,
+    0.281,
+    -1.167
+   ]
+  },
+  "skin": "rank_trapjaw",
+  "slant": -0.02,
+  "stride": [
+   1.6897,
+   3.1897,
+   4.0518
+  ],
+  "tempo": 0.8,
+  "tris": 119916
+ },
+ "queen_weaver": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.2016,
+     0.448
+    ],
+    "bone": "hips",
+    "r": 0.4036
+   },
+   {
+    "at": [
+     0.0,
+     -0.0749,
+     0.8709
+    ],
+    "bone": "hips",
+    "r": 0.3656
+   },
+   {
+    "at": [
+     0.0,
+     0.1779,
+     1.2328
+    ],
+    "bone": "hips",
+    "r": 0.2513
+   },
+   {
+    "at": [
+     0.0,
+     0.4328,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.3528
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "mantle1_1",
+     "mantle1_2",
+     "mantle1_3",
+     "mantle1_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     0.1534,
+     -0.3951,
+     0.0607
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "mantle2_1",
+     "mantle2_2",
+     "mantle2_3",
+     "mantle2_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     0.0,
+     -0.3951,
+     0.1859
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "mantle3_1",
+     "mantle3_2",
+     "mantle3_3",
+     "mantle3_4"
+    ],
+    "drag": 3.6,
+    "flutter": 0.8,
+    "solid": true,
+    "stiff": 7.0,
+    "tip": [
+     -0.1534,
+     -0.3951,
+     0.0607
+    ],
+    "weight": 7.0
+   }
+  ],
+  "cock": 0.0,
+  "eye": {
+   "dn": -0.2705,
+   "r": 0.116,
+   "side": 0.5038,
+   "slant": 0.2,
+   "up": 0.3298
+  },
+  "eye_height": 0.3075,
+  "eye_pitch": 0.0,
+  "eye_yaw": 0.4808,
+  "height": 3.519,
+  "hold": null,
+  "iris": 0.0405,
+  "lid": 0.16,
+  "lid_travel": 0.6003,
+  "rank": false,
+  "seat": {
+   "behind": 1.711,
+   "grip": [
+    0.356,
+    0.858,
+    -0.822
+   ],
+   "rest": [
+    0.614,
+    0.698,
+    -0.48
+   ],
+   "sole": [
+    0.279,
+    0.305,
+    -1.269
+   ]
+  },
+  "skin": "rank_weaver",
+  "slant": -0.02,
+  "stride": [
+   1.8373,
+   3.4685,
+   4.4059
+  ],
+  "tempo": 0.8,
+  "tris": 119915
+ },
+ "soldier_carpenter": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.0388,
+     0.2173
+    ],
+    "bone": "hips",
+    "r": 0.2566
+   },
+   {
+    "at": [
+     0.0,
+     0.0084,
+     0.3865
+    ],
+    "bone": "hips",
+    "r": 0.2324
+   },
+   {
+    "at": [
+     0.0,
+     0.0829,
+     0.5317
+    ],
+    "bone": "hips",
+    "r": 0.1598
+   },
+   {
+    "at": [
+     0.0,
+     0.282,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.1727
+   }
+  ],
+  "chains": [],
+  "cock": 0.0,
+  "eye": {
+   "dn": -0.2148,
+   "r": 0.122,
+   "side": 0.3955,
+   "slant": 0.02,
+   "up": 0.2069
+  },
+  "eye_height": 0.2164,
+  "eye_pitch": 0.0631,
+  "eye_yaw": 0.4325,
+  "height": 2.3,
+  "hold": "staff",
+  "iris": 0.0405,
+  "lid": 0.2,
+  "lid_travel": 0.4217,
+  "rank": false,
+  "seat": {
+   "behind": 0.631,
+   "grip": [
+    0.3,
+    0.428,
+    -0.556
+   ],
+   "rest": [
+    0.432,
+    0.335,
+    -0.315
+   ],
+   "sole": [
+    0.222,
+    0.206,
+    -0.833
+   ]
+  },
+  "skin": "rank_carpenter",
+  "slant": 0.04,
+  "stride": [
+   1.6386,
+   3.0933,
+   3.9293
+  ],
+  "tempo": 0.92,
+  "tris": 63287
+ },
+ "soldier_fire": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.0512,
+     0.1827
+    ],
+    "bone": "hips",
+    "r": 0.2045
+   },
+   {
+    "at": [
+     0.0,
+     -0.0067,
+     0.3421
+    ],
+    "bone": "hips",
+    "r": 0.1852
+   },
+   {
+    "at": [
+     0.0,
+     0.0635,
+     0.4789
+    ],
+    "bone": "hips",
+    "r": 0.1274
+   },
+   {
+    "at": [
+     0.0,
+     0.2656,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.1627
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "cloth1"
+    ],
+    "drag": 3.5,
+    "flutter": 1.5,
+    "solid": true,
+    "stiff": 8.0,
+    "tip": [
+     -0.061,
+     -0.19,
+     -0.0008
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "cloth2"
+    ],
+    "drag": 3.5,
+    "flutter": 1.5,
+    "solid": true,
+    "stiff": 8.0,
+    "tip": [
+     0.0158,
+     -0.1482,
+     -0.0354
+    ],
+    "weight": 7.0
+   }
+  ],
+  "cock": 0.0,
+  "eye": {
+   "dn": -0.2048,
+   "r": 0.118,
+   "side": 0.4753,
+   "slant": 0.32,
+   "up": 0.2071
+  },
+  "eye_height": 0.1832,
+  "eye_pitch": 0.0302,
+  "eye_yaw": 0.5344,
+  "height": 2.2,
+  "hold": "staff",
+  "iris": 0.0405,
+  "lid": 0.18,
+  "lid_travel": 0.4119,
+  "rank": false,
+  "seat": {
+   "behind": 0.572,
+   "grip": [
+    0.24,
+    0.359,
+    -0.51
+   ],
+   "rest": [
+    0.377,
+    0.269,
+    -0.291
+   ],
+   "sole": [
+    0.186,
+    0.195,
+    -0.829
+   ]
+  },
+  "skin": "rank_fire",
+  "slant": 0.1,
+  "stride": [
+   1.6356,
+   3.0875,
+   3.922
+  ],
+  "tempo": 1.05,
+  "tris": 61009
+ },
+ "soldier_leafcutter": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.0471,
+     0.1684
+    ],
+    "bone": "hips",
+    "r": 0.1884
+   },
+   {
+    "at": [
+     0.0,
+     -0.0062,
+     0.3152
+    ],
+    "bone": "hips",
+    "r": 0.1707
+   },
+   {
+    "at": [
+     0.0,
+     0.0585,
+     0.4412
+    ],
+    "bone": "hips",
+    "r": 0.1173
+   },
+   {
+    "at": [
+     0.0,
+     0.2447,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.1499
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "cloth1"
+    ],
+    "drag": 3.5,
+    "flutter": 1.5,
+    "solid": true,
+    "stiff": 8.0,
+    "tip": [
+     0.049,
+     -0.1886,
+     0.0066
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "cloth2"
+    ],
+    "drag": 3.5,
+    "flutter": 1.5,
+    "solid": true,
+    "stiff": 8.0,
+    "tip": [
+     -0.0152,
+     -0.1471,
+     -0.0308
+    ],
+    "weight": 7.0
+   }
+  ],
+  "cock": 0.0,
+  "eye": {
+   "dn": -0.2568,
+   "r": 0.126,
+   "side": 0.4963,
+   "slant": 0.1,
+   "up": 0.2814
+  },
+  "eye_height": 0.1789,
+  "eye_pitch": 0.0088,
+  "eye_yaw": 0.4273,
+  "height": 2.0,
+  "hold": "staff",
+  "iris": 0.0405,
+  "lid": 0.1,
+  "lid_travel": 0.5382,
+  "rank": false,
+  "seat": {
+   "behind": 0.527,
+   "grip": [
+    0.221,
+    0.331,
+    -0.47
+   ],
+   "rest": [
+    0.348,
+    0.248,
+    -0.268
+   ],
+   "sole": [
+    0.171,
+    0.18,
+    -0.764
+   ]
+  },
+  "skin": "rank_leafcutter",
+  "slant": -0.01,
+  "stride": [
+   1.5069,
+   2.8447,
+   3.6135
+  ],
+  "tempo": 0.98,
+  "tris": 62797
+ },
+ "soldier_trapjaw": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.048,
+     0.1715
+    ],
+    "bone": "hips",
+    "r": 0.1919
+   },
+   {
+    "at": [
+     0.0,
+     -0.0063,
+     0.3211
+    ],
+    "bone": "hips",
+    "r": 0.1738
+   },
+   {
+    "at": [
+     0.0,
+     0.0596,
+     0.4494
+    ],
+    "bone": "hips",
+    "r": 0.1195
+   },
+   {
+    "at": [
+     0.0,
+     0.2492,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.1527
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "cloth1"
+    ],
+    "drag": 3.5,
+    "flutter": 1.5,
+    "solid": true,
+    "stiff": 8.0,
+    "tip": [
+     0.0319,
+     -0.2332,
+     0.0253
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "cloth2"
+    ],
+    "drag": 3.5,
+    "flutter": 1.5,
+    "solid": true,
+    "stiff": 8.0,
+    "tip": [
+     -0.0193,
+     -0.1819,
+     -0.0197
+    ],
+    "weight": 7.0
+   }
+  ],
+  "cock": 0.0,
+  "eye": {
+   "dn": -0.2148,
+   "r": 0.122,
+   "side": 0.4403,
+   "slant": 0.16,
+   "up": 0.2154
+  },
+  "eye_height": 0.1437,
+  "eye_pitch": 0.0839,
+  "eye_yaw": 0.4657,
+  "height": 2.0,
+  "hold": "staff",
+  "iris": 0.0405,
+  "lid": 0.12,
+  "lid_travel": 0.4302,
+  "rank": false,
+  "seat": {
+   "behind": 0.536,
+   "grip": [
+    0.225,
+    0.337,
+    -0.479
+   ],
+   "rest": [
+    0.354,
+    0.252,
+    -0.273
+   ],
+   "sole": [
+    0.174,
+    0.183,
+    -0.778
+   ]
+  },
+  "skin": "rank_trapjaw",
+  "slant": 0.06,
+  "stride": [
+   1.5348,
+   2.8973,
+   3.6804
+  ],
+  "tempo": 1.12,
+  "tris": 60808
+ },
+ "soldier_weaver": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.0582,
+     0.1747
+    ],
+    "bone": "hips",
+    "r": 0.1666
+   },
+   {
+    "at": [
+     0.0,
+     0.012,
+     0.3201
+    ],
+    "bone": "hips",
+    "r": 0.1509
+   },
+   {
+    "at": [
+     0.0,
+     0.1024,
+     0.4394
+    ],
+    "bone": "hips",
+    "r": 0.1038
+   },
+   {
+    "at": [
+     0.0,
+     0.2645,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.162
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "cloth1"
+    ],
+    "drag": 3.5,
+    "flutter": 1.5,
+    "solid": true,
+    "stiff": 8.0,
+    "tip": [
+     -0.0115,
+     -0.2911,
+     0.0353
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "cloth2"
+    ],
+    "drag": 3.5,
+    "flutter": 1.5,
+    "solid": true,
+    "stiff": 8.0,
+    "tip": [
+     0.0291,
+     -0.2271,
+     -0.0094
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "sash0_1",
+     "sash0_2"
+    ],
+    "drag": 3.0,
+    "flutter": 1.0,
+    "solid": true,
+    "stiff": 6.0,
+    "tip": [
+     0.0,
+     -0.1674,
+     -0.0364
+    ],
+    "weight": 8.0
+   },
+   {
+    "bones": [
+     "sash1_1",
+     "sash1_2"
+    ],
+    "drag": 3.0,
+    "flutter": 1.0,
+    "solid": true,
+    "stiff": 6.0,
+    "tip": [
+     0.0,
+     -0.1456,
+     0.0946
+    ],
+    "weight": 8.0
+   }
+  ],
+  "cock": 0.0,
+  "eye": {
+   "dn": -0.2712,
+   "r": 0.112,
+   "side": 0.4828,
+   "slant": 0.22,
+   "up": 0.3152
+  },
+  "eye_height": 0.1937,
+  "eye_pitch": 0.0075,
+  "eye_yaw": 0.5335,
+  "height": 2.3,
+  "hold": "staff",
+  "iris": 0.0405,
+  "lid": 0.06,
+  "lid_travel": 0.5864,
+  "rank": false,
+  "seat": {
+   "behind": 0.532,
+   "grip": [
+    0.214,
+    0.283,
+    -0.541
+   ],
+   "rest": [
+    0.356,
+    0.206,
+    -0.285
+   ],
+   "sole": [
+    0.173,
+    0.201,
+    -0.894
+   ]
+  },
+  "skin": "rank_weaver",
+  "slant": 0.02,
+  "stride": [
+   1.7893,
+   3.3778,
+   4.2907
+  ],
+  "tempo": 0.96,
+  "tris": 55873
+ },
  "vale": {
   "balls": [
    {
@@ -1608,5 +2749,121 @@
   ],
   "tempo": 0.82,
   "tris": 111525
+ },
+ "worker_leafcutter": {
+  "balls": [
+   {
+    "at": [
+     0.0,
+     -0.0471,
+     0.1684
+    ],
+    "bone": "hips",
+    "r": 0.1884
+   },
+   {
+    "at": [
+     0.0,
+     -0.0062,
+     0.3152
+    ],
+    "bone": "hips",
+    "r": 0.1707
+   },
+   {
+    "at": [
+     0.0,
+     0.0585,
+     0.4412
+    ],
+    "bone": "hips",
+    "r": 0.1173
+   },
+   {
+    "at": [
+     0.0,
+     0.2447,
+     0.0
+    ],
+    "bone": "chest",
+    "r": 0.1499
+   }
+  ],
+  "chains": [
+   {
+    "bones": [
+     "cloth1"
+    ],
+    "drag": 3.5,
+    "flutter": 1.5,
+    "solid": true,
+    "stiff": 8.0,
+    "tip": [
+     0.049,
+     -0.1886,
+     0.0066
+    ],
+    "weight": 7.0
+   },
+   {
+    "bones": [
+     "cloth2"
+    ],
+    "drag": 3.5,
+    "flutter": 1.5,
+    "solid": true,
+    "stiff": 8.0,
+    "tip": [
+     -0.0152,
+     -0.1471,
+     -0.0308
+    ],
+    "weight": 7.0
+   }
+  ],
+  "cock": 0.0,
+  "eye": {
+   "dn": -0.2568,
+   "r": 0.126,
+   "side": 0.4963,
+   "slant": 0.1,
+   "up": 0.2814
+  },
+  "eye_height": 0.1789,
+  "eye_pitch": 0.0088,
+  "eye_yaw": 0.4273,
+  "height": 2.0,
+  "hold": null,
+  "iris": 0.0405,
+  "lid": 0.1,
+  "lid_travel": 0.5382,
+  "rank": false,
+  "seat": {
+   "behind": 0.527,
+   "grip": [
+    0.221,
+    0.331,
+    -0.47
+   ],
+   "rest": [
+    0.348,
+    0.248,
+    -0.268
+   ],
+   "sole": [
+    0.171,
+    0.18,
+    -0.764
+   ]
+  },
+  "skin": "rank_leafcutter",
+  "slant": -0.01,
+  "stride": [
+   1.5069,
+   2.8447,
+   3.6135
+  ],
+  "tempo": 1.0,
+  "tris": 49543
  }
 }

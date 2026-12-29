@@ -5,19 +5,20 @@ from body import Body, spec
 from craft import *
 from leads.pip import chain_weights
 
-LACE, TWIG, BUD, PETAL = srgb("#b3a588"), srgb("#5d4229"), srgb("#6f8c30"), srgb("#d9a898")
-GREEN, LIME, GOLD, RUST = srgb("#2f5c20"), srgb("#5c7d28"), srgb("#96691c"), srgb("#74331a")
-
 
 class Queen(Body):
     skin = "chestnut"
+    LACE, TWIG, BUD, PETAL = srgb("#b3a588"), srgb("#5d4229"), srgb("#6f8c30"), srgb("#d9a898")
+    GREEN, LIME, GOLD, RUST = srgb("#2f5c20"), srgb("#5c7d28"), srgb("#96691c"), srgb("#74331a")
+    BLOOM, ring, rubbed = srgb("#c9556a"), srgb("#8a4a2c"), srgb("#b9773f")
+    over = {}              # how another colony's queen differs, see leads/queens.py
     style = dict(low="folded", left="relaxed", idle_len=6.0, lean=1, energy=0.35, stride=0.72, tempo=0.80, sway=0.8, bob=0.4, swing=0.35, width=0.018, toe=8,
                  stand={"+hips": (0, 0, 0), "+chest": (3, 0, 0), "+neck": (-2, 0, 0), "+head": (3, 3, 2),
                         "arm_r": (0.42, -0.42, -0.50), "arm_r_f": (0.10, 0.10, -1), "arm_r_n": (0, 1, 0.15), "arm_r_p": (1, -0.5, 0.2), "grip_r": 0.12,
                         "foot_l": (0.045, 0, -0.020), "foot_r": (0.045, 0, 0.020)})
 
     def __init__(self):
-        super().__init__(spec(scale=2.17, detail=0.80, torso_tris=17000, head_tris=13000, head_pad=0.09,
+        super().__init__(self.royal(scale=2.17, detail=0.80, torso_tris=17000, head_tris=13000, head_pad=0.09,
             head_y=1.415, head_r=(0.156, 0.150, 0.150), muzzle=(0.0, -0.086, -0.048, 0.094, 0.090, 0.112),
             thorax_y=1.030, thorax_r=(0.150, 0.170, 0.150), waist=0.040, shoulder=(0.128, 1.120, -0.014), shoulder2=(0.112, 0.985, -0.022),
             gaster_c=(0.0, 0.700, 0.200), gaster_r=(0.170, 0.170, 0.430), gaster_tilt=-0.10,
@@ -36,6 +37,14 @@ class Queen(Body):
         self._mantle()
         self._lace()
         self._crown()
+
+    def royal(self, **s):
+        for k, v in self.over.items():
+            s[k] = dict(s[k], **v) if isinstance(v, dict) and isinstance(s.get(k), dict) else v
+        return spec(**s)
+
+    def head_shape(self, d, q, a):
+        return d
 
     # -- sculpt ----------------------------------------------------------
     def chest_sdf(self, grow=0.0):
@@ -95,6 +104,7 @@ class Queen(Body):
             d = d + 0.020 * np.exp(-(a[:, 0] / 0.036) ** 2) * smooth(0.07, 0.15, q[:, 1]) * smooth(0.02, -0.06, q[:, 2])
             d = union(d, ellipsoid(a, vec(0.092, -0.046, -0.086), vec(0.034, 0.024, 0.034)), 0.030)
             d = union(d, ellipsoid(a, vec(0, -0.164, -0.092), vec(0.030, 0.024, 0.030)), 0.035)
+            d = self.head_shape(d, q, a)
             for u, v in CRACKS:
                 d = d + 0.0030 * np.exp(-(capsule(q, u, v, 0.0) / 0.0026) ** 2)
             if carve:
@@ -112,9 +122,9 @@ class Queen(Body):
             h = self.abdomen(p)
             on = (p[:, 1] < 0.90) & (h[:, 2] > -0.19)
             rings = 0.5 + 0.5 * np.sin((h[:, 2] + 0.018 * noise(p, 7, 2)) * 2 * np.pi / 0.020)
-            col = mix(col, srgb("#8a4a2c"), on * smooth(0.55, 0.95, rings) * 0.45)
+            col = mix(col, self.ring, on * smooth(0.55, 0.95, rings) * 0.45)
             rub = on * smooth(0.45, 1.0, n[:, 1]) * smooth(0.0, 0.5, noise(p, 6, 8) + 0.25)
-            return mix(col, srgb("#b9773f"), rub * 0.40)
+            return mix(col, self.rubbed, rub * 0.40)
         return f
 
     # -- what she wears --------------------------------------------------
@@ -198,8 +208,8 @@ class Queen(Body):
                     # Tiles sit proud at the tip, folded along the midrib.
                     return p + o * (0.012 + 0.004 * r % 0.008 + (0.018 + lift) * v + 0.016 * np.abs(s) * w / wd)[:, None]
                 age = np.clip(v0 / 0.80 * 1.05 + rng.uniform(-0.16, 0.16), 0, 1)
-                hue = mix(mix(GREEN, LIME, np.array([smooth(0.0, 0.45, age)]))[0:3].reshape(-1), GOLD, np.array([smooth(0.45, 0.80, age)])).reshape(-1)[:3]
-                hue = mix(hue, RUST, np.array([smooth(0.80, 1.05, age) * 0.7])).reshape(-1)[:3] * rng.uniform(0.85, 1.12)
+                hue = mix(mix(self.GREEN, self.LIME, np.array([smooth(0.0, 0.45, age)]))[0:3].reshape(-1), self.GOLD, np.array([smooth(0.45, 0.80, age)])).reshape(-1)[:3]
+                hue = mix(hue, self.RUST, np.array([smooth(0.80, 1.05, age) * 0.7])).reshape(-1)[:3] * rng.uniform(0.85, 1.12)
 
                 def dye(uv, hue=hue, age=age):
                     s, v = uv[:, 0] * 2 - 1, uv[:, 1]
@@ -223,10 +233,10 @@ class Queen(Body):
             t = np.linspace(0, 1, 8)
             ln = 0.070 * rng.uniform(0.75, 1.15) * (1 + 0.35 * np.cos(phi[k]) ** 2)
             path = q[k] + np.outer(t * ln, d[k]) + np.outer(0.026 * np.sin(t * 2.4) - 0.034 * t ** 2, (0, 1, 0)) + np.outer(0.010 * np.sin(t * 3 + k), np.cross(d[k], (0, 1, 0)))
-            self.body.append(sweep(list(path), list(0.0036 * (1 - 0.6 * t)), LACE, FUZZ, "chest", sides=5, caps=False))
-            self.body.append(blob(path[-1], vec(0.0085, 0.0085, 0.0085) * rng.uniform(0.7, 1.2), LACE * 1.05, FUZZ, "chest", 7, 5))
+            self.body.append(sweep(list(path), list(0.0036 * (1 - 0.6 * t)), self.LACE, FUZZ, "chest", sides=5, caps=False))
+            self.body.append(blob(path[-1], vec(0.0085, 0.0085, 0.0085) * rng.uniform(0.7, 1.2), self.LACE * 1.05, FUZZ, "chest", 7, 5))
         k = np.append(np.arange(0, n, 4), 0)
-        self.body.append(sweep(q[k] + d[k] * 0.006, [0.0095] * len(k), BUD * 0.7, LEAF, "chest", sides=8, caps=False))
+        self.body.append(sweep(q[k] + d[k] * 0.006, [0.0095] * len(k), self.BUD * 0.7, LEAF, "chest", sides=8, caps=False))
 
     def _crown(self):
         """Grown, not made: twigs trained into a ring, new buds, and one blossom that opened this morning."""
@@ -238,7 +248,7 @@ class Queen(Body):
             q = d * 0.32 + np.stack([np.zeros(61), y, np.full(61, c[2] + 0.012)], 1)
             for _ in range(60):
                 q = q - d * np.clip(head(q) - 0.010 - 0.006 * np.sin(phi * 3 + s * 2.1 + 1.5), -0.02, 0.02)[:, None] * 0.8
-            self.body.append(sweep(q, 0.0085 + 0.0016 * np.sin(phi * 7 + s), TWIG * (0.9 + 0.12 * s), WOOD, "head", sides=8, caps=False))
+            self.body.append(sweep(q, 0.0085 + 0.0016 * np.sin(phi * 7 + s), self.TWIG * (0.9 + 0.12 * s), WOOD, "head", sides=8, caps=False))
         ring = q
         for i, a in enumerate(np.linspace(0.30, 2 * np.pi - 0.30, 13)):
             j = int(a / (2 * np.pi) * 60)
@@ -250,13 +260,13 @@ class Queen(Body):
             side = np.cross(d, out)
             t = np.linspace(0, 1, 7)
             path = o + np.outer(t * ln, d) + np.outer(0.012 * np.sin(t * 5 + i), side)
-            self.body.append(sweep(list(path), list(0.0078 - 0.0040 * t), TWIG, WOOD, "head", sides=7))
+            self.body.append(sweep(list(path), list(0.0078 - 0.0040 * t), self.TWIG, WOOD, "head", sides=7))
             for u, sgn in ((0.45, 1), (0.72, -1)):
                 b = o + d * ln * u
                 e = b + side * sgn * 0.020 + d * 0.018
-                self.body.append(sweep([b, (b + e) / 2 + d * 0.002, e, e + d * 0.010], [0.0030, 0.0068, 0.0062, 0.0010], BUD, LEAF, "head", sides=7))
+                self.body.append(sweep([b, (b + e) / 2 + d * 0.002, e, e + d * 0.010], [0.0030, 0.0068, 0.0062, 0.0010], self.BUD, LEAF, "head", sides=7))
             tip = path[-1]
-            self.body.append(sweep([tip - d * 0.004, tip + d * 0.010, tip + d * 0.024, tip + d * 0.036], [0.0058, 0.0105, 0.0082, 0.0012], BUD * 1.1, LEAF, "head", sides=8))
+            self.body.append(sweep([tip - d * 0.004, tip + d * 0.010, tip + d * 0.024, tip + d * 0.036], [0.0058, 0.0105, 0.0082, 0.0012], self.BUD * 1.1, LEAF, "head", sides=8))
         # The blossom, over her left brow.
         a = 2 * np.pi - 0.62
         j = int(a / (2 * np.pi) * 60)
@@ -273,11 +283,11 @@ class Queen(Body):
                 b = 0.026 * np.sin(np.pi * np.clip(v * 0.80 + 0.12, 0, 1)) ** 0.7 * (1 - 0.12 * np.exp(-(s / 0.2) ** 2) * (v > 0.9))
                 l = np.stack([np.cos(w) * r - np.sin(w) * s * b, 0.022 * v ** 1.6 + 0.006 * s ** 2, np.sin(w) * r + np.cos(w) * s * b], 1)
                 return o + l @ fr.T
-            self.body.append(sheet(petal, 8, 8, 0.0035, lambda uv: mix(np.tile(srgb("#c9556a"), (len(uv), 1)), PETAL, smooth(0.0, 0.5, uv[:, 1])), LEAF, "head"))
+            self.body.append(sheet(petal, 8, 8, 0.0035, lambda uv: mix(np.tile(self.BLOOM, (len(uv), 1)), self.PETAL, smooth(0.0, 0.5, uv[:, 1])), LEAF, "head"))
         for i in range(9):
             w = i * 2.4
             e = o + fr @ vec(np.cos(w) * 0.013, 0.026, np.sin(w) * 0.013)
-            self.body.append(sweep([o, e], [0.0016, 0.0014], LACE, FUZZ, "head", sides=4))
+            self.body.append(sweep([o, e], [0.0016, 0.0014], self.LACE, FUZZ, "head", sides=4))
             self.body.append(blob(e, vec(0.0042, 0.0042, 0.0042), srgb("#e6a51c"), FUZZ, "head", 6, 4))
 
 

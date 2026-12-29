@@ -41,7 +41,7 @@ func setup(player: Node3D, ground_at: Callable, conditions: Callable) -> void:
 	_face(people.cinder, people.knot.position)
 	_face(people.thistle, Places.GRID_SIDE)
 	for i in range(2):
-		var soldier := _ant("soldier_carpenter", Places.PATROL_ROUTE[0] + Vector3(0.9 * i, 0, 1.5 * i))
+		var soldier := _ant("burl" if i == 0 else "soldier_carpenter", Places.PATROL_ROUTE[0] + Vector3(0.9 * i, 0, 1.5 * i))
 		patrol.append(soldier)
 	people["burl"] = patrol[0]
 	for entry in Places.HAZARDS:

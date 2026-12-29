@@ -1,16 +1,27 @@
 extends RefCounted
-## 56.6-92 s: the scoop, the armies, the clash, and what it cost.
+## 56.6-92 s: the armies, the standards, the clash, and what it cost.
 ## Screen direction: Ember's side holds the left and moves right, always.
 const Stage = preload("res://src/cinematic/stage.gd")
 
-## The battlefield: the fallen scoop at the back and massed columns either side.
+## The battlefield: a mossy knoll with toadstools at the back and massed columns either side.
 class Field extends Stage:
 	var left: Array = []
 	var right: Array = []
 
 	func set_field() -> void:
-		put(Props.scoop(), Vector3(0.4, -0.25, -26.5), 0.6)
-		put(Props.puddle(4.6, Color("#f0a9bb")), Vector3(0.4, 0.0, -26.0))
+		plant(&"mound_b", Vector3(0.6, -0.1, -27.0), 0.6)
+		plant(&"mound_a", Vector3(-3.2, -0.1, -27.6), 2.1)
+		plant(&"mound_a", Vector3(4.6, -0.1, -27.8), 3.4)
+		for spot in [[-1.9, -25.2, 0.3], [2.7, -25.0, 2.2], [-4.6, -26.0, 4.0], [5.4, -26.2, 5.1]]:
+			plant(&"shrooms_a", Vector3(spot[0], 0.0, spot[1]), spot[2])
+		plant(&"fern", Vector3(-1.4, 0.0, -30.0), 1.2)
+		plant(&"fern", Vector3(4.0, 0.0, -30.4), 4.4)
+
+	## One of the garden's own plants, at its true size.
+	func plant(id: StringName, at: Vector3, yaw: float) -> void:
+		var one := MeshInstance3D.new()
+		one.mesh = seq.get_parent().yard.kit.mesh(&"foliage", id)
+		put(one, at, yaw)
 
 	## Columns are [colony, z, files, ranks, distance behind the front].
 	func raise_armies(west: Array, east: Array) -> void:
@@ -54,106 +65,99 @@ class Field extends Stage:
 			act(at + 0.7, b, &"attack")
 		sound(at, &"clash", Vector3(x, 1, z), -3.0)
 
-class Scoop extends Field:
-	## The score lands its blow here; the fall fills the descending run before it.
+## The other three colonies join in. Each one's standard is driven into the
+## ground in turn, with its soldiers coming up behind it.
+class Joined extends Field:
+	## The score lands its blow here, as the first pole hits the ground.
 	const HIT := 2.75
-	var falling: Node3D
-	var pool: Node3D
-	var splat: GPUParticles3D
-	var clods: GPUParticles3D
-	var ring: GPUParticles3D
-	var shade: MeshInstance3D
+	const SIDES := [["carpenter", 0.3, -14.6, HIT], ["weaver", -3.3, -15.4, HIT + 0.75], ["trapjaw", 3.7, -15.8, HIT + 1.4]]
+	const FROM := 5.5      # how far each column marches in
+	var poles: Array = []
+	var bearers: Array = []
+	var grit: Array = []
 
 	func build() -> void:
-		falling = put(Props.scoop(), Vector3.ZERO, 0.6)
-		pool = put(Props.puddle(4.6, Color("#f0a9bb")), Vector3(0, 0, -20))
-		splat = put(Fx.burst(Color("#f2a6bb"), 90, 9.5, 0.17, 1.5, true), Vector3(0, 0.8, -20))
-		clods = put(Fx.burst(Color("#6d4a2c"), 70, 8.0, 0.12, 1.4, true), Vector3(0, 0.3, -20))
-		ring = put(Fx.burst(Color(0.75, 0.60, 0.45, 0.5), 90, 9.0, 2.6, 2.2), Vector3(0, 0.6, -20))
-		shade = MeshInstance3D.new()
-		var disc := PlaneMesh.new()
-		disc.size = Vector2(9, 9)
-		shade.mesh = disc
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_texture = Fx.soft()
-		m.albedo_color = Color(0.02, 0.02, 0.05, 0.0)
-		shade.material_override = m
-		put(shade, Vector3(0, 0.05, -20))
+		for side in SIDES:
+			var block := Crowd.new().form(side[0], 4, 8, 0.95 if side[0] != "carpenter" else 1.15, 0.2, 0.14, 91 + poles.size() * 5)
+			put(block, Vector3(side[1], 0, side[2]), PI)
+			left.append(block)
+			poles.append(put(Props.banner(side[0], 3.9, 1.0), Vector3(side[1], 0, side[2])))
+			grit.append(put(Fx.burst(Color("#6d4a2c"), 50, 5.0, 0.08, 1.2, true), Vector3(side[1] + 0.7, 0.2, side[2])))
+			grit.append(put(Fx.burst(Color(0.80, 0.62, 0.44, 0.45), 40, 4.0, 1.6, 1.8), Vector3(side[1] + 0.7, 0.4, side[2])))
+		put(Fx.dust(Vector3(9, 0.5, 5), 50, Color(0.80, 0.60, 0.40, 0.16), 3.0), Vector3(0, 0.7, -18))
 
 	func staging() -> void:
-		cue(0.0, func(): seq.ambience(&"garden", 0.5))
-		# Every colony is out foraging when the light goes.
-		var roles := ["worker_leafcutter", "soldier_fire", "worker_leafcutter", "soldier_weaver", "soldier_trapjaw"]
-		for i in range(5):
-			var x: float = [2.0, -1.6, 0.4, -3.6, 4.6][i]
-			var z: float = [-12.4, -13.4, -15.4, -16.0, -15.2][i]
-			var who = cast(roles[i])
-			who.walk([[0.0, x - 0.8, z - 0.2], [0.9, x, z], [2.0, x, z], [HIT + 0.1, x * 1.15, z + 1.0], [HIT + 0.65, x * 1.45, z + 2.3]]).turn(0.9, Vector3(0, 0, -20))
-			gaze(0.8, who, Vector3(0, 14, -20))
-			mood(0.9, who, &"surprised")
-			mood(1.5, who, &"afraid")
-			act(1.0 + i * 0.1, who, &"point" if i % 2 == 0 else &"idle")
-			act(HIT + 0.05, who, &"fall" if i in [0, 3] else &"hurt")
-			gaze(HIT + 0.8, who, Vector3(0, 2.5, -20))
-		# Nobody is hurt. Everybody has the same idea at the same moment.
-		for i in range(5):
-			act(HIT + 1.5 + 0.12 * i, actors[i], &"idle")
-			mood(HIT + 1.5, actors[i], &"happy")
-			gaze(HIT + 2.1, actors[i], actors[(i + 1) % 5])
-			mood(HIT + 2.2, actors[i], &"angry")
-		focus(0.0, Vector3(1, 1.2, -13.5))
-		focus(1.0, Vector3(0, 2, -18))
-		cue(HIT, func():
-			splat.restart()
-			clods.restart()
-			ring.restart())
-		sound(1.2, &"creature_hiss", Vector3(0, 9, -20), -10.0)
-		sound(HIT, &"splash", Vector3(0, 1, -20), 6.0)
-		sound(HIT, &"land", Vector3(0, 1, -20), 6.0)
-		shake(HIT, 1.8, 0.45)
+		cue(0.0, func(): seq.ambience(&"battle", 0.8))
+		for i in range(3):
+			var side: Array = SIDES[i]
+			var hit: float = side[3]
+			var who = cast("soldier_" + side[0])
+			bearers.append(who)
+			who.walk([[0.0, side[1], side[2] - FROM], [hit - 0.45, side[1], side[2]], [length, side[1], side[2] + 0.02]]).turn(hit - 0.4, PI)
+			mood(0.0, who, &"angry")
+			act(hit - 0.3, who, &"attack")
+			act(hit + 1.0, who, &"cheer")
+			cue(hit, func():
+				grit[i * 2].restart()
+				grit[i * 2 + 1].restart())
+			sound(hit, &"land", Vector3(side[1], 0.5, side[2]), 6.0 if i == 0 else 2.0)
+			shake(hit, 1.3 if i == 0 else 0.6, 0.4)
+		focus(0.0, bearers[0])
+		sound(0.2, &"horn", null, -5.0)
+		sound(0.6, &"crowd", null, -8.0)
 
 	func update(t: float, _dt: float) -> void:
-		var u := clampf((t - 1.55) / (HIT - 1.55), 0.0, 1.0)
-		falling.visible = t > 1.55
-		falling.position = Vector3(0, lerpf(34.0, -0.25, u * u), -20)
-		falling.rotation = Vector3(0.5 * (1.0 - u), 0.6 + (1.0 - u) * 1.4, 0.3 * (1.0 - u))
-		var hit := maxf(0.0, t - HIT)
-		var squash := 0.30 * exp(-hit * 3.5) * cos(hit * 13.0) if hit > 0.0 else -0.08 * u
-		falling.scale = Vector3(1.0 + squash * 0.7, 1.0 - squash, 1.0 + squash * 0.7) # scale-ok: squash on impact
-		pool.scale = Vector3.ONE * maxf(0.01, ramp(t, HIT, HIT + 1.0)) # scale-ok: the puddle spreads
-		shade.material_override.albedo_color.a = 0.75 * ramp(t, 0.5, HIT) * (1.0 if t < HIT else 0.0)
+		for i in range(3):
+			var side: Array = SIDES[i]
+			var hit: float = side[3]
+			var u := clampf(t / (hit - 0.45), 0.0, 1.0)
+			var z: float = side[2] - FROM * (1.0 - u)
+			left[i].position = Vector3(side[1], left[i].position.y, z - 1.7)
+			left[i].drive(t + i * 1.3, 1.0 - ramp(t, hit - 0.5, hit - 0.2), 0.0, ramp(t, hit + 0.8, hit + 1.3))
+			# Carried leaning back, lifted, then rammed home.
+			var lift := 0.5 * ramp(t, hit - 0.5, hit - 0.16) * (1.0 - ramp(t, hit - 0.10, hit))
+			var x: float = side[1] + 0.7
+			var ground: float = maxf(0.0, seq.terrain.height(x, z))
+			poles[i].position = Vector3(x, ground + (0.35 if t < hit - 0.1 else 0.35 * (1.0 - ramp(t, hit - 0.10, hit)) - 0.12) + lift, z)
+			var ring := maxf(0.0, t - hit)
+			poles[i].rotation = Vector3(-0.22 * (1.0 - ramp(t, hit - 0.35, hit)), 0, 0.09 * exp(-ring * 4.0) * sin(ring * 26.0))
 
-## Everyone they had: the road out of the nest, above the foreground rail.
+## Pip as a child and the father he had: the Commander stops for him while the soldiers
+## go by to the front.
 class Everyone extends Field:
 	var column
 
 	func build() -> void:
-		column = put(Crowd.new().form("leafcutter", 4, 16, 0.95, 0.22, 0.12, 51), Vector3.ZERO)
+		column = put(Crowd.new().form("leafcutter", 3, 14, 1.2, 0.16, 0.10, 51), Vector3.ZERO)
 		for k in range(3):
-			var flag := Props.banner("leafcutter", 3.4 + 0.3 * k, 1.2)
+			var flag := Props.banner("leafcutter", 3.8 + 0.2 * k, 1.2)
 			column.add_child(flag)
-			flag.position = Vector3(-1.9 + k * 1.9, 0, 1.5 + k * 3.0)
-		put(Fx.dust(Vector3(4, 0.3, 8), 40, Color(0.80, 0.62, 0.42, 0.16), 2.2), Vector3(0, 0.4, -7))
+			flag.position = Vector3(-1.9 + k * 1.9, 0, 2.5 + k * 3.0)
+		put(Fx.dust(Vector3(4, 0.3, 8), 40, Color(0.80, 0.62, 0.42, 0.16), 2.2), Vector3(-1, 0.4, -7))
+		lamp(Vector3(4.2, 3.4, -10.5), Vector3(2.1, 1.0, -5.4), Color("#ffc890"), 9.0, 30.0)
 
 	func staging() -> void:
 		cue(0.0, func(): seq.ambience(&"battle", 1.2))
-		var juniper = cast("juniper")
-		juniper.walk([[0.0, 2.35, -3.0], [2.6, 2.3, -7.4]])
-		mood(0.0, juniper, &"afraid")
-		var bed = juniper.hold(Props.stretcher(), Vector3(0.36, 1.0, 0.1), Vector3(0.25, 0, 1.35))
-		var pip = cast("pip")
-		pip.walk([[0.0, 2.9, -1.6], [2.6, 2.75, -6.6]])
-		mood(0.0, pip, &"determined")
-		gaze(0.6, juniper, pip)
-		focus(0.0, juniper)
-		sound(0.0, &"horn", null, -5.0)
-		sound(0.2, &"crowd", null, -8.0)
+		var father = cast("commander")
+		var child = cast("child")
+		father.at(2.75, -5.0, Vector3(1.9, 0, -6.5))
+		child.at(1.55, -5.75, Vector3(2.6, 0, -6.2))
+		mood(0.0, father, &"happy")
+		gaze(0.0, father, child)
+		act(0.5, father, &"talk")
+		act(2.0, father, &"idle")
+		# The scarf is his father's until the day he dies.
+		cue(0.0, func(): child.wear("Scarf", false))
+		mood(0.0, child, &"happy")
+		gaze(0.0, child, father)
+		act(0.9, child, &"cheer")
+		focus(0.0, child)
+		sound(0.0, &"horn", null, -9.0)
+		sound(0.2, &"crowd", null, -11.0)
 
 	func update(t: float, _dt: float) -> void:
-		column.position = Vector3(-0.6, 0, -4.0 - t * 1.75)
-		column.drive(t, 0.9, 0.0)
+		column.position = Vector3(-1.9, 0, -3.0 - t * 1.75)
+		column.drive(t, 1.0)
 
 class Armies extends Field:
 	func build() -> void:
@@ -257,7 +261,7 @@ class Duel extends Branch:
 		spark = put(Fx.burst(Color(1.0, 0.75, 0.35, 0.9), 40, 5.0, 0.10, 0.6), Vector3(0.2, 3.5, -14.8))
 
 	func staging() -> void:
-		var father = cast("worker_leafcutter")
+		var father = cast("commander")
 		var ember = cast("ember")
 		father.lift = 2.2
 		ember.lift = 2.2
@@ -302,7 +306,7 @@ class Above extends Branch:
 
 	func staging() -> void:
 		# The commander is down in the middle of it; Ember steps over him and on.
-		var father = cast("worker_leafcutter")
+		var father = cast("commander")
 		father.at(0.6, -14.9, Vector3(-3, 0, -15))
 		act(0.0, father, &"fall")
 		var ember = cast("ember")
@@ -311,7 +315,7 @@ class Above extends Branch:
 		ember.walk([[0.0, -0.5, -15.0], [0.5, -0.5, -15.0], [4.0, 3.4, -15.0]]).turn(0.0, father)
 		act(0.6, ember, &"point")
 		spar(cast("soldier_fire"), cast("soldier_carpenter"), 0.8, -2.2, -12.8, true)
-		spar(cast("soldier_fire"), cast("worker_leafcutter"), 1.2, 2.6, -12.6)
+		spar(cast("soldier_fire"), cast("soldier_leafcutter"), 1.2, 2.6, -12.6)
 		sound(0.0, &"crowd", null, -4.0)
 		sound(0.9, &"clash", null, -4.0)
 		sound(2.0, &"rain", null, -2.0)
@@ -355,6 +359,8 @@ class Aftermath extends Field:
 			bearers[i].walk([[0.0, -3.2 - i * 2.9, -16.4], [7.0, 3.6 - i * 2.9, -16.2]])
 			act(0.0, bearers[i], &"carry")
 			mood(0.0, bearers[i], &"sad")
+		for one in bearers:
+			cue(0.0, one.unarm)
 		var hurt = cast("soldier_carpenter")
 		hurt.walk([[0.0, 5.4, -17.8], [7.0, 2.0, -17.6]])
 		act(0.0, hurt, &"hurt")
@@ -362,16 +368,22 @@ class Aftermath extends Field:
 		var crutch = cast("soldier_weaver")
 		crutch.walk([[0.0, 6.1, -18.1], [7.0, 2.7, -17.9]])
 		mood(0.0, crutch, &"sad")
-		# Pip kneels by his father who does not get up.
-		var pip = cast("pip")
-		var friend = cast("worker_leafcutter")
-		friend.at(-0.1, -14.0, 1.9)
-		act(0.0, friend, &"fall")
-		pip.at(0.9, -13.7, friend)
-		act(0.1, pip, &"mourn")
+		# Pip was a child. He has his father's scarf; Juniper's father comes and takes him home.
+		var pip = cast("child")
+		var father = cast("commander")
+		father.at(-0.25, -14.2, 1.9)
+		cue(0.0, func(): father.wear("Scarf", false))
+		act(0.0, father, &"fall")
+		pip.at(0.95, -13.75, father)
 		mood(0.0, pip, &"sad")
 		gaze(0.0, pip, Vector3(-0.2, 0.2, -14.0))
-		gaze(5.0, pip, Vector3(0.5, 1.4, -21))
+		var carver = cast("carver")
+		carver.walk([[0.0, 3.6, -14.9], [1.7, 1.95, -14.2]]).turn(1.7, pip)
+		mood(0.0, carver, &"sad")
+		gaze(0.0, carver, pip)
+		act(2.0, carver, &"point")
+		gaze(2.2, pip, carver)
+		pip.turn(2.4, carver)
 		focus(0.0, pip)
 
 	func update(t: float, _dt: float) -> void:
@@ -383,18 +395,18 @@ class Aftermath extends Field:
 			bed.position = (bearers[0].place(t) + bearers[1].place(t)) * 0.5 + Vector3(0, 1.22 + 0.02 * sin(t * 6.0), 0)
 			bed.rotation.y = PI * 0.5
 
-## The same leafcutter and standard carry through to the duel.
+## Pip's father at the head of his soldiers. He and the standard carry through to the duel.
 class Commander extends Stage:
 	func build() -> void:
 		put(Props.banner("leafcutter", 3.6), Vector3(-1.6, 0, -16))
 
 	func staging() -> void:
-		var father = cast("worker_leafcutter")
+		var father = cast("commander")
 		father.walk([[0, -0.6, -16], [2, 0, -15]]).turn(2, Vector3(3, 0, -10))
 		mood(0, father, &"determined")
 		act(2.4, father, &"point")
 		act(4.3, father, &"attack")
 		focus(0, father)
 		for i in 6:
-			var scout = cast("worker_leafcutter")
+			var scout = cast("soldier_leafcutter")
 			scout.walk([[0, i - 3, -21], [5.8, i - 3, -17]])

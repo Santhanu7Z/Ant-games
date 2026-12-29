@@ -32,7 +32,7 @@ Signature views. Each must make a first-time viewer stop and say wow:
 3. **The workshop.** A crafted shelter of twigs, thread and leaf panes, light shafts through sawdust, tools and scraps everywhere.
 4. **Dandelion hill.** Giant seed heads burning white-gold against the sun, seeds loosening in the wind.
 5. **The pond.** Still water with sky and reeds reflected, sun glitter, droplets like glass lenses on the leaves.
-6. **The fallen ice cream.** A glossy pink monument, melting, subsurface glow, absurd and beautiful at ant scale.
+6. Removed: the fallen ice cream (DIRECTION 35). A mossy knoll with toadstools stands behind the battle and the truce.
 7. **The race.** Bunting and banners against the low sun, dust burning gold behind the carts.
 
 Between these, no view may be dull: any direction the player turns has a focal point, layered depth and something alive (wind, motes, drifting seeds, small insects, light moving over the ground).

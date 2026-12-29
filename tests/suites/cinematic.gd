@@ -100,8 +100,8 @@ func _timeline(t) -> void:
 	var cuts := {"above_it_all": 84.0, "aftermath": 88.0, "rival_onyx": 132.4, "rival_vale": 134.0, "rival_mint": 136.6, "rival_ember": 139.6}
 	var clock := 0.0
 	for shot in Opening.shots():
-		if shot.id == "scoop":
-			t.check(is_equal_approx(clock + Opening.War.Scoop.HIT, 64.75), "scoop hits on the score")
+		if shot.id == "joined":
+			t.check(is_equal_approx(clock + Opening.War.Joined.HIT, 64.75), "the first standard lands on the score")
 		if cuts.has(shot.id) and is_equal_approx(clock, cuts[shot.id]):
 			cuts.erase(shot.id)
 		for beat in beats:

@@ -27,7 +27,7 @@ class Descent extends Stage:
 		add_child(column)
 		# The working column behind the leads: two files, each with a cut leaf.
 		for file in range(2):
-			var line := Crowd.new().form("leafcutter", 1, 13, 1.7, 0.18, 0.08, 40 + file)
+			var line := Crowd.new().form("worker", 1, 13, 1.7, 0.18, 0.08, 40 + file)
 			line.position = Vector3(-1.9 + file * 3.6, 0, 0)
 			line.rotation.y = PI
 			column.add_child(line)
@@ -37,7 +37,7 @@ class Descent extends Stage:
 					continue
 				var leaf := Props.leaf_load(0.9 + 0.25 * sin(i * 3.1 + file), [Color("#7fa83a"), Color("#9bbb4e"), Color("#6b9335")][i % 3])
 				line.add_child(leaf)
-				leaf.position = line.multimesh.get_instance_transform(i).origin + Vector3(0.05, 1.55, 0.05)
+				leaf.position = line.multimesh.get_instance_transform(i).origin + Vector3(0.05, 2.05, 0.0)
 				leaf.rotation = Vector3(-0.5, 0.4 * sin(i * 2.0), 0.35)
 
 	func staging() -> void:

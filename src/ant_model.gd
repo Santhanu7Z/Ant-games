@@ -12,7 +12,7 @@ const Blender = preload("res://src/characters/ant_blender.gd")
 const Life = preload("res://src/characters/ant_life.gd")
 
 const ROLES: Array[String] = ["pip", "juniper", "moss", "elder", "ember", "onyx", "vale", "mint",
-	"worker_leafcutter", "soldier_fire", "soldier_carpenter", "soldier_weaver", "soldier_trapjaw"]
+	"worker_leafcutter", "soldier_leafcutter", "soldier_fire", "soldier_carpenter", "soldier_weaver", "soldier_trapjaw"]
 ## The last three are extras beyond the contract: a second strike, an evade, and leaning into a cart rope.
 const ACTIONS: Array[StringName] = [&"idle", &"talk", &"wave", &"point", &"cheer", &"attack", &"hurt", &"fall",
 	&"carry", &"sit", &"mourn", &"celebrate", &"drive", &"attack2", &"dodge", &"pull"]

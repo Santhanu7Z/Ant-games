@@ -19,10 +19,17 @@ const SKINS := {
 	"yarn": {"felt": true, "skin_scale": 3.4, "skin_rough": 0.93, "skin_bump": 0.7, "skin_cavity": 0.65, "skin_coat": 0.0, "skin_sheen": Color(0.93, 0.59, 0.27, 0.45)},
 	"clay": {"skin_scale": 2.0, "gem": true, "skin_rough": 0.56, "skin_bump": 1.0, "skin_cavity": 0.40, "skin_coat": 0.0, "skin_dust": Color(0.42, 0.36, 0.31, 0.55), "skin_sheen": Color(0.52, 0.52, 0.62, 0.50)},
 	"clay_knit": {"matte_wool": true, "skin_scale": 2.0, "gem": true, "skin_rough": 0.56, "skin_bump": 1.0, "skin_cavity": 0.40, "skin_coat": 0.0, "skin_dust": Color(0.42, 0.36, 0.31, 0.55), "skin_sheen": Color(0.52, 0.52, 0.62, 0.50)},
+	# Rank and file: each colony's own shell, plainer and more weathered than its lead's.
+	"rank_leafcutter": {"skin_scale": 1.6, "skin_rough": 0.50, "skin_bump": 0.8, "skin_cavity": 0.80, "skin_coat": 0.12, "skin_dust": Color(0.45, 0.33, 0.22, 0.35), "skin_sheen": Color(0.80, 0.48, 0.28, 0.30)},
+	"rank_fire": {"skin_scale": 1.8, "skin_rough": 0.46, "skin_bump": 0.8, "skin_cavity": 0.65, "skin_coat": 0.20, "skin_dust": Color(0.20, 0.10, 0.07, 0.45), "skin_sheen": Color(1.0, 0.42, 0.20, 0.35)},
+	"rank_carpenter": {"skin_scale": 1.4, "skin_rough": 0.46, "skin_bump": 0.6, "skin_cavity": 0.55, "skin_coat": 0.22, "skin_dust": Color(0.46, 0.38, 0.28, 0.40), "skin_sheen": Color(0.58, 0.56, 0.58, 0.38)},
+	"rank_weaver": {"skin_scale": 1.3, "skin_rough": 0.38, "skin_bump": 0.4, "skin_cavity": 0.35, "skin_coat": 0.30, "skin_through": Color(0.80, 0.42, 0.10, 0.22), "skin_sheen": Color(1.0, 0.80, 0.42, 0.35)},
+	"rank_trapjaw": {"skin_scale": 1.8, "skin_rough": 0.40, "skin_bump": 0.6, "skin_cavity": 0.55, "skin_coat": 0.35, "skin_dust": Color(0.35, 0.30, 0.22, 0.35), "skin_sheen": Color(0.34, 0.72, 0.58, 0.34)},
 }
 
 ## Skins that borrow another skin's detail texture.
-const MAPS := {"clay_knit": "clay", "juniper": "chestnut", "lacquer": "chestnut", "amber": "chestnut", "tin": "copper", "terracotta": "clay", "bone": "clay", "walnut": "chestnut"}
+const MAPS := {"clay_knit": "clay", "juniper": "chestnut", "lacquer": "chestnut", "amber": "chestnut", "tin": "copper", "terracotta": "clay", "bone": "clay", "walnut": "chestnut",
+	"rank_leafcutter": "chestnut", "rank_fire": "copper", "rank_carpenter": "chestnut", "rank_weaver": "chestnut", "rank_trapjaw": "copper"}
 
 static var _cast: Dictionary = {}
 static var _materials: Dictionary = {}

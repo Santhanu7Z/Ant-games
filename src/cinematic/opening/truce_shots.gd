@@ -47,7 +47,7 @@ class Carrying extends Stage:
 		bed.rotation = Vector3(0, PI * 0.5, 0)
 		load_.carry_to(bed.position + Vector3(0.5, 0.04, 0))
 
-## Next morning. Pip ties the knot her hands will not.
+## Years later. They grew up together, and they still share a seat.
 class Hands extends Stage:
 	const SEAT := Vector3(0.5, 0, -5.4)
 
@@ -61,13 +61,13 @@ class Hands extends Stage:
 		var juniper = cast("juniper")
 		juniper.at(SEAT.x + 0.35, SEAT.z, PI + 0.35, top)
 		act(0.0, juniper, &"sit")
-		mood(0.0, juniper, &"sad")
+		mood(0.0, juniper, &"happy")
 		gaze(0.0, juniper, SEAT + Vector3(0.35, 0.75, 0.75))
 		var pip = cast("pip")
 		pip.at(SEAT.x - 0.62, SEAT.z, PI - 0.3, top)
 		act(0.0, pip, &"sit")
 		gaze(0.0, pip, juniper)
-		mood(0.0, pip, &"sad")
+		mood(0.0, pip, &"neutral")
 		gaze(1.1, pip, SEAT + Vector3(0.3, 0.7, 0.7))
 		gaze(1.8, juniper, pip)
 		gaze(2.3, pip, juniper)
@@ -130,49 +130,52 @@ class WhitePetal extends Lane:
 			petals[i].position = Vector3(sin(u * 0.9 + i * 2.0) * 1.3, 4.3 - fposmod(u * 0.55 + i * 0.7, 4.2), -13.6 - i * 1.1 + cos(u * 0.7) * 0.4)
 			petals[i].rotation = Vector3(u * 1.1, u * 0.7, sin(u) * 0.9)
 
-## Thistle has them on five stones round a sixth. Ember stands, until she does not.
-class SitDown extends Lane:
+## The five Queens at one stone. Thistle holds the petal down while each of them presses
+## her colony's colour into it. The fire ants' Queen is the last to sign.
+class Signing extends Lane:
 	const MID := Vector3(0, 0, -17)
-	const SEATS := [["elder", 0.35, 1.75], ["onyx", 1.75, 0.35], ["vale", 1.15, -1.45], ["mint", -0.55, -1.75], ["ember", -1.8, 0.1]]
+	## role, where she stands about the stone, when she signs, her colony's colour
+	const QUEENS := [["queen", 0.0, -2.55, 0.7, "#e0a21c"], ["queen_weaver", -2.05, -1.75, 1.3, "#6c5a94"], ["queen_carpenter", 2.05, -1.75, 1.9, "#3a2f28"],
+		["queen_trapjaw", 2.75, 0.15, 2.5, "#2f9f7a"], ["queen_fire", -2.75, 0.15, 3.6, "#b0301a"]]
+	var marks: Array = []
 
 	func build() -> void:
-		raise_lane(7.0, 4)
-		for part in SEATS:
-			put(Props.rock(Vector3(0.46, 0.29, 0.42), Color("#8a8272")), MID + Vector3(part[1], 0, part[2]), part[1])
-		put(Props.rock(Vector3(0.75, 0.22, 0.7), Color("#a39a86")), MID)
-		var petal := put(Props.petal(0.8), MID + Vector3(0.05, 0.46, 0.3))
-		petal.rotation = Vector3(-PI * 0.5, 0.3, 0)
+		raise_lane(7.6, 4)
+		put(Props.rock(Vector3(0.95, 0.62, 0.80), Color("#a39a86")), MID)
+		var petal := put(Props.petal(1.25), MID + Vector3(0.0, 1.17, 0.50))
+		petal.rotation = Vector3(-PI * 0.5 + 0.12, 0, 0)
+		for i in range(5):
+			var s := Props.Sculpt.new()
+			s.ball(Vector3.ZERO, Vector3(0.085, 0.012, 0.085), Color(QUEENS[i][4]), 14, 6)
+			marks.append(put(s.done(), MID + Vector3(QUEENS[i][1] * 0.11, 1.20, 0.05 + QUEENS[i][2] * 0.13)))
 		put(Fx.motes(Vector3(4, 2, 4), Color(1, 0.94, 0.75, 0.8), 70, 0.045, 0.05), MID + Vector3(0, 1.8, 0))
 
 	func staging() -> void:
-		var who: Dictionary = {}
-		for part in SEATS:
+		var elder = cast("elder")
+		elder.at(1.05, -15.35, MID)
+		gaze(0.0, elder, MID + Vector3(0, 1.1, 0))
+		mood(0.0, elder, &"determined")
+		var fire
+		for part in QUEENS:
 			var one = cast(part[0])
-			var spot := MID + Vector3(part[1], 0, part[2])
-			var top: float = seq.terrain.height(spot.x, spot.z) + 0.48
-			who[part[0]] = one
-			if part[0] == "ember":
-				one.walk([[0.0, spot.x - 0.75, spot.z], [3.1, spot.x - 0.75, spot.z], [3.6, spot.x, top, spot.z]]).turn(-1.0, MID)
-				act(3.2, one, &"sit")
-			else:
-				one.at(spot.x, spot.z, MID, top)
-				act(0.0, one, &"sit")
-			gaze(0.0, one, MID + Vector3(0, 0.6, 0))
-		mood(0.0, who.ember, &"angry")
-		mood(0.0, who.onyx, &"sad")
-		gaze(0.0, who.ember, who.elder)
-		gaze(0.9, who.elder, who.ember)
-		gaze(1.3, who.mint, who.ember)
-		gaze(1.6, who.vale, who.ember)
-		gaze(1.9, who.onyx, who.ember)
-		gaze(3.4, who.ember, MID + Vector3(0, 0.5, 0))
-		gaze(4.0, who.mint, who.vale)
-		focus(0.0, who.elder)
-		focus(1.8, who.ember)
-		sound(3.6, &"land", MID, -14.0)
+			one.at(part[1], MID.z + part[2], MID)
+			gaze(0.0, one, MID + Vector3(0, 1.0, 0))
+			mood(0.0, one, &"sad")
+			act(part[3] - 0.45, one, &"point")
+			sound(part[3], &"land", MID, -16.0)
+			fire = one
+		mood(0.0, fire, &"angry")
+		gaze(1.0, elder, fire)
+		gaze(2.7, fire, elder)
+		gaze(3.2, fire, MID + Vector3(0, 1.0, 0))
+		mood(3.9, fire, &"sad")
+		mood(4.0, elder, &"happy")
+		focus(0.0, MID + Vector3(0, 1.4, 0))
 
 	func update(t: float, _dt: float) -> void:
-		stand(t, 0.5)
+		stand(t, 0.4)
+		for i in marks.size():
+			marks[i].visible = t >= QUEENS[i][3]
 
 class Law extends Lane:
 	func build() -> void:
@@ -231,7 +234,7 @@ class Refusal extends Stage:
 
 	func staging() -> void:
 		var pip = cast("pip")
-		var guard = cast("worker_leafcutter")
+		var guard = cast("soldier_leafcutter")
 		guard.at(-1, -4.5, pip)
 		guard.hold(Props.twig(Vector3.ZERO, Vector3(0.6, 1.6, 0), 0.04), Vector3(0.3, 0.4, 0))
 		pip.walk([[0, 0.4, -4], [2.4, 0.4, -4], [5, 1.7, -3.4]]).turn(0, guard).turn(2.1, PI)
@@ -247,10 +250,10 @@ class Trust extends Stage:
 		put(Props.banner("leafcutter", 3.2), Vector3(-1.6, 0, -5.2))
 
 	func staging() -> void:
-		var queen = cast("elder")
+		var queen = cast("queen")
 		var pip = cast("pip")
-		queen.at(-0.8, -4.3, pip)
-		pip.at(0.8, -4, queen)
+		queen.at(-1.1, -1.9, pip)
+		pip.at(0.8, -1.5, queen)
 		mood(0, pip, &"sad")
 		gaze(0, queen, pip)
 		act(0.4, queen, &"talk")

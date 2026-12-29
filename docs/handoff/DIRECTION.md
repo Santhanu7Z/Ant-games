@@ -37,7 +37,8 @@ Decisions so far, newest last. Later ones win.
 32. Creature fights stay as they are for now; Pip can still kill creatures (27 December). May change later.
 33. Owner-approved without a full judge pass (29 December): the pigeon, Onyx's cart, Ember's cart, the pencil and maple-key finds. The race view is accepted as it is for now.
 34. The pigeon is a white rock dove, true size: about 33 cm long, 62 to 68 cm wingspan. Spend as many triangles on it as it needs (29 December).
-35. All areas are merged for an Act I playtest on Windows (29 December). Windows only; no Mac or Linux builds for now.
+35. No ice cream anywhere, the opening included (29 December; replaces the fallen scoop of the older script).
+36. All areas are merged for an Act I playtest on Windows (29 December). Windows only; no Mac or Linux builds for now.
 
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.

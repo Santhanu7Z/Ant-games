@@ -1,95 +1,199 @@
 extends MultiMeshInstance3D
-## Hundreds of rank-and-file ants in one draw call. The mesh is a light, sculpted
-## version of each colony's soldier; the shader walks, sways and fights them.
-## Move this node to march the whole block; it faces its own -Z.
-const Sculpt = preload("res://src/cinematic/sculpt.gd")
-## `tall` is the height of an ordinary soldier, docs/SCALE.md.
-const COLONY := {
-	"fire": {"shell": Color("#8e2f1b"), "limb": Color("#4d1a12"), "cloth": Color("#3b1512"), "wide": 1.0, "tall": 2.2, "spikes": true},
-	"carpenter": {"shell": Color("#23211f"), "limb": Color("#15130f"), "cloth": Color("#d8cfb0"), "wide": 1.3, "tall": 2.3},
-	"leafcutter": {"shell": Color("#6d402a"), "limb": Color("#3b2318"), "cloth": Color("#d9a22c"), "wide": 0.95, "tall": 2.0},
-	"weaver": {"shell": Color("#b9782a"), "limb": Color("#6d431b"), "cloth": Color("#6c5a94"), "wide": 0.78, "tall": 2.3},
-	"trapjaw": {"shell": Color("#35302a"), "limb": Color("#231f1b"), "cloth": Color("#3fa585"), "wide": 0.88, "tall": 2.0, "jaws": true},
-}
+## Hundreds of rank-and-file ants in one draw call: the same models, clips and materials
+## as the soldiers who act in front of them, skinned in the vertex shader from baked poses.
+## Move this node to march the whole block; it faces its own -Z. The gait follows the
+## distance it covers, so nobody slides.
+const Library = preload("res://src/characters/ant_library.gd")
+const COLONY := ["fire", "carpenter", "leafcutter", "weaver", "trapjaw"]
+## "worker" is a leafcutter at work: no spear, arms raised under a load.
+const LOAD_BONES := ["arm", "hand", "fing", "thumb", "low"]
 const ROOM := 1.2
-const SHADER := """
-shader_type spatial;
-uniform float clock = 0.0;
-uniform float march = 0.0;
-uniform float fight = 0.0;
-uniform float cheer = 0.0;
-uniform float bow = 0.0;
+## Clips baked for a crowd, in the order the shader reads them.
+const CLIPS := [&"idle", &"walk", &"run", &"attack", &"celebrate", &"mourn", &"fall"]
+const FRAMES := 24
+const SKIN := """
+uniform sampler2D poses : filter_nearest, repeat_disable;
+uniform vec4 spans[7]; // seconds per clip
 uniform sampler2D ground : filter_linear, repeat_disable;
 uniform vec4 area = vec4(0.0, 0.0, 1.0, 1.0);
-uniform float base = 0.0;
-varying vec3 tint;
-void vertex() {
-	float seed = INSTANCE_CUSTOM.x * 6.2831;
-	float beat = clock * mix(1.6, 9.0, march) * (0.92 + 0.16 * INSTANCE_CUSTOM.y) + seed;
-	// UV.x is which side swings; UV.y how far down the limb this point is.
-	float leg = step(0.0, UV.y);
-	float reach = abs(UV.y);
-	float step_ = sin(beat) * UV.x;
-	VERTEX.z -= leg * step_ * reach * 0.42 * march;
-	VERTEX.y += leg * max(0.0, cos(beat) * UV.x) * reach * 0.16 * march;
-	// Arms: carried low on the march, thrown up in a cheer, stabbing in a fight.
-	float stab = max(0.0, sin(clock * (5.0 + 3.0 * INSTANCE_CUSTOM.y) + seed));
-	VERTEX.y += (1.0 - leg) * reach * (cheer * (0.55 + 0.15 * sin(clock * 7.0 + seed)) + fight * 0.22);
-	VERTEX.z -= (1.0 - leg) * reach * fight * stab * 0.75;
-	float bob = abs(sin(beat)) * 0.05 * march + fight * stab * 0.06;
-	VERTEX.y += bob;
-	float lean = (0.10 * march + fight * (0.10 + 0.28 * stab) + bow * 0.35);
-	VERTEX.z -= max(0.0, VERTEX.y - 0.5) * lean;
-	VERTEX.y -= max(0.0, VERTEX.y - 0.9) * bow * 0.25;
-	VERTEX.x += max(0.0, VERTEX.y - 0.4) * 0.05 * sin(beat * 0.5);
-	float rise = texture(ground, (MODEL_MATRIX[3].xz - area.xy) / area.zw).r - base;
-	VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, rise, 0.0);
-	tint = pow(COLOR.rgb, vec3(2.2));
+instance uniform vec4 crowd_a = vec4(0.0); // clock, march, fight, cheer
+instance uniform vec4 crowd_b = vec4(0.0); // bow, strides walked, strides run, how much of a run
+
+void crowd_bone(int bone, int row, float w, inout vec4 a, inout vec4 b, inout vec4 c) {
+	a += texelFetch(poses, ivec2(bone * 3, row), 0) * w;
+	b += texelFetch(poses, ivec2(bone * 3 + 1, row), 0) * w;
+	c += texelFetch(poses, ivec2(bone * 3 + 2, row), 0) * w;
 }
-void fragment() {
-	ALBEDO = tint;
-	ROUGHNESS = 0.46;
-	SPECULAR = 0.45;
-	RIM = 0.35;
-	RIM_TINT = 0.5;
+
+void crowd_clip(int clip, float phase, float share, vec4 bones, vec4 weights, inout vec4 a, inout vec4 b, inout vec4 c) {
+	if (share < 0.01) {
+		return;
+	}
+	float at = clamp(phase, 0.0, 1.0) * float(FRAMES_LAST);
+	int row = min(int(at), FRAMES_LAST - 1);
+	float mid = at - float(row);
+	row += clip * (FRAMES_LAST + 1);
+	for (int i = 0; i < 4; i++) {
+		if (weights[i] > 0.004) {
+			int bone = int(bones[i] + 0.5);
+			crowd_bone(bone, row, share * weights[i] * (1.0 - mid), a, b, c);
+			crowd_bone(bone, row + 1, share * weights[i] * mid, a, b, c);
+		}
+	}
+}
+
+void crowd_pose(inout vec3 v, inout vec3 n, vec4 bones, vec4 weights, vec4 who, mat4 model) {
+	float t = crowd_a.x;
+	float down = step(0.5, who.w);
+	float cheer = min(1.0, crowd_a.w * 1.4), bow = min(1.0, crowd_b.x);
+	// Each ant makes up its own mind when to strike, and how hard to join in.
+	float still = 1.0 - down;
+	float w_fight = crowd_a.z * still;
+	still -= w_fight;
+	float w_cheer = cheer * still * step(0.12, who.y);
+	still -= w_cheer;
+	float w_bow = bow * still;
+	still -= w_bow;
+	float w_move = crowd_a.y * still;
+	still -= w_move;
+	vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
+	float pace = 0.92 + 0.16 * who.y;
+	float swing = fract(t / (spans[3].x * (1.15 + 0.7 * who.y)) + who.x) * (1.15 + 0.7 * who.y);
+	crowd_clip(0, fract(t * pace / spans[0].x + who.x), still, bones, weights, a, b, c);
+	crowd_clip(1, fract(crowd_b.y + who.x), w_move * (1.0 - crowd_b.w), bones, weights, a, b, c);
+	crowd_clip(2, fract(crowd_b.z + who.x), w_move * crowd_b.w, bones, weights, a, b, c);
+	crowd_clip(3, swing, w_fight, bones, weights, a, b, c);
+	crowd_clip(4, fract(t * pace / spans[4].x + who.x), w_cheer, bones, weights, a, b, c);
+	crowd_clip(5, fract(t * pace / spans[5].x + who.x), w_bow, bones, weights, a, b, c);
+	crowd_clip(6, 1.0, down, bones, weights, a, b, c);
+	vec4 p = vec4(v, 1.0);
+	v = vec3(dot(a, p), dot(b, p), dot(c, p));
+	n = normalize(vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)));
+	float rise = texture(ground, (model[3].xz - area.xy) / area.zw).r;
+	v += inverse(mat3(model)) * vec3(0.0, rise, 0.0);
 }
 """
-static var _meshes: Dictionary = {}
-static var _shader: Shader
+static var _kits: Dictionary = {}      # colony -> {mesh, stride, run, materials}
+static var _shaders: Dictionary = {}
+static var _slots: Array[String] = []
 var _terrain
+var _kit: Dictionary
+var _last := Vector3.INF
+var _then := 0.0
+var _walked := 0.0
+var _ran := 0.0
+var _pace := 0.0
 
-static func soldier(colony: String) -> ArrayMesh:
-	if _meshes.has(colony):
-		return _meshes[colony]
-	var c: Dictionary = COLONY[colony]
-	var s := Sculpt.new()
-	var w: float = c.wide
-	var shell: Color = c.shell
-	var limb: Color = c.limb
-	s.ball(Vector3(0, 0.50, 0.20), Vector3(0.22 * w, 0.21, 0.33), shell.darkened(0.12), 9, 6, Basis(Vector3.RIGHT, 0.35))
-	s.ball(Vector3(0, 0.90, 0.0), Vector3(0.17 * w, 0.24, 0.15 * w), shell, 8, 6)
-	s.ball(Vector3(0, 1.10, 0.0), Vector3(0.19 * w, 0.06, 0.17 * w), c.cloth, 8, 4)
-	s.ball(Vector3(0, 1.29, -0.03), Vector3(0.24 * w, 0.21, 0.20), shell.lightened(0.06), 9, 7)
-	for side in [-1.0, 1.0]:
-		s.ball(Vector3(side * 0.12 * w, 1.32, -0.18), Vector3(0.062, 0.07, 0.04), Color("#d9c08a"), 6, 4)
-		s.ball(Vector3(side * 0.12 * w, 1.315, -0.212), Vector3(0.034, 0.044, 0.02), Color("#0e0c0a"), 5, 4)
-		s.tube([Vector3(side * 0.09, 1.45, -0.04), Vector3(side * 0.20, 1.66, -0.08), Vector3(side * 0.29, 1.68, -0.24)], [0.02, 0.018, 0.016], limb, 4)
-		var jaw := 0.30 if c.has("jaws") else 0.10
-		s.tube([Vector3(side * 0.07, 1.17, -0.17), Vector3(side * (0.10 + jaw * 0.4), 1.15, -0.20 - jaw * 0.6), Vector3(side * 0.03, 1.15, -0.22 - jaw)], [0.035, 0.028, 0.01], c.cloth if c.has("jaws") else limb, 4)
-		# Legs, then two pairs of arms.
-		s.tube([Vector3(side * 0.10, 0.60, 0.0), Vector3(side * 0.20 * w, 0.32, -0.05), Vector3(side * 0.19 * w, 0.04, 0.0), Vector3(side * 0.20 * w, 0.03, -0.13)], [0.045, 0.036, 0.032, 0.04], limb, 5, [Vector2(side, 0.0), Vector2(side, 0.5), Vector2(side, 1.0), Vector2(side, 1.0)])
-		s.tube([Vector3(side * 0.13 * w, 0.88, 0.0), Vector3(side * 0.30 * w, 0.72, -0.05), Vector3(side * 0.24 * w, 0.72, -0.24)], [0.032, 0.026, 0.032], limb, 4, [Vector2(side, -0.01), Vector2(side, -0.3), Vector2(side, -0.5)])
-		s.tube([Vector3(side * 0.14 * w, 1.02, 0.0), Vector3(side * 0.35 * w, 0.92, -0.02), Vector3(side * 0.33 * w, 0.98, -0.22)], [0.034, 0.028, 0.034], limb, 4, [Vector2(side, -0.01), Vector2(side, -0.5), Vector2(side, -1.0)])
-		if c.has("spikes"):
-			for k in range(2):
-				s.tube([Vector3(side * 0.13, 1.05 - k * 0.1, 0.02), Vector3(side * 0.24, 1.17 - k * 0.12, 0.07)], [0.05, 0.006], Color("#2b1512"), 4)
-	# A thorn spear on the right, held by the upper arm.
-	var x := 0.33 * w
-	var tall := Vector2(1.0, -1.0)
-	s.tube([Vector3(x, 0.25, -0.24), Vector3(x, 1.95, -0.24)], [0.022, 0.02], Color("#8a6844"), 4, [tall, tall])
-	s.tube([Vector3(x, 1.92, -0.24), Vector3(x, 2.02, -0.24), Vector3(x, 2.32, -0.24)], [0.02, 0.055, 0.003], Color("#d6c9a4") if colony != "fire" else Color("#2a1410"), 4, [tall, tall, tall])
-	_meshes[colony] = s.plain()
-	return _meshes[colony]
+## One of the character shaders, taught to pose itself.
+static func _shader(source: Shader) -> Shader:
+	if not _shaders.has(source):
+		var code := source.code
+		var call := "\tcrowd_pose(VERTEX, NORMAL, CUSTOM1, CUSTOM2, INSTANCE_CUSTOM, MODEL_MATRIX);\n"
+		var skin := SKIN.replace("FRAMES_LAST", str(FRAMES))
+		if code.contains("void vertex() {"):
+			code = code.replace("void vertex() {", skin + "\nvoid vertex() {\n" + call)
+		else:
+			code = code.replace("void fragment() {", skin + "\nvoid vertex() {\n" + call + "}\n\nvoid fragment() {")
+		# One node draws all these shaders, so each per-instance value needs one slot in all of them.
+		var find := RegEx.create_from_string("instance uniform (\\w+) (\\w+)( : ([^=;]+?))? =")
+		for hit in find.search_all(code):
+			var name := hit.get_string(2)
+			if name not in _slots:
+				_slots.append(name)
+			var hint := (hit.get_string(4) + ", ") if hit.get_string(4) != "" else ""
+			code = code.replace(hit.get_string(), "instance uniform %s %s : %sinstance_index(%d) =" % [hit.get_string(1), name, hint, _slots.find(name)])
+		var made := Shader.new()
+		made.code = code
+		_shaders[source] = made
+	return _shaders[source]
+
+static func kit(colony: String) -> Dictionary:
+	if _kits.has(colony):
+		return _kits[colony]
+	var role := "soldier_" + colony if colony != "worker" else "worker_leafcutter"
+	var info: Dictionary = Library.table()[role]
+	var body: Node3D = Library.scene(role).instantiate()
+	var bones: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+	var player: AnimationPlayer = body.find_children("*", "AnimationPlayer", true, false)[0]
+	var parts: Array = body.find_children("*", "MeshInstance3D", true, false)
+	var spans: Array[Vector4] = []
+	var poses := _bake(bones, player, parts[0].skin, spans, colony == "worker")
+	var mesh := ArrayMesh.new()
+	var materials: Array[ShaderMaterial] = []
+	for part: MeshInstance3D in parts:
+		var plain: ShaderMaterial
+		match str(part.name):
+			"Eyes": plain = Library.material("ant_eye")
+			"Mouth": plain = Library.material("ant_mouth")
+			_: plain = Library.material("ant", info.skin)
+		var mat: ShaderMaterial = plain.duplicate()
+		mat.shader = _shader(plain.shader)
+		mat.set_shader_parameter("poses", poses)
+		mat.set_shader_parameter("spans", spans)
+		materials.append(mat)
+		_copy(part.mesh, mesh, mat)
+	body.free()
+	_kits[colony] = {"mesh": mesh, "stride": float(info.stride[0]), "run": float(info.stride[1]), "materials": materials, "eye": info.get("eye", {}), "iris": info.iris}
+	return _kits[colony]
+
+## Every clip as rows of 3x4 bone matrices.
+static func _bake(bones: Skeleton3D, player: AnimationPlayer, skin: Skin, spans: Array[Vector4], loaded: bool) -> ImageTexture:
+	var count := skin.get_bind_count()
+	var image := Image.create(count * 3, CLIPS.size() * (FRAMES + 1), false, Image.FORMAT_RGBAF)
+	for c in CLIPS.size():
+		var clip := player.get_animation(CLIPS[c])
+		spans.append(Vector4(clip.length, 0, 0, 0))
+		for f in range(FRAMES + 1):
+			var t := clip.length * f / FRAMES
+			bones.reset_bone_poses()
+			_strike(bones, clip, t, false)
+			if loaded and c < 3:
+				var carry := player.get_animation(&"carry")
+				_strike(bones, carry, carry.length * f / FRAMES, true)
+			for i in count:
+				var bone := skin.get_bind_bone(i)
+				if bone < 0:
+					bone = bones.find_bone(skin.get_bind_name(i))
+				var m := bones.get_bone_global_pose(bone) * skin.get_bind_pose(i)
+				for r in 3:
+					image.set_pixel(i * 3 + r, c * (FRAMES + 1) + f, Color(m.basis.x[r], m.basis.y[r], m.basis.z[r], m.origin[r]))
+	return ImageTexture.create_from_image(image)
+
+static func _strike(bones: Skeleton3D, clip: Animation, t: float, arms_only: bool) -> void:
+	for k in clip.get_track_count():
+		var name := clip.track_get_path(k).get_concatenated_subnames()
+		var bone := bones.find_bone(name)
+		if bone < 0 or (arms_only and not LOAD_BONES.any(func(part): return name.begins_with(part))):
+			continue
+		match clip.track_get_type(k):
+			Animation.TYPE_ROTATION_3D: bones.set_bone_pose_rotation(bone, clip.rotation_track_interpolate(k, t))
+			Animation.TYPE_POSITION_3D: bones.set_bone_pose_position(bone, clip.position_track_interpolate(k, t))
+
+## The model's surface with its bones moved to custom channels, detail levels included.
+static func _copy(from: ArrayMesh, to: ArrayMesh, mat: Material) -> void:
+	for i in from.get_surface_count():
+		var arrays := from.surface_get_arrays(i)
+		if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX] == null:
+			continue
+		var points: int = arrays[Mesh.ARRAY_VERTEX].size()
+		var which := PackedFloat32Array(Array(arrays[Mesh.ARRAY_BONES]))
+		var share: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		arrays[Mesh.ARRAY_BONES] = null
+		arrays[Mesh.ARRAY_WEIGHTS] = null
+		arrays[Mesh.ARRAY_CUSTOM1] = which
+		arrays[Mesh.ARRAY_CUSTOM2] = share
+		var flags := from.surface_get_format(i) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
+		# The stored detail levels cannot be read back in Godot 4.3, so make them again.
+		var maker := ImporterMesh.new()
+		maker.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, mat, "", flags)
+		maker.generate_lods(25.0, 60.0, [])
+		var lods := {}
+		for k in maker.get_surface_lod_count(0):
+			lods[maker.get_surface_lod_size(0, k)] = maker.get_surface_lod_indices(0, k)
+		to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, flags)
+		to.surface_set_material(to.get_surface_count() - 1, mat)
 
 ## A block of columns x ranks. `loose` scatters them; `lying` drops that fraction.
 func form(colony: String, columns: int, ranks: int, spacing: float = 0.85, loose: float = 0.12, chaos: float = 0.06, seed_: int = 1, lying: float = 0.0) -> MultiMeshInstance3D:
@@ -100,49 +204,54 @@ func form(colony: String, columns: int, ranks: int, spacing: float = 0.85, loose
 		spacing = ROOM
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER
-	var mat := ShaderMaterial.new()
-	mat.shader = _shader
-	material_override = mat
+	_kit = kit(colony)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
-	mm.mesh = soldier(colony)
+	mm.mesh = _kit.mesh
 	mm.instance_count = columns * ranks
-	var tall: float = COLONY[colony].tall
 	for i in range(mm.instance_count):
 		var place := Vector3((i % columns - (columns - 1) * 0.5) * spacing, 0, (i / columns) * spacing)
 		place += Vector3(rng.randf_range(-loose, loose), 0, rng.randf_range(-loose, loose))
-		var size := tall / 1.5 * rng.randf_range(0.93, 1.07)
+		var size := rng.randf_range(0.95, 1.05)
 		var turn := Basis(Vector3.UP, rng.randf_range(-chaos, chaos))
-		if rng.randf() < lying:
-			turn = Basis(Vector3.UP, rng.randf_range(0, TAU)) * Basis(Vector3.RIGHT, PI * 0.5 * (1.0 if rng.randf() < 0.5 else -1.0))
-			place.y = 0.2
-		mm.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * size), place)) # scale-ok: the mesh is modelled 1.5 tall
-		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), 0))
+		var down := rng.randf() < lying
+		if down:
+			turn = Basis(Vector3.UP, rng.randf_range(0, TAU))
+		mm.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * size), place)) # scale-ok: no two ants are quite the same height
+		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), 1.0 if down else 0.0))
 	multimesh = mm
+	set_instance_shader_parameter(&"iris_size", _kit.iris)
+	if _kit.eye.has("r"):
+		var e: Dictionary = _kit.eye
+		set_instance_shader_parameter(&"lids", Vector4(e.up, e.slant, e.dn, e.slant))
+		set_instance_shader_parameter(&"socket", Vector4(e.r, e.side, 0.0, 0.0))
 	custom_aabb = AABB(Vector3(-columns * spacing, -1, -3), Vector3(columns * spacing * 2.0, 5, ranks * spacing + 6))
 	return self
 
 ## Stand every ant on the terrain, wherever the block goes.
 func follow(terrain) -> void:
 	position.y = 0.0
-	var m: ShaderMaterial = material_override
-	m.set_shader_parameter("ground", terrain.texture)
 	var a: Rect2 = terrain.AREA
-	m.set_shader_parameter("area", Vector4(a.position.x, a.position.y, a.size.x, a.size.y))
+	for mat: ShaderMaterial in _kit.materials:
+		mat.set_shader_parameter("ground", terrain.texture)
+		mat.set_shader_parameter("area", Vector4(a.position.x, a.position.y, a.size.x, a.size.y))
 	_terrain = terrain
 
 func drive(clock: float, march: float = 0.0, fight: float = 0.0, cheer: float = 0.0, bow: float = 0.0) -> void:
-	var m: ShaderMaterial = material_override
 	for child in get_children():
 		if _terrain != null and child is Node3D and child.has_meta("grounded"):
 			var p: Vector3 = child.global_position
 			child.position.y = _terrain.height(p.x, p.z)
-	m.set_shader_parameter("clock", clock)
-	m.set_shader_parameter("march", march)
-	m.set_shader_parameter("fight", fight)
-	m.set_shader_parameter("cheer", cheer)
-	m.set_shader_parameter("bow", bow)
+	# Feet keep to the ground the block has really covered.
+	var gone := position.distance_to(_last) if _last != Vector3.INF else 0.0
+	var dt := clock - _then
+	if gone < 1.0 and dt > 0.0:
+		_walked += gone / _kit.stride
+		_ran += gone / _kit.run
+		_pace = lerpf(_pace, gone / dt, minf(1.0, dt * 6.0))
+	_last = position
+	_then = clock
+	var running := smoothstep(1.5, 2.3, _pace / _kit.stride)
+	set_instance_shader_parameter(&"crowd_a", Vector4(clock, march, fight, cheer))
+	set_instance_shader_parameter(&"crowd_b", Vector4(bow, fposmod(_walked, 1.0), fposmod(_ran, 1.0), running))

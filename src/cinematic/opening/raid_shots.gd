@@ -82,7 +82,7 @@ class Payback extends Raid:
 		focus(2.6, Vector3(PILE.x + 1.6, 1.2, -13.4))
 		sound(1.3, &"footstep", PILE, -6.0)
 
-## Fire ants and weavers, each carrying what the other had. They stop. They work it out.
+## Fire ants with our stores meet our workers with theirs. The other colonies are not in it yet.
 class Crossroads extends Raid:
 	const MID := Vector3(0, 0, -13)
 	const HIT := 2.05
@@ -90,13 +90,13 @@ class Crossroads extends Raid:
 
 	func build() -> void:
 		cloud = put(Fx.burst(Color(0.80, 0.64, 0.46, 0.5), 80, 3.4, 1.6, 1.5), MID + Vector3(0, 0.5, 0))
-		put(Props.sack(Color("#6c5a94")), MID + Vector3(0.9, 0, 1.5), 0.6)
+		put(Props.sack(Color("#c9a23a")), MID + Vector3(0.9, 0, 1.5), 0.6)
 
 	func staging() -> void:
 		for side in range(2):
 			var s := side * 2.0 - 1.0
 			for i in range(3):
-				var one = cast("soldier_fire" if side == 0 else "soldier_weaver")
+				var one = cast("soldier_fire" if side == 0 else "soldier_leafcutter")
 				var z: float = MID.z + [0.1, -0.8, 0.9][i]
 				var stop := s * (1.05 + i * 0.85)
 				var down: bool = side == 1 and i == 0
@@ -112,7 +112,7 @@ class Crossroads extends Raid:
 				mood(1.0, one, &"surprised")
 				mood(1.6, one, &"angry")
 				mood(2.7, one, &"afraid")
-				var loot = one.hold(Props.sack(Color("#6c5a94") if side == 0 else Color("#9c3a26")), Vector3(0, 1.35, 0))
+				var loot = one.hold(Props.sack(Color("#c9a23a") if side == 0 else Color("#9c3a26")), Vector3(0, 0.74, -0.52))
 				cue(0.0, func(): loot.visible = true)
 				cue(1.55, func(): loot.visible = false)
 		cue(HIT, func(): cloud.restart())

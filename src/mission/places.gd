@@ -75,7 +75,7 @@ const GRID_LINE := [
 	{"id": "vale", "role": "vale", "at": Vector3(20.9, 0, -7.4)},
 	{"id": "mint", "role": "mint", "at": Vector3(18.9, 0, -6.9)},
 	# Leads the carpenters once Onyx is dead, and does not drive.
-	{"id": "burl", "role": "soldier_carpenter", "at": Vector3(21.4, 0, -11.2), "when": ["onyx_dead"]},
+	{"id": "burl", "role": "burl", "at": Vector3(21.4, 0, -11.2), "when": ["onyx_dead"]},
 ]
 const JUNIPER_AT_GRID := Vector3(14.6, 0, -5.3)
 

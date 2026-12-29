@@ -59,7 +59,7 @@ I add two unannounced angles per area at player height. Send me coordinates when
 - S4 Dandelion hill: `8.6,1.2,14.6 > 18,5.4,6.5` fov 60
 - S3 Workshop: `11.5,1.7,-1.5 > 8,1.2,-5.5` fov 50, plus the build screen
 - S5 Pond: `-19,1,-10.5 > -26,.6,-20` fov 55
-- S6 Ice cream: `-17,1.2,-25 > -25,3.2,-34` fov 55
+- S6 removed (DIRECTION 35)
 - S7 Race: race camera at the start and mid-lap, plus `25,1.1,-6.6 > 14,1.2,-9.5` fov 55 with carts on the grid
 
 **Environment:** ground `3,.35,1 > .5,.4,-4` fov 45; looking back `0,1,-8 > -8,3,2` fov 60; four compass turns from home.

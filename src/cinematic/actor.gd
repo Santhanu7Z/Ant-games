@@ -4,13 +4,6 @@ extends Node3D
 const AntModel = preload("res://src/ant_model.gd")
 const SMOOTH := [-0.24, -0.12, 0.0, 0.12, 0.24]
 
-## Until a role has its own model another ant stands in for it, at the height
-## docs/SCALE.md gives that role. This is the only place a character is resized.
-const STAND_IN := {"juniper": 2.0, "moss": 2.1, "elder": 1.9, "mint": 1.8, "vale": 2.6, "ember": 2.7, "onyx": 3.0,
-	"worker_leafcutter": 2.0, "soldier_fire": 2.2, "soldier_carpenter": 2.3, "soldier_weaver": 2.3, "soldier_trapjaw": 2.0}
-const TINTS := {"ember": Color("#c22a12"), "soldier_fire": Color("#8e2f1b"), "onyx": Color("#1b1d24"), "soldier_carpenter": Color("#33333a"),
-	"vale": Color("#7a62b0"), "soldier_weaver": Color("#a8752e"), "mint": Color("#2fa583"), "soldier_trapjaw": Color("#3a6a5c"),
-	"juniper": Color("#c98a2c"), "moss": Color("#66803a"), "elder": Color("#a89a80"), "worker_leafcutter": Color("#7a4a30")}
 var role: String
 var model: Node3D
 ## Feet to crown, in centimetres.
@@ -34,11 +27,6 @@ func setup(value: String) -> void:
 ## The model has loaded by now, so its height and staff are known.
 func _ready() -> void:
 	height = model.height
-	if model.Library.resolve(role) != role and STAND_IN.has(role):
-		model.scale = Vector3.ONE * (STAND_IN[role] / height) # scale-ok: stand-in for a missing model
-		height = STAND_IN[role]
-		model.set_prop_visible(false)
-		model.set_flash(0.6, TINTS[role])
 
 func reset() -> void:
 	_path.clear()
@@ -52,6 +40,8 @@ func reset() -> void:
 	gesture(&"idle")
 	mood(&"neutral")
 	model.look_at_point(null)
+	model.set_prop_visible(true)
+	wear("Scarf", true)
 
 func retire() -> void:
 	visible = false
@@ -74,7 +64,19 @@ func hold(item: Node3D, at: Vector3, tilt: Vector3 = Vector3.ZERO) -> Node3D:
 	item.position = Vector3(at.x, at.y * height / 1.5, at.z)
 	item.rotation = tilt
 	_held.append(item)
+	if role.begins_with("soldier_"):
+		unarm()
 	return item
+
+## Without the spear, staff or tool the model is built with.
+func unarm() -> void:
+	model.set_prop_visible(false)
+
+## Show or hide one part of the model, such as the Commander's scarf.
+func wear(part: String, shown: bool) -> void:
+	var node := model.find_child(part, true, false)
+	if node != null:
+		node.visible = shown
 
 ## Stand at (x, z) facing a yaw, point or node; on the ground unless y is given.
 func at(x: float, z: float, facing: Variant = 0.0, y: float = INF) -> Node3D:

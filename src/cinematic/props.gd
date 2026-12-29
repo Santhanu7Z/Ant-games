@@ -129,27 +129,6 @@ static func berry(radius: float, colour: Color) -> MeshInstance3D:
 		s.leaf(radius * 0.8, radius * 0.22, 0.1, Color("#7f9f3c"), Transform3D(Basis(Vector3.UP, TAU * i / 5.0) * Basis(Vector3.RIGHT, 1.35), Vector3(0, radius * 1.84, 0)))
 	return s.done()
 
-static func scoop() -> Node3D:
-	var root := Node3D.new()
-	var s := Sculpt.new(&"cream")
-	var pink := Color("#ec9db3")
-	s.ball(Vector3(0, 2.7, 0), Vector3(3.1, 2.9, 3.0), pink, 40, 26, Basis.IDENTITY, 0.028)
-	for i in range(17):
-		var a := TAU * i / 17.0
-		var r := 2.75 + 0.35 * sin(i * 2.4)
-		s.ball(Vector3(cos(a) * r, 0.42 + 0.12 * sin(i * 1.7), sin(a) * r), Vector3(0.85, 0.52, 0.75), pink.lightened(0.05), 14, 8, Basis(Vector3.UP, -a), 0.03)
-	var bits := [Color("#e8ae2c"), Color("#69a9b4"), Color("#f7eed8"), Color("#c24a3c")]
-	s.use(&"paint")
-	for i in range(46):
-		var a := i * 2.399
-		var h := 0.25 + 0.72 * float(i) / 46.0
-		var n := Vector3(cos(a) * sqrt(1.0 - h * h), h, sin(a) * sqrt(1.0 - h * h))
-		var c := Vector3(0, 2.7, 0) + n * Vector3(3.13, 2.93, 3.03)
-		var along := n.cross(Vector3(sin(i), cos(i * 3.0), 0.4)).normalized() * 0.17
-		s.tube([c - along, c, c + along], [0.055, 0.06, 0.055], bits[i % 4], 6)
-	root.add_child(s.done())
-	return root
-
 static func puddle(radius: float, colour: Color) -> MeshInstance3D:
 	var s := Sculpt.new(&"cream")
 	s.lathe([Vector2(radius, 0.0), Vector2(radius * 0.96, 0.09), Vector2(radius * 0.85, 0.12), Vector2(0.02, 0.13)], colour, 40, 0.09)

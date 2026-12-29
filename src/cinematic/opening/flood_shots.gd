@@ -74,6 +74,7 @@ class Rescue extends Water:
 		mood(0.0, ember, &"determined")
 		lost = cast("soldier_fire")
 		lost.at(1.9, -29.4, ember, 0.4)
+		cue(0.0, lost.unarm)
 		act(0.0, lost, &"wave")
 		mood(0.0, lost, &"afraid")
 		act(0.5, ember, &"pull")
@@ -81,6 +82,7 @@ class Rescue extends Water:
 		gaze(0.0, ember, Vector3(1.8, 1.3, -29.4))
 		for i in range(3):
 			var one = cast("soldier_fire")
+			cue(0.0, one.unarm)
 			one.at(-1.1 - 0.7 * i, -31.5 - 0.3 * i, Vector3(0.4, 0, -30), 2.0 + 0.1 * i)
 			act(0.0, one, &"mourn")
 			mood(0.0, one, &"sad")
@@ -117,7 +119,7 @@ class HigherGround extends Stage:
 			mood(0.0, one, &"sad")
 			act(0.0, one, &"carry" if i % 2 == 0 else (&"hurt" if i == 3 else &"idle"))
 			if i % 2 == 0:
-				one.hold(Props.sack(Color("#8f4a34"), 0.8), Vector3(0, 1.35, 0.05))
+				one.hold(Props.sack(Color("#8f4a34"), 0.8), Vector3(0, 0.74, -0.52))
 		var flag := Props.banner("fire", 2.6, 1.2)
 		ember.hold(flag, Vector3(0.38, 0.1, 0.05), Vector3(0.12, 0, 0))
 		focus(0.0, ember)
@@ -142,19 +144,19 @@ class Settled extends Stage:
 		cue(0.0, func(): seq.ambience(&"battle", 1.0))
 		sound(0.4, &"horn", null, -7.0)
 		var ember = cast("ember")
-		ember.walk([[0.0, 0.0, 2.5, -32.4], [0.9, 0.0, 2.72, -31.4]]).turn(0.8, PI)
+		ember.walk([[0.0, 0.0, 2.24, -32.7], [0.9, 0.0, 2.44, -32.0]]).turn(0.8, PI)
 		mood(0.0, ember, &"angry")
 		act(1.9, ember, &"point")
 		focus(0.0, Vector3(0, 2, -26))
 		focus(0.8, ember)
 		# The people who lived here leave past her, with what they can carry.
 		for i in range(5):
-			var out = cast("worker_leafcutter" if i % 2 == 0 else "soldier_weaver")
+			var out = cast("worker_leafcutter")
 			out.walk([[0.0, -2.6 - i * 1.15, -25.9], [8.0, 6.2 - i * 1.15, -24.9]])
 			mood(0.0, out, &"sad")
 			act(0.0, out, &"carry")
 			if i % 2 == 0:
-				out.hold(Props.sack(Color("#a68a5c"), 0.75), Vector3(0, 1.35, 0.05))
+				out.hold(Props.sack(Color("#a68a5c"), 0.75), Vector3(0, 0.74, -0.52))
 			if i == 2:
 				gaze(0.8, out, ember)
 
