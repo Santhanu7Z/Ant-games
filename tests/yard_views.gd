@@ -32,6 +32,7 @@ const VIEWS = {
 	"tree": [Vector3(3.5,2.6,9), Vector3(-7.5,6.5,-9), 68.0],
 	"tree_foot": [Vector3(-132,8,-160), Vector3(-219,135,-264), 72.0],
 	"tree_far": [Vector3(40,60,90), Vector3(-219,190,-264), 60.0],
+	"oak_village": [Vector3(-174,118,-229), Vector3(-201,119,-240), 57.0],
 	"hall": [Vector3(-176,121,-212), Vector3(-219,119,-262), 50.0],
 	"stair": [Vector3(-182,62,-232), Vector3(-219,66,-264), 58.0],
 	"broad": [Vector3(-193,177.5,-242), Vector3(-120,158,-150), 68.0],

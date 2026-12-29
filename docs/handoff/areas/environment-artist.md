@@ -294,3 +294,7 @@ Blind reviews with approved Pip alongside, 1280×720 Godot 4.3 Forward+ quality 
 Escalated after repeated failures. Preserve the comb and the six framed seed heads. S2 needs a deeper cool recess behind the comb and less striped boards. S1 needs clearer stem silhouettes and a stronger focus down the path. S4 needs better stem contact, violet surfaces and seed coverage. At the bank, vary grit and soften the puddle edge. At S3, fix canopy seams and leg bindings. Prioritize one continuous camera move from the canopy to the lit town for director review before selecting an opening angle.
 
 Latest settlement build passed 54/54 checks across environment, wake, dandelion hill, pond mirror and shared materials. No script errors. Scale passed 206/206. Headless dummy renderer still reports null mesh parameters. Oak import skipped a non-finite LOD normal. No captures committed.
+
+### Owner approval · oak village and S4 hill
+
+The owner approved the oak village (v_oak56.png, 50fcb84) and hill (v_hill.png, 6fea80e) shown at the 1ca23ee handoff. Preserve both compositions. Reproduce with tests/yard_views.gd using `-- --ant-game-test --yard-quality=2 views=oak_village,hill size=1280x720 wait=0`. The oak village camera is (-174,118,-229) toward (-201,119,-240), 57°. S4 stays at (8.6,1.2,14.6) toward (18,5.4,6.5), 60°. These owner decisions supersede further visual iteration on those shots. The independent scores above remain historical. The full-tree wide camera is a separate view.
