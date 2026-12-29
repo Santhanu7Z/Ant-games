@@ -7,11 +7,14 @@ extends RefCounted
 ##   f.done()
 ## Blows must be laid down in the order they land. Times are when they land.
 const Fx = preload("res://src/cinematic/fx.gd")
-const WIND_UP := 0.27          # from the start of the swing until it lands
+const WIND_UP := 0.20          # from the start of the thrust until it lands
+## From the feet to the point of the weapon at full stretch, in heights.
+const REACH := {"ember": 0.70, "commander": 0.84}
 const PACE := 5.5              # cm a second when closing in
 var stage
 var _keys: Dictionary = {}     # actor -> [[t, Vector3], ...]
 var _swings: Dictionary = {}
+var _moves: Dictionary = {}    # actor -> [[t, clip, from, speed, blend], ...]
 var _sparks: Array = []
 var _dust: Array = []
 
@@ -22,6 +25,7 @@ func _init(on) -> void:
 func post(actor, x: float, z: float, y: float = INF) -> void:
 	_keys[actor] = [[-1.0, Vector3(x, y, z)]]
 	_swings[actor] = 0
+	_moves[actor] = [_guard(-1.0)]
 	actor.crisp = true
 
 func post_at(actor, p: Vector3, held: bool = false) -> void:
@@ -48,41 +52,61 @@ func go(actor, from: float, to: float, p: Vector3) -> void:
 	_key(actor, from, here)
 	_key(actor, to, p)
 
+func _guard(t: float) -> Array:
+	return [t, &"attack2", 0.11, 0.0, 0.16]
+
+## A move cuts off whatever was still to come of the one before.
+func _move(actor, t: float, clip: StringName, from: float, speed: float, blend: float, then: float = INF) -> void:
+	var moves: Array = _moves[actor]
+	while moves.size() > 1 and moves[-1][0] >= t:
+		moves.pop_back()
+	moves.append([t, clip, from, speed, blend])
+	if is_finite(then):
+		moves.append(_guard(then))
+
+## Out with the weapon, and leave it there long enough to be seen.
+func _thrust(actor, t: float, held: float) -> void:
+	_swings[actor] += 1
+	var clip := &"attack" if _swings[actor] % 2 == 1 else &"attack2"
+	_move(actor, t - WIND_UP, clip, 0.02, 0.9, 0.08)
+	_move(actor, t, clip, 0.20, 0.16 / held, 0.0, t + held)
+
 func strike(t: float, a, b, kind: StringName, push: float = 0.55) -> void:
 	var pa := where(a)
 	var pb := where(b)
 	var gap := _way(pa, pb)
 	var way := gap.normalized()
-	var reach: float = 0.50 * (a.height + b.height)
+	var reach: float = REACH.get(a.role, 0.80) * a.height + 0.06 * b.height
 	var goal := pb - way * reach
 	var run := maxf(0.2, (gap.length() - reach) / PACE)
 	_key(a, t - 0.04 - run, pa)
 	_key(a, t - 0.04, goal)
-	_key(a, t + 0.34, goal - way * 0.2)
+	_key(a, t + (0.5 if kind == &"kill" else 0.2), goal + way * 0.12)
+	_key(a, t + (0.75 if kind == &"kill" else 0.42), goal - way * 0.15)
 	a.face(t - 0.04 - run, b)
 	if kind != &"ambush":
 		b.face(t - 0.5, a)
-	_swings[a] += 1
-	stage.act(maxf(0.0, t - WIND_UP), a, &"attack" if _swings[a] % 2 == 1 else &"attack2")
+	_thrust(a, t, 0.62 if kind == &"kill" else 0.26)
+	a.knock(t - 0.05, -0.10)
 	stage.mood(maxf(0.0, t - WIND_UP), a, &"angry")
 	var mid := Vector3.INF
 	match kind:
 		&"block":
-			_swings[b] += 1
-			stage.act(maxf(0.0, t - WIND_UP * 0.8), b, &"attack2" if _swings[b] % 2 == 1 else &"attack")
+			# The weapon comes up across the body, square in the way.
+			_move(b, t - 0.13, &"attack2", 0.0, 0.08, 0.09, t + 0.24)
 			b.knock(t, 0.10)
 			a.knock(t, 0.08)
 			_shove(b, t, pb, way * push * 0.3)
 			_flash(t, a, b)
 			stage.sound(t, &"clash", _mark(pa, pb), -2.0)
 		&"dodge":
-			stage.act(maxf(0.0, t - 0.2), b, &"dodge")
+			_move(b, t - 0.2, &"dodge", 0.0, 1.0, 0.06, t + 0.24)
 			var aside := way.cross(Vector3.UP) * (1.0 if _swings[b] % 2 == 0 else -1.0)
 			_key(b, t - 0.16, pb)
 			_key(b, t + 0.12, pb + aside * 0.75 + way * 0.15)
 			stage.sound(t, &"staff_swing", _mark(pa, pb), -3.0)
 		&"kill", &"ambush":
-			stage.act(t, b, &"fall")
+			_move(b, t, &"fall", 0.0, 1.0, 0.05)
 			stage.mood(t, b, &"afraid")
 			b.knock(t, 0.16)
 			_shove(b, t, pb, way * (push + 0.35))
@@ -91,7 +115,7 @@ func strike(t: float, a, b, kind: StringName, push: float = 0.55) -> void:
 			stage.sound(t, &"hit", _mark(pa, pb), 1.0)
 			stage.sound(t + 0.72, &"land", _mark(pa, pb), -4.0)
 		_:
-			stage.act(t, b, &"hurt")
+			_move(b, t, &"hurt", 0.0, 1.0, 0.04, t + 0.46)
 			b.knock(t, 0.30)
 			_shove(b, t, pb, way * push)
 			_puff(t, b)
@@ -132,6 +156,7 @@ func done() -> void:
 		for k in _keys[actor]:
 			path.append([k[0], k[1].x, k[1].z] if not is_finite(k[1].y) else [k[0], k[1].x, k[1].y, k[1].z])
 		actor.walk(path)
+		actor.fight(_moves[actor])
 
 # ---- sparks and dust ----------------------------------------------------------
 func _pick(pool: Array, make: Callable) -> GPUParticles3D:

@@ -49,7 +49,7 @@ class PipHero extends Stage:
 
 	func build() -> void:
 		put(Fx.motes(Vector3(4, 2.5, 4), Color(1, 0.92, 0.7, 0.9), 90, 0.05, 0.05), Vector3(18, 6.0, 8))
-		for i in range(14):
+		for i in range(9):
 			seeds.append(put(Props.seed(), Vector3.ZERO))
 
 	func staging() -> void:
@@ -66,7 +66,7 @@ class PipHero extends Stage:
 		var top: float = seq.terrain.height(18.6, 7.8)
 		for i in range(seeds.size()):
 			var u := t * (0.55 + 0.07 * (i % 4)) + i * 0.63
-			seeds[i].position = Vector3(21.5 - fposmod(u * 1.6 + i, 7.0), top + 0.5 + fposmod(i * 0.83, 2.6) + 0.25 * sin(u * 2.0), 6.2 + fposmod(i * 1.37, 4.6))
+			seeds[i].position = Vector3(21.5 - fposmod(u * 1.6 + i, 7.0), top + 0.5 + fposmod(i * 0.83, 2.6) + 0.25 * sin(u * 2.0), 4.4 + fposmod(i * 1.37, 2.0))
 			seeds[i].rotation = Vector3(0.3 * sin(u * 1.7), u, 0.35 * cos(u * 1.3))
 
 ## The ground answers his feet, and he stops with the sun behind his head.

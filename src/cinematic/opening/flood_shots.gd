@@ -60,7 +60,7 @@ class Storm extends Nest:
 		focus(0.0, Vector3(0.4, 1.2, -27.5))
 
 	func update(t: float, _dt: float) -> void:
-		water.position.y = lerpf(0.34, 1.02, ramp(t, 0.0, length))
+		water.position.y = lerpf(0.72, 1.15, ramp(t, 0.0, length))
 		Fx.wade(water, actors)
 
 ## Under the ground. The water comes down the shaft and there is nowhere for it to go.
@@ -98,7 +98,7 @@ class Under extends Stage:
 			drift.append(put(Props.sack(Color("#8f4a34"), 0.7) if i % 2 == 0 else Props.twig(Vector3(-0.8, 0, 0), Vector3(0.8, 0, 0), 0.05, Color("#8a6844"), 0.02), HERE))
 
 	func level(t: float) -> float:
-		return lerpf(0.15, 3.5, pow(clampf(t / length, 0.0, 1.0), 1.25))
+		return lerpf(1.35, 3.7, pow(clampf(t / length, 0.0, 1.0), 1.25))
 
 	func staging() -> void:
 		cue(0.0, func(): seq.ambience(&"pond", 0.2))
@@ -120,7 +120,7 @@ class Under extends Stage:
 	func _where(who: Array, t: float) -> Vector3:
 		var m: Array = who[1]
 		var u := ramp(t, 0.0, 2.6)
-		var swim: float = level(t) - who[0].height * 0.66 + 0.07 * sin(t * 4.0 + who[2] * 1.9)
+		var swim: float = level(t) - who[0].height * 0.76 + 0.07 * sin(t * 4.0 + who[2] * 1.9)
 		var gone: float = ramp(t, 2.2 + 0.5 * who[2], 3.6 + 0.5 * who[2]) * 2.4 if who[2] < 3 else 0.0
 		return HERE + Vector3(lerpf(m[0], m[2], u), maxf(0.0, swim - gone), lerpf(m[1], m[3], u))
 
@@ -170,7 +170,7 @@ class Rescue extends Nest:
 		for i in 4:
 			var one = cast("soldier_fire")
 			cue(0.0, one.unarm)
-			one.at([-1.5, -2.7, -0.9, -2.4][i], [-31.0, -31.4, -32.6, -33.0][i], Vector3(1.4, 0, -28))
+			one.at([-1.0, -1.9, -0.6, -1.7][i], [-31.2, -31.7, -32.5, -33.0][i], Vector3(1.4, 0, -28))
 			act(0.1 * i, one, &"mourn")
 			mood(0.0, one, &"sad")
 		# She counts who is on the hill, then looks back at the water.

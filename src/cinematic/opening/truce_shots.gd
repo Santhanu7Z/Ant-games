@@ -35,8 +35,9 @@ class Carrying extends Stage:
 		act(0.0, hurt, &"hurt")
 		mood(0.0, hurt, &"sad")
 		load_ = cast("worker_leafcutter")
-		cue(0.0, load_.lie)
-		load_.at(-3, -6, PI * -0.5, 0.9)
+		cue(0.0, load_.unarm)
+		load_.on_side = true
+		load_.at(-3, -6, PI, 0.9)
 		focus(0.0, pair[0])
 
 	func update(t: float, _dt: float) -> void:
@@ -46,7 +47,8 @@ class Carrying extends Stage:
 		var dip := ramp(t, 0.65, 0.85) * (1.0 - ramp(t, 1.05, 1.25))
 		bed.position = mid + Vector3(0, 1.22 + 0.02 * sin(t * 6.0) - 0.16 * dip, 0)
 		bed.rotation.y = PI * 0.5
-		load_.carry_to(bed.position + Vector3(0.12, 0.05, 0))
+		# On one side with the head to the front, facing the camera.
+		load_.carry_to(bed.position + Vector3(-1.0, 0.30, 0.0))
 
 ## Years later. They grew up together, and they still share a seat.
 class Hands extends Stage:
@@ -276,7 +278,6 @@ class Refusal extends Stage:
 		var pip = cast("pip")
 		var guard = cast("soldier_leafcutter")
 		guard.at(-1, -4.5, pip)
-		guard.hold(Props.twig(Vector3.ZERO, Vector3(0.6, 1.6, 0), 0.04), Vector3(0.3, 0.4, 0))
 		pip.walk([[0, 0.4, -4], [2.4, 0.4, -4], [5, 1.7, -3.4]]).turn(0, guard).turn(2.1, PI)
 		gaze(0, pip, guard)
 		mood(0, pip, &"sad")

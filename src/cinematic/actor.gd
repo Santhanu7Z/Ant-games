@@ -23,6 +23,13 @@ var _held: Array[Node3D] = []
 var crisp := false
 var _faces: Array = []
 var _knocks: Array = []
+## In a fight the clips are played by the clock instead of by gesture: [t, clip, from, speed, blend].
+var _moves: Array = []
+var _move := -1
+## Laid out on one side, for somebody being carried.
+var on_side := false
+## The weapon levelled and the knees bent: the thrust, stopped just after it begins.
+const GUARD := [&"attack2", 0.11, 0.0]
 
 func setup(value: String) -> void:
 	role = value
@@ -42,8 +49,10 @@ func reset() -> void:
 	gaze = null
 	lift = 0.0
 	crisp = false
+	on_side = false
 	_faces.clear()
 	_knocks.clear()
+	_stand_easy()
 	visible = true
 	scale = Vector3.ONE
 	rotation = Vector3.ZERO
@@ -63,7 +72,51 @@ func retire() -> void:
 	_held.clear()
 
 func gesture(action: StringName) -> void:
+	_stand_easy()
 	model.play_action(action)
+
+## Fight by the clock. `moves` are [t, clip, from, speed, blend] in order of time.
+func fight(moves: Array) -> void:
+	_moves = moves
+	_move = -1
+	model._blend.tree.active = false
+
+func fighting() -> bool:
+	return not _moves.is_empty()
+
+func _stand_easy() -> void:
+	if _moves.is_empty():
+		return
+	_moves = []
+	model._blend._player.stop(true)
+	model._blend.tree.active = true
+
+## The move for this moment. Between moves a fighter on his way somewhere runs.
+func _play_moves(t: float, going: float, snap: bool) -> void:
+	var now := 0
+	for i in _moves.size():
+		if _moves[i][0] <= t:
+			now = i
+	var player: AnimationPlayer = model._blend._player
+	var stride: float = model._blend._stride[1]
+	var running: bool = _moves[now][3] == 0.0 and going > 2.2
+	var key := now * 2 + int(running)
+	if running and key == _move:
+		player.speed_scale = going / stride
+	if key == _move and not snap:
+		return
+	_move = key
+	player.speed_scale = 1.0
+	var move: Array = _moves[now]
+	var blend: float = 0.0 if snap else move[4]
+	if running:
+		player.play(&"run", blend, 1.0)
+		player.speed_scale = going / stride
+		return
+	player.play(move[1], blend, maxf(0.001, move[3]))
+	player.seek(minf(move[2] + (t - move[0]) * move[3], player.current_animation_length - 0.001), snap)
+	if move[1] == &"fall":
+		model.play_action(&"fall") # for the face; the tree is asleep
 
 ## Already down when the shot opens.
 func lie() -> void:
@@ -188,8 +241,11 @@ func pose(t: float, dt: float, snap: bool) -> void:
 		if t >= blow[0]:
 			var since: float = t - blow[0]
 			lean += blow[1] * minf(1.0, since / 0.06) * exp(-maxf(0.0, since - 0.06) * 5.5)
-	rotation = Vector3(lean, _yaw, 0.0)
+	rotation = Vector3(lean, _yaw, PI * 0.5 if on_side else 0.0)
 	# A lunge or a stagger is part of the blow, not a walk.
+	if fighting():
+		var forward := Vector2(-sin(_yaw), -cos(_yaw))
+		_play_moves(t, ground.dot(forward), snap)
 	var busy: bool = held != null and model.current_action() != &"idle"
 	model.set_locomotion(0.0 if busy else ground.length() / model.scale.x, true)
 	if gaze is Node3D and is_instance_valid(gaze):

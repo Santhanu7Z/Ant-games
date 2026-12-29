@@ -9,13 +9,13 @@ class Five extends Stage:
 
 	func build() -> void:
 		for i in 5:
-			put(Props.banner(COLONIES[i], 3.4, 0.7), Vector3(-5.1 + i * 2.35, 0, -3.9 + 0.4 * absf(i - 2.0)))
+			put(Props.banner(COLONIES[i], 3.4, 0.7), Vector3(-5.4 + i * 2.2, 0, -3.9 + 0.4 * absf(i - 2.0)))
 		put(Fx.motes(Vector3(8, 2, 4), Color(1, 0.94, 0.75, 0.8), 80, 0.04, 0.04), Vector3(0, 1.8, -4))
 
 	func staging() -> void:
 		for i in 5:
 			var one = cast("soldier_" + COLONIES[i])
-			one.at(-4.5 + i * 2.35, -2.9 + 0.4 * absf(i - 2.0), Vector3(0, 0, 8))
+			one.at(-4.8 + i * 2.2, -2.9 + 0.4 * absf(i - 2.0), Vector3(0, 0, 8))
 			cue(0.0, one.unarm)
 			mood(0.0, one, &"happy")
 			act(0.15 + 0.4 * i, one, &"wave")

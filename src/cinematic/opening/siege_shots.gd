@@ -88,6 +88,7 @@ class Bottom extends Foot:
 	func build() -> void:
 		at_foot()
 		fray = melee("fire", "leafcutter", mark(24, 62), Vector2(44, 13), 0.693, 22, 41, [[mark(36, 63), 6.5], [mark(41, 72), 7.0]])
+		lamp(mark(40, 76) + Vector3(0, 6, 0), mark(35.5, 62) + Vector3(0, 1, 0), Color("#ffb27a"), 14.0, 44.0)
 		put(Fx.dust(Vector3(9, 0.5, 6), 40, Color(0.80, 0.60, 0.40, 0.18), 2.6), mark(34, 60) + Vector3(0, 0.6, 0))
 
 	func staging() -> void:
@@ -157,6 +158,7 @@ class Commander extends Foot:
 
 	func build() -> void:
 		at_foot()
+		lamp(mark(40, 76) + Vector3(0, 6, 0), mark(35.5, 62) + Vector3(0, 1, 0), Color("#ffb27a"), 14.0, 44.0)
 		put(Props.banner("leafcutter", 4.0, 1.2), mark(40.4, 56.4), 0.6)
 		line = put(Crowd.new().form("leafcutter", 6, 2, 1.7, 0.25, 0.2, 77), mark(40.5, 54.5), 0.693 + PI * 0.75)
 		fray = melee("fire", "leafcutter", mark(20, 58), Vector2(34, 12), 0.693, 18, 43, [[mark(36, 62), 7.5], [mark(43, 73), 8.0]])

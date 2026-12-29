@@ -72,8 +72,11 @@ void crowd_pose(inout vec3 v, inout vec3 n, vec4 bones, vec4 weights, vec4 who, 
 	// Hand to hand (fight over 1) they take turns: one strikes while the other reels.
 	if (crowd_a.z > 1.0) {
 		float beat = fract(t / 1.25 + who.x) * 1.25;
-		float struck = smoothstep(0.66, 0.74, beat);
-		crowd_clip(3, beat / spans[3].x, w_fight * (1.0 - struck), bones, weights, a, b, c);
+		float struck = smoothstep(0.66, 0.74, beat) * (1.0 - smoothstep(1.02, 1.22, beat));
+		// The weapon is never put up: on guard, out with it and held out, back on guard.
+		float thrust = mix(0.10, 0.20, smoothstep(0.12, 0.24, beat)) + 0.17 * smoothstep(0.24, 0.55, beat);
+		thrust = mix(thrust, 0.10, smoothstep(0.55, 0.72, beat));
+		crowd_clip(3, thrust / spans[3].x, w_fight * (1.0 - struck), bones, weights, a, b, c);
 		crowd_clip(7, (beat - 0.66) / spans[7].x, w_fight * struck, bones, weights, a, b, c);
 		// In with the blow, back from the answer. Local -z is forward.
 		float reel = smoothstep(0.80, 0.92, beat) * (1.0 - smoothstep(1.0, 1.25, beat));

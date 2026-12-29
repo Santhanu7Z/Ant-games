@@ -89,7 +89,7 @@ class Duel extends Branches:
 		f.post_at(father, mark(22.4, 0.0))
 		f.post_at(ember, mark(26.6, 0.3))
 		f.strike(0.35, ember, father, &"block", 0.6)
-		f.strike(0.85, father, ember, &"dodge")
+		f.strike(0.85, father, ember, &"block", 0.3)
 		f.strike(1.30, father, ember, &"hit", 0.6)
 		f.strike(1.85, ember, father, &"block", 0.9)
 		f.done()
