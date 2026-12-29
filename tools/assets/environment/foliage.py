@@ -371,7 +371,7 @@ def ray_petals(m, n, L, w, tilt, col0, col1, lift):
             q = (u - .5) * 2
             half = w * (.42 + .58 * math.sin(min(1, v * 1.25) * math.pi / 2)) * (1 - max(0, (v - .74) / .26) ** 2.6 * .82)
             x, z = q * half, l * v * (1 - .035 * (v > .97) * (abs(q) < .3))
-            y = .51 * half * q * q + .07 * q * v ** 3 - .11 * l * v ** 9 + .009 * math.cos(u * 6 * TAU) * v + roll * x + l * (.30 * math.sin(v * math.pi * .55) - bow * v ** 2.4) + lift
+            y = half * (.42 * q * q + .23 * q ** 8) + .07 * q * v ** 3 - .11 * l * v ** 9 + .009 * math.cos(u * 6 * TAU) * v + roll * x + l * (.30 * math.sin(v * math.pi * .55) - bow * v ** 2.4) + lift
             y, z = y * math.cos(t) + z * math.sin(t), z * math.cos(t) - y * math.sin(t)
             return v3(x * cy + z * sy, y, -x * sy + z * cy)
         # A fluted ray with fine longitudinal ribs and warmer pollen near its root.
@@ -452,22 +452,31 @@ def seed_ladder(m, h):
                     for i, p in enumerate(rail)], .014, pale)
     for i in range(13):
         p = (path[i//2] + path[(i+1)//2]) * .5 + front * .16
-        reach = .445 + .024 * math.sin(i * 2.4)
+        reach = .465 + .045 * math.sin(i * 2.4)
+        # Cut ends vary in length and slope. Tie the rope at the real twig height.
+        slope = .078 * math.sin(4.1 * i)
+        tangent = side + UP * slope
         rung_start = len(m.f)
-        m.twig(p - side * reach, p + side * reach, .049, "#814329", 10, 12, .024, 1, col2="#522c15", ends="#d9ae73")
+        rung = m.twig(p - tangent * reach, p + tangent * reach, .055, "#b87239", 15, 21, .052, 1, col2="#5e3019", ends="#eaba7c")
+        # Lengthwise slivers of exposed sapwood just proud of the bark.
+        for j in range(3):
+            start = 4 + 3 * j
+            strand([rung[start + k] + front*.047
+                    + UP*(.022*(j-1) + .009*math.sin(i+k)) for k in range(7)],
+                   [.003,.009,.002], "#d69545")
         # The cut twig and its knots must sway with the ladder.
         for face in range(rung_start, len(m.f)):
             m.m[face] = "plant"
             m.uv[face] = [NEUTRAL] * len(m.f[face])
         for sign in (-1, 1):
-            peg = p + side * sign * reach
+            peg = p + tangent * sign * reach
             strand([peg - side * .02, peg, peg + side * .02], .052, "#db9944")
         for sign in (-1, 1):
-            strand([p + sign * side * .32 + front * .056 * math.cos(a) + UP * .056 * math.sin(a)
-                    + side * (a - TAU) * .007 for a in np.linspace(0, TAU * 2, 24)], .019, pale)
+            strand([p + sign * tangent * .32 + front * .056 * math.cos(a) + UP * .056 * math.sin(a)
+                    + side * (a - TAU) * .007 for a in np.linspace(0, TAU * 2, 24)], .023, pale)
             # Two loose fibres trail away from each hitch.
             for ply in (-1, 1):
-                knot = p + sign*side*.32 + front*.068
+                knot = p + sign*tangent*.32 + front*.068
                 strand([knot + side*(sign*t*.09 + ply*.018*math.sin(t*4))
                         + front*.018*t - UP*(t*.093 + ply*.020*t*t)
                         for t in np.linspace(0, 1, 8)], .008, flax)
@@ -616,7 +625,7 @@ def violet(seed):
                 q = (u - .5) * 2
                 half = w * math.sin(min(1, v * .80 + .06) * math.pi) ** .62 * (.72 + .28 * v)
                 x, r = q * half, L * v * (1 - (.13 * q ** 4 + .05 * math.exp(-q*q*20)) * v ** 5)
-                z = .10 * v - back * v * v * L * 1.8 + .30 * half * q * q + .012 * math.sin(q * 5 + wave) * v
+                z = .10 * v - back * v * v * L * 1.8 + half * (.32 * q * q + .21 * q ** 8) + .012 * math.sin(q * 5 + wave) * v
                 z += .005 * math.cos(q * (9.5 + 4 * v)) * math.sin(v * math.pi)
                 return v3(x * ca + r * sa, r * ca - x * sa, z)
 
