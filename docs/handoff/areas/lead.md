@@ -16,7 +16,7 @@
 - 4a142d6 also needs `ground_speed` and `tail` from 298ccd0; only those lines were taken. Pip has his own skin, `clay_knit`, so his matte wool and scarf motion do not reach the child and the commander, who share plain `clay`.
 - The Moss failures came from checks written for the model before 759ee79. They now describe the rebuilt Moss: whiskers, 2.1 cm to the crown with the hood. The lead triangle check is 185,000 (Moss has 181,931; DIRECTION 15).
 - Fixed: choosing "Not yet" at the first grid brought up the last race's speech. The opening check now holds the film while the camera settles. The pause menu lists the roll, heavy strike and facing an enemy.
-- Left out: 0f3bd3d on `agent/environment-artist`, marked work in progress.
+- Added later the same day, once the owner approved it: environment-artist c9451d4 (nest sightline, bridge rails).
 
 **IN PROGRESS** — Nothing half-edited here.
 

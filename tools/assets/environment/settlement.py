@@ -30,7 +30,10 @@ def nest():
         if q[0] > .2 and yz < 1.35:
             k = min(1, max(0, (1.35 - yz) / .5))
             k = k * k * (3 - 2 * k)
-            q[0] = q[0] * (1 - k) + (-1.4 + .5 * n) * k
+            # The passage bends behind the comb, below the intact crown.
+            bend = math.exp(-((q[2] + .36) / .78)**4 - ((q[1] - .52) / 1.18)**4)
+            q[0] = q[0] * (1 - k) + (-1.4 + .5 * n - 1.72 * bend) * k
+            q[2] -= .30 * bend * k
         return q
     m.shift(carve)
     keep = [i for i, f in enumerate(m.f) if max(m.v[k][1] for k in f) > -.15]
@@ -77,8 +80,7 @@ def nest():
         c = mix(c, "#f3ead2", min(1, .75 * lip + max(0, fbm(p, 2.1, 2, 30)) * 1.3))  # white threads thicken on the ridges
         comb.c[i] = np.append(mix(c, "#2e2114", min(.92, press * 1.1)), 1.0)
     front = [p for p in comb.v if p[0] > -1.1 + .5 * abs(p[2])]
-    # Draw the lower centre of the comb back into the tunnel, leaving
-    # the raised shelves on either side. Move the mycelium with it.
+    # Keep the brackets and mycelium attached as the comb wraps the side wall.
     garden = len(m.v)
     m.add(comb)
     for i in range(420):  # chewed leaf, some still green
@@ -93,8 +95,9 @@ def nest():
         p = front[g.integers(len(front))]
         fungus(m, p + v3(.03, 0, 0), .09 + .26 * g.random() ** 2, rot("z", -16), g.random() < .66, i)
     for v in m.v[garden:]:
-        recess = math.exp(-((v[2] - .06) / .55)**4 - (v[1] / 1.04)**4)
-        v[0] -= .63 * recess
+        x, y, z = v
+        v[0] = .60 * z - .64 + .61 * (x + 1.0)
+        v[2] = .77 - .56 * (x + 1.0) + .34 * z + .13 * math.sin(y * 2.5)
     for x, z, h, warm in ((1.5, 1.05, .75, 0), (1.9, 1.28, .48, 0), (1.35, -1.12, .62, 1), (1.85, -1.3, .40, 1), (.9, -1.0, .9, 0)):
         # Curl the rim, veil flecks and gills together, keeping the foot planted.
         start = len(m.v)
@@ -121,6 +124,9 @@ def nest():
     for i in range(16):
         p = surf[g.integers(len(surf))]
         s = g.uniform(.22, .5)
+        # Keep boulders out of the cutaway and off the arch soffit.
+        if abs(p[2]) < 1.8 and p[1] < 3.9:
+            p = v3(p[0], p[1] * .55, math.copysign(2.1, p[2]))
         m.blob(p * v3(.97, .9, .97), (s, s * .7, s * .85), "stone", "#a09488", "#776c64", 16, 10, .3, facet=.45)
     # A second, divided root crosses the crown and forks around the entrance.
     root_limb(m, [v3(1.2, 4.45, .1), v3(2.64, 4.04, .62), v3(3.1, 3.42, 1.15),
@@ -147,9 +153,15 @@ def nest():
         m.sheet(cut, 26, 4, "plant", lambda u, v: np.append(mix(cb, ca, v), .6), lambda u, v: (.5 + .25 * (1 + v * math.cos(u * TAU)) * .5 + .12, .5 + v * .45 * math.sin(u * TAU)))
     # Bent plank walk and lashed rails.
     for i in range(8):
-        first_board = len(m.v)
+        first_board, first_face = len(m.v), len(m.f)
         x = 2.1 + i * .40
-        m.plank((x + g.uniform(-.05, .05), .06 + g.uniform(0, .03), -1.15 + g.uniform(-.15, .1)), (x + g.uniform(-.07, .07), .06 + g.uniform(0, .03), 1.15 + g.uniform(-.1, .15)), .36, .09, "wood", "#a87a4c", "#6b4a30", UP, .05)
+        m.plank((x + g.uniform(-.05, .05), .06 + g.uniform(0, .03), -1.15 + g.uniform(-.15, .1)), (x + g.uniform(-.07, .07), .06 + g.uniform(0, .03), 1.15 + g.uniform(-.1, .15)), .36, .09, "bench_wood", "#a87a4c", "#6b4a30", UP, .05, segs=32, uv=.43)
+        for face in range(first_face, len(m.f)):
+            for j, index in enumerate(m.f[face]):
+                u, v = m.uv[face][j]
+                point = m.v[index]
+                knot = math.exp(-((point[2] - .63*math.sin(2.2*i))/.21)**2)
+                m.uv[face][j] = (u + .23 * (point[0]-x) * knot + .009*math.sin(point[2]*5+i), v * 2.4)
         # Bend grain around old knots along the grain of each board.
         for k in range(first_board, len(m.v)):
             v = m.v[k]
@@ -164,7 +176,7 @@ def nest():
         tops = []
         for i in range(3):
             x = 2.5 + i * 1.15
-            tops.append(post(m, (x, -.1, sd * 1.5), (x + g.uniform(-.1, .1), .95 + g.uniform(-.08, .14), sd * (1.55 + g.uniform(0, .1))), .065, wraps=(.82,))[9])
+            tops.append(post(m, (x, -.1, sd * 1.5), (x + g.uniform(-.1, .1), .95 + g.uniform(-.08, .14), sd * (1.55 + g.uniform(0, .1))), .065, wraps=(.82,), ply=True)[9])
         for a, b in zip(tops, tops[1:]):
             m.twig(a + v3(-.12, 0, sd * .08), b + v3(.12, .02, sd * .08), .042, BARK, 9, 9, .05, 0, col2=BARK2)
     for x, y, z, s in ((1.55, 4.15, 1.0, .34), (.9, 2.6, 3.6, .30), (.6, 3.3, -3.1, .28)):

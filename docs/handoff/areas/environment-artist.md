@@ -8,6 +8,10 @@ Ground.surface_at uses route and clearing boundaries, colony earth, pond and pud
 
 Godot 4.3 environment, wake, pond_mirror, dandelion_hill and shared_materials passed headlessly (63) and on Forward+ llvmpipe (66). No script errors. The headless dummy renderer still logs null meshes. S1 home and S2 nest at 320×180 Q0 matched byte-for-byte with the FX layer excluded in simultaneous views. The landing control differed. The original outer-lawn ray hit a prop at (-50, -150) on 5f138b7. The test now probes just above the lawn and requires YardGround at every point.
 
+## Owner approval
+
+The owner approved all environment work through `0f3bd3d` on `agent/environment-artist`, including home, the revised nest, workshop, hill, low trail, meadow, oak village and wide view. This closes the owner review for this build. The independent visual scores below remain unchanged.
+
 ## State
 - Astra, foliage-physics from 5f138b7. Planting feeds visible players, carts and nearby creatures to the existing foliage materials. Eight slots hold up to five live contacts plus trails that rebound and clear in 0.8 s. For another actor call `yard.kit.brush.update_actor(get_instance_id(), global_position, radius_cm, strength)` each physics tick. Stop submitting to release. Strength defaults to 1.
 - Godot 4.3 environment, dandelion hill, shared materials and wake suites passed with no script errors. Forward+ llvmpipe 56 checks, headless 54 (dummy mesh diagnostics). Quality 0 idle S1 and S2 at 384×216 matched the base pixel-for-pixel and kept 1001 and 717 draw calls. Clover stayed at one draw call through contact. The outer lawn test now checks the raised patio at (-50, -150) and probes the lawn underneath separately.
@@ -308,3 +312,9 @@ Latest settlement build passed 54/54 checks across environment, wake, dandelion 
 ### Owner approval · oak village and S4 hill
 
 The owner approved the oak village (v_oak56.png, 50fcb84) and hill (v_hill.png, 6fea80e) shown at the 1ca23ee handoff. Preserve both compositions. Reproduce with tests/yard_views.gd using `-- --ant-game-test --yard-quality=2 views=oak_village,hill size=1280x720 wait=0`. The oak village camera is (-174,118,-229) toward (-201,119,-240), 57°. S4 stays at (8.6,1.2,14.6) toward (18,5.4,6.5), 60°. These owner decisions supersede further visual iteration on those shots. The independent scores above remain historical. The full-tree wide camera is a separate view.
+
+### S2 nest · next checkpoint after owner approval
+
+The fungus comb and its brackets follow the left wall, exposing a cooler bend at the back. The bridge uses contoured wood grain and twisted lashings. Moved stones clear of the arch and softened the light on the comb. No changes to the approved oak or hill assets or camera values.
+
+Blind S2 review at 1280×720, Godot 4.3 Forward+ quality 2, remains open. Light 8, colour 8, materials 7, form 7, composition 8, density 8, cleanliness 7, wow 7, identity 8, craft 7. The next issues are clover overlapping the left binding, daylight under the root arch and the matching cyan caps. All 54 automated checks passed without script errors. Scale passed 206/206. The headless dummy renderer still logged 81 null mesh parameters.

@@ -143,8 +143,11 @@ func _gobos() -> void:
 
 func _nest_light() -> void:
 	var m := Transform3D(Basis(Vector3.UP, -0.08), Vector3(-11.6, 0, -3.4))
-	var warm := _light(m * Vector3(0.9, 1.5, 0.2), Color("#ffad52"), 2.55, 4.25)
+	var warm := _light(m * Vector3(1.45, 1.5, 0.2), Color("#ffad52"), 1.55, 4.25)
 	warm.shadow_enabled = kit.quality == 2
+	# Cool spill around the bend separates the shelves from the rear wall.
+	if kit.quality > 0:
+		_light(m * Vector3(-1.65, 0.7, -0.65), Color("#448eb9"), 1.15, 2.35)
 	_light(m * Vector3(2.0, 0.7, -0.5), Color("#39b9d3"), 2.4, 3.25)
 	_light(m * Vector3(3.3, 2.2, 0.75), Color("#ffa044"), 1.4, 4.0)
 	if kit.quality > 0:
