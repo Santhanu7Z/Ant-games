@@ -10,6 +10,7 @@ const PARTS = ["atmosphere", "ground", "planting", "settlement", "pond", "landma
 var workshop: bool = true
 var kit
 var parts: Dictionary = {}
+var surface_fx := preload("res://src/environment/surface_fx.gd").new()
 
 func _ready() -> void:
 	name = "Yard"
@@ -29,6 +30,7 @@ func _ready() -> void:
 		node.kit = kit
 		parts[part] = node
 		add_child(node)
+	add_child(surface_fx)
 
 func ground_height(x: float, z: float) -> float:
 	## Visible and walkable height of the terrain. Settlement trails and clearings are at 0.

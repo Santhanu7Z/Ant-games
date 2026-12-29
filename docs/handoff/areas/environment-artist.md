@@ -1,5 +1,13 @@
 # environment-artist
 
+## Surface particles
+
+`yard.surface_fx.emit_step(pos, speed)`, `emit_land(pos, impact_speed)` and `emit_wheel(pos, velocity)` take world positions and cm/s. Steps accept an optional third argument of `&"dirt"`, `&"moss"` or `&"water"`. Visible player and creature groups and the world's towed trolley are sampled automatically. Avoid double-triggering tracked actors.
+
+Ground.surface_at uses route and clearing boundaries, colony earth, pond and puddle outlines. Fine texture variation remains visual. A single shadowless MultiMesh on layer 18 recycles 24 four-grain contacts over 0.38 s. It hides when empty. Fast turns and hard landings disturb moss. Water spray starts at the film or bank.
+
+Godot 4.3 environment, wake, pond_mirror, dandelion_hill and shared_materials passed headlessly (63) and on Forward+ llvmpipe (66). No script errors. The headless dummy renderer still logs null meshes. S1 home and S2 nest at 320×180 Q0 matched byte-for-byte with the FX layer excluded in simultaneous views. The landing control differed. The original outer-lawn ray hit a prop at (-50, -150) on 5f138b7. The test now probes just above the lawn and requires YardGround at every point.
+
 ## State
 - Astra, foliage-physics from 5f138b7. Planting feeds visible players, carts and nearby creatures to the existing foliage materials. Eight slots hold up to five live contacts plus trails that rebound and clear in 0.8 s. For another actor call `yard.kit.brush.update_actor(get_instance_id(), global_position, radius_cm, strength)` each physics tick. Stop submitting to release. Strength defaults to 1.
 - Godot 4.3 environment, dandelion hill, shared materials and wake suites passed with no script errors. Forward+ llvmpipe 56 checks, headless 54 (dummy mesh diagnostics). Quality 0 idle S1 and S2 at 384×216 matched the base pixel-for-pixel and kept 1001 and 717 draw calls. Clover stayed at one draw call through contact. The outer lawn test now checks the raised patio at (-50, -150) and probes the lawn underneath separately.

@@ -126,3 +126,12 @@ func _material() -> ShaderMaterial:
 	m.set_shader_parameter("pond_center", Layout.POND_CENTER)
 	m.set_shader_parameter("pond_radii", Layout.POND_RADII)
 	return m
+
+## Physical footprints, independent of view-dependent texture blending.
+static func surface_at(x: float, z: float) -> StringName:
+	var p := Vector2(x, z)
+	if Layout.pond_distance(p) <= 0.42 or Layout.in_puddle(p, 0.035):
+		return &"water"
+	if Layout.trail_distance(p) <= 0.0 or Layout.in_soil(p):
+		return &"dirt"
+	return &"moss"

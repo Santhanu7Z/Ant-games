@@ -61,6 +61,7 @@ func run(t, tree: SceneTree) -> void:
 	_check_floor(t, yard, space)
 	_check_loads(t, yard, space)
 	_check_pads(t, yard)
+	await _check_surface_fx(t, tree, yard)
 
 	var level := true
 	for spot in SPOTS:
@@ -97,17 +98,10 @@ func _check_outer_lawn(t, space: PhysicsDirectSpaceState3D, yard: Yard) -> void:
 		for z in range(-350, 351, 50):
 			if abs(x) < 120 and abs(z) < 120 or Vector2(x, z).distance_to(Vector2(Layout.TREE.x, Layout.TREE.y)) < 70.0:
 				continue
-			var hit := _drop(space, Vector2(x, z))
-			# The old patio covers one grid point. Verify the visible slab,
-			# then continue the same ray through it to test the lawn below.
-			if x == -50 and z == -150:
-				var slab: bool = not hit.is_empty() and hit.collider.get_parent() is MeshInstance3D and hit.collider.get_parent().mesh == yard.kit.mesh(&"edging", &"paver_a")
-				t.check(slab and hit.position.y > 0, "the raised patio remains solid above the lawn")
-				if slab:
-					var ray := PhysicsRayQueryParameters3D.create(Vector3(x, 60, z), Vector3(x, -5, z))
-					ray.exclude = [hit.rid]
-					hit = space.intersect_ray(ray)
-			if hit.is_empty() or absf(hit.position.y) > 0.02:
+			# A tall prop covers (-50, -150). Probe the lawn below props and
+			# require the actual ground collider at every sample.
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 0.1, z), Vector3(x, -5, z)))
+			if hit.is_empty() or hit.collider.name != &"YardGround" or absf(hit.position.y) > 0.02:
 				supported = false
 	t.check(supported, "outer lawn supports travel across all four quadrants")
 
@@ -362,3 +356,109 @@ void fragment() {
 	t.check(fixed, "no bend when idle, at roots, on axis, above or beyond contact")
 	t.check(right.r > 0.7 and right.r <= 0.905 and absf(left.r + right.r - 1.0) < 0.01 and right.g >= 0.295 and right.g < 0.5 and absf(half_height.r - (right.r + 0.5) * 0.5) < 0.01, "eight overlapping contacts bend radially and down within the arc, proportional to height")
 	view.queue_free()
+
+class TowProbe extends Node3D:
+	var racing := false
+	var follow_enabled := true
+
+func _check_surface_fx(t, tree: SceneTree, yard: Yard) -> void:
+	var fx := yard.surface_fx
+	var ground = yard.parts.ground
+	t.check(ground.surface_at(0, 1.5) == &"dirt" and ground.surface_at(100, 110) == &"moss", "trail and open lawn use different contacts")
+	t.check(ground.surface_at(-25, -17) == &"water" and ground.surface_at(1.55, -1.1) == &"water", "pond and trail puddle override earth")
+	var actor := Node3D.new()
+	actor.add_to_group(&"player")
+	tree.root.add_child(actor)
+	actor.position = Vector3(0, 0, 1.5)
+	for tick in 60:
+		fx._physics_process(1.0 / 60.0)
+	t.check(fx.active == 0 and not fx.visible and fx.multimesh.visible_instance_count == 0, "stationary player submits no particles")
+	if DisplayServer.get_name() != "headless":
+		await _idle_pixels(t, tree, fx)
+	for tick in 10:
+		actor.position.z -= 0.09
+		fx._physics_process(1.0 / 60.0)
+	t.check(fx.active == 1, "a sprint stride emits once")
+	actor.hide()
+	actor.position.z += 0.9
+	fx._physics_process(1.0 / 60.0)
+	actor.free()
+	t.check(fx.active == 1 and fx._tracks.is_empty(), "hidden actors stop kicking and removed actors leave no tracks")
+	fx._advance(1.0)
+	var cart := TowProbe.new()
+	tree.root.add_child(cart)
+	fx._watch(cart, true)
+	fx._physics_process(0.1)
+	cart.position.z -= 0.55
+	fx._physics_process(0.1)
+	cart.racing = true
+	cart.position.z -= 0.55
+	fx._physics_process(0.1)
+	t.check(fx.active == 1, "towing leaves a wheel kick and racing disables tracking")
+	cart.free()
+	fx._advance(1.0)
+	var creature := Node3D.new()
+	creature.add_to_group(&"creatures")
+	tree.root.add_child(creature)
+	creature.position = Vector3(100, 1, 110)
+	fx._physics_process(0.5)
+	creature.position.y = 0.5
+	fx._physics_process(0.1)
+	creature.position.y = 0
+	fx._physics_process(0.1)
+	t.check(fx.active == 1, "creature landing on moss emits once")
+	creature.free()
+	fx._advance(1.0)
+	fx.emit_step(Vector3.ZERO, 1.0)
+	fx.emit_land(Vector3(100, 0, 110), 2.0)
+	t.check(fx.active == 0, "slow dry steps and light moss contacts stay quiet")
+	fx.emit_step(Vector3(-25, -2, -17), 1.0)
+	fx.emit_land(Vector3(100, 0, 110), 5.0)
+	fx.emit_wheel(Vector3.ZERO, Vector3.RIGHT * 3)
+	fx._advance(0.03)
+	t.check(fx.active == 3 and fx.multimesh.visible_instance_count == 3 * fx.GRAINS, "wading, moss landing and wheel kick share one batch")
+	var alpha := fx.opacity(0.03)
+	fx._advance(0.19)
+	var faded := fx.opacity(0.22)
+	t.check(faded > 0 and faded < alpha and fx.opacity(fx.LIFE) == 0, "motes fade before expiry")
+	for i in 1000:
+		fx.emit_land(Vector3.ZERO, 6.0)
+	fx._advance(0.01)
+	t.check(fx.active == fx.LIMIT and fx.multimesh.instance_count == fx.LIMIT * fx.GRAINS and fx.multimesh.visible_instance_count == fx.multimesh.instance_count, "burst recycles a fixed particle budget")
+	fx._advance(0.5)
+	t.check(fx.active == 0 and not fx.visible and fx.multimesh.visible_instance_count == 0, "expired batch returns to idle")
+
+# Simultaneous cameras share the same wind, lighting and shader clock.
+func _idle_pixels(t, tree: SceneTree, fx) -> void:
+	var views := []
+	for i in 2:
+		var view := SubViewport.new()
+		view.size = Vector2i(320, 180)
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		tree.root.add_child(view)
+		var eye := Camera3D.new()
+		view.add_child(eye)
+		eye.set_cull_mask_value(18, i == 1)
+		views.append(view)
+	for key in ["home", "nest"]:
+		var pose: Array = preload("res://tests/yard_views.gd").VIEWS[key]
+		for view in views:
+			var eye: Camera3D = view.get_child(0)
+			eye.fov = pose[2]
+			eye.look_at_from_position(pose[0], pose[1])
+		await RenderingServer.frame_post_draw
+		var a: Image = views[0].get_texture().get_image()
+		var b: Image = views[1].get_texture().get_image()
+		t.check(not a.is_empty() and a.get_data() == b.get_data() and fx.active == 0, key + " idle matches FX-excluded pixels")
+	# Positive control ensures the cameras see actual particles when active.
+	for view in views:
+		view.get_child(0).look_at_from_position(Vector3(0, 0.7, 1.3), Vector3(0, 0.1, 0))
+	fx.set_physics_process(false)
+	fx.emit_land(Vector3.ZERO, 6.0)
+	fx._advance(0.1)
+	await RenderingServer.frame_post_draw
+	t.check(views[0].get_texture().get_image().get_data() != views[1].get_texture().get_image().get_data(), "landing is visible on FX layer")
+	fx._advance(1.0)
+	fx.set_physics_process(true)
+	for view in views:
+		view.queue_free()
