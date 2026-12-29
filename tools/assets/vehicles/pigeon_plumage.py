@@ -174,7 +174,7 @@ def wing(coat, cards, skin, skin_w, side):
         layers = len(rows_of)
         for k, (c, long, wide, gap, paint, pale) in enumerate(rows_of):
             count = int(round(.262 * squeeze / gap))
-            inner = -int(count * .06) if over < 0 else 0          # under the wing the rows run on in to the flank
+            inner = -int(count * .10) if over < 0 else 0          # under the wing the rows run on in to the flank
             row = np.arange(inner, count + 1)
             humps = []
             for i in row:

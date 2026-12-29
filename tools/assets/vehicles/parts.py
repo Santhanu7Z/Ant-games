@@ -372,7 +372,7 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
         return wing * grow * np.sqrt(np.clip(1 - (max(0, s - .60) / .40) ** 2.4, .0, 1))
     def at(s, k, lift=0.0):
         w = width(s)
-        torn = 1 + (.030 * math.sin(s * 19 + ph[0]) + .020 * math.sin(s * 43 + ph[1]) * math.sin(s * 7) - .16 * math.exp(-((s - .47) / .010) ** 2) - .11 * math.exp(-((s - .71) / .007) ** 2)) * k ** 5
+        torn = 1 + (.030 * math.sin(s * 19 + ph[0]) + .024 * math.sin(s * 43 + ph[1]) * math.sin(s * 7) + .014 * math.sin(s * 131 + ph[2]) - .13 * abs(math.sin(s * 57)) ** .6 * math.exp(-((s - .47) / .030) ** 2) - .09 * math.exp(-((s - .71) / .012) ** 2) * (.6 + .4 * math.sin(s * 300))) * k ** 5
         y = wing * (.10 * k * k * (.4 + s) + .035 * math.sin(k * 4 + s * 7 + ph[2]) * k + .34 * s * s * (.5 - k) + .05 * math.sin(s * 11 + ph[3]) * k * k + .16 * max(0, s - .7) ** 2 * 9 * k)
         bow = -.10 * wing * math.sin(s * math.pi)
         return root + d * (.06 + s * length + .10 * wing * k * (1 - s)) + e * (bow - .03 + k * w * 1.20 * torn) + n * (y + lift)
@@ -398,7 +398,7 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
     p.tube([at(s, 0) for s in t], (1 - t) ** .8 * .030 * big + .005, "samara", lin("#a5814f") * tone, 8)
     # Seed: plump, ribbed, flattened where its twin broke off.
     seed = V(.128, .046, .090) * big
-    p.blob(root + d * .055 * big + e * .012, seed, "samara", lin("#a98352") * tone, 44, 28, .09, axes=M)
+    p.blob(root + d * .055 * big + e * .012, seed, "husk", lin("#d0a467") * tone, 44, 28, .09, axes=M)
     for j in range(9):
         ang = (j - 4) * .29 + p.rng.normal(0, .07)
         q = []

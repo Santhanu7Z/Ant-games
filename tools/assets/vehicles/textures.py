@@ -208,7 +208,7 @@ def main():
     old = smooth(raw, .705, .73) * smooth(noise(5, 5, 166, 3), .45, .5)
     rn = noise(24, 24, 66, 4)
     rustc = ramp(rn * 1.3 - .15, [(0, "#4a200e"), (.45, "#8a3d16"), (.75, "#c0651f"), (1, "#e0994a")])
-    lac = np.clip(.96 + (c - .5) * .08 - hair * .03, 0, 1)[..., None] * hexc("#bb3522") * (1 - rim[..., None] * .08)
+    lac = np.clip(.96 + (c - .5) * .08 - hair * .03, 0, 1)[..., None] * hexc("#a8432f") * (1 - rim[..., None] * .08)
     # Vertex colour multiplies this, so the metal is lifted to stay bright.
     tinned = np.clip(hexc("#cfc3ae") * (.80 + fine[..., None] * .3), 0, 1)
     m, o = chip[..., None], old[..., None]

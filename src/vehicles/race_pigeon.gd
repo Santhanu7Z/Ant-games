@@ -64,7 +64,7 @@ void fragment() {
 		vec3 g = texture(grain, UV).rgb;
 		bool contour = kind == 1 && UV2.x > 0.02;      // body feathers carry their own number
 		if (contour) {
-			g.b = 0.48 + (UV2.x - 0.04) * 0.1;
+			g.b = 0.48 + (UV2.x - 0.24) * 1.1;
 		}
 		base *= g.r * 1.2;
 		rough = g.g;
@@ -73,9 +73,11 @@ void fragment() {
 		// The collar: green low down, violet above, shifting with the view and
 		// broken up feather by feather.
 		float edge = 1.0 - abs(dot(NORMAL, VIEW));
-		float turn = smoothstep(0.25, 0.85, COLOR.a) * 0.4 + edge * 0.9 - 0.1 + (g.b - 0.5) * 0.75;      // each feather catches it at its own angle
+		float turn = smoothstep(0.25, 0.85, COLOR.a) * 0.4 + edge * 0.9 - 0.1 + (g.b - 0.5) * (contour ? 0.75 : 0.75);      // each feather catches it at its own angle
 		vec3 hue = mix(vec3(0.02, 0.17, 0.11), vec3(0.15, 0.035, 0.17), clamp(turn, 0.0, 1.0));
 		float glint = COLOR.a * smoothstep(0.0, 0.5, COLOR.a + (g.r - 0.75) * 0.9) * (0.35 + 0.65 * smoothstep(0.55, 1.0, g.r + (g.b - 0.5) * 0.5));
+		// Each feather keeps its own shade under the colour: dark at the root, bright at the rim.
+		hue *= contour ? 1.35 * clamp(pow(COLOR.g / 0.16, 1.4), 0.30, 2.0) * (0.88 + g.b * 0.24) : 1.0;
 		if (kind == 0) {      // bare skin between the feathers stays dark
 			hue = vec3(0.045, 0.05, 0.06);
 		}
@@ -94,9 +96,14 @@ void fragment() {
 		// A heavy lid, lower toward the bill, and the shadow under it.
 		float lid = p.y - (0.30 - 0.40 * p.x);
 		base *= mix(0.35, 1.0, smoothstep(0.0, -0.45, lid));
-		base = mix(base, vec3(0.045, 0.05, 0.062), smoothstep(-0.02, 0.03, lid));
+		base = mix(base, vec3(0.020, 0.021, 0.026), smoothstep(-0.02, 0.03, lid));
 		rough = r < 0.74 && lid < 0.0 ? 0.05 : 0.6;
 		specular = 0.5;
+		// Seen edge-on, past the curve of the head, the feathers round it close over it.
+		float turned = smoothstep(0.22, 0.45, abs(dot(NORMAL, VIEW)));
+		base = mix(vec3(0.022, 0.024, 0.030), base, turned);
+		specular *= turned;
+		rough = mix(0.8, rough, turned);
 	} else {
 		rough = 0.34;      // satin horn and scale
 		specular = 0.55;
@@ -142,7 +149,7 @@ func _ready() -> void:
 	var soft := GradientTexture2D.new()
 	soft.gradient = Gradient.new()
 	soft.gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-	soft.gradient.colors = PackedColorArray([Color(0.02, 0.015, 0.02, 0.92), Color(0.02, 0.015, 0.02, 0.7), Color(0.02, 0.015, 0.02, 0.0)])
+	soft.gradient.colors = PackedColorArray([Color(0.02, 0.015, 0.02, 0.92), Color(0.02, 0.015, 0.02, 0.85), Color(0.02, 0.015, 0.02, 0.0)])
 	soft.fill = GradientTexture2D.FILL_RADIAL
 	soft.fill_from = Vector2(0.5, 0.5)
 	soft.fill_to = Vector2(1.0, 0.5)
@@ -331,7 +338,7 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 	if t >= TAKE - 0.18 and t < LIFT:
 		# Its weight is on its feet: whatever the body does, the soles stay down.
 		var sole := minf(_at("toe_L").y, _at("toe_R").y)
-		global_position.y += (_perch.y + 0.55 - sole) * smoothstep(TAKE - 0.18, TAKE, t)
+		global_position.y += (_perch.y + 0.30 - sole) * smoothstep(TAKE - 0.18, TAKE, t)
 		_left = global_position
 	for foot in _marks.size():
 		var toe := _at(["toe_L", "toe_R"][foot])

@@ -32,6 +32,12 @@ static func graded(yard: Environment) -> Environment:
 	environment.ambient_light_color = Color("#d8a982")
 	environment.ambient_light_sky_contribution = 0.55
 	environment.ambient_light_energy *= 1.35
+	# Small, strong corner shadows pin wheels and finds to the ground.
+	environment.ssao_enabled = true
+	environment.ssao_radius = 0.9
+	environment.ssao_intensity = 5.0
+	environment.ssao_power = 1.6
+	environment.ssao_light_affect = 0.45
 	environment.adjustment_contrast = 1.12
 	environment.adjustment_saturation = 1.24
 	return environment

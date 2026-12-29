@@ -31,7 +31,7 @@ const MATERIALS := {
 	"wrap": ["wrap", 1.0, 0.0, 1.0, "film"],
 	"rubber": ["painted", 1.25, 0.0, 0.5],
 	"pencil": ["moulded", 1.7, 0.0, 0.16, "dull"],
-	"ferrule": ["steel", 1.0, 0.55, 0.5],
+	"ferrule": ["steel", 1.2, 0.40, 0.5, "dull"],
 	"tin": ["tin", 1.45, 0.45, 0.6, "dull"],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
 	"turned": ["moulded", 1.7, 0.0, 0.6],
@@ -43,10 +43,11 @@ const MATERIALS := {
 	"housing": ["housing", 1.0, 0.8, 0.9],
 	"housing_onyx": ["housing_onyx", 1.0, 0.8, 0.9, "sheen"],
 	"roller": ["roller", 1.0, 0.0, 0.8],
-	"roller_onyx": ["roller", 1.0, 0.0, 0.8, "shade:#cfc6bd"],
+	"roller_onyx": ["roller", 1.0, 0.0, 0.8, "shade:#d2bfa6"],
 	"matchhead_onyx": ["stone", 0.85, 0.0, 1.4, "shade:#d8ccc4"],
 	"matchwood_onyx": ["matchwood", 1.0, 0.0, 0.8, "shade:#b39c86"],
 	"wax": ["moulded", 1.15, 0.0, 0.45, "wax"],
+	"husk": ["stone", 1.0, 0.0, 1.0, "wrapped"],
 	"gum": ["", 0.12, 0.0, 0.0, "wet"],
 }
 static var _materials: Dictionary = {}
@@ -117,7 +118,7 @@ static func material(kind: String) -> Material:
 			m.emission = Color(0.26, 0.15, 0.05)
 			m.emission_energy_multiplier = 0.45
 		"lacquer":   # thin hard paint that shows the sky
-			m.metallic_specular = 0.24
+			m.metallic_specular = 0.15
 			m.clearcoat_enabled = true
 			m.clearcoat = 0.10
 			m.clearcoat_roughness = 0.45
@@ -128,6 +129,9 @@ static func material(kind: String) -> Material:
 			m.metallic_specular = 0.6
 		"dull":      # handled and dusty: the low sun must not blow it out
 			m.metallic_specular = 0.22
+		"wrapped":   # projected from three sides, so no pole pinches it
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3.ONE * 1.6
 		"shade":
 			m.albedo_color = Color(option[1])
 		"tint":
