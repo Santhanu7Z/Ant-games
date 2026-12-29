@@ -63,7 +63,7 @@ func prepare(skeleton: Skeleton3D, data: Dictionary, mouth_mesh: MeshInstance3D)
 			links.append({"bone": bone, "tip": tip, "len": tip.length(), "pos": Vector3.ZERO, "old": Vector3.ZERO})
 		# Pip's two scarf tails trail behind the run; everybody else's cloth just swings.
 		var tail := 0
-		if data.get("skin", "") == "clay":
+		if data.get("skin", "") == "clay_knit":
 			tail = -1 if names[0] == "tail1_1" else (1 if names[0] == "tail2_1" else 0)
 		_chains.append({"links": links, "tail": tail, "stiff": c.stiff, "drag": c.drag, "weight": c.weight, "flutter": c.get("flutter", 0.0), "phase": randf() * 9.0, "solid": c.get("solid", true)})
 	for b in data.get("balls", []):

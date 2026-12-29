@@ -107,7 +107,7 @@ def woven_band(path, across, out, half, thick, ribs, weigh, seed, closed=False):
 
 
 class Pip(Body):
-    skin = "clay"
+    skin = "clay_knit"  # clay with matte wool; the child and the commander keep plain clay
     style = dict(hold="staff", cape=True, left="hip", low="hips", idle_len=3.6, lean=8, drive_knee=True, energy=0.8, stride=1.0,
                  stand={"+hips": (0.096, -0.149, 0.090), "+hips_r": (0, -16, 0), "+chest": (-7, 10, 0), "+neck": (3, 3, 0), "+head": (-2, 2, -5),
                         "arm_l": (0.72, -0.14, -0.43), "arm_l_p": (1, 0.28, -0.16),

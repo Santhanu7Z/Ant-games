@@ -153,9 +153,11 @@ func _check_hair_motion(t, pip: AntModel, verts: PackedVector3Array) -> void:
 			if clip != &"drive":
 				var to_head := bind * sk.get_bone_global_pose(hand) * sk.get_bone_global_rest(hand).affine_inverse()
 				for v in staff:
-					if crest.has_point(to_head * v):
-						clear = false
-						break
+					# The box is a quick filter: what counts is the distance to the hair itself.
+					var at := to_head * v
+					if crest.has_point(at):
+						for h in verts:
+							clear = clear and at.distance_to(h) > 0.03
 			for side in ["r", "l"]:
 				var a := bind * sk.get_bone_global_pose(sk.find_bone("ant1_" + side)).origin
 				var b := bind * sk.get_bone_global_pose(sk.find_bone("ant2_" + side)).origin
