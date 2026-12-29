@@ -17,7 +17,7 @@ const SKINS := {
 	"bone": {"thistle": true, "skin_scale": 1.35, "skin_rough": 0.63, "skin_bump": 0.15, "skin_cavity": 0.22, "skin_coat": 0.10, "skin_dust": Color(0.62, 0.55, 0.42, 0.30), "skin_sheen": Color(0.85, 0.74, 0.52, 0.30)},
 	"walnut": {"skin_scale": 1.6, "skin_rough": 0.40, "skin_bump": 0.6, "skin_cavity": 0.70, "skin_coat": 0.35, "skin_sheen": Color(0.75, 0.48, 0.26, 0.25)},
 	"yarn": {"felt": true, "skin_scale": 3.4, "skin_rough": 0.93, "skin_bump": 0.7, "skin_cavity": 0.65, "skin_coat": 0.0, "skin_sheen": Color(0.93, 0.59, 0.27, 0.45)},
-	"clay": {"skin_scale": 2.0, "gem": true, "skin_rough": 0.56, "skin_bump": 1.0, "skin_cavity": 0.40, "skin_coat": 0.0, "skin_dust": Color(0.42, 0.36, 0.31, 0.55), "skin_sheen": Color(0.52, 0.52, 0.62, 0.50)},
+	"clay": {"matte_wool": true, "skin_scale": 2.0, "gem": true, "skin_rough": 0.56, "skin_bump": 1.0, "skin_cavity": 0.40, "skin_coat": 0.0, "skin_dust": Color(0.42, 0.36, 0.31, 0.55), "skin_sheen": Color(0.52, 0.52, 0.62, 0.50)},
 }
 
 ## Skins that borrow another skin's detail texture.

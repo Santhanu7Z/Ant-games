@@ -21,6 +21,7 @@ var mood: StringName = &"neutral"
 var talking := false
 var focused := false ## no blinking, during a strike or a dodge
 var target: Variant = null
+var ground_speed := 0.0
 var step := 0.0 ## seconds to advance, fed by AntModel each frame
 var resting := 0.0 ## 1 closes the eyes (sleep, death)
 var rolling := false      ## a dodge roll is under way
@@ -60,7 +61,11 @@ func prepare(skeleton: Skeleton3D, data: Dictionary, mouth_mesh: MeshInstance3D)
 			if i + 1 < names.size():
 				tip = skeleton.get_bone_rest(_bones[names[i + 1]]).origin
 			links.append({"bone": bone, "tip": tip, "len": tip.length(), "pos": Vector3.ZERO, "old": Vector3.ZERO})
-		_chains.append({"links": links, "stiff": c.stiff, "drag": c.drag, "weight": c.weight, "flutter": c.get("flutter", 0.0), "phase": randf() * 9.0, "solid": c.get("solid", true)})
+		# Pip's two scarf tails trail behind the run; everybody else's cloth just swings.
+		var tail := 0
+		if data.get("skin", "") == "clay":
+			tail = -1 if names[0] == "tail1_1" else (1 if names[0] == "tail2_1" else 0)
+		_chains.append({"links": links, "tail": tail, "stiff": c.stiff, "drag": c.drag, "weight": c.weight, "flutter": c.get("flutter", 0.0), "phase": randf() * 9.0, "solid": c.get("solid", true)})
 	for b in data.get("balls", []):
 		_balls.append({"bone": _bones[b.bone], "at": Vector3(b.at[0], b.at[1], b.at[2]), "r": b.r})
 	_settle = true
@@ -212,6 +217,27 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 					if away.length_squared() < b[1] * b[1]:
 						p = b[0] + away.normalized() * b[1]
 				p = hinge + (p - hinge).normalized() * reach
+			if c.tail != 0:
+				# Bound every link in the runner's frame, independent of the
+				# previous link's swing. Positive Z trails the direction of travel.
+				var axes := xf.basis.orthonormalized()
+				var trail := axes.inverse() * (p - hinge) / reach
+				var pace := smoothstep(0.55, 2.0, ground_speed)
+				var u := float(n) / (links.size() - 1)
+				var wave := sin(_clock * 8.0 - u * 5.0 + c.phase)
+				# The short end fans out over
+				# the cape. The heavier end curls down beside it.
+				var long_end: bool = c.tail < 0
+				var outward := 2.9 * (1.0 - u) if long_end else 4.1 - 3.4 * u
+				var hang := Vector3(-outward, -0.48 - u if long_end else 0.38 - 1.6 * u, 0.24)
+				# Lift the short end over the longer, heavier one. Both move
+				# across the cape while the travelling wave reaches the torn tips.
+				var rise := 0.05 + 0.17 * cos(u * PI) if long_end else 0.72 - 0.36 * u
+				var stream := Vector3(-0.12 if long_end else 0.12, rise + wave * 0.13, 1.0)
+				trail = trail.lerp(hang.normalized().lerp(stream, pace), lerpf(0.76, 0.88, pace))
+				trail.z = maxf(trail.z, lerpf(0.02, 0.8, pace))
+				trail.y = minf(trail.y, 0.76 * trail.z)
+				p = hinge + axes * trail.normalized() * reach
 			l.pos = p
 			var basis_w := (xf.basis * joint.basis).orthonormalized()
 			var dir := (basis_w.inverse() * (p - hinge)).normalized()

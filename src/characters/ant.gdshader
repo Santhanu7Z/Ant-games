@@ -11,6 +11,7 @@ uniform sampler2D weave_map : filter_linear_mipmap_anisotropic, repeat_enable;
 // Small fleece tufts can have constant UVs. Anisotropic taps at zero gradients produce black patches on llvmpipe.
 uniform sampler2D yarn_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D bark_map : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool matte_wool = false;
 uniform float skin_scale = 2.0;
 uniform float skin_rough = 0.50;
 uniform float skin_bump = 1.0;
@@ -109,6 +110,7 @@ vec4 pick(int kind, vec2 uv) {
 
 void fragment() {
 	int kind = clamp(int(kind_wear), 0, 9);
+	bool wool = matte_wool && (kind == 6 || kind == 9);
 	float wear = clamp((fract(kind_wear) - 0.05) / 0.9, 0.0, 1.0);
 	float s = kind == 0 ? skin_scale : SCALE[kind];
 	vec4 d = vec4(0.5);
@@ -122,7 +124,7 @@ void fragment() {
 		if ((juniper || lacquer || ember || weaver || thistle) && kind == 1) {
 			d = all(equal(uv, vec2(0.0))) ? vec4(0.5) : textureLod(weave_map, uv, detail_lod(uv, textureSize(weave_map, 0)));
 		} else {
-			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv);
+			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv, wool ? 0.9 : 0.0);
 		}
 		// Cotangent frame from derivatives: no tangents needed.
 		vec2 ux = dFdx(uv), uy = dFdy(uv);
@@ -131,6 +133,12 @@ void fragment() {
 		vec2 n = d.xy * 2.0 - 1.0;
 		bend = (T * n.x - B * n.y) * m;
 		near = clamp(1.5 - length(fwidth(uv)) * 2.0, 0.0, 1.0);
+		if (wool) {
+			// Let the modelled plies carry the relief past the pixel limit.
+			float resolved = 1.0 - smoothstep(0.10, 0.45, length(fwidth(uv)));
+			bend *= 0.35 * resolved;
+			d.b = mix(0.5, d.b, resolved);
+		}
 	} else if (kind != 9 && !((juniper || thistle) && kind == 8)) {
 		// Triplanar in the rest pose; the slope is carried into view space by the surface's own motion.
 		vec3 n = normalize(rest_n);
@@ -213,6 +221,12 @@ void fragment() {
 	} else if (kind == 4) {
 		col = mix(col, col * vec3(2.1, 1.7, 1.5) + vec3(0.03, 0.035, 0.0), vein * 0.75);
 		BACKLIGHT = COLOR.rgb * vec3(1.5, 1.35, 0.7) * mix(1.0, 0.55, vein);
+	} else if (wool) {
+		// Keep the warm troughs in vertex AO without lighting each fibre like a rim.
+		ROUGHNESS = 0.97;
+		SPECULAR = 0.035;
+		RIM = 0.018 * ao;
+		BACKLIGHT = COLOR.rgb * ao * 0.028;
 	} else if (kind == 1 || kind == 6 || kind == 9) {
 		BACKLIGHT = COLOR.rgb * (kind == 9 ? 0.8 : 0.25);
 		if (felt && kind == 9) {

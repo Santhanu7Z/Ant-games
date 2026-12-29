@@ -20,7 +20,7 @@ func _shot(id: String) -> void:
 	root.scaling_3d_scale = 0.5
 	for i in 2:
 		await process_frame
-	root.scaling_3d_scale = 1.0
+	root.scaling_3d_scale = 1.3 if id.begins_with("pip_cloth_") else 1.0
 	for i in 2:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -43,6 +43,22 @@ func _look(at: Vector3, to: Vector3, fov: float = 55.0) -> void:
 	cam.fov = fov
 	cam.look_at_from_position(at, to)
 	cam.make_current()
+
+## The head must be wholly in frame: beak tip, both eyes and the crown.
+func _check_face(id: String) -> void:
+	# Camera coordinates use the stretched canvas. Measure margins in capture pixels.
+	var pixels := Vector2(root.size) / root.get_visible_rect().size
+	var inside := Rect2(Vector2(24, 24), Vector2(root.size) - Vector2(48, 48))
+	var tips: Array[Vector3] = []
+	for wing in race._pigeon._wings:
+		var box: AABB = (wing as MeshInstance3D).get_aabb()
+		for k in 8:
+			tips.append(wing.to_global(box.get_endpoint(k)))
+	var held := tips.filter(func(at): return Rect2(Vector2.ZERO, root.size).has_point(cam.unproject_position(at) * pixels)).size()
+	print("FRAME ", id, " wing box corners in frame ", held, "/", tips.size())
+	for local in [Vector3(0, 6.55, -15.4), Vector3(2.5, 8.2, -11.4), Vector3(-2.5, 8.2, -11.4), Vector3(0, 10.3, -11.0)]:
+		var on := cam.unproject_position(race._pigeon.to_global(local)) * pixels
+		print("FRAME ", id, " ", on.round(), " ", "ok" if inside.has_point(on) else "OUT")
 
 func run() -> void:
 	root.size = Vector2i(960, 540)
@@ -95,15 +111,27 @@ func run() -> void:
 	_pose_race(Course.LENGTH - 32.0)
 	race.sim.elapsed = 175.0
 	race.sim.ambush.step(race.sim)
-	race.sim.elapsed += 1.25
+	race.sim.elapsed += 0.60
 	race._show(1.0 / 60.0, true)
+	# Two steps of the flight, so the bird faces the way it is travelling.
+	race._pigeon.fly(0.55, race.drivers)
+	race._pigeon.fly(0.60, race.drivers)
 	var pip := race.drivers[0].global_position
 	var pigeon := race._pigeon.global_position
-	_look(pip - Course.tangent(Course.LENGTH - 32.0) * 23.0 + Course.normal(Course.LENGTH - 32.0) * 11.0 + Vector3.UP * 5.0, pip.lerp(pigeon, 0.52), 63.0)
+	var ahead := -race._pigeon.global_basis.z
+	ahead = Vector3(ahead.x, 0, ahead.z).normalized()
+	var beside := ahead.cross(Vector3.UP)
+	var focus := pigeon.lerp(pip, 0.40) + Vector3.UP * 5.0
+	_look(focus + ahead * 29.0 + beside * 42.0 + Vector3.UP * 13.0, focus, 65.0)
 	await _shot("pigeon_swoop")
-	# Full bird silhouette, still framed with the actual carts for true scale.
-	_look(pip - Course.tangent(Course.LENGTH - 32.0) * 58.0 + Course.normal(Course.LENGTH - 32.0) * 35.0 + Vector3.UP * 20.0, pip.lerp(pigeon, 0.70), 65.0)
+	_check_face("pigeon_swoop")
+	# Just before the flare, look across the upper surfaces of both wings.
+	race._pigeon.fly(0.79, race.drivers)
+	pigeon = race._pigeon.global_position
+	focus = pigeon + Vector3.UP * 4.0
+	_look(focus + ahead * 37.0 - beside * 18.0 + Vector3.UP * 18.0, focus, 60.0)
 	await _shot("pigeon_full")
+	_check_face("pigeon_full")
 	var over := GameOver.new()
 	root.add_child(over)
 	await _shot("game_over")
@@ -119,22 +147,32 @@ func _cloth_views() -> void:
 	var ant := Ant.new()
 	root.add_child(ant)
 	ant.position = Vector3(0, 0, 1.5)
-	# Low and to the left, so head and tuft stand against the pale house and the
-	# staff clears the scarf; the yard behind is let go soft.
+	ant.rotation.y = 0.34
+	# Use the yard's quality-2 supersampling for the fine wool and antennae.
+	root.size = Vector2i(1440, 810)
 	var soft := CameraAttributesPractical.new()
 	soft.dof_blur_far_enabled = true
-	soft.dof_blur_far_distance = 6.0
-	soft.dof_blur_far_transition = 6.0
-	soft.dof_blur_amount = 0.11
+	soft.dof_blur_far_distance = 4.2
+	soft.dof_blur_far_transition = 4.0
+	soft.dof_blur_amount = 0.15
+	soft.exposure_multiplier = 0.92
 	cam.attributes = soft
-	_look(Vector3(-0.7, 0.68, 4.7), Vector3(0.15, 1.12, 1.5), 40.0)
+	# Settle the springs under gravity before the first exposure.
+	ant.look_at_point(ant.to_global(Vector3(-1.35, 1.28, -3.0)))
+	RenderingServer.render_loop_enabled = false
+	for i in 24:
+		await process_frame
+	RenderingServer.render_loop_enabled = true
+	_look(ant.to_global(Vector3(-0.62, 1.12, -3.64)), ant.to_global(Vector3(0.02, 1.0, 0.0)), 39.0)
 	await _shot("pip_cloth_idle")
 	if wanted.is_empty() or "pip_cloth_run" in wanted:
+		ant.look_at_point(ant.to_global(Vector3(-1.0, 1.45, -6.0)))
+		ant.set_expression(&"determined")
 		ant.set_locomotion(2.6)
 		RenderingServer.render_loop_enabled = false
-		for i in 30:
-			ant.position.z -= 2.6 / 30.0
+		for i in 24:
+			ant.position -= ant.basis.z * 2.6 * ant.get_process_delta_time()
 			await process_frame
 		RenderingServer.render_loop_enabled = true
-		_look(ant.position + Vector3(-0.7, 0.85, 3.4), ant.position + Vector3(0.1, 1.08, 0.0), 42.0)
+		_look(ant.to_global(Vector3(-2.46, 1.02, -2.48)), ant.to_global(Vector3(0, 0.90, -0.06)), 37.0)
 		await _shot("pip_cloth_run")

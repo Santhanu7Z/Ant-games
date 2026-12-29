@@ -1227,16 +1227,16 @@
      "tail1_4",
      "tail1_5"
     ],
-    "drag": 3.2,
-    "flutter": 6.0,
+    "drag": 5.2,
+    "flutter": 3.6,
     "solid": true,
-    "stiff": 6.0,
+    "stiff": 7.0,
     "tip": [
-     -0.0155,
-     -0.1328,
-     0.0007
+     -0.026,
+     -0.1397,
+     -0.0077
     ],
-    "weight": 9.0
+    "weight": 10.0
    },
    {
     "bones": [
@@ -1245,16 +1245,16 @@
      "tail2_3",
      "tail2_4"
     ],
-    "drag": 3.2,
-    "flutter": 6.0,
+    "drag": 5.2,
+    "flutter": 3.6,
     "solid": true,
-    "stiff": 6.0,
+    "stiff": 7.0,
     "tip": [
-     0.0354,
-     -0.0884,
-     0.0055
+     -0.0145,
+     -0.0817,
+     0.0224
     ],
-    "weight": 9.0
+    "weight": 10.0
    },
    {
     "bones": [
@@ -1263,16 +1263,16 @@
      "cape3",
      "cape4"
     ],
-    "drag": 3.0,
-    "flutter": 1.6,
+    "drag": 5.6,
+    "flutter": 1.3,
     "solid": true,
-    "stiff": 5.0,
+    "stiff": 9.0,
     "tip": [
      -0.0067,
      -0.1438,
      -0.0133
     ],
-    "weight": 7.0
+    "weight": 10.0
    }
   ],
   "cock": 0.01,
@@ -1280,7 +1280,7 @@
    "dn": -0.2492,
    "r": 0.15,
    "side": 0.5547,
-   "slant": 0.24,
+   "slant": 0.18,
    "up": 0.3111
   },
   "eye_height": 0.1565,
@@ -1288,8 +1288,8 @@
   "eye_yaw": 0.3955,
   "height": 1.472,
   "hold": "staff",
-  "iris": 0.0405,
-  "lid": 0.1,
+  "iris": 0.044,
+  "lid": 0.08,
   "lid_travel": 0.5604,
   "light": {
    "at": [
@@ -1322,14 +1322,14 @@
    ]
   },
   "skin": "clay",
-  "slant": 0.1,
+  "slant": 0.08,
   "stride": [
    1.0916,
    2.0607,
    2.6177
   ],
   "tempo": 1.0,
-  "tris": 91495
+  "tris": 111535
  },
  "queen": {
   "balls": [

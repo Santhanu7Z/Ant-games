@@ -159,6 +159,11 @@ class Clips:
 
     def _gait(self, u, L, duty, bob, lift, lean, swing, run):
         y, p = self.y, self.base(stand=False)
+        driving = run and y.get("drive_knee", False)
+        if driving:
+            lean += 21 * run if run < 1 else 11
+            lift *= 1.32
+            swing *= 1.18
         L *= y["stride"]
         for s, off in (("_r", 0.0), ("_l", 0.5)):
             k = (u + off) % 1.0
@@ -192,7 +197,13 @@ class Clips:
                 if y["hold"] == "staff":
                     # Staff clears the ground and rocks with the step.
                     p.update(arm_r=(0.92, 0.10 + 0.03 * ph, 0.02 - 0.12 * a * sw), arm_r_c=0.75, arm_r_f=(-0.55, 0.06 + 0.10 * a * sw, -0.80), arm_r_n=(-0.80, -0.02, 0.55))
-                    if run:
+                    if driving:
+                        # Extend the staff arm beyond the cheek and lead with the fork.
+                        # Hold its pitch in the runner's frame through chest rotation.
+                        p.update(arm_r=(0.59, -0.12 + 0.08 * ph, -0.78 + 0.05 * a),
+                                 arm_r_c=0.48, arm_r_f=(-0.84, -0.50, 0.12),
+                                 arm_r_n=(-0.36, 0.73, 0.58))
+                    elif run:
                         # At speed the staff is levelled so its foot clears the ground.
                         for key in ("arm_r_f", "arm_r_n"):
                             p[key] = tuple(rot((1, 0, 0), -0.62 * run) @ np.asarray(p[key]))
@@ -210,12 +221,22 @@ class Clips:
             if y.get("cape") and s == "_l":
                 p["arm_l"] = (0.16, -0.62 + 0.14 * run + 0.05 * f, -0.52 - 0.10 * run - 0.12 * f)
                 p["arm_l_p"] = (0.25, -1.0, -0.15)
+            if driving and s == "_l":
+                p["arm_l"] = (0.77, -0.12 + 0.16 * f, -0.23 - 0.15 * f)
+                p["arm_l_p"] = (0.82, -0.55, 0.20)
             p["grip" + s] = 0.45 + 0.4 * run
         for s, k in (("_r", 1), ("_l", -1)):
             f = k * c * sw
             if run:
                 p["low" + s] = (0.40, -0.30 + 0.10 * f, -0.42 - 0.38 * f)
+                if driving:
+                    # Stagger the lower fists below the upper elbows.
+                    p["low" + s] = (0.42, -0.49 + 0.10 * f, -0.50 - 0.12 * f)
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.2, 0.1, -1), (-1, 0, 0), (0.7, -0.5, 1)
+                if driving and s == "_l":
+                    p["low_l"] = (0.78, -0.52 + 0.10 * f, 0.34)
+                    p["low_l_f"] = (0.86, -0.26, 0.36)
+                    p["low_l_p"] = (0.8, -0.65, 0.35)
             else:
                 p["low" + s] = (0.36, -0.62, -0.28 - 0.36 * f)
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.1, -0.7, -0.6), (-1, 0, 0), (0.8, -0.1, 0.9)

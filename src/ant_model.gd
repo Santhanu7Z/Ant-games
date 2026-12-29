@@ -126,6 +126,7 @@ func _process(delta: float) -> void:
 func set_locomotion(speed_value: float, grounded: bool = true) -> void:
 	if _blend:
 		_blend.speed = speed_value
+		_life.ground_speed = speed_value
 		_blend.grounded = grounded
 
 ## Gesture: idle, talk, wave, point, cheer, attack, hurt, fall, carry, sit, mourn, celebrate, drive.
