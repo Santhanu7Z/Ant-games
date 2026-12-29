@@ -1,13 +1,13 @@
 # vehicle-engineer
 
 ## 29 December · Claude · Pigeon and vehicles round 4
-**Not finished: a full blind PASS on every item has not been reached.** Every round below used a new `visual-judge` that saw no earlier scores. 8 on every criterion is a pass. "7/8" means as rendered / with the wider garden (hedges, fence, lawn, planters) set aside.
+**Pigeon and Round 4 closed by the owner, 29 Dec 2026.** Not every item has a blind PASS: bottle cap and honeycomb passed in round 18; Onyx's cart, Ember's cart, the pigeon, the pencil and the maple key are approved by the owner; the race view is left as it is and has not passed. Every round below used a new `visual-judge` that saw no earlier scores. 8 on every criterion is a pass. "7/8" means as rendered / with the wider garden (hedges, fence, lawn, planters) set aside.
 
 **Owner's exception:** an item whose only faults are in the garden team's scenery counts as a PASS. The real score is still shown.
 
 **Second exception (owner, 29 Dec 2026):** the race view is left as it is for now. If the only fault left on the chase set is that it feels parked, or shows only one rival nearby, it counts as a PASS, with the real score still shown. Do not change rival pace or spacing for this.
 
-**Approved by the owner (29 Dec 2026), at `4a58a28`:** Onyx's cart, Ember's cart and the pigeon. This is the owner's approval, not a judge PASS; the judges' scores stay in the tables. Do not rework them unless the owner asks.
+**Approved by the owner (29 Dec 2026), at `4a58a28`:** Onyx's cart, Ember's cart and the pigeon. This is the owner's approval, not a judge PASS; the judges' scores stay in the tables. Do not rework them unless the owner asks. The pencil and maple key were approved the same way at `479d7eb`.
 
 **Judges disagree with each other.** Unchanged work moved 1 or 2 points between rounds, and items that passed later failed almost untouched. Read the trend, not one round.
 
