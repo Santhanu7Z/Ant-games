@@ -121,6 +121,9 @@ func _ready() -> void:
 	staff.name = "Staff"
 	staff.body = self
 	add_child(staff)
+	var pose := Staff.StaffPose.new()
+	pose.staff = staff
+	visual.skeleton.add_child(pose)
 	staff.exhausted.connect(_on_exhausted)
 	landed.connect(_on_landed)
 	pivot = FollowCamera.new()
@@ -243,7 +246,7 @@ func _halt() -> void:
 	_flick_ready = false  # a stick still held over must be released first
 	if pivot:
 		pivot.cancel_recenter()
-	if staff and staff.act == Staff.Act.CHARGE:
+	if staff and staff.act in [Staff.Act.CHARGE, Staff.Act.BRACE]:
 		staff.clear()  # or the held blow would loose itself mid-conversation
 
 ## The creature combat turns toward: the locked one, else the nearest hunter close by.
@@ -272,7 +275,10 @@ func push(impulse: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	_winded_wait = maxf(0.0, _winded_wait - delta)
+	var heavy_pressed := can_move and Input.is_action_just_pressed(&"heavy")
 	if _hold > 0.0:  # hit-stop: the body waits, the camera does not
+		if heavy_pressed and staff.act == Staff.Act.SWING:
+			staff.heavy()  # keep the follow-up through hit-stop, like Light
 		_hold -= delta
 		if _hold <= 0.0:
 			visual.process_mode = Node.PROCESS_MODE_INHERIT
@@ -284,7 +290,13 @@ func _physics_process(delta: float) -> void:
 			_flick()
 			look.x = 0.0  # sideways belongs to target switching while locked
 		_look(look * look.length() * Vector2(stick_sensitivity, stick_sensitivity * 0.7) * delta)
-	staff.tick(delta, can_move and Input.is_action_pressed(&"attack"))
+	# Trigger motion sends repeated events. Only a fresh crossing plants the fork.
+	if can_move:
+		if Input.is_action_just_pressed(&"brace"):
+			staff.brace()
+		elif heavy_pressed:
+			staff.heavy()
+	staff.tick(delta, can_move and Input.is_action_pressed(&"attack"), can_move and Input.is_action_pressed(&"heavy"))
 	_move(delta)
 	_animate(delta)
 	_recover(delta)
@@ -355,7 +367,7 @@ func _move(delta: float) -> void:
 		if _jumping and absf(velocity.y) < APEX_SPEED and Input.is_action_pressed(&"jump"):
 			pull = gravity * APEX_PULL  # the same going over as coming down
 		velocity.y -= pull * delta
-	else:
+	elif velocity.y <= 0.0:
 		velocity.y = 0.0
 	if _buffered > 0.0 and _coyote > 0.0 and can_move and not cart_attached and staff.mobility() >= 1.0:
 		_buffered = 0.0
@@ -533,7 +545,17 @@ func spend_stamina(amount: float) -> void:
 
 ## Light swing; keep the button held afterwards to charge a heavy one.
 func attack() -> bool:
-	return can_move and staff.press()
+	return can_move and staff.press(sprinting and is_on_floor())
+
+func spring_off(impulse: Vector3, lift: float) -> void:
+	push(impulse)
+	velocity.y = lift
+	_jumping = true
+	_buffered = 0.0
+	_coyote = 0.0
+
+func intercept_staff(attacker: Node3D) -> bool:
+	return can_move and staff.intercept(attacker)
 
 func dodge(steer: Variant = null) -> bool:
 	return can_move and is_on_floor() and staff.dodge(steer)

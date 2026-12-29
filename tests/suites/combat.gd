@@ -36,6 +36,8 @@ func run(suite, scene_tree) -> void:
 	_progression()
 	_senses()
 	await _staff()
+	await _fork_moves()
+	await _plant_windows()
 	await _cancel_lunge()
 	await _rolls()
 	await _roll_attack()
@@ -937,3 +939,161 @@ func _older_contract() -> void:
 	await tree.process_frame
 	beast.free()
 	dummy.free()
+
+func _two_lights(pip) -> void:
+	pip.attack()
+	pip.staff.tick(0.22, false)
+	pip.attack()
+	pip.staff.tick(0.15, false)
+
+func _fork_moves() -> void:
+	var pip = await _ready_pip(0)
+	var staff = pip.staff
+	for action in [&"heavy", &"brace"]:
+		var events := InputMap.action_get_events(action)
+		t.check(events.any(func(e): return e is InputEventKey) and events.any(func(e): return e is InputEventJoypadMotion), "%s has key and trigger inputs" % action)
+	staff.heavy()
+	staff.tick(0.6, false, true)
+	staff.tick(0.01, false)
+	t.check(staff._swing == Staff.THRUST, "holding heavy cannot bypass level two")
+	pip.apply_xp(40)
+	pip.reset_vitals()
+	staff.heavy()
+	staff.tick(0.56, false, true)
+	staff.tick(0.01, false)
+	t.check(staff.act == Staff.Act.HEAVY, "direct heavy charges at level two")
+	pip.reset_vitals()
+	pip.attack()
+	staff.tick(0.2, false)
+	staff.heavy()
+	staff.tick(0.17, false)
+	t.check(staff._swing == Staff.VAULT and staff.step == 0, "L H buffers the vault and closes the string")
+	await _wait(0.29)
+	t.check(pip.position.y > 0.05 and pip.velocity.z > 0, "vault springs up and away in physics")
+	pip.free()
+	for delay in [0.44, 0.46, 0.56, 0.91]:
+		pip = await _ready_pip()
+		staff = pip.staff
+		_two_lights(pip)
+		staff.tick(minf(delay, 0.55), false)
+		if delay > 0.55:
+			staff.tick(delay - 0.55, false)
+		pip.attack()
+		staff.tick(0.02, false)
+		var expected: Dictionary = Staff.COMBO[2] if delay < Staff.DELAY else (Staff.FLARE if delay < 0.9 else Staff.COMBO[0])
+		t.check(staff._swing == expected, "third press at %.2f chooses by input time" % delay)
+		pip.free()
+	for flare in [false, true]:
+		pip = await _ready_pip()
+		staff = pip.staff
+		_two_lights(pip)
+		staff.tick(0.46 if flare else 0.2, false)
+		if flare:
+			pip.attack()
+		else:
+			staff.heavy()
+		staff.tick(0.16, false)
+		var left := _creature(&"spider", FIELD + Vector3.LEFT * 2, null)
+		var right := _creature(&"spider", FIELD + Vector3.RIGHT * 2, null)
+		var rear := _creature(&"spider", FIELD + BACK * 2, null)
+		staff.tick(0.28, false)
+		t.check(left.state == Hazard.State.STAGGER and right.state == Hazard.State.STAGGER, "both flanks stagger in %s" % ("flare" if flare else "trip"))
+		t.check((rear.state == Hazard.State.STAGGER) == flare, "only the delayed spin covers the rear")
+		for node in [left, right, rear, pip]:
+			node.free()
+	pip = await _ready_pip()
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await _wait(0.1)
+	var start: Vector3 = pip.position
+	var far := _creature(&"spider", start + AHEAD * 3.4, null)
+	far.set_physics_process(false)
+	pip.attack()
+	Input.action_release(&"sprint")
+	Input.action_release(&"move_forward")
+	await _wait(0.24)
+	t.check(pip.staff._swing == Staff.LUNGE and start.z - pip.position.z > 0.85 and far.health < far.max_health, "running poke closes a real gap before impact")
+	far.free()
+	pip.free()
+	for contact in [false, true]:
+		pip = _pip(FIELD + Vector3.UP * 1.4)
+		var shell := _creature(&"spider", FIELD + AHEAD * (1.05 if contact else 1.9), null)
+		shell.set_physics_process(false)
+		pip.staff.heavy()
+		await _wait(0.15)
+		t.check((pip.velocity.y > 0) == contact and (shell.health < shell.max_health) == contact, "plunge lift requires contact beneath the fork, contact=%s" % contact)
+		shell.free()
+		pip.free()
+
+	pip = await _ready_pip()
+	var spider := _dummy(FIELD + AHEAD * 1.08, FIELD)
+	Input.action_press(&"jump")
+	pip._buffered = Player.JUMP_BUFFER
+	await _wait(0.4)
+	Input.action_press(&"heavy")
+	await _wait(0.18)
+	Input.action_release(&"heavy")
+	Input.action_release(&"jump")
+	t.check(pip.velocity.y > 2.5 and spider.health < spider.max_health, "a normal held jump reaches pogo height with Heavy")
+	spider.free()
+	pip.free()
+
+func _plant_windows() -> void:
+	for age in [0.0, 0.13, 0.131, 0.43]:
+		var pip = await _ready_pip()
+		var beast := _creature(&"scorpion", FIELD + AHEAD * 1.8, pip)
+		beast._heading = BACK
+		beast._enter(Hazard.State.STRIKE)
+		beast._poise = 10.0
+		t.check(pip.staff.brace() and not pip.staff.brace(), "a fresh plant cannot be refreshed")
+		pip.staff.tick(age, false)
+		beast.clock = beast.data.impact
+		beast._strike()
+		var clean: bool = age <= Staff.DEFLECT
+		t.check((beast.state == Hazard.State.STAGGER) == clean and beast.health == beast.max_health, "deflect boundary %.3f is non-damaging" % age)
+		t.check((pip.health == pip.max_health) == (age < Staff.PLANT), "brace expiry at %.3f" % age)
+		if clean:
+			t.check(beast._poise == 0.0 and beast._stagger_for == Hazard.BROKEN_STAGGER, "catch resets poise for a full break")
+		elif age < Staff.PLANT:
+			t.check(pip.stamina == pip.max_stamina - 22 and pip._push.z > 0, "early guard pays for recoil")
+		beast.free()
+		pip.free()
+	var tired = await _ready_pip()
+	tired.stamina = 7.0
+	t.check(not tired.staff.brace(), "exhaustion refuses a plant")
+	tired.stamina = 10.0
+	tired.staff.brace()
+	tired.staff.tick(0.2, false)
+	var attacker := _creature(&"spider", FIELD + AHEAD * 1.7, tired)
+	attacker._heading = BACK
+	attacker._connect()
+	t.check(tired.health < tired.max_health, "an early catch cannot absorb a blow without recoil stamina")
+	attacker.free()
+	tired.free()
+	var guard = await _ready_pip()
+	guard.staff.brace()
+	var foe := _creature(&"spider", FIELD + AHEAD * 5, guard)
+	foe._heading = BACK
+	foe._connect()
+	t.check(guard.staff.act == Staff.Act.BRACE, "an out-of-range strike does not consume brace")
+	foe.position = FIELD + BACK * 1.6
+	foe._heading = AHEAD
+	foe._connect()
+	t.check(guard.health < guard.max_health, "a rear strike bypasses the fork")
+	foe.free()
+	guard.free()
+	# Drive the actual windup, committed advance and impact with the input map.
+	for species in Species.DATA:
+		var pip = await _ready_pip()
+		var beast := _creature(species, FIELD + AHEAD * 1.8, pip)
+		beast._heading = BACK
+		beast.awareness = 1.0
+		beast._enter(Hazard.State.WINDUP)
+		await _until(func(): return beast._told, 1.2)
+		await _wait(0.32)
+		Input.action_press(&"brace")
+		await _wait(0.21)
+		Input.action_release(&"brace")
+		t.check(beast.state == Hazard.State.STAGGER and pip.health == pip.max_health and beast.health == beast.max_health, "%s tell into LT breaks stance without harm" % species)
+		beast.free()
+		pip.free()
