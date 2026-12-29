@@ -28,7 +28,7 @@ const LINES = [
 ]
 ## Canopy clover: model, x, z, yaw, scale
 const CANOPY = [
-	["clover_rim_a", -4.45, 2.95, 1.06, 0.89], ["clover_giant_c", -5.5, 0.6, -0.35, 0.92], ["clover_giant_b", -5.0, 4.4, -0.2, 0.95],
+	["clover_rim_a", -4.05, 4.24, 1.06, 0.89], ["clover_giant_c", -4.15, 5.15, -0.35, 0.80], ["clover_giant_b", -4.85, 6.25, -0.2, 0.95],
 	["clover_rim_a", 5.0, 2.6, 3.86, 1.04], ["clover_rim", 4.7, 0.3, 2.8, 0.85], ["clover_giant_c", 5.9, 1.3, 2.9, 0.9],
 	["clover_giant_c", -16.4, 0.6, 0.9, 0.95], ["clover_giant_c", -6.25, -7.35, 1.35, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
 ]
@@ -164,7 +164,7 @@ func _nest_light() -> void:
 	if kit.quality > 0:
 		# Cool light from the paired caps grazes the board edges.
 		for side in [-1.0, 1.0]:
-			_light(m * Vector3(2.32, 0.60, side), Color("#57bfdf"), 1.94, 3.45)
+			_light(m * Vector3(2.32, 0.60, side), Color("#57bfdf"), 2.55, 3.85)
 		_spores(m * Transform3D(Basis.IDENTITY, Vector3(1.2, 1.1, 0)))
 
 func _spores(at: Transform3D, sawdust := false) -> void:

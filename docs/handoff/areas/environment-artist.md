@@ -376,3 +376,16 @@ approved Pip and the written guides. Character criteria inapplicable.
 
 Home alone cleared. Left needs an open sightline past the stems and a stronger
 lead to the bridge. 54 checks passed without script errors. Scale passed 212 models.
+
+### Side approach and Home — independent PASS, iteration 71
+Clustered the tall clover away from the bridge sightline, carried the teal light
+onto the planks and opened a worn approach with crumb plates and smaller intact
+moss cushions. Both cameras unchanged. Godot 4.3 Forward+ quality 2, 1280×720.
+Independent review against the guides and approved Pip. Character criteria N/A.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Left PASS|8|8|8|8|8|8|8|8|9|8|
+|Home PASS|8|8|8|8|8|8|8|8|9|8|
+
+54 checks passed without script errors. Scale passed 212 models.

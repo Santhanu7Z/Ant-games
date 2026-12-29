@@ -63,7 +63,15 @@ func _pose(p: Vector2, size: float, squash: float = 0.0, tilt: float = 0.06, hug
 		up = Vector3(kit.height(p.x - e, p.y) - kit.height(p.x + e, p.y), e * 2.0, kit.height(p.x, p.y - e) - kit.height(p.x, p.y + e)).normalized()
 		up = Vector3.UP.lerp(up, hug).normalized()
 	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-tilt, tilt))
+	if hug < 1.0 and p.x < -1.0 and p.x > -8.0:
+		size *= lerpf(0.09, 1.0, _bridge_verge(p))
 	return Transform3D(b * Basis.from_scale(Vector3(size, size * (1.0 + rng.randf_range(-squash, squash)), size)), Vector3(p.x, kit.height(p.x, p.y), p.y))  # scale-ok: plants and stones vary
+
+# Narrow worn approach from the Commons verge to the bridge.
+# Keep scatter draws unchanged outside the approach (see ground.gdshader).
+func _bridge_verge(p: Vector2) -> float:
+	var nearest := Geometry2D.get_closest_point_to_segment(p, Vector2(-2.1, 0.9), Vector2(-6.5, -3.65))
+	return smoothstep(0.34, 1.15, p.distance_to(nearest))
 
 func _carpet() -> void:
 	## Ankle-high cover, dense but only drawn nearby.
@@ -274,7 +282,15 @@ func _near_ground() -> void:
 				var bed := _pose(p, rng.randf_range(0.85, 1.25), 0.25, 0.03, 1.0)
 				# Keep the last fringe low where traffic breaks the cushions into islands.
 				bed.basis.y *= lerpf(0.32, 1.0, smoothstep(0.42, 0.84, cover))
-				mats.add(mat, bed, _tint(0.9))
+				var tint := _tint(0.9)
+				var edge := _bridge_verge(p)
+				if edge < 0.23:
+					bed.basis.y *= 0.25
+					bed.origin.y -= 0.008
+					earth.add(kit.mesh(&"rocks", "plates_a" if near.r < 0.5 else "plates_b"), bed, tint)
+					continue
+				bed.basis = bed.basis.scaled(Vector3.ONE * edge) # scale-ok: smaller intact moss cushions beside the bridge
+				mats.add(mat, bed, tint)
 				# Fine shoots break the grazing silhouette where the moss meets
 				# the trail. Reuse the bed orientation without changing the RNG.
 				if cover > 0.48 and near.b > 0.38 and bare > -0.84:
