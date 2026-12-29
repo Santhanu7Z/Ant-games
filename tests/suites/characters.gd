@@ -118,10 +118,10 @@ func _check_tuft(t, tree: SceneTree) -> void:
 		t.check(bounds.end.y > pip.height + 0.06 and bounds.end.y < tip.y - 0.04, "hair clears the shell and stays below the antenna tips")
 		var verts: PackedVector3Array = tuft.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		_check_hair_motion(t, pip, verts)
-	# Moss's own hair is his side whiskers, which stay below the crown.
+	# Moss has his own swept crest and cheek whiskers in one mesh, never Pip's standing tuft.
 	var scout := _spawn(tree, "moss") as AntModel
-	var whiskers := scout.find_child("Hair", true, false) as MeshInstance3D
-	t.check(whiskers != null and whiskers.mesh.get_aabb().end.y < scout.height - 0.1, "Moss wears whiskers, not Pip's tuft")
+	var whiskers := scout.find_child("Whiskers", true, false) as MeshInstance3D
+	t.check(scout.find_child("Hair", true, false) == null and whiskers != null and whiskers.mesh.get_aabb().end.y < scout.height + 0.16, "Moss wears his own crest and whiskers, not Pip's tuft")
 	scout.free()
 	for role in ["ember", "juniper"]:
 		var ant := _spawn(tree, role) as AntModel

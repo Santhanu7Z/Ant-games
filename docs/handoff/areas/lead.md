@@ -1,5 +1,12 @@
 # Lead
 
+## 29 December · Claude · Owner's evening commits merged
+**DONE** — By the owner's word: `astra/combat-moveset` 1e0ba85 (forked staff: heavy, brace, plunge, sprint poke; `docs/COMBAT_DESIGN.md`), `agent/environment-artist` f985f97 (windmill, seed lanterns, open trail to the nest bridge; judge PASS for Home and Left), `agent/character-artist` 29f3b7b (Moss finished).
+- Heavy (V, right click, RT) and block (X, LT) are now in the pause menu and settings. Exploration runs with L3 instead of RT.
+- The Moss check in the character suite describes his new crest, now in the `Whiskers` mesh.
+
+**NEXT STEP** — The owner's feel for the 130 ms catch and the delayed third strike.
+
 ## 29 December · Claude · The owner's playtest faults
 **DONE**
 - The owner's interface bundle (415d118) is merged. No judge PASS; merged because the owner asked.
