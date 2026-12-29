@@ -197,7 +197,7 @@ func _stones() -> void:
 				rock.add(kit.mesh(&"rocks", item), pose, tint)
 	# Fallen leaves placed by hand where the first path needs a shape to lead the eye.
 	for l in Layout.BIG_LEAVES:
-		var shape: Mesh = kit.mesh(&"rocks", l[0])
+		var shape: Mesh = kit.mesh(&"commons", &"curl") if l[0] == "leaf_dry_a" else kit.mesh(&"rocks", l[0])
 		var pose := _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0)
 		# Seat the curled underside against the terrain after applying its tilt.
 		# Use the same pose for the visible leaf and the walkable surface.
@@ -211,7 +211,7 @@ func _stones() -> void:
 				var point := pose * vertex
 				clearance = minf(clearance, point.y - kit.height(point.x, point.z))
 		if is_finite(clearance):
-			pose.origin.y -= clearance + 0.034
+			pose.origin.y -= clearance + 0.008
 		rock.add(shape, pose, Color.WHITE)
 		var leaf := shape.create_trimesh_shape()
 		leaf.backface_collision = true
@@ -277,7 +277,7 @@ func _near_ground() -> void:
 				mats.add(mat, bed, _tint(0.9))
 				# Fine shoots break the grazing silhouette where the moss meets
 				# the trail. Reuse the bed orientation without changing the RNG.
-				if cover > 0.56 and near.b > 0.44 and bare > -0.65:
+				if cover > 0.48 and near.b > 0.38 and bare > -0.84:
 					var tuft := bed
 					tuft.basis = bed.basis * Basis.from_scale(Vector3.ONE * lerpf(0.13, 0.28, near.g)) # scale-ok: new shoots
 					mats.add(_m("grass_c"), tuft, Color(0.88, 0.93, 0.81))
@@ -296,7 +296,7 @@ func _near_ground() -> void:
 				var worn := (1.0 - smoothstep(0.08, 0.69, lane)) * (1.0 - smoothstep(0.35, 0.75, broad.b))
 				pose.basis.y *= lerpf(0.18, 0.55, press) * (1.0 - 0.91 * worn)
 				pose.origin.y -= lerpf(0.008, 0.009, press) + 0.014 * worn
-				if near.b > 0.48 and worn < 0.25 and not Layout.on_course(p):
+				if near.b > 0.48 and (absf(p.x) > 1.65 or absf(p.y) > 10.0) and worn < 0.25 and not Layout.on_course(p):
 					var chips := pose
 					chips.origin.y += 0.009
 					chips.basis.y *= 2.2

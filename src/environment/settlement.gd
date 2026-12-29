@@ -28,9 +28,9 @@ const LINES = [
 ]
 ## Canopy clover: model, x, z, yaw, scale
 const CANOPY = [
-	["clover_giant_a", -4.6, 2.2, 1.06, 0.89], ["clover_giant_c", -5.5, 0.6, -0.35, 0.92], ["clover_giant_b", -5.0, 4.4, -0.2, 0.95],
-	["clover_giant_a", 5.0, 2.6, 3.86, 1.04], ["clover_rim", 4.7, 0.3, 2.8, 0.85], ["clover_giant_c", 5.9, 1.3, 2.9, 0.9],
-	["clover_giant_c", -16.4, 0.6, 0.9, 0.95], ["clover_giant_c", -6.6, -7.8, 0.6, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
+	["clover_rim_a", -4.45, 2.95, 1.06, 0.89], ["clover_giant_c", -5.5, 0.6, -0.35, 0.92], ["clover_giant_b", -5.0, 4.4, -0.2, 0.95],
+	["clover_rim_a", 5.0, 2.6, 3.86, 1.04], ["clover_rim", 4.7, 0.3, 2.8, 0.85], ["clover_giant_c", 5.9, 1.3, 2.9, 0.9],
+	["clover_giant_c", -16.4, 0.6, 0.9, 0.95], ["clover_giant_c", -6.25, -7.35, 1.35, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
 const GOBOS = [
@@ -41,9 +41,23 @@ const GOBOS = [
 	[27.0, -13.0, 10.0, 0.9, 1.1], [1.0, 12.5, 9.0, 1.2, 1.0],
 ]
 var kit
+var sails: MeshInstance3D
+
+func _process(delta: float) -> void:
+	sails.rotate_object_local(Vector3.BACK, delta * 0.36)
+
+func _windmill() -> void:
+	# The thread spool stands on the verge, outside both crossing paths.
+	var base: Transform3D = kit.at(-4.55, -9.3, 0.38, 1.0, kit.height(-4.55, -9.3))
+	kit.place(self, kit.mesh(&"commons", &"tower"), base, 90.0)
+	kit.pillar(self, -4.55, -9.3, 0.59, 1.56)
+	kit.pillar(self, -4.55, -9.3, 0.14, 5.2)
+	sails = kit.place(self, kit.mesh(&"commons", &"sails"), base.translated_local(Vector3(0, 4.8, 0.6)), 90.0)
+
 
 func _ready() -> void:
 	name = "Settlement"
+	_windmill()
 	for p in PIECES:
 		var piece: MeshInstance3D = kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
 		if p[0] in ["workshop", "nest"]:
@@ -66,7 +80,7 @@ func _ready() -> void:
 		kit.place(self, kit.mesh(&"commons", &"garland"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 15.8, 1, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
 	var clover_shapes := {}
 	for c in CANOPY:
-		var mesh: Mesh = kit.mesh(&"commons" if c[0] == "clover_rim" else &"foliage", c[0])
+		var mesh: Mesh = kit.mesh(&"commons" if c[0].begins_with("clover_rim") else &"foliage", c[0])
 		var pose: Transform3D = kit.at(c[1], c[2], c[3], c[4], kit.height(c[1], c[2]))
 		kit.place(self, mesh, pose, 160.0).lod_bias = 8.0
 		if not clover_shapes.has(c[0]):
@@ -146,7 +160,7 @@ func _nest_light() -> void:
 	if kit.quality > 0:
 		_light(m * Vector3(-1.65, 0.7, -0.65), Color("#448eb9"), 1.15, 2.35)
 	_light(m * Vector3(2.0, 0.7, -0.5), Color("#39b9d3"), 2.4, 3.25)
-	_light(m * Vector3(3.3, 2.2, 0.75), Color("#ffa044"), 1.4, 4.0)
+	_light(m * Vector3(3.3, 2.2, 0.75), Color("#ffa044"), 2.05, 4.4)
 	if kit.quality > 0:
 		# Cool light from the paired caps grazes the board edges.
 		for side in [-1.0, 1.0]:

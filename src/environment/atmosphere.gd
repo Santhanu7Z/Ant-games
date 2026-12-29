@@ -231,7 +231,15 @@ static func mote(size: float, tint: Color, energy: float) -> QuadMesh:
 func _add_shafts() -> void:
 	## Beams through the canopy that land on the path in front of the Clover Commons sign.
 	var quad := QuadMesh.new()
-	quad.material = kit.shader("shaft", {"noise_tex": kit.texture("noise")})
+	quad.material = kit.shader("shaft", {"noise_tex": kit.texture("noise"), "strength": 0.32})
+	var gap := SpotLight3D.new()
+	add_child(gap)
+	var target := Vector3(0.55, 0.0, -8.4)
+	gap.look_at_from_position(target + SUN_TOWARD * 7.0, target)
+	gap.spot_range = 10.5
+	gap.spot_angle = 12.0
+	gap.light_color = Color("#ffde93")
+	gap.light_energy = 38.0
 	var axis := SUN_TOWARD.normalized()
 	for b in [[Vector2(1.1, -8.4), 2.6, 13.0], [Vector2(-0.6, -9.8), 1.5, 12.0], [Vector2(2.7, -10.6), 1.7, 14.0], [Vector2(-9.2, -4.6), 1.8, 10.0]]:
 		var across := axis.cross(Vector3.UP).normalized()

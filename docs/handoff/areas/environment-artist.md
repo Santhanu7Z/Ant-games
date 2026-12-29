@@ -361,3 +361,18 @@ script errors, 208 models passed scale. Independent review with Pip and style gu
 
 Next move the centre pod off the road axis, establish a landmark beyond it,
 soften grit and sculpt curled litter. Check the daylight gap under the nest arch.
+
+### S1 Home — independent PASS, iteration 69
+A thread spool supports the five-petal windmill at the crossing. The seed pods
+leave a window over the road. Added rolled foreground clover, raised leaf ribs,
+a break in the sunlight and a ground fade for light shafts. Same Home camera.
+Godot 4.3 Forward+ quality 2 at 1280×720. Independent judge reviewed against
+approved Pip and the written guides. Character criteria inapplicable.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Home PASS|8|8|8|8|8|8|8|8|9|8|
+|Left FAIL|8|8|8|8|7|8|8|7|9|8|
+
+Home alone cleared. Left needs an open sightline past the stems and a stronger
+lead to the bridge. 54 checks passed without script errors. Scale passed 212 models.

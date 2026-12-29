@@ -76,7 +76,7 @@ def leaflet(m, origin, yaw, L, tilt, fold, cols, na=9, nr=4, notch=0.15, droop=0
 def clover(seed, h, L, lean=0.25, na=11, nr=5, leaves=3, cols=("#6f9a35", "#a9cb56")):
     m = Mesh(seed)
     g = m.rng
-    if na > 30:
+    if 30 < na <= 53:
         na, nr = 53, 16
     top = v3(lean * h * .5, h, g.uniform(-.1, .1) * h)
     spine = [v3(0, -.05, 0), v3(-lean * h * .12, h * .45, g.uniform(-.06, .06) * h), top]
