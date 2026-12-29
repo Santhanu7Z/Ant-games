@@ -70,6 +70,10 @@ func prepare(skeleton: Skeleton3D, data: Dictionary, mouth_mesh: MeshInstance3D)
 		_balls.append({"bone": _bones[b.bone], "at": Vector3(b.at[0], b.at[1], b.at[2]), "r": b.r})
 	_settle = true
 
+## Put the springs where they hang now, rather than let them whip there.
+func settle() -> void:
+	_settle = true
+
 var steer := 0.0 ## -1 hard left to 1 hard right, while seated in a cart
 var _lean := 0.0
 

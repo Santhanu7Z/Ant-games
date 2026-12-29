@@ -112,7 +112,7 @@ func _activate(index: int) -> void:
 		"subtitles":
 			settings.put("subtitles", not settings.values.subtitles)
 		"quality":
-			settings.put("quality", posmod(int(settings.values.quality) + 1, 3))
+			settings.put("quality", posmod(int(settings.values.quality) + 2, 4) - 1)
 		"":
 			match items[index].text:
 				"Continue", "Back": resumed.emit()
@@ -134,7 +134,7 @@ func _refresh() -> void:
 		elif item.setting == "subtitles":
 			item.value.text = "Shown" if settings.values.subtitles else "Hidden"
 		elif item.setting == "quality":
-			item.value.text = Settings.QUALITY_NAMES[int(settings.values.quality)]
+			item.value.text = Settings.quality_name(int(settings.values.quality))
 
 func handle_key(key: int) -> bool:
 	if key in [KEY_UP, KEY_W]:
@@ -147,7 +147,7 @@ func handle_key(key: int) -> bool:
 		if item.has("knob"):
 			_set_share(item.setting, clampf(_share(item.setting) + 0.1 * way, 0.0, 1.0))
 		elif item.setting == "quality":
-			settings.put("quality", clampi(int(settings.values.quality) + way, 0, 2))
+			settings.put("quality", clampi(int(settings.values.quality) + way, Settings.AUTO, 2))
 		elif item.setting == "subtitles":
 			settings.put("subtitles", way > 0)
 	elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_E, KEY_SPACE]:

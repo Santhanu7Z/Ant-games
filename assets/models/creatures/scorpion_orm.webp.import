@@ -3,25 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cr68anv73yd2h"
-path="res://.godot/imported/scorpion_orm.webp-5fc1eb80d0e401703a3abf79265a8b96.ctex"
+path.bptc="res://.godot/imported/scorpion_orm.webp-5fc1eb80d0e401703a3abf79265a8b96.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/creatures/scorpion_orm.webp"
-dest_files=["res://.godot/imported/scorpion_orm.webp-5fc1eb80d0e401703a3abf79265a8b96.ctex"]
+dest_files=["res://.godot/imported/scorpion_orm.webp-5fc1eb80d0e401703a3abf79265a8b96.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

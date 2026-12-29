@@ -32,6 +32,7 @@ var skeleton: Skeleton3D
 
 var _blend: Blender
 var _life: Life
+var _dozing := false
 var _prop: MeshInstance3D
 var _painted: Array[MeshInstance3D] = []
 var _glow: OmniLight3D ## light carried in the prop, such as Pip's amber
@@ -110,7 +111,30 @@ func _ready() -> void:
 		skeleton.add_child(threads)
 		threads.setup(skeleton, _blend, _life)
 
+## For bystanders: no face, springs or foot shading while no camera is near seeing them.
+## Never for Pip, drivers or film actors. The clip itself goes on, so shadows that reach
+## into the picture keep moving.
+func rest_unseen() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var seen := VisibleOnScreenNotifier3D.new()
+	# Much larger than the ant, so it is awake before it comes into the picture.
+	seen.aabb = AABB(Vector3(-6, -3, -6), Vector3(12, 12, 12))
+	seen.screen_entered.connect(_doze.bind(false))
+	seen.screen_exited.connect(_doze.bind(true))
+	add_child(seen)
+
+func _doze(asleep: bool) -> void:
+	_dozing = asleep
+	_life.active = not asleep
+	if not asleep:
+		_life.settle()
+
 func _process(delta: float) -> void:
+	if _dozing:
+		if _blend:
+			_blend.update(delta)
+		return
 	if animate and _blend:
 		_blend.update(delta)
 		_life.step += delta

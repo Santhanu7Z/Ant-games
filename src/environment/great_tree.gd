@@ -15,9 +15,12 @@ func _ready() -> void:
 	var foot := Vector2(Layout.TREE.x, Layout.TREE.y)
 	position = Vector3(foot.x, 0, foot.y)
 	rotation.y = atan2(-foot.x, -foot.y)
-	var wood: MeshInstance3D = kit.place(self, kit.mesh(&"great_tree", &"wood"), Transform3D.IDENTITY)
-	wood.create_trimesh_collision()
-	kit.place(self, kit.mesh(&"great_tree", &"homes"), Transform3D.IDENTITY).lod_bias = 12.0
+	# Half a pixel is the most any block of bark may be simplified.
+	for wood: MeshInstance3D in kit.place_cells(self, &"great_tree", &"wood", Transform3D.IDENTITY, 4.0):
+		wood.create_trimesh_collision()
+	var homes: MeshInstance3D = kit.place(self, kit.mesh(&"great_tree", &"homes"), Transform3D.IDENTITY)
+	homes.lod_bias = 12.0
+	kit.cast_simply(homes, 2.0)
 	var grown: Dictionary = load(LEAVES).data
 	_leaves(grown.sprigs)
 	_houses(grown.huts)

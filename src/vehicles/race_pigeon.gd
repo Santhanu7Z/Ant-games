@@ -23,8 +23,11 @@ const BEAT_LENGTH := 1.4
 const RAISED := 1.8
 const LEVEL := 0.72
 const BILL_TIP := Vector3(0.0, -0.0215, 0.0115)
+const MODEL := "res://assets/models/vehicles/pigeon.glb"
 const HINGE := Vector3(0.0, 0.0935, 0.0965)      # corner of the mouth in the rig, as in pigeon.py
 const BIRD_LAYER := 1 << 10  # the ambush's fill light reaches only the bird
+
+static var _feathers: Shader      # made once, so that it is ready when the bird lands
 
 var victim := -1
 var gusted := false
@@ -125,6 +128,22 @@ void fragment() {
 }
 """
 
+## The bird is the heaviest model in the game and flies once. Read it in the background while the
+## first race runs, so its arrival does not stutter, and let it go when the race is over.
+static func fetch() -> void:
+	if DisplayServer.get_name() != "headless":
+		ResourceLoader.load_threaded_request(MODEL)
+
+## True once, when the model has arrived.
+static func arrived() -> bool:
+	return _feathers == null and ResourceLoader.load_threaded_get_status(MODEL) == ResourceLoader.THREAD_LOAD_LOADED
+
+static func release() -> void:
+	_feathers = null
+	if ResourceLoader.load_threaded_get_status(MODEL) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+		ResourceLoader.load_threaded_get(MODEL)
+	Kit.drop("pigeon")
+
 func _ready() -> void:
 	_model = Kit.part("pigeon")
 	add_child(_model)
@@ -163,8 +182,9 @@ func _ready() -> void:
 
 ## Swap the model's plain surfaces for the feather shader, by surface name.
 func _dress() -> void:
-	var shader := Shader.new()
-	shader.code = FEATHERS
+	if _feathers == null:
+		_feathers = Shader.new()
+		_feathers.code = FEATHERS
 	const KINDS := {"body": 0, "wing": 0, "feeathers": 1, "Material_001": 3, "Material.001": 3}
 	const MAPS := {0: "pigeon_body", 1: "pigeon_vane"}
 	for mesh in _model.find_children("*", "MeshInstance3D", true, false):
@@ -173,7 +193,7 @@ func _dress() -> void:
 		for i in mesh.mesh.get_surface_count():
 			var kind: int = KINDS.get(mesh.mesh.surface_get_name(i), 0)
 			var material := ShaderMaterial.new()
-			material.shader = shader
+			material.shader = _feathers
 			material.set_shader_parameter("kind", kind)
 			if MAPS.has(kind):
 				material.set_shader_parameter("grain", load(Kit.DIR + MAPS[kind] + "_d.png"))

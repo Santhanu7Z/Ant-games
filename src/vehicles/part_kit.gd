@@ -210,6 +210,10 @@ static func _gum_contact() -> Decal:
 static func has(id: String) -> bool:
 	return ResourceLoader.exists(DIR + id + ".glb")
 
+## Forget a model that is not needed again.
+static func drop(id: String) -> void:
+	_scenes.erase(id)
+
 ## A fresh instance of `assets/models/vehicles/<id>.glb`.
 static func part(id: String) -> Node3D:
 	if not ResourceLoader.exists(DIR + id + ".glb"):

@@ -40,6 +40,10 @@ const MENU := "res://menu.tscn"
 const Evening = preload("res://src/mission/evening.gd")
 const Saves = preload("res://src/saves.gd")
 const GameOver = preload("res://src/ui/game_over.gd")
+const WarmUp = preload("res://src/warm_up.gd")
+const Effects = preload("res://src/combat/effects.gd")
+const Dust = preload("res://src/vehicles/race_dust.gd")
+const Creature = preload("res://src/combat/creature_model.gd")
 ## Set by the main menu before the world loads: "new", "load", or "" when the
 ## world scene is run directly.
 static var boot: String = ""
@@ -95,7 +99,7 @@ func _ready() -> void:
 		settings.load_settings()
 	yard = Yard.new()
 	if "quality" in yard and not test_mode:
-		yard.quality = settings.values.quality
+		yard.quality = settings.resolved(settings.values.quality)
 	add_child(yard)
 	pip = Player.new()
 	pip.can_move = false
@@ -133,6 +137,8 @@ func _ready() -> void:
 		part.setup(self)
 	encounters.setup(pip, ground, story.dialogue.holds)
 	_connect_parts()
+	if not test_mode:
+		WarmUp.show(self, _warm_up)
 	props.peg.visible = not story.flag("peg")
 	if quest.started:
 		if quest.hitched:
@@ -146,6 +152,21 @@ func _ready() -> void:
 		encounters.show_all(false)
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 		cinematic.begin()
+
+## Fight and race effects, and the creatures, before they are first needed.
+func _warm_up(stage: Node3D) -> void:
+	var body := Node3D.new()
+	stage.add_child(body)
+	Effects.swing(body, Vector3.FORWARD, {"side": 1.0, "power": 1.0, "tilt": 0.0, "land": 0.0})
+	Effects.chips(body, Vector3.ZERO, 1.0)
+	Effects.tell(body, Vector3.ZERO, 1.0)
+	var puff := MeshInstance3D.new()
+	puff.mesh = Dust.puff()
+	stage.add_child(puff)
+	for entry in Places.HAZARDS:
+		var creature := Creature.new()
+		creature.species = entry.species
+		stage.add_child(creature)
 
 func _connect_parts() -> void:
 	encounters.spotted.connect(_on_spotted)

@@ -28,7 +28,7 @@ func _ready() -> void:
 	rng.seed = SEED
 	patches.seed = SEED
 	patches.frequency = 0.075
-	density = [0.45, 0.75, 1.0][kit.quality]
+	density = [0.40, 0.75, 1.0][kit.quality]
 	_carpet()
 	_borders()
 	_specimens()
@@ -39,7 +39,7 @@ func _ready() -> void:
 	_lawn()
 	var meadow := Meadow.new()
 	meadow.kit = kit
-	meadow.density = density
+	meadow.density = [0.40, 0.50, 1.0][kit.quality]
 	add_child(meadow)
 	instances += meadow.instances
 	if kit.quality > 0:

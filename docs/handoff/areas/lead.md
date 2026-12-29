@@ -112,3 +112,29 @@ Judge priorities: irregular sculpted meadow drifts with shaded gaps and richer m
 - **No judge PASS; do not merge into integration without one.** Rendered in software only, at stations along the lap. Not played by a person: rival strength, drift feel and camera need a real drive. The mission bot, which drives by keys, came fifth.
 - Second commit: sculpted pigeon (body and two wings, vertex colour, registered in scale.json) replaces the spheres. Cloth no longer sinks inside its sculpted rest shape (`ant_life.gd`, shared by every character with cloth). `tests/dev/cloth_probe.gd`: Pip 4.40% of sampled cloth points inside before, 1.32% after. The rest is mostly the top links of the neckerchief ends at the chest, authored inside the body; fixing that means rebuilding `pip.glb`.
 - Open for Astra: pigeon and cloth in the judge pass (pigeon seen only in a studio view, not mid-race), the neckerchief roots, Forward+ judge pass and frame rate on real hardware, the outer meadow's dressing, the old oval still painted in the yard, and Pip cannot walk the course (Territory stops at 115).
+
+## 29 December · Claude · Laptop performance (`claude/laptop-perf-lods`, from 7a6b3ab)
+Owner's order: make Act I run on integrated graphics, with nothing lost on High. Not merged into integration yet. The branch also holds `claude/traversal-camera-feel` (352b877) and `claude/feel-juice` (7ee4977).
+
+Measured with `tests/dev/profile_view.gd` (same script on both builds; millions of triangles / draw calls, shadows included). Frame time is **software rendering in the cloud, not a laptop**: use it only to compare the two columns. Single runs vary by a tenth or more; Low wide oak was timed twice in turn.
+
+| Quality | View | Triangles before | after | Draws before | after | Video memory before | after | Seconds a frame before | after |
+|---|---|---|---|---|---|---|---|---|---|
+| High | home | 30.43 | 15.56 | 2520 | 2550 | 843 MB | 753 MB | 23.7 | 22.0 |
+| High | wide oak | 25.64 | 12.68 | 1919 | 2024 | 1080 MB | 990 MB | 34.7 | 34.5 |
+| High | race | 33.95 | 17.99 | 2458 | 2478 | 1080 MB | 990 MB | 26.0 | 20.5 |
+| Medium | home | 16.12 | 10.16 | 1999 | 1898 | 566 MB | 473 MB | 13.7 | 12.5 |
+| Medium | wide oak | 14.58 | 9.06 | 1464 | 1491 | 625 MB | 525 MB | 30.7 | 37.4 (busy machine) |
+| Medium | race | 19.98 | 12.83 | 1871 | 1844 | 625 MB | 525 MB | 18.0 | 17.3 |
+| Low | home | 13.54 | 8.01 | 1663 | 1558 | 536 MB | 447 MB | 9.5 | 8.6 |
+| Low | wide oak | 13.51 | 8.21 | 1330 | 1332 | 573 MB | 484 MB | 41.0, 36.8 | 35.3, 33.2 |
+| Low | race | 17.27 | 10.17 | 1603 | 1441 | 573 MB | 484 MB | 14.8 | 15.1 |
+
+- The table leaves out the pond's reflection probe. With it, High's video memory at start is 1109 MB before, 716 MB after (`mem=1`). Peak memory of the whole program, which here includes video memory: 2639 → 2531 MB on High, about 3000 → 2625 on Medium.
+- **High's look:** home, oak, pond and nest compared with the old build in the same view order: under 0.1% of pixels differ by more than 8, about the same as the old build against itself (drifting spores). Compare in the same order: ranges fade by where the camera came from, and another order alone changes 2-4%.
+- **What did it:** oak in 104 blocks (`tools/import/lean_mesh.gd`), far bushes simplified by half a pixel at most, plain shadow casters (`Kit.cast_simply`), pond mirror only when the pond is in frame, reflection atlas of 4 instead of 64, creature textures compressed with mipmaps.
+- **Quality:** default is Auto (integrated: Medium, own card: High); Low or Medium saved by an older build is kept, but its High becomes Auto, because it was written without being chosen. A change takes effect when the garden next loads. Medium: no SSAO, half the far meadow, tiny plants cast no shadow, shadows to 45 cm. Low: also no glow, 40% planting, shadows to 24 cm. MSAA was already off at run time; now off in the project too.
+- **Pigeon:** read in the background when Race 1 starts, freed after it. **Warm-up:** `src/warm_up.gd` draws fight and race effects once while loading; the first fight's stutter fell from 2.2 s to 0.8 s over a normal frame here. **Bystanders** off screen rest their face and cloth; about 0.05-0.1 ms each.
+- **Tried and left out:** occlusion culling. Shapes that truly fit inside the nest, oak and pot saved nothing in home and race and 10% of draws in the wide oak view. Godot takes several frames to start culling, so test with 10 or more. Also left: four shadow splits on High (it uses two; four costs more), and thinning `part_coin` (its painted detail is in the vertices, and it already has LODs).
+- **Checks:** 15 suites, 726 checks, 0 failures; `play_mission.gd seed=5` finished Act I before feel-juice was added; scale 0 problems, 0 unlisted.
+- **Open:** real laptop frame rate, never measured. Draw calls barely moved, so they are the next thing if it is still slow. Medium and Low have not been judged. The new step-up has not been played by hand.

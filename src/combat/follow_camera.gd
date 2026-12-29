@@ -12,6 +12,9 @@ const LOCK_EASE := 4.0
 const LOCK_SPEED := 2.6        # most radians a second the lock may turn
 const LOCK_TOO_NEAR := 1.2     # inside this the bearing swings wildly: hold still
 const LOOK_REST := 1.0         # seconds the lock waits after the player looks
+const RECENTER_EASE := 9.0
+const REST_PITCH := -0.16
+const DIP := 0.16              # cm the view sinks on the hardest landing
 
 var yaw: float = 0.0
 var pitch: float = -0.16
@@ -25,6 +28,8 @@ var _trauma := 0.0
 var _clock := 0.0
 var _punch := 0.0
 var _looked := 0.0
+var _recenter_to := INF
+var _dip := 0.0
 
 func setup(body: CollisionObject3D) -> void:
 	name = "LookYaw"
@@ -61,6 +66,32 @@ func aim() -> void:
 func looked(by: Vector2) -> void:
 	if by.length_squared() > 0.000001:
 		_looked = LOOK_REST
+		cancel_recenter()
+
+## Swing round to the given yaw and level off; the player's look cancels it.
+func recenter(goal: float) -> void:
+	_recenter_to = goal
+
+func recentering() -> bool:
+	return is_finite(_recenter_to)
+
+func cancel_recenter() -> void:
+	_recenter_to = INF
+
+## The next (yaw, pitch) on the way round.
+func recenter_step(current: float, tilt: float, delta: float) -> Vector2:
+	var weight := 1.0 - exp(-delta * RECENTER_EASE)
+	var next := lerp_angle(current, _recenter_to, weight)
+	var level := lerpf(tilt, REST_PITCH, weight)
+	if absf(angle_difference(next, _recenter_to)) < 0.015 and absf(level - REST_PITCH) < 0.015:
+		next = _recenter_to
+		level = REST_PITCH
+		cancel_recenter()
+	return Vector2(wrapf(next, -PI, PI), level)
+
+## A short sink of the view after a long drop. No shake, no hit-stop.
+func land(amount: float) -> void:
+	_dip = maxf(_dip, clampf(amount, 0.0, 1.0))
 
 ## The yaw that keeps a locked foe framed, eased from the current one.
 func lock_yaw(current: float, from: Vector3, to: Vector3, delta: float) -> float:
@@ -107,7 +138,8 @@ func follow(delta: float, speed: float, sprinting: bool) -> void:
 	_trauma = maxf(0.0, _trauma - delta * 1.9)
 	var force := _trauma * _trauma
 	camera.h_offset = force * 0.22 * sin(_clock * 71.0)
-	camera.v_offset = force * 0.18 * sin(_clock * 83.0 + 1.3)
+	_dip = maxf(0.0, _dip - delta * 3.5)
+	camera.v_offset = force * 0.18 * sin(_clock * 83.0 + 1.3) - DIP * sin(PI * _dip)
 	_punch = maxf(0.0, _punch - delta * 7.0)
 	camera.position.z = -0.14 * _punch * _punch
 	camera.rotation.z = force * 0.05 * sin(_clock * 57.0 + 0.7)

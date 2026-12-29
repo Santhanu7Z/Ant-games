@@ -61,6 +61,7 @@ func _ant(role: String, at: Vector3) -> Node3D:
 	actor.role = role
 	add_child(actor)
 	actor.position = at + Vector3.UP * ground.call(at)
+	actor.rest_unseen()
 	return actor
 
 func _face(actor: Node3D, at: Vector3) -> void:

@@ -1,6 +1,9 @@
 extends RefCounted
 ## Collects instances and emits one MultiMesh per model per square of ground, so the
 ## camera and the visibility ranges can drop most of them.
+const Kit = preload("res://src/environment/kit.gd")
+## Detail of the shadows, whatever the plants themselves are drawn with.
+const CASTER := 2.0
 var chunk: float
 var reach: float
 var shadow: bool
@@ -51,6 +54,8 @@ func flush(parent: Node3D) -> int:
 			node.visibility_range_begin_margin = 2.0
 		if not shadow:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			Kit.cast_simply(node, CASTER)
 		parent.add_child(node)
 		total += list.size()
 	_cells.clear()
