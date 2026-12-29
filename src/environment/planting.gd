@@ -3,12 +3,13 @@ extends Node3D
 ## then tall clover and grass, which keeps routes open and frames them.
 const Layout = preload("res://src/environment/layout.gd")
 const Scatter = preload("res://src/environment/scatter.gd")
+const Meadow = preload("res://src/environment/meadow.gd")
 ## Apply this after the plant, angle and tint have been sampled. Skipping
 ## earlier advances the shared generator differently at every later site.
 class PlantScatter extends Scatter:
 	func add(shape: Mesh, at: Transform3D, tint: Color = Color.WHITE) -> void:
 		var p := Vector2(at.origin.x, at.origin.z)
-		if Layout.load_distance(p) > 0.0 and not (p.length_squared() > 10000.0 and Layout.on_course(p)):
+		if not Layout.on_course(p) and (p.length_squared() > 3600.0 or Layout.plant_clear(p)):
 			super.add(shape, at, tint)
 
 const SEED := 17345
@@ -32,7 +33,11 @@ func _ready() -> void:
 		_crumbs()
 		_near_ground()
 	_lawn()
-	_outer_meadow()
+	var meadow := Meadow.new()
+	meadow.kit = kit
+	meadow.density = density
+	add_child(meadow)
+	instances += meadow.instances
 	if kit.quality > 0:
 		_drifting_seeds()
 
@@ -63,6 +68,7 @@ func _pose(p: Vector2, size: float, squash: float = 0.0, tilt: float = 0.06, hug
 func _carpet() -> void:
 	## Ankle-high cover, dense but only drawn nearby.
 	var low := PlantScatter.new(12.0, 16.0 if kit.quality > 0 else 13.0, false)
+	low.detail = 5.0
 	for i in int(11000 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
@@ -74,18 +80,22 @@ func _carpet() -> void:
 			continue
 		var roll := rng.randf()
 		if roll < 0.62 or d < 0.0:
-			low.add(_pick(["moss_a", "moss_b"]), _pose(p, rng.randf_range(0.7, 1.5) * (0.75 if d < 0.0 else 1.0), 0.3, 0.05, 1.0), _tint(0.9))
+			var moss := _pick(["moss_a", "moss_b"])
+			if p.distance_squared_to(Vector2(10.7, 13.0)) < 10.0:
+				moss = _m("moss_mat_a")
+			low.add(moss, _pose(p, rng.randf_range(0.7, 1.5) * (0.75 if d < 0.0 else 1.0), 0.3, 0.05, 1.0), _tint(0.9))
 		elif roll < 0.93:
 			low.add(_pick(["clover_low_a", "clover_low_b"]), _pose(p, rng.randf_range(0.8, 1.9), 0.2, 0.1, 0.5), _tint())
 		else:
-			low.add(_m("grass_c"), _pose(p, rng.randf_range(0.5, 1.2), 0.3), _tint(1.0))
+			var cut := lerpf(0.24, 1.0, smoothstep(2.0, 5.0, p.distance_to(Vector2(11, 13))))
+			low.add(_m("grass_c"), _pose(p, rng.randf_range(0.5, 1.2) * cut, 0.3), _tint(1.0))
 	instances += low.flush(self)
 
 func _borders() -> void:
 	var mid := PlantScatter.new(20.0, 55.0, true)
-	mid.detail = 4.0
+	mid.detail = 6.0
 	var tall := PlantScatter.new(24.0, 130.0, true)
-	tall.detail = 4.0
+	tall.detail = 7.0
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
@@ -103,9 +113,15 @@ func _borders() -> void:
 			var size := rng.randf_range(0.62, 0.95) + minf(d - 1.9, 5.0) * 0.07
 			if p.y > 6.0:
 				size *= 0.72
+			size *= lerpf(0.41, 1.0, smoothstep(2.6, 6.2, p.distance_to(Vector2(12, 14))))
 			tall.add(_pick(["clover_a", "clover_b", "clover_a", "clover_c"]), _pose(p, size, 0.15, 0.12), _tint())
 		else:
 			var size := rng.randf_range(0.6, 0.95) + minf(d - 1.9, 6.0) * 0.08
+			# Worn approach to the picking ladder. Shorten the tufts without
+			# changing which plants are sampled elsewhere in the yard.
+			var foot := Geometry2D.get_closest_point_to_segment(p, Vector2(8.6, 14.6), Vector2(11.4, 6.55))
+			size *= lerpf(0.22, 1.0, smoothstep(0.50, 1.65, foot.distance_to(p)))
+			size *= lerpf(0.24, 1.0, smoothstep(4.5, 9.0, p.distance_to(Vector2(14, 15))))
 			tall.add(_pick(["grass_a", "grass_b"]), _pose(p, size, 0.15, 0.1), _tint(1.0))
 	# Broad leaves break up the clover; plum rosettes and fungi gather in their own drifts.
 	for i in int(520 * density):
@@ -127,12 +143,16 @@ func _borders() -> void:
 func _specimens() -> void:
 	var feature := PlantScatter.new(48.0, 0.0, true)
 	# Keep the notched rims, overlapping petals and individual seed filaments.
-	feature.detail = 8.0
+	feature.detail = 12.0
 	for f in Layout.SPECIMENS:
-		feature.add(_m(f[0]), _pose(Vector2(f[1], f[2]), f[3], 0.05), _tint())
+		# Keep the same random draws even when a specimen has an authored orientation.
+		var pose := _pose(Vector2(f[1], f[2]), f[3], 0.05)
+		if f.size() > 4:
+			pose = kit.at(f[1], f[2], f[4], f[3], pose.origin.y)
+		feature.add(_m(f[5] if f.size() > 5 else f[0]), pose, _tint())
 	instances += feature.flush(self)
 	var small := PlantScatter.new(24.0, 50.0, false)
-	small.detail = 4.0
+	small.detail = 12.0
 	for i in int(130 * density):
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
@@ -143,6 +163,7 @@ func _specimens() -> void:
 func _stones() -> void:
 	var grit := Scatter.new(18.0, 26.0, false)
 	var rock := PlantScatter.new(28.0, 80.0, true)
+	rock.detail = 5.0
 	var names := ["stone_a", "stone_b", "stone_c", "stone_d"]
 	for i in int(2600 * density):
 		var p := _spot(Layout.HERO)
@@ -176,7 +197,26 @@ func _stones() -> void:
 				rock.add(kit.mesh(&"rocks", item), pose, tint)
 	# Fallen leaves placed by hand where the first path needs a shape to lead the eye.
 	for l in Layout.BIG_LEAVES:
-		rock.add(kit.mesh(&"rocks", l[0]), _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0), Color.WHITE)
+		var shape: Mesh = kit.mesh(&"rocks", l[0])
+		var pose := _pose(Vector2(l[1], l[2]), l[3], 0.0, 0.12, 1.0)
+		# Seat the curled underside against the terrain after applying its tilt.
+		# Use the same pose for the visible leaf and the walkable surface.
+		var clearance := INF
+		for surface in shape.get_surface_count():
+			var vertices: PackedVector3Array = shape.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			for vertex in vertices:
+				# The petiole can dig into the dirt before the blade touches.
+				if absf(vertex.z) > 0.42:
+					continue
+				var point := pose * vertex
+				clearance = minf(clearance, point.y - kit.height(point.x, point.z))
+		if is_finite(clearance):
+			pose.origin.y -= clearance + 0.034
+		rock.add(shape, pose, Color.WHITE)
+		var leaf := shape.create_trimesh_shape()
+		leaf.backface_collision = true
+		var body := kit.solid(self, leaf, pose) as StaticBody3D
+		body.add_to_group(&"fallen_leaf")
 	# Crushed leaf and twig trodden into the trails.
 	for i in int(1500 * density):
 		var p := _spot(Layout.HERO)
@@ -212,32 +252,56 @@ func _near_ground() -> void:
 	var size := image.get_width()
 	var paint := func(p: Vector2, scale: float) -> Color:
 		return image.get_pixel(posmod(int(p.x * scale * size), size), posmod(int(p.y * scale * size), size))
-	var mats := Scatter.new(6.0, 18.0, false)
+	var mats := PlantScatter.new(4.0, 11.0, false)
 	mats.detail = 5.0
-	var earth := Scatter.new(6.0, 11.0, false)
+	var earth := Scatter.new(3.5, 8.0, false)
 	earth.detail = 6.0
-	var gap := 0.62 / sqrt(density)
+	var gap := 0.44 / sqrt(density)
 	var cells := Vector2i(Layout.HERO.size / gap)
 	for j in cells.y:
 		for i in cells.x:
 			var p := Layout.HERO.position + Vector2(i + (j % 2) * 0.5 + rng.randf_range(-0.2, 0.2), j + rng.randf_range(-0.2, 0.2)) * gap
-			var bare := Layout.planting_distance(p)
-			if bare > 2.4 or Layout.pond_distance(p) < 0.4 or Layout.in_puddle(p, 0.5) or Layout.in_soil(p):
+			var bare := Layout.trail_distance(p)
+			if bare > 3.0 or Layout.pond_distance(p) < 0.4 or Layout.in_puddle(p, 0.31):
 				continue
 			var near: Color = paint.call(p, 0.17)
 			var broad: Color = paint.call(p, 0.031)
-			var d := Layout.planting_distance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
+			var d := Layout.trail_distance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
 			var islands := smoothstep(0.53, 0.70, broad.g * 0.6 + near.r * 0.5) * smoothstep(-3.8, -0.9, d) * 0.95
 			var cover := maxf(smoothstep(-0.9, 0.7, d + (near.g - 0.5) * 2.2 + (broad.r - 0.5) * 1.3), islands)
-			if cover > 0.5:
-				mats.add(_m("moss_mat_a" if rng.randf() < 0.6 else "moss_mat_b"), _pose(p, rng.randf_range(0.85, 1.25), 0.25, 0.03, 1.0), _tint(0.9))
+			if cover > 0.42 and not Layout.in_soil(p):
+				var mat := _m("moss_mat_a" if rng.randf() < 0.6 else "moss_mat_b")
+				var bed := _pose(p, rng.randf_range(0.85, 1.25), 0.25, 0.03, 1.0)
+				# Keep the last fringe low where traffic breaks the cushions into islands.
+				bed.basis.y *= lerpf(0.32, 1.0, smoothstep(0.42, 0.84, cover))
+				mats.add(mat, bed, _tint(0.9))
+				# Fine shoots break the grazing silhouette where the moss meets
+				# the trail. Reuse the bed orientation without changing the RNG.
+				if cover > 0.56 and near.b > 0.44 and bare > -0.65:
+					var tuft := bed
+					tuft.basis = bed.basis * Basis.from_scale(Vector3.ONE * lerpf(0.13, 0.28, near.g)) # scale-ok: new shoots
+					mats.add(_m("grass_c"), tuft, Color(0.88, 0.93, 0.81))
+				# Seed grit between shoots without advancing the planting generator.
+				if cover < 0.73 and near.g > 0.39:
+					var grit := bed
+					grit.origin += Vector3(near.r - 0.5, 0.0, near.b - 0.5)
+					grit.origin.y = kit.height(grit.origin.x, grit.origin.z)
+					earth.add(kit.mesh(&"rocks", "crumbs_c"), grit, Color.WHITE)
 			else:
 				# Trodden earth lies flat in the middle and breaks up toward the sides.
 				var press := smoothstep(-2.6, -0.4, d)
 				var pose := _pose(p, rng.randf_range(0.9, 1.15), 0.0, 0.02, 1.0)
-				pose.basis.y *= lerpf(0.45, 1.0, press)
-				pose.origin.y -= lerpf(0.013, 0.012, press)
-				var v := rng.randf_range(0.84, 1.10) * lerpf(1.02, 0.88, press)
+				# Carry the wheel ruts painted by ground.gdshader through the mesh.
+				var lane := Layout.wheel_distance(p + Vector2(near.r - 0.5, near.b - 0.5) * 0.7)
+				var worn := (1.0 - smoothstep(0.08, 0.69, lane)) * (1.0 - smoothstep(0.35, 0.75, broad.b))
+				pose.basis.y *= lerpf(0.18, 0.55, press) * (1.0 - 0.91 * worn)
+				pose.origin.y -= lerpf(0.008, 0.009, press) + 0.014 * worn
+				if near.b > 0.48 and worn < 0.25 and not Layout.on_course(p):
+					var chips := pose
+					chips.origin.y += 0.009
+					chips.basis.y *= 2.2
+					earth.add(kit.mesh(&"rocks", "crumbs_c"), chips, Color(0.93, 0.88, 0.82))
+				var v := rng.randf_range(0.84, 1.10) * lerpf(1.02, 0.88, press) * (1.0 - 0.15 * worn)
 				earth.add(kit.mesh(&"rocks", "plates_a" if rng.randf() < 0.5 else "plates_b"), pose, Color(v, v, v))
 	instances += mats.flush(self) + earth.flush(self)
 
@@ -245,7 +309,7 @@ func _drifting_seeds() -> void:
 	## Seeds let go from the heads on dandelion hill and cross the settlement on the breeze.
 	var p := GPUParticles3D.new()
 	p.name = "Seeds"
-	p.amount = 46
+	p.amount = 24
 	p.lifetime = 26.0
 	p.preprocess = 26.0
 	p.position = Vector3(18, 9.0, 7.0)
@@ -254,14 +318,16 @@ func _drifting_seeds() -> void:
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	process.emission_box_extents = Vector3(5.5, 2.0, 4.5)
 	process.direction = Vector3(-0.9, 0.12, 0.35)
-	process.spread = 28.0
+	process.spread = 15.0
 	process.initial_velocity_min = 0.25
-	process.initial_velocity_max = 0.9
+	process.initial_velocity_max = 0.68
 	process.gravity = Vector3(-0.012, -0.006, 0.004)
-	process.angle_min = -25.0
-	process.angle_max = 25.0
+	process.angle_min = -54.0
+	process.angle_max = 47.0
+	process.angular_velocity_min = -12.0
+	process.angular_velocity_max = 12.0
 	process.turbulence_enabled = true
-	process.turbulence_noise_strength = 0.5
+	process.turbulence_noise_strength = 0.28
 	process.turbulence_noise_scale = 5.0
 	p.process_material = process
 	p.draw_pass_1 = _m("parachute")
@@ -285,12 +351,6 @@ func _lawn() -> void:
 			far.add(_m("clover_far"), _pose(p, size, 0.2), _tint())
 		else:
 			far.add(_m("grass_far"), _pose(p, size, 0.3), _tint(1.0))
-	# Past the brick edging the lawn thins out into the haze.
-	for i in int(4200 * density):
-		var p := _spot(Rect2(-250, -95, 500, 345))
-		if Rect2(-116, -110, 232, 226).has_point(p):
-			continue
-		far.add(_m("clover_far" if patches.get_noise_2d(p.x * 0.45, p.y * 0.45) > 0.12 else "grass_far"), _pose(p, rng.randf_range(1.0, 1.3), 0.2), _tint(1.0))
 	for i in int(420 * density):
 		var p := _spot(yard)
 		if Layout.HERO.has_point(p) or Layout.planting_distance(p) < 2.0:
@@ -299,27 +359,3 @@ func _lawn() -> void:
 		if n > 0.0 or rng.randf() < 0.3:
 			accents.add(_pick(["daisy_b", "dandelion", "dandelion", "dandelion_puff"]), _pose(p, rng.randf_range(0.8, 1.3)), Color.WHITE)
 	instances += far.flush(self) + accents.flush(self)
-
-## Soft meadow cover is intentionally traversable, like the central grass.
-## Layer low clover and grasses in irregular drifts instead of a uniform green plane.
-func _outer_meadow() -> void:
-	var distant := PlantScatter.new(64.0, 0.0, false)
-	var foreground := PlantScatter.new(36.0, 65.0, true)
-	foreground.detail = 2.0
-	var blooms := PlantScatter.new(48.0, 125.0, true)
-	blooms.detail = 3.0
-	var area := Rect2(-369, -365, 738, 734)
-	for i in int(21000 * density):
-		var p := _spot(area)
-		if Rect2(-116, -110, 232, 226).has_point(p) or Layout.on_course(p):
-			continue
-		var meadow := patches.get_noise_2d(p.x * 0.28, p.y * 0.28)
-		if meadow < -0.24 and rng.randf() < 0.75:
-			continue
-		var size := rng.randf_range(0.72, 1.27)
-		distant.add(_m("clover_far" if meadow > 0.06 else "grass_far"), _pose(p, size, 0.25), _tint(1.0))
-		if rng.randf() < 0.36:
-			foreground.add(_pick(["clover_low_a", "clover_low_b", "grass_c"]), _pose(p, size * 0.9, 0.2), _tint())
-		if meadow > 0.18 and rng.randf() < 0.055:
-			blooms.add(_pick(["daisy_b", "dandelion", "dandelion_puff"]), _pose(p, size, 0.1), Color.WHITE)
-	instances += distant.flush(self) + foreground.flush(self) + blooms.flush(self)

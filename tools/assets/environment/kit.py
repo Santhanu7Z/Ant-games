@@ -250,7 +250,7 @@ class Mesh:
         self.grid([[fn(u, v) for u in us] for v in vs], [[(uv_fn or (lambda a, b: (a, b)))(u, v) for u in us] for v in vs],
                   [[col_fn(u, v) for u in us] for v in vs], mat)
 
-    def wrap(self, p, axis, r, turns=4, thick=0.022, col="#d9a02c"):
+    def wrap(self, p, axis, r, turns=4, thick=0.022, col="#d9a02c", ply=False):
         """Yellow thread binding wound around a joint."""
         axis = unit(axis)
         s = unit(np.cross(axis, v3(.3, .9, .2)))
@@ -258,7 +258,21 @@ class Mesh:
         n = turns * 9
         pts = [np.asarray(p) + (s * math.cos(i / 9 * TAU) + t * math.sin(i / 9 * TAU)) * (r + thick * .6) + axis * (i / n - .5) * turns * thick * 2.0
                + self.rng.normal(size=3) * thick * .16 for i in range(n + 1)]
+        if ply:
+            # Smooth the core and both plies on the same helical path.
+            n *= 2
+            pts = curve(pts, n + 1)
         self.tube(pts, thick, "thread", col, mix(col, "#8a5a14", .6), sides=6, segs=n + 1, ends=col)
+        if ply:
+            for phase in (0, math.pi):
+                strand = []
+                for i in range(n * 4):
+                    j, f = divmod(i, 4)
+                    q = pts[j] + (pts[j+1] - pts[j]) * f / 4
+                    radial = unit(q - p - axis * axis.dot(q - p))
+                    a = phase + TAU * i / 7
+                    strand.append(q + thick * .94 * (radial * math.cos(a) + axis * math.sin(a)))
+                self.tube(strand, thick * .26, "thread", mix(col, "#f4dc95", .43), None, 5, len(strand))
         for i in range(turns * 3):  # stray fibres roughen the outline
             q = pts[self.rng.integers(len(pts))]
             o = unit(q - np.asarray(p) - axis * axis.dot(q - np.asarray(p)))

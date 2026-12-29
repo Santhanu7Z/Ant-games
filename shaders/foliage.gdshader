@@ -31,12 +31,16 @@ void vertex() {
 }
 
 void fragment() {
+	// Two-sided shoots would light their backs from below; keep moss lit from the sky.
+	if (!FRONT_FACING && COLOR.a > 0.705 && COLOR.a < 0.735 && UV.x > 0.97) NORMAL = -NORMAL;
 	vec3 detail = texture(leaf_tex, UV).rgb;
 	vec3 base = pow(COLOR.rgb, vec3(2.2));
 	float broad = texture(noise_tex, world.xz * 0.023).r;
 	base *= mix(vec3(0.80, 0.90, 0.90), vec3(1.16, 1.06, 0.84), broad);
 	base *= 0.92 + 0.12 * detail.b;
 	base = mix(base * 0.88, base * 1.75 + vec3(0.03, 0.045, 0.01), detail.r * 0.6 + detail.g * 0.30);
+	// Moss tips keep their yellow-green in the shade instead of taking the sky's grey.
+	if (COLOR.a > 0.705 && COLOR.a < 0.735 && UV.x > 0.97) base *= vec3(1.12, 1.16, 0.55);
 	ALBEDO = base * shade;
 	ROUGHNESS = 0.58 + detail.b * 0.2;
 	SPECULAR = 0.3;

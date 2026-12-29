@@ -56,25 +56,50 @@ def root_limb(m, pts, radii, seed, sides=30, segs=70, col="#8b5b44", col2="#4a2d
     return path
 
 
-def post(m, a, b, r, wraps=(), col=BARK, col2=BARK2, sides=12):
+def post(m, a, b, r, wraps=(), col=BARK, col2=BARK2, sides=12, ply=False):
     """Barked twig post with peeled ends and thread bindings."""
     p = m.twig(a, b, r, col, sides, 12, .035, 2, col2=col2, ends="#d6ab70", rough=.26)
     for w in wraps:
         k = int(w * 11)
-        m.wrap(p[k], p[min(k + 1, 11)] - p[max(k - 1, 0)], r * 1.06, 5, max(.018, r * .20))
+        m.wrap(p[k], p[min(k + 1, 11)] - p[max(k - 1, 0)], r * 1.06, 5, max(.018, r * .20), ply=ply)
     return p
 
 
-def leaf_panel(m, a, b, c, d, col="#7fae3d", col2="#c3d566", sag=.18, seed=0):
+def leaf_panel(m, a, b, c, d, col="#7fae3d", col2="#c3d566", sag=.18, seed=0, veins=False):
     """Whole leaf stretched as a pane: a-b front edge, d-c back edge."""
     a, b, c, d = (np.asarray(p, float) for p in (a, b, c, d))
     mid = (a + b + c + d) / 4
 
     def pt(u, v):
         p = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v
-        p = mid + (p - mid) * (1 + .05 * math.sin(v * 17 + seed) * (u < .02 or u > .98))
+        if veins:
+            edge = (2*u - 1)**4
+            p += UP * edge * (.091 + .068 * math.sin(v*13 + seed))
+            p += UP * (.095 * math.sin(6*v+seed)*math.sin(math.pi*u)
+                       - .22 * (1-v)**6 * math.sin(math.pi*u)**2)
+            p += (a-d) * .07 * (1-v)**4 * math.sin(math.pi*u)
+            p += (b-a) * edge * .058 * math.cos(v*18 + seed)
+        else:
+            p = mid + (p - mid) * (1 + .05 * math.sin(v * 17 + seed) * (u < .02 or u > .98))
         return p - UP * sag * math.sin(math.pi * u) * math.sin(math.pi * v) + UP * .05 * abs(u - .5) * math.sin(v * 20 + seed)
-    m.sheet(pt, 15, 19, "plant", lambda u, v: np.append(mix(col, col2, .5 + .5 * math.sin(v * 3 + u * 2 + seed)) * (1 - .25 * (abs(u - .5) > .47)), 1.0),
+    if veins:
+        for edge in (0., 1.):
+            m.tube([pt(edge, v) for v in np.linspace(0, 1, 44)], [.027, .016], "plant", col, col2, 9, 52, seed=54)
+            m.tube([pt(u, edge) for u in np.linspace(0, 1, 28)], .018, "plant", col, col2, 8, 30, seed=37)
+        m.tube([pt(.5, v) - UP * .012 for v in np.linspace(0, 1, 28)], [.034, .009], "plant", col, col2, 7, 30)
+        for v in np.linspace(.07, .79, 6):
+            for side in (-1, 1):
+                m.tube([pt(.5 + side * .46 * t, v + .18 * t**1.35 + .019*side*t) - UP * .014 for t in np.linspace(0, 1, 10)], [.019, .004], "plant", col, col2, 7, 16)
+                for j in (.32, .61):
+                    m.tube([pt(.5 + side * (.46*j + .109*t), v + .18*j**1.35 + .019*side*j + .014*t)
+                            - UP*.011 for t in np.linspace(0,1,8)], [.011,.002], "plant", col, col2, 5, 8, seed=6)
+        # Alternating flax stitches join the rain-facing margins.
+        for j in range(9):
+            v = .11 + .093*j
+            m.tube([pt(.94, v) + UP*.02, pt(.91, v+.01) - UP*.04,
+                    pt(.84, v+.018) - UP*.048, pt(.81, v+.026) + UP*.02],
+                   .016, "thread", "#dcad59", "#91501b", 7, 14, seed=7)
+    m.sheet(pt, 27 if veins else 15, 41 if veins else 19, "plant", lambda u, v: np.append(mix(col, col2, .5 + .5 * math.sin(v * 3 + u * 2 + seed)) * (1 - .25 * (abs(u - .5) > .47)), 1.0),
             lambda u, v: (.5 + (.04 + u * .92) * .5, .02 + v * .96))
 
 
@@ -116,7 +141,7 @@ def button(m, p, r, basis=None, col="#e6d6b4", thick=.12, holes=4):
     def chip(a, y):
         if y < t * .7:
             return 0
-        return -.02 * max(max(0, 1 - abs(math.atan2(math.sin(a - q), math.cos(a - q))) / w) for q, w in chips) ** .5
+        return -.018 * r * max(max(0, 1 - (math.atan2(math.sin(a - q), math.cos(a - q)) / w)**2)**2 for q, w in chips)
 
     def tint(a, y, rr, n):
         q, up = rr / r, y > t * .3
@@ -124,8 +149,8 @@ def button(m, p, r, basis=None, col="#e6d6b4", thick=.12, holes=4):
         dirt = (math.exp(-((q - .79) / .025) ** 2) * .6 + math.exp(-((q - .64) / .03) ** 2) * .45) * (.7 + .3 * math.sin(a * 5 + 1)) + .25 * (q < .5)
         c = mix(c0 * (1 + .10 * n), "#fff4dc", min(.6, max(0, worn)) * up)
         return mix(c, "#4a3322", min(.7, dirt) * up)
-    b.lathe([(q * r, y * t) for q, y in prof], "button", col, 84, col_fn=tint, wave=chip)
-    b.fan([v3(math.cos(-k / 84 * TAU), 0, math.sin(-k / 84 * TAU)) * r * .30 + UP * t * .46 for k in range(84)], v3(0, t * .46, 0), mix(c0, "#4a3322", .25), "button")
+    b.lathe([(q * r, y * t) for q, y in prof], "button", col, 168, col_fn=tint, wave=chip)
+    b.fan([v3(math.cos(-k / 168 * TAU), 0, math.sin(-k / 168 * TAU)) * r * .30 + UP * t * .46 for k in range(168)], v3(0, t * .46, 0), mix(c0, "#4a3322", .25), "button")
     for i in range(holes):
         a = i / holes * TAU + .78
         b.blob((math.cos(a) * r * .20, t * .5, math.sin(a) * r * .20), (r * .075, t * .10, r * .075), "paint", "#2a1c14", None, 12, 6, 0)
@@ -139,21 +164,42 @@ def button(m, p, r, basis=None, col="#e6d6b4", thick=.12, holes=4):
 def spool(m, p, s, col=YELLOW, basis=None):
     b = Mesh(4)
     prof = [(.001, 0), (.47, 0), (.51, .02), (.53, .05), (.53, .11), (.50, .15), (.40, .19), (.24, .22), (.22, .30), (.22, 1.10), (.24, 1.18), (.40, 1.21), (.50, 1.25), (.53, 1.29), (.53, 1.35), (.51, 1.38), (.47, 1.40), (.14, 1.40), (.12, 1.3), (.001, 1.3)]
-    b.lathe(prof, "wood", "#c89a62", 32, uv=.8)
+    b.lathe(prof, "wood", "#a27446", 64, uv=.8)
+    # Turned spool ends are cut across the board. Unwrap the wood across
+    # the disc instead of pinching the grain together at the centre.
+    for j, face in enumerate(b.f):
+        b.uv[j] = [(b.v[k][0]*.33 + .12*b.v[k][1], b.v[k][2]*.33 + b.v[k][1]*.23)
+                   for k in face]
     turns = 19
     n = turns * 14
     pts = [v3(math.cos(i / 14 * TAU), 0, math.sin(i / 14 * TAU)) * (.385 + .035 * math.sin(i / n * math.pi) + .008 * math.sin(i * .9)) + UP * (.235 + .93 * i / n) for i in range(n + 1)]
     b.lathe([(.37, .22), (.40, .5), (.40, .9), (.37, 1.18)], "thread", mix(col, "#000000", .35), 24)
     b.tube(pts, .029, "thread", col, mix(col, "#7a4a10", .5), 6, len(pts), caps=False)
     b.tube([pts[-1], v3(.62, 1.0, .2), v3(.8, .3, .4), v3(.9, .03, .8), v3(1.4, .03, .7), v3(1.6, .03, 1.1)], .027, "thread", col, None, 6, 18)
+    if s > .6:
+        # Two cross-wound turns and a frayed end on the standing bobbin.
+        for j in range(2):
+            def coil(t):
+                a = TAU * (2.35*t + .42*j)
+                return v3(math.cos(a), 0, math.sin(a)) * (.433 + .023*math.sin(math.pi*t) + .013*j) + UP*(.23 + .935*t)
+            b.tube([coil(t) for t in np.linspace(0,1,136)], .025, "thread", col, "#e3bb6d", 9, 136)
+            for t in np.linspace(.07,.9,11):
+                q = coil(t)
+                b.tube([q, coil(t+.007)+UP*.027, coil(t+.011)+UP*.042], [.005,.002,.001], "thread", "#f1d591", None, 4, 6)
+        for q in b.v:
+            if q[1] > 1.25:
+                a = math.atan2(q[0],q[2])
+                q[1] += .012*math.sin(5*a) - .036*math.exp(-((a-.6)/.11)**2)
     m.add(b, p, 0, s, basis)
 
 
 def thimble(m, p, r):
     """Steel thimble: rolled rim, a chased band, then rows of pressed dimples up to the crown."""
-    side = [(.93 - .20 * t - .05 * t ** 6, .30 + 1.50 * t) for t in np.linspace(.03, 1, 54)]
+    side = [(.93 - .20 * t - .05 * t ** 6, .30 + 1.50 * t) for t in np.linspace(.015, 1, 101)]
     prof = [(.90, .02), (.95, -.005), (1.01, .01), (1.05, .05), (1.06, .10), (1.05, .15), (1.01, .19), (.965, .205), (.935, .225), (.945, .245), (.955, .262), (.945, .28), (.93, .30)]
-    prof += side + [(.655, 1.87), (.60, 1.93), (.52, 1.975), (.42, 2.005), (.28, 2.03), (.14, 2.045), (.001, 2.05)]
+    # Quarter ellipse blends the shoulder into a domed crown.
+    prof += side + [(.68 * math.cos(a), 1.80 + .25 * math.sin(a))
+                    for a in np.linspace(.05, math.pi / 2 - .001, 26)]
     b = Mesh(3)
     lo, step, around = .52, .152, 26
 
@@ -169,11 +215,16 @@ def thimble(m, p, r):
     def tint(a, y, rr, n):
         k = pit(a, y)
         c = mix("#cbc4b8", "#b3aa9b", min(1, max(0, .5 + n)))
-        c = mix(c, "#54483c", min(1, k * 1.2) * .62)
+        c = mix(c, "#54483c", k * .46)
         t = y / r
         seam = math.exp(-((t - .215) / .02) ** 2) + .6 * math.exp(-((t - .30) / .02) ** 2) + max(0, 1 - t / .05) * .5
         return mix(c, "#57493a", min(.75, seam * .7))
-    b.lathe([(q * r, y * r) for q, y in prof], "steel", "#c9c2b6", 208, col_fn=tint, wave=lambda a, y: -.045 * pit(a, y) ** .6)
+    def stamping(a, y):
+        depth = pit(a, y)
+        # Pressed steel rises at the lip where the punch displaced metal.
+        return .012 * math.sin(math.pi * depth ** .55) - .065 * depth
+
+    b.lathe([(q * r, y * r) for q, y in prof], "steel", "#c9c2b6", 312, col_fn=tint, wave=stamping)
     m.add(b, p, .4)
 
 
@@ -223,9 +274,9 @@ def glow_mushroom(m, x, z, h, warm, y=0.0):
     m.tube([v3(x, y, z), v3(x + .06 * h, y + h * .5, z), v3(x, y + h, z)], [h * .10, h * .06], "plant", "#e6d9bd", "#b8a888", 9, 7, alpha=.6)
     prof = [(.06, .92), (.25, .905), (.40, .90), (.44, .94), (.43, .99), (.37, 1.10), (.27, 1.19), (.14, 1.255), (.001, 1.28)]
     k = Mesh(1)
-    gills(k, .43 * h, .985 * h, .935 * h, .09 * h, 28, "#8a7c60", "#f2ead0")
+    gills(k, .414 * h, .93 * h, .907 * h, .086 * h, 42, c0, c1, "glowcap")
     for i in range(9):
         a, t = i * 2.4, .1 + .32 * ((i * .618) % 1)
         k.blob((t * h * math.cos(a), h * (1.275 - 1.15 * t * t), t * h * math.sin(a)), (.024 * h,) * 3, "cap", "#fff6de", None, 6, 3, .3)
     m.add(k, (x, y, z))
-    m.lathe([(q * h, t * h) for q, t in prof], "glowcap", c0, 26, (x, y, z), col_fn=lambda a, yy, r, n: mix(c1, c0, min(1, max(0, (yy / h - .9) * 2.6))))
+    m.lathe([(q * h, t * h) for q, t in prof], "glowcap", c0, 48, (x, y, z), col_fn=lambda a, yy, r, n: mix(c1, c0, min(1, max(0, (yy / h - .9) * 2.6))))

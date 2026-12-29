@@ -52,6 +52,9 @@ func run(t, tree: SceneTree) -> void:
 		for z in range(-100, 111, 20):
 			solid = solid and not _drop(space, Vector2(x, z)).is_empty()
 	t.check(solid, "ground is solid across the yard")
+	_check_outer_lawn(t, space)
+	_check_tree(t, yard, space)
+	_check_props(t, tree, space)
 	_check_floor(t, yard, space)
 	_check_loads(t, yard, space)
 	_check_pads(t, yard)
@@ -83,6 +86,86 @@ func run(t, tree: SceneTree) -> void:
 	t.check(rooted and yard.ground_height(18, 7.5) > 3.0, "collision follows the hills")
 	yard.queue_free()
 	await tree.process_frame
+
+func _check_outer_lawn(t, space: PhysicsDirectSpaceState3D) -> void:
+	var supported := true
+	for x in range(-350, 351, 50):
+		for z in range(-350, 351, 50):
+			if abs(x) < 120 and abs(z) < 120 or Vector2(x, z).distance_to(Vector2(Layout.TREE.x, Layout.TREE.y)) < 70.0:
+				continue
+			var hit := _drop(space, Vector2(x, z))
+			if hit.is_empty() or absf(hit.position.y) > 0.02:
+				supported = false
+	t.check(supported, "outer lawn supports travel across all four quadrants")
+
+## The leafcutters' oak stands clear of the course, and its broad branch is level enough to fight on.
+func _check_tree(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
+	var tree: Node3D = yard.parts.great_tree
+	var foot := Vector2(Layout.TREE.x, Layout.TREE.y)
+	t.check(Layout.course_distance(foot) > 31.9, "the oak stands well inside the loop of the course")
+	var level := true
+	var from: Vector3 = tree.BROAD[0]
+	var to: Vector3 = tree.BROAD[1]
+	for i in 9:
+		for side in [-7.0, 0.0, 7.0]:
+			var at := tree.to_global(from.lerp(to, i / 8.0) + Vector3(side, 0, 0))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 8.0, at + Vector3.DOWN * 8.0))
+			level = level and not hit.is_empty() and absf(hit.position.y - 172.5) < 3.0
+	t.check(level, "the broad branch is solid and level, 14 cm across for its whole length")
+
+func _check_props(t, tree: SceneTree, space: PhysicsDirectSpaceState3D) -> void:
+	var counts := {"settlement_fence": 4, "settlement_lamp": 5, "settlement_rack": 1, "fallen_leaf": Layout.BIG_LEAVES.size(), "canopy_clover": 9}
+	for group in counts:
+		var bodies := tree.get_nodes_in_group(group)
+		var responsive: bool = bodies.size() == counts[group]
+		for body: StaticBody3D in bodies:
+			if not _touches_visible_surface(body, space, group in ["fallen_leaf", "canopy_clover"]):
+				responsive = false
+		t.check(responsive, "%s surfaces respond to physics probes" % group)
+	for group in ["settlement_fence", "settlement_lamp"]:
+		var blocks_pip := true
+		var post_x := -1.7 if group == "settlement_fence" else 0.0
+		for body: StaticBody3D in tree.get_nodes_in_group(group):
+			var capsule := CapsuleShape3D.new()
+			capsule.radius = 0.28
+			capsule.height = 1.35
+			var query := PhysicsShapeQueryParameters3D.new()
+			query.shape = capsule
+			query.transform.origin = body.to_global(Vector3(post_x, 0.85, -0.8))
+			query.motion = body.global_basis * Vector3(0, 0, 1.6)
+			var fractions := space.cast_motion(query)
+			if fractions[0] >= 1.0:
+				blocks_pip = false
+				continue
+			query.transform.origin += query.motion * minf(fractions[1] + 0.015, 1.0)
+			query.motion = Vector3.ZERO
+			var contacts := space.intersect_shape(query)
+			if not contacts.any(func(contact): return contact.collider == body):
+				blocks_pip = false
+		t.check(blocks_pip, "Pip's walking capsule stops at each %s upright" % group)
+
+func _touches_visible_surface(body: StaticBody3D, space: PhysicsDirectSpaceState3D, both_sides: bool) -> bool:
+	var hit_shape := body.get_child(0) as CollisionShape3D
+	var mesh := hit_shape.shape as ConcavePolygonShape3D
+	var vertices := mesh.get_faces()
+	for i in range(0, vertices.size(), 3):
+		var a := hit_shape.to_global(vertices[i])
+		var b := hit_shape.to_global(vertices[i + 1])
+		var c := hit_shape.to_global(vertices[i + 2])
+		var cross_product := (b - a).cross(c - a)
+		if cross_product.length_squared() < 0.000001:
+			continue
+		var center := (a + b + c) / 3.0
+		var offset := cross_product.normalized() * 0.015
+		var front := space.intersect_ray(PhysicsRayQueryParameters3D.create(center - offset, center + offset))
+		if front.get("collider") != body:
+			continue
+		if both_sides:
+			var back := space.intersect_ray(PhysicsRayQueryParameters3D.create(center + offset, center - offset))
+			if back.get("collider") != body:
+				continue
+		return true
+	return false
 
 func _check_floor(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
 	# Sample both triangles of the same cell, including sloping pond banks.

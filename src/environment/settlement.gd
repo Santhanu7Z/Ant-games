@@ -24,8 +24,8 @@ const PIECES = [
 ]
 ## Bunting spans: ends in world space.
 const LINES = [
-	[Vector3(-3.7, 2.9, -1.3), Vector3(4.5, 3.1, -1.6)],
-	[Vector3(4.9, 3.6, -3.4), Vector3(-8.4, 4.2, -3.9)],
+	[Vector3(-10.95, 3.74, -1.94), Vector3(4.91, 3.0, -3.08)],
+	[Vector3(4.85, 3.60, -3.05), Vector3(-11.85, 4.45, -3.5)],
 ]
 ## Canopy clover: model, x, z, yaw, scale
 const CANOPY = [
@@ -35,6 +35,8 @@ const CANOPY = [
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
 const GOBOS = [
+	[8.68, -3.32, 6.3, 0.97, 0.49],
+	[2.8, 0.2, 7.2, 1.3, 0.68], [-3.0, 3.8, 7.0, 1.75, 0.86],
 	[-5.4, -7.6, 9.0, 0.5, 0.9], [-3.6, 5.0, 8.0, 2.4, 0.7], [-10.9, 0.0, 8.0, 0.8, 0.75], [5.8, 5.6, 9.5, 2.2, 0.8], [-8.0, -1.0, 9.0, 1.4, 0.9], [7.5, -10.0, 10.0, 0.2, 1.0],
 	[-2.6, -15.0, 10.0, 2.7, 1.0], [-14.0, -14.0, 9.0, 1.0, 1.0], [15.0, -8.0, 10.0, 1.9, 1.0], [-1.0, -20.5, 10.0, 0.4, 1.1],
 	[27.0, -13.0, 10.0, 0.9, 1.1], [1.0, 12.5, 9.0, 1.2, 1.0],
@@ -44,22 +46,90 @@ var kit
 func _ready() -> void:
 	name = "Settlement"
 	for p in PIECES:
-		kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
+		var piece: MeshInstance3D = kit.place(self, kit.mesh(&"settlement", p[0]), kit.at(p[1], p[2], p[3], p[4], kit.height(p[1], p[2])), 140.0)
+		if p[0] in ["workshop", "nest"]:
+			# Keep the thimble dimples and mushroom gills visible on approach.
+			piece.lod_bias = 8.0
+		if p[0] == "workshop" and kit.quality == 2:
+			_workshop_contacts(piece)
+		if p[0] in ["fence", "lamp", "rack"]:
+			piece.create_trimesh_collision()
+			piece.get_child(0).add_to_group(StringName("settlement_" + str(p[0])))
 		if p[0] == "lamp" and kit.quality > 0:
 			var b := Basis(Vector3.UP, p[3])
 			_light(Vector3(p[1], 0, p[2]) + b * Vector3(0.68, 1.5, 0.05) * p[4], Color("#ff9d3c"), 1.3, 4.0)
 	for l in LINES:
 		var along: Vector3 = l[1] - l[0]
-		var b := Basis(Quaternion(Vector3.RIGHT, along.normalized()))
-		kit.place(self, kit.mesh(&"settlement", &"bunting"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 7.5, 1, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
+		# Keep gravity down even for spans strung from right to left.
+		var x := along.normalized()
+		var z := x.cross(Vector3.UP).normalized()
+		var b := Basis(x, z.cross(x), z)
+		# The higher span is tied tighter. Its end points stay on the same posts.
+		var drop := 0.73 if along.x < 0.0 else 1.0
+		kit.place(self, kit.mesh(&"settlement", &"bunting"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 7.5, drop, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
+	var clover_shapes := {}
 	for c in CANOPY:
-		kit.place(self, kit.mesh(&"foliage", c[0]), kit.at(c[1], c[2], c[3], c[4], kit.height(c[1], c[2])), 160.0)
+		var mesh: Mesh = kit.mesh(&"foliage", c[0])
+		var pose: Transform3D = kit.at(c[1], c[2], c[3], c[4], kit.height(c[1], c[2]))
+		kit.place(self, mesh, pose, 160.0).lod_bias = 8.0
+		if not clover_shapes.has(c[0]):
+			var shape := mesh.create_trimesh_shape()
+			shape.backface_collision = true
+			clover_shapes[c[0]] = shape
+		var body := kit.solid(self, clover_shapes[c[0]], pose) as StaticBody3D
+		body.add_to_group(&"canopy_clover")
 	_gobos()
 	_nest_light()
 	_light(Vector3(6.3, 2.1, -5.4), Color("#ffa044"), 1.6, 5.0)
 	_light(Vector3(9.65, 2.3, -5.9), Color("#ffa044"), 1.4, 4.5)
 	_light(Vector3(5.9, 1.3, 4.9), Color("#ff9438"), 1.2, 4.0)
+	if kit.quality == 2:
+		# Light leaking through the gap in the leaf canopy falls on the axle.
+		var pool := SpotLight3D.new()
+		add_child(pool)
+		pool.look_at_from_position(Vector3(8.9, 3.0, -5.6), Vector3(7.69, 0.98, -4.87))
+		pool.light_color = Color("#ffdf9b")
+		pool.light_energy = 7.1
+		pool.spot_angle = 24.0
+		pool.spot_range = 3.7
+		pool.shadow_enabled = true
+		# The underside of the amber leaf reflects a narrow sliver onto the lashings.
+		var rim := SpotLight3D.new()
+		add_child(rim)
+		rim.look_at_from_position(Vector3(7.26, 1.96, -4.28), Vector3(7.73, 1.0, -4.87))
+		rim.light_color = Color("#ffd693")
+		rim.light_energy = 1.1
+		rim.spot_angle = 16.0
+		rim.spot_range = 1.65
+		var axis := -pool.transform.basis.z
+		var side := axis.cross(Vector3.UP).normalized()
+		var beam := QuadMesh.new()
+		beam.material = kit.shader("shaft", {"noise_tex": kit.texture("noise"), "strength": 0.21})
+		var frame := Basis(side * 1.08, axis * 2.24, side.cross(axis))
+		kit.place(self, beam, Transform3D(frame, pool.position + axis * 1.08), 18.0, false)
+		_spores(Transform3D(Basis.IDENTITY, pool.position + axis * 1.90), true)
 	_collision()
+
+func _workshop_contacts(bench: MeshInstance3D) -> void:
+	# Soft occlusion under the broad rims, projected onto both the soil
+	# and raised moss. Local coordinates match settlement.py's workshop.
+	var shade := GradientTexture2D.new()
+	shade.width = 128
+	shade.height = 128
+	shade.fill = GradientTexture2D.FILL_RADIAL
+	shade.fill_from = Vector2(0.5, 0.5)
+	shade.fill_to = Vector2(1.0, 0.5)
+	shade.gradient = Gradient.new()
+	shade.gradient.offsets = PackedFloat32Array([0.0, 0.63, 0.81, 1.0])
+	shade.gradient.colors = PackedColorArray([Color("180d08ed"), Color("180d08da"), Color("210e0840"), Color("210e0800")])
+	for foot: Vector3 in [Vector3(-2.63, 0.56, 0.55), Vector3(2.62, 1.32, -1.28), Vector3(2.95, 0.43, -0.42)]:
+		var contact := Decal.new()
+		contact.texture_albedo = shade
+		contact.size = Vector3(foot.y * 2.0, 0.34, foot.y * 2.0)
+		contact.position = Vector3(foot.x, 0.02, foot.z)
+		contact.distance_fade_enabled = true
+		contact.distance_fade_begin = 12.0
+		bench.add_child(contact)
 
 func _gobos() -> void:
 	## Branches that only cast shadow. They hang on the line between the sun and the spot they shade.
@@ -73,27 +143,30 @@ func _gobos() -> void:
 
 func _nest_light() -> void:
 	var m := Transform3D(Basis(Vector3.UP, -0.08), Vector3(-11.6, 0, -3.4))
-	var warm := _light(m * Vector3(0.9, 1.5, 0.2), Color("#ff9a3a"), 3.4, 6.0)
+	var warm := _light(m * Vector3(0.9, 1.5, 0.2), Color("#ffad52"), 2.55, 4.25)
 	warm.shadow_enabled = kit.quality == 2
-	_light(m * Vector3(2.0, 0.7, -0.5), Color("#3fd8c4"), 3.0, 4.2)
+	_light(m * Vector3(2.0, 0.7, -0.5), Color("#39b9d3"), 2.4, 3.25)
 	_light(m * Vector3(3.3, 2.2, 0.75), Color("#ffa044"), 1.4, 4.0)
 	if kit.quality > 0:
+		# Cool light from the paired caps grazes the board edges.
+		for side in [-1.0, 1.0]:
+			_light(m * Vector3(2.32, 0.60, side), Color("#57bfdf"), 1.52, 3.1)
 		_spores(m * Transform3D(Basis.IDENTITY, Vector3(1.2, 1.1, 0)))
 
-func _spores(at: Transform3D) -> void:
+func _spores(at: Transform3D, sawdust := false) -> void:
 	var p := GPUParticles3D.new()
-	p.amount = 30
+	p.amount = 33 if sawdust else 30
 	p.lifetime = 9.0
 	p.preprocess = 9.0
 	p.transform = at
 	p.visibility_aabb = AABB(Vector3(-3, -2, -4), Vector3(9, 6, 8))
 	var process := ParticleProcessMaterial.new()
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(0.8, 0.9, 1.0)
+	process.emission_box_extents = Vector3(0.36, 0.59, 0.44) if sawdust else Vector3(0.8, 0.9, 1.0)
 	process.direction = Vector3(1, 0.35, 0)
 	process.spread = 35.0
 	process.initial_velocity_min = 0.12
-	process.initial_velocity_max = 0.45
+	process.initial_velocity_max = 0.17 if sawdust else 0.45
 	process.gravity = Vector3(0, 0.012, 0)
 	process.scale_min = 0.35
 	process.scale_max = 1.25
@@ -102,12 +175,12 @@ func _spores(at: Transform3D) -> void:
 	process.turbulence_noise_scale = 3.0
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color("#ffc46a"))
-	ramp.set_color(1, Color("#6ff0dc"))
+	ramp.set_color(1, Color("#ffe6b8") if sawdust else Color("#6ff0dc"))
 	var ramp_tex := GradientTexture1D.new()
 	ramp_tex.gradient = ramp
 	process.color_initial_ramp = ramp_tex
 	p.process_material = process
-	p.draw_pass_1 = Atmosphere.mote(0.055, Color.WHITE, 1.6)
+	p.draw_pass_1 = Atmosphere.mote(0.034 if sawdust else 0.055, Color.WHITE, 1.6)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 
@@ -137,5 +210,5 @@ func _collision() -> void:
 	kit.block(self, Vector3(4.9, 2.6, 0.25), Transform3D(Basis.IDENTITY, Vector3(7.65, 1.3, -7.15)))
 	kit.pillar(self, 10.55, -6.2, 0.6, 1.7)
 	kit.pillar(self, -7.0, 8.2, 1.3, 0.6)
-	for p in [Vector2(5.1, -3.25), Vector2(11.35, -3.8)]:
+	for p in [Vector2(5.1, -3.25), Vector2(11.86, -3.8)]:
 		kit.pillar(self, p.x, p.y, 0.18, 3.5)

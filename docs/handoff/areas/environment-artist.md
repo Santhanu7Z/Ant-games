@@ -90,3 +90,211 @@ Round 4 wants only ground, hill, workshop, wide, and passed views only where the
 - On Godot 4.3 Forward+ llvmpipe, the original pond clipped 1.959% to pure black at 432×270. With only max roughness and zero specular it was 1.822%, no sun shadows 1.873%, SSAO off 2.304%, adjustment off 2.319%, fog off 3.511%, FXAA off 7.605%. Glow on the broken input propagated the problem across the whole frame.
 - Stems and hairs sample one atlas point. Switching the foliage atlas from anisotropic to trilinear filtering cleared the artefact without altering S1/S2 lighting. At 576×360 Q1 the pond, pads, wake and waterline each measured 0.000% pure black and 0.000% near white. Home 0.000/0.002, nest 0.002/0.000, workshop 0.000/0.012, hill 0.000/0.256 (sun), sign 0.028/0.008. Different resolutions, no hardware GPU verification.
 - Independent visual judge Q1 scores in order light, colour, material, form, depth, density, cleanliness, wow, identity, craft. S1 8 8 8 8 8 8 8 8 9 8 PASS. S2 9 8 8 8 9 8 8 8 9 8 PASS. S3 8 8 8 8 8 9 8 8 9 8 PASS. S4 8 8 7 7 8 9 6 7 8 7. S5 8 8 7 7 8 8 8 7 8 7. Secondary shots omit wow. Waterline 8 8 7 6 6 8 6 7 6. Pads 7 8 6 6 7 8 7 7 6. Wake 7 7 6 7 6 7 6 6 6. Commons 8 8 7 8 8 8 8 8 7, legible. Review preceded the second Blender pass.
+
+## After first playable · Astra · Hill and waterline
+- Recovered the two-sided moss normal correction from 44bcaa2. Six dandelion seed heads are now individually framed from the S4 calibration camera without rerolling the yard. The S3/S4 test cameras now match VISUAL_CALIBRATION.md. Directional grain and paint wear run across Commons lettering.
+- The pads now touch the film and carry 19 refracting droplets on a single surface. Water transmission is attenuated once, with one shared reflection normal and a derivative-filtered wake. All 12 wake checks passed including placement, degeneracy and winding. S4 projection test passed, six disjoint heads in frame. Visual approval requires new Forward+ captures.
+
+Astra expanded the perimeter from 112 to 380 cm on each side of the origin and moved the patio collision with its stone edge. The square footprint increases 11.51 times. Removed the picnic ice cream and both invisible collision shapes. Matchstick fences, lamp posts, racks and the hand-placed fallen leaves now derive collision from their rendered geometry. Garden reference: RHS Wisley garden highlights (rock garden, meadow, walled garden). Outer terrain dressing and traversal review are still open.
+Extended chunked grass and clover planting into all four outer quadrants, leaving a winding mown walk through the outer meadow. The planting script passed the Godot 4.3 parser.
+
+Astra verified the enlarged outer lawn with a 50 cm physics sampling grid and added two-sided collision for all nine tall clovers in the Commons, sharing shapes between repeated meshes. The Godot 4.3 low-quality environment suite reports 28 passing checks and zero failures. Pip-sized capsule sweeps hit every matchstick fence and lamp upright, rays hit the salvage rack and both sides of each hero leaf and clover, and the existing mission pickup and trail clearance checks still pass. This physics pass carries no visual score.
+
+## Round 4 — oak and meadow rescue
+
+Fast-forwarded from 5f138b7 through the four autosaves ending at b6111e2. The oak keeps its crown and hut layout. Its shelf fungi now vary in depth, count and colour. The near meadow uses sculpted clover. The patio has aggregate, the outer lawn has colour variation and the pot has raised soil clusters.
+
+For cinematic-director, the candidate `wide` in `tests/yard_views.gd` uses eye `(4, 8.1, 16)`, look-at `(-203, 185, -265)`, vertical FOV `73°` at 16:9, far plane 600. It frames the oak from root to crown with the pot on the left. Keep the 1 cm cinematic camera minimum pending visual approval.
+
+The 3 cm trail band uses overlapping earth plates and moss cushions. Planting excludes all 22 loads and the outer bend at (33.5, -11). Terrain accounts for interpolation across the clearing boundaries. Hill plants have curved blades, fluted petals and smoother clover. The bench now carries a half-bound axle under veined leaves. Moving the post exposes the chased thimble and worn button. Reversed bunting spans now hang vertically.
+
+Godot 4.3 environment, wake, dandelion_hill, pond_mirror and shared_materials ran 54 checks with zero failures or script errors. Headless dummy mesh warnings persist, and the importer skipped a non-finite LOD face. Scale checked 205 models with zero problems. A separate height probe sampled 100 points per 1.6 cm load perimeter, the flagged edge and the course centreline at 1 cm intervals. All were flat within 0.001 cm.
+
+### Escalation to lead after three failed blind reviews
+
+**HOLD.** No approved wide camera yet. S1 and S2 did not clear re-review. Preserve the comb, roofs, lighting direction and six heads. The third review used 960×540 Forward+ quality 2 with 1.55× supersampling, the written targets and approved Pip. The external It Takes Two frames were unavailable. No character criteria applied. All rows failed the minimum of 8.
+
+| View | Light | Colour | Material | Form | Depth | Density | Clean | Wow | Identity | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| wide | 6 | 7 | 7 | 7 | 8 | 8 | 7 | 6 | 7 | 6 |
+| ground | 7 | 7 | 6 | 6 | 7 | 7 | 7 | — | 8 | 7 |
+| hill | 8 | 8 | 6 | 6 | 7 | 8 | 6 | 7 | 6 | — |
+| workshop | 7 | 8 | 7 | 7 | 8 | 8 | 7 | 7 | 9 | 7 |
+| home | 7 | 7 | 6 | 7 | 8 | 8 | 7 | 7 | 8 | 7 |
+| nest | 7 | 7 | 6 | 6 | 7 | 7 | 6 | 6 | 8 | 6 |
+| right (judge) | 6 | 7 | 7 | 7 | 6 | 7 | 6 | — | 8 | 8 |
+
+The oak's thicker ropes and bridge runners now resolve against sky, but at full-tree distance the village still reads too small. Next, stage a cluster of joined platforms in a gap between branches and shape a local shaft of warm light on the trunk. Ground and home need graded grit between cushions and plates, worn wheel tracks and sculpted mushroom lips. Hill needs thicker rolled leaf edges and less overlap with daisies. Workshop needs chipped bench ends and tapered shavings against a darker tool wall. The judge wants a passage through the rear fungus mass in S2. That conflicts with preserving the approved comb, so retain it pending direction and try lighting the recess around it. The independent right turn needs a clear sightline to the hut.
+
+### Follow-up after db11fae — hold for art direction
+
+Two further blind reviews, both below threshold. The latest used fresh 960×540 Godot 4.3 Forward+ quality 2 frames, approved Pip and the written guides. The five external reference stills were unavailable. No characters appeared.
+
+| View | Light | Colour | Materials | Form | Composition | Density | Clean | Wow | Identity | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ground | 8 | 7 | 7 | 7 | 8 | 8 | 7 | — | 8 | 8 |
+| hill | 8 | 7 | 7 | 7 | 8 | 8 | 7 | 8 | 7 | 7 |
+| home | 8 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | 8 | 8 |
+| workshop | 8 | 8 | 7 | 7 | 8 | 8 | 7 | 8 | 9 | 8 |
+| nest | 8 | 8 | 7 | 7 | 7 | 8 | 7 | 7 | 8 | 7 |
+| wide | 7 | 7 | 7 | 7 | 8 | 8 | 7 | 7 | 8 | 6 |
+| south (judge) | 7 | 7 | 6 | 7 | 7 | 8 | 7 | — | 8 | 7 |
+
+The oak now has two braced loading piers with leaf awnings and filtered sunlight. The wide camera above remains a candidate. Ground moves to (2.72, 0.35, -0.25) looking at (1.31, 0.67, -5.25) with 47° FOV. Quality 2 softens distant objects at low eye heights. The hill has a partly harvested head with a flax ladder. Other changes include compressed ruts, a grit fringe, new leaf ribs, curled glowcap rims, teal light on the bridge, chipped bench ends and a corrected workshop post collider. The nest comb is intact.
+
+All 54 checks passed after import with zero script errors. Scale passed for 206 models. Forward+ rendered the six views without errors. The headless dummy renderer still logs null mesh errors and the importer reports a non-finite LOD face.
+
+Before release, address the repeated material, silhouette and aliasing failures. Prioritise softer moss seams, less reflective sediment at puddle edges, contact shadows under the wood curls and better separation of the oak platforms from the trunk. Keep the cinematic camera minimum until approval. The proposed passage through the nest still conflicts with retaining the approved comb.
+
+### Round 4 • oak and materials review
+
+Seven new scaffold limbs preserve the surveyed huts and broad walk. Sprigs bend with the yard wind and flutter at the leaf tips. An isolated wind check showed motion with wind enabled and four identical frames with wind disabled. Quality 2 adds faint bloom and subsurface scattering on glowcaps. Keep the existing golden sun, ACES, fog, reflections and occlusion.
+
+Blind review at 960×540, Godot 4.3 Forward+ quality 2, with approved Pip and the written guides. External studio stills were unavailable. Character criteria did not apply. Every row below failed.
+
+| Frame | Light | Colour | Materials | Form | Composition | Density | Cleanliness | Wow | Identity | Craft |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Wide | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 6 | 7 | 7 |
+| Tree foot | 7 | 7 | 8 | 7 | 7 | 7 | 7 | — | 8 | 7 |
+| Ground | 8 | 8 | 7 | 7 | 8 | 8 | 7 | — | 8 | 8 |
+| Hill | 7 | 8 | 7 | 6 | 7 | 8 | 7 | 7 | 7 | 6 |
+| Workshop | 8 | 8 | 8 | 7 | 8 | 8 | 7 | 8 | 9 | 8 |
+| Home | 8 | 8 | 7 | 7 | 8 | 8 | 7 | 7 | 8 | 8 |
+| Nest | 8 | 8 | 7 | 7 | 7 | 8 | 7 | 7 | 8 | 7 |
+| Path | 8 | 8 | 7 | 7 | 7 | 8 | 7 | — | 8 | 7 |
+
+Lead review needed after repeated failures. Separate the canopy from the garage and distant tree silhouettes, show rigging against open sky, move the hill perch clear of the left seed head, refine mushroom lips and grass at ground level and close the home bunting gap. Keep the protected nest comb. The wide candidate remains (4, 8.1, 16) toward (-203, 185, -265), 73° vertical FOV.
+
+After this review, 12,968 additional shoots fan out from wood above the walk. The crown now has 39,512 sprigs of 15 leaves each. The workshop has tapered bench ends, lighter curls and softer steel highlights.
+
+Fresh blind recheck after the additional shoots and workshop changes. Same criteria and reference limits, with the independent path at 640×360. All four remain on hold.
+
+| Frame | Light | Colour | Materials | Form | Composition | Density | Cleanliness | Wow | Identity | Craft |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Wide | 7 | 8 | 7 | 7 | 8 | 8 | 6 | 7 | 7 | 7 |
+| Tree foot | 7 | 8 | 7 | 7 | 8 | 8 | 6 | — | 8 | 7 |
+| Workshop | 8 | 8 | 8 | 7 | 7 | 8 | 6 | 7 | 9 | 8 |
+| Path | 8 | 8 | 7 | 6 | 7 | 8 | 7 | — | 8 | 7 |
+
+The judge recommends filtered clusters at distance to reduce leaf stippling, curved leaves for the view underneath, clearer platform silhouettes, moving the cream button clear of the sign and rounding the shelter lashings. Wide stayed at 1,801 draw calls. Godot 4.3 passed 54 checks across environment, wake, dandelion hill, pond mirror and shared materials with zero failures or script errors. Scale passed all 206 models. The importer LOD warning and headless dummy renderer null mesh messages persist.
+
+### Round 4 • second modelling pass
+
+The first blind review of this iteration failed all six views and the independent path. The second build rounds the picking perch, braids its rails and smooths the dandelion stalks. Wider asymmetric oak sails and stronger lantern spill mark the loading piers. All 19,908 sprig anchors, 53 hut positions and 353 moss placements are unchanged. The workshop has closed lamp cages, a flat shelf button, varied curls and a hanging awl. The trail has additional grit, new grass shoots, wavy mushroom lips and a reflective puddle rim. The pennants lead to the nest above the intact comb.
+
+Godot 4.3 passed 54 checks with zero failures and no script errors. All 206 models passed scale. Terrain was level around the 22 loads, on the course and at (33.5, -11). The importer still reports an ignored non-finite LOD normal. Awaiting independent review before release.
+
+### Independent review of 055894a • HOLD for lead
+
+Godot 4.3 Forward+ quality 2, 960×540 and independent path at 640×360. All frames failed the 8 minimum. The judge used approved Pip and written references. External stills were unavailable. No characters were visible. Dashes indicate unscored criteria.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Workshop|8|8|8|7|7|8|6|7|9|8|
+|Hill|8|8|6|6|7|7|7|7|6|—|
+|Wide|7|7|7|7|7|7|7|—|7|7|
+|Ground|8|8|7|7|8|8|7|—|8|7|
+|Home|8|8|7|7|7|8|7|7|8|7|
+|Nest|8|8|6|6|7|7|7|6|8|7|
+|Path|8|8|7|7|6|8|7|—|8|7|
+
+Escalating repeated failures per the judge rubric. The workshop rack still obscures the distant road sign. Recompose the view to separate their silhouettes and keep the button inside frame. The hill needs hand-shaped foreground leaves and a clear lane to the picking perch. The low trail needs worn transitions between puddle, grit and road. S1 needs irregular pennants and a stronger focal point beyond them. Preserve the S2 fungus comb despite the suggested central passage. Sculpt the foreground glowcaps and vary the root arch instead. The wide camera at (4, 8.1, 16) looking at (-203, 185, -265), vertical FOV 73°, remains unapproved. Test a side angle that projects the tree colony against the sky and moves the house away from the crown.
+
+### WIP • visual gate open after workshop reframe
+
+Remote checkpoint 8872587 includes 055894a. The new local S3 camera is (8.74, 2.36, -0.43) facing (8.22, 1.34, -5.45), 53° vertical FOV. A backed shelf clears the road lettering from the rack, the axle turns toward the player, the spool moves left and quality 2 adds floor contact shade. The sign itself stays put. A west-side wide trial from (-69, 9, 64) failed with overbright foreground seeds and small platforms. Retain the existing wide as a candidate only.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Workshop|7|8|7|7|7|8|7|7|9|8|
+|Independent path before contact shade|7|8|7|7|7|8|7|—|8|7|
+|West wide trial|6|7|6|6|7|7|7|6|6|6|
+
+All failed. The judge still found the thimble brighter than the axle, thin roof seams, square bench edges and overlapping approach posts. Next geometry pass should thicken roof edges and open the player sightline. Godot 4.3 passed 54 checks, zero script errors. Scale passed 206 models. Workshop rendered at 960×540 Forward+ quality 2 with 1,370 calls.
+
+### Workshop binding insert • PASS, broader gate open
+
+The independent visual judge passed the new **binding** insert at 1280×720 in Godot 4.3 Forward+ quality 2. Reproduce with tests/yard_views.gd and `-- --ant-game-test --yard-quality=2 views=binding,workshop size=1280x720 wait=0`. Camera eye (9.09, 2.03, -2.60), target (8.05, 0.98, -4.90), vertical FOV 35°. The insert is separate from S3. Characters were absent.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|Binding|8|8|8|8|8|8|8|8|9|9|PASS|
+|Workshop S3|8|8|8|7|7|8|8|7|9|8|FAIL|
+
+Preserve the loop through the upper button eye, three twisted plies and frayed silhouette. The bench uses carved knots and aligned grain. The axle has peeled bark, a bevelled end and amber bounce. Sawdust catches a short beam over the hub. Focus follows the workpiece only when nearby and facing it. S3 still needs stronger separation from the shelf and thimble, leaf margins with irregular seams and a shaded left edge.
+
+All 54 checks passed across environment, wake, dandelion hill, pond mirror and shared materials. No script errors. All 206 models passed scale. Both Forward+ captures completed without errors. The headless dummy renderer still reports null mesh parameters and the model importer skips a non-finite LOD normal. No captures or caches committed.
+
+### Round 4 checkpoint 7df5a37 · open visual gate
+
+Godot 4.3 Forward+ quality 2, 1280×720, wait=0. The workshop has a lowered foreground mound, layered leaf roof, wound spools and more tarnished steel. The hill has a woven picking basket clear of the sun and a worn approach. All 54 environment, wake, dandelion hill, pond mirror and shared material checks passed without script errors. Scale passed for 206 models. The headless dummy renderer still reports null meshes and the importer skipped a non-finite LOD normal.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|Workshop|8|8|7|7|8|8|7|7|9|8|FAIL|
+|Hill|8|8|6|6|8|7|7|7|8|7|FAIL|
+|Ground|8|8|7|7|8|8|7|—|8|7|FAIL|
+|Wide|7|7|6|6|7|7|7|—|7|7|FAIL|
+|Home|7|8|7|6|7|8|7|6|8|7|FAIL|
+|Nest|7|8|6|6|7|8|7|6|8|7|FAIL|
+|Binding|8|8|7|7|8|8|7|—|9|8|FAIL|
+
+The earlier binding approval applies only to fd8a8bf. The new review flagged the hanging cord loop and spool grain. Keep the six seed heads, fungus comb and S1 roofs intact. The judge flagged paired pennants at home and a silhouette crossing the cyan cap in the nest. Wide remains provisional at (4, 8.1, 16) toward (-203, 185, -265), 73°. The ascent needs to read against the oak and house before cinematic use.
+
+### S3 workshop · independent PASS
+
+Camera (9.31, 1.87, 0.64) toward (8.40, 1.57, -5.26), vertical FOV 39°. Godot 4.3 Forward+ quality 2, 1280×720, wait=0, views=workshop,ground. Keep the pressed steel crown, bowed rack with crossed hitches, luminous canopy, suspended sawdust and axle light together. The earlier lower angle missed Wow by one point. Three distant oak trials failed miniature scale and were discarded.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|Workshop S3|8|8|8|8|8|9|8|8|9|9|PASS|
+|Low ground|8|8|7|7|8|8|8|—|8|8|FAIL|
+
+Seat fallen leaves on the blade rather than the projecting stem. Ground contact now clears cleanliness. Close moss, dirt and mushroom profiles still need work. All 54 checks passed, no script errors, 206 models clear on scale. Dummy renderer null-mesh messages persist.
+
+### Ground · independent PASS
+
+Godot 4.3 Forward+ quality 2 at 1280×720, wait=0. Use ground at (1.55, 0.29, -0.04) toward (0.60, 0.73, -6.4), 46° vertical FOV. This is the low trail inspection, below the cinematic camera floor. The puddle reflects the Commons sign. Keep the cupped moss fronds, seated leaf blade, tapered hairy stems and compacted ruts. Two other low views failed on lantern crops and angular clover. The previous angle at 1080p failed on materials, form and cleanliness. The workshop approach also scored 7 on composition, separate from S3.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|Ground, puddle bank|8|8|8|8|8|8|8|—|8|8|PASS|
+|Hill, finer filaments at 56479e8|8|8|7|7|8|8|7|7|8|8|FAIL|
+
+After the clover rebuild, 54 checks passed without script errors and 206 models passed scale. The dummy renderer still logs null meshes.
+
+### Hill and oak review · visual gate open
+
+S4 keeps the fixed calibration camera and six separated heads. The lift has cut twig rungs, loose fibres, twisted rope, a bound rim and alternating over-under basket reeds. The rungs use the plant shader to follow the stalk in wind. Violets have sculpted anthers and raised nectar guides. The second bloom catches the sun. A closer oak study at (-164, 72, -181) toward (-218, 109, -261), 59°, failed and is unsuitable as the opening camera.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|Hill S4, 1280×720|8|8|7|7|8|8|7|8|8|8|FAIL|
+|Oak platform study|7|7|6|6|7|7|6|7|8|6|FAIL|
+|Back, ground review at 640×360|8|8|8|8|8|8|8|—|9|8|PASS|
+
+Escalation after repeated failures. S4 still shows pointed grass at bottom centre, hard clover margins on the right and stippled fine filaments. The oak needs less luminous awnings, sculpted fungus undersides and readable landings. Home and nest regression sign-off remains open. Preserve the approved workshop and ground cameras. Godot 4.3 Forward+ quality 2 hill capture logged no errors. Environment, wake, dandelion hill, pond mirror and shared materials passed 54/54 with no script errors. Headless dummy rendering logged 81 null mesh parameters. Scale passed 206/206.
+
+### Review through 9989ae1 · open visual gate
+
+The old oak hollow followed the rotating trunk ring frame while the houses faced the Commons. Samples at the 14 terrace house centres put the old bark 0.7–6.7 cm in front of them. The hollow now follows the actual trunk bearing. Verified from both sides, including (-174,118,-229) toward (-201,119,-240), 57°. All 19,908 canopy sprig records are unchanged. The closer lighting study exposed the roofs but overlit the bark. The full-tree study at (12.5,7.1,13.1) toward (-210,183,-265), 72°, kept the dandelion and yard scale but lost the architecture. Neither is approved for the cinematic.
+
+Blind reviews with approved Pip alongside, 1280×720 Godot 4.3 Forward+ quality 2. First four rows from the six-view review at 6fea80e. Last three from the subsequent oak and settlement studies. No character criteria applied. The earlier workshop and ground passes remain specific to their archived frames. The new review did not reproduce those passes.
+
+|Frame|Light|Colour|Materials|Form|Composition|Density|Cleanliness|Wow|Identity|Craft|Verdict|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|S4 hill|8|8|7|7|8|8|7|8|8|8|FAIL|
+|Wide original|7|8|7|7|8|8|7|7|7|7|FAIL|
+|Ground|8|8|7|7|8|7|7|—|8|8|FAIL|
+|S3 workshop|8|8|7|7|8|8|7|8|9|8|FAIL|
+|Wide dandelion study|7|8|7|7|8|8|7|7|7|6|FAIL|
+|S1 home|8|8|8|7|7|8|7|7|8|8|FAIL|
+|S2 nest|8|8|7|7|8|8|7|7|8|7|FAIL|
+
+Escalated after repeated failures. Preserve the comb and the six framed seed heads. S2 needs a deeper cool recess behind the comb and less striped boards. S1 needs clearer stem silhouettes and a stronger focus down the path. S4 needs better stem contact, violet surfaces and seed coverage. At the bank, vary grit and soften the puddle edge. At S3, fix canopy seams and leg bindings. Prioritize one continuous camera move from the canopy to the lit town for director review before selecting an opening angle.
+
+Latest settlement build passed 54/54 checks across environment, wake, dandelion hill, pond mirror and shared materials. No script errors. Scale passed 206/206. Headless dummy renderer still reports null mesh parameters. Oak import skipped a non-finite LOD normal. No captures committed.
+
+### Owner approval · oak village and S4 hill
+
+The owner approved the oak village (v_oak56.png, 50fcb84) and hill (v_hill.png, 6fea80e) shown at the 1ca23ee handoff. Preserve both compositions. Reproduce with tests/yard_views.gd using `-- --ant-game-test --yard-quality=2 views=oak_village,hill size=1280x720 wait=0`. The oak village camera is (-174,118,-229) toward (-201,119,-240), 57°. S4 stays at (8.6,1.2,14.6) toward (18,5.4,6.5), 60°. These owner decisions supersede further visual iteration on those shots. The independent scores above remain historical. The full-tree wide camera is a separate view.

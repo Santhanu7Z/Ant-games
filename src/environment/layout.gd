@@ -39,6 +39,23 @@ const LOADS := [
 	Vector2(22, -36), Vector2(8.4, -31.6), Vector2(-6.4, 2.6), Vector2(25.4, -4.9)
 ]
 
+# Remaining pickups already have terrain clearings or sit on a trail. Apply
+# these only to plant footprints, without duplicating ground shader slots.
+const TRAIL_LOADS := [
+	Vector2(-9,-14), Vector2(-3,-26), Vector2(-1.2,-32.6), Vector2(1.4,-29.6),
+	Vector2(-15,-26), Vector2(-2.4,-42), Vector2(30,8), Vector2(28.4,9.6),
+	Vector2(-13.4,6.2), Vector2(-20,6.6), Vector2(37.4,-15.2), Vector2(42,-15)
+]
+const TRACK_EDGE := Vector2(33.5, -11)
+
+static func plant_clear(p: Vector2) -> bool:
+	if p.distance_squared_to(TRACK_EDGE) < 2.25 or load_distance(p) <= 0.0:
+		return false
+	for spot: Vector2 in TRAIL_LOADS:
+		if p.distance_squared_to(spot) <= LOAD_RADIUS * LOAD_RADIUS:
+			return false
+	return true
+
 static func load_distance(p: Vector2) -> float:
 	var d := INF
 	for load_at: Vector2 in LOADS:
@@ -54,10 +71,15 @@ const COURSE_CLEAR := Course.EDGE + Course.BANK_RUN_MAX + 2.0
 const COURSE_CELL := 32.0
 static var _course_cells: Dictionary = {}
 
+## The leafcutters' oak: foot of the trunk (x, z) and the reach of its roots.
+const TREE := Vector3(-220, -265, 54)
+
 ## Conservative sampled clearance, including the road bank and plant crown.
 static func on_course(p: Vector2) -> bool:
-	if p.length_squared() < 100.0 * 100.0:
-		return false
+	return p.length_squared() >= 100.0 * 100.0 and course_distance(p) < COURSE_CLEAR
+
+## Distance to the middle of the road, true up to one cell (32 cm) and no less than that beyond.
+static func course_distance(p: Vector2) -> float:
 	if _course_cells.is_empty():
 		var d := 0.0
 		while d < Course.LENGTH:
@@ -69,12 +91,12 @@ static func on_course(p: Vector2) -> bool:
 			_course_cells[key].append(q)
 			d += 2.0
 	var cell := Vector2i(floori(p.x / COURSE_CELL), floori(p.y / COURSE_CELL))
+	var near := COURSE_CELL * COURSE_CELL
 	for x in range(-1, 2):
 		for z in range(-1, 2):
 			for q: Vector2 in _course_cells.get(cell + Vector2i(x, z), []):
-				if p.distance_squared_to(q) < COURSE_CLEAR * COURSE_CLEAR:
-					return true
-	return false
+				near = minf(near, p.distance_squared_to(q))
+	return sqrt(near)
 
 ## Rain left on the trodden earth: x, z, radius, phase of the outline.
 const PUDDLES = [
@@ -114,6 +136,13 @@ static func overlook(p: Vector2) -> bool:
 		if p.distance_to(Vector2(v.x, v.y)) < 3.2:
 			return true
 	return false
+
+static func wheel_distance(p: Vector2) -> float:
+	var nearest := INF
+	for trail in TRAILS:
+		var line := Geometry2D.get_closest_point_to_segment(p, trail[0], trail[1])
+		nearest = minf(nearest, absf(p.distance_to(line) - float(trail[2]) * 0.42))
+	return nearest
 
 static func trail_distance(p: Vector2) -> float:
 	return minf(_original_trail_distance(p), load_distance(p))
@@ -161,7 +190,8 @@ static func relief(p: Vector2, lump: float, roll: float) -> float:
 	var pond := pond_distance(p)
 	if pond < 0.4:
 		return -1.25 * smoothstep(0.1, -2.6, pond)
-	if d <= 0.15:
+	# A triangle touching a clearing can sample a vertex one grid diagonal away.
+	if d <= 0.71 or p.distance_squared_to(TRACK_EDGE) < 2.25:
 		return 0.0
 	var room := d
 	for s: Vector3 in SOLIDS:
@@ -177,19 +207,23 @@ static func relief(p: Vector2, lump: float, roll: float) -> float:
 			h += hill.w * k * k * (3.0 - 2.0 * k) * smoothstep(0.0, 3.5, room)
 	h *= smoothstep(0.4, 4.0, pond)
 	var rim := minf(minf(p.x - HERO.position.x, HERO.end.x - p.x), minf(p.y - HERO.position.y, HERO.end.y - p.y))
-	return h * smoothstep(0.0, 5.0, rim)
+	return h * smoothstep(0.0, 5.0, rim) * smoothstep(0.71, 1.4, d)
 
-## Hand-placed plants: model, x, z, size.
+## Hand-placed plants: model, x, z, size, optional yaw in radians and optional mesh variant.
 const SPECIMENS = [
-	["mound_b", -5.9, -11.9, 0.62], ["mound_a", -7.2, 2.6, 0.9], ["mound_b", 9.4, 1.0, 0.85], ["mound_a", 5.2, 14.4, 1.0], ["mound_c", 4.6, 1.3, 0.8],
+	["mound_b", -5.9, -11.9, 0.62], ["mound_a", -7.2, 2.6, 0.9], ["mound_b", 9.4, 1.0, 0.52], ["mound_a", 5.2, 14.4, 1.0], ["mound_c", 4.6, 1.3, 0.8],
 	["mound_a", -6.2, 14.8, 1.1], ["mound_b", -11.2, -20.2, 0.7], ["mound_a", 20, -19, 1.0], ["mound_c", 17.4, -21, 1.0], ["mound_c", 23.3, -18, 1.1],
 	["mound_a", 6.0, -31.0, 1.1], ["mound_b", 26.4, -4.0, 1.1], ["mound_a", 38.0, -10.0, 1.2], ["mound_b", 36.0, -21.5, 1.0],
 	["mound_a", -17.0, 2.5, 1.2], ["mound_c", -16.6, -7.9, 0.9],
-	["daisy_a", -9.6, 5.4, 1.0], ["daisy_b", -12.0, 7.0, 1.0], ["daisy_b", 12.0, 5.4, 0.95], ["daisy_a", 30.5, -31.0, 1.0],
+	["daisy_a", -9.6, 5.4, 1.0], ["daisy_b", -12.0, 7.0, 1.0], ["daisy_b", 10.8, 4.3, 0.61], ["daisy_a", 30.5, -31.0, 1.0],
 	["daisy_b", -7.5, -32.0, 1.0], ["daisy_a", 38, 3, 1.2], ["daisy_a", -33, -6, 1.2], ["daisy_b", 19.0, -22.0, 0.62],
 	["dandelion", 22.5, 2.0, 1.0], ["dandelion", -13.5, 12.0, 1.0], ["dandelion", 6.6, -34.4, 0.9], ["dandelion", 21.4, -17.0, 0.45],
-	["daisy_b", 13.6, 11.8, 0.5], ["daisy_b", 15.6, 11.4, 0.6], ["daisy_a", 18.8, 12.0, 0.55], ["daisy_b", 12.2, 9.4, 0.55], ["violet", 11.6, 13.2, 1.0], ["violet", 12.5, 12.5, 0.9], ["violet", 14.6, 12.6, 1.0], ["violet", 16.8, 12.2, 1.0], ["violet", 13.2, 10.6, 0.9],
-	["dandelion_puff", 17.5, 7.0, 1.15], ["dandelion_puff", 20.2, 5.0, 0.9], ["dandelion_puff", 14.8, 8.8, 0.95], ["dandelion_puff", 21.0, 9.6, 1.05], ["dandelion_puff", 12.6, 8.6, 0.8], ["dandelion_puff", 23.6, 7.0, 0.95], ["dandelion", 16.0, 4.4, 0.9], ["dandelion", 13.0, 6.0, 0.8],
+	["daisy_b", 13.6, 11.8, 0.36], ["daisy_b", 15.6, 11.4, 0.43], ["daisy_a", 18.8, 12.0, 0.35], ["daisy_b", 12.2, 9.4, 0.34], ["violet", 11.6, 13.2, 0.84], ["violet", 12.5, 12.5, 0.61], ["violet", 14.6, 12.6, 0.65], ["violet", 16.8, 12.2, 0.72], ["violet", 13.2, 10.6, 0.68],
+	# Fixed yaw on the hill keeps seed heads clear of their neighbours as they sway.
+	["dandelion_puff", 17.5, 7.0, 0.72, 0.0], ["dandelion_puff", 19.0, 4.2, 1.04, 2.0],
+	["dandelion_puff", 11.8, 6.55, 0.91, 2.2, "dandelion_harvest"], ["dandelion_puff", 21.0, 9.6, 1.06, 0.0],
+	["dandelion_puff", 12.6, 8.6, 0.50, 2.0], ["dandelion_puff", 25.8, 11.6, 1.28, 0.0],
+	["dandelion", 16.0, 4.4, 0.62], ["dandelion", 13.0, 6.0, 0.55],
 	["dandelion_puff", -20.0, -3.4, 1.0], ["dandelion_puff", 24.5, -34.5, 1.0], ["dandelion_puff", 34.5, -5.6, 1.0],
 	["shrooms_a", -4.6, -7.6, 0.62], ["plum_a", -3.6, -12.9, 0.7], ["plum_a", 4.9, -13.6, 0.8], ["shrooms_a", 4.5, 6.4, 0.7], ["broad_a", -5.4, 1.2, 0.8], ["plum_a", -5.2, 8.0, 0.8],
 	["fern", -9.4, -21.2, 0.8], ["fern", 21.6, 14.0, 0.9], ["fern", -15.4, -32.2, 0.9], ["fern", -17.5, 7.0, 1.2], ["fern", 34.5, -31.5, 1.0], ["fern", 6.6, 20.0, 1.0],
