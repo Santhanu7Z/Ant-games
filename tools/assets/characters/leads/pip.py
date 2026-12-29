@@ -58,7 +58,7 @@ class Pip(Body):
                        leg1=(0.0270, 0.0350, 0.0365, 0.0290, 0.0270), leg2=(0.0245, 0.0310, 0.0265, 0.0200, 0.0190)),
             eye=dict(x=0.094, y=0.016, a=0.079, up=0.053, dn=0.037, slant=0.24, iris="#e0780f", lid=0.10, scowl=0.10, cock=0.010),
             brow=dict(r=0.0125, len=0.064, y=0.080, drop=0.014, tilt=-0.010, col="#15100f", bristle=True),
-            mouth=dict(y=-0.082, w=0.074, curve=0.016, smirk=0.007),
+            mouth=dict(y=-0.082, w=0.074, curve=0.016, smirk=0.007, lip_col="#5e504c"),
             antenna=(0.165, 0.170, 0.135), ant_dir=((0.34, 1, 0.10), (0.59, 1.03, 0.30), (0.95, -0.12, -0.25)), ant_r=1.22,
             mandible=0.10, claw="#c9ad7c",
             shell="#403d43", face="#454248", dark="#15100f", accent="#f2ac12"))
@@ -241,7 +241,7 @@ class Pip(Body):
         rad = np.interp(t, (0, 0.25, 0.55, 0.85, 1), (0.0215, 0.0225, 0.0175, 0.0080, 0.0022))
         part = sweep(list(a + pts), list(rad), srgb("#2b2726"), HUSK, "jaw_r", sides=14, up=(1, 0, 0), squash=(1.0, 0.86))
         reach = np.repeat(np.concatenate([[0] * 3, t, [1] * 3]), 15)
-        part.c[:, :3] = mix(part.c[:, :3], srgb("#c07a2c"), smooth(0.60, 0.88, reach))
+        part.c[:, :3] = mix(part.c[:, :3], srgb("#e09a3c"), smooth(0.45, 0.78, reach))
         part.c[:, 3] = 0.8
         self.both(part)
         # A soft clay collar seats each one in the cheek.

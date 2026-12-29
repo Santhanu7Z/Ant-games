@@ -11,7 +11,7 @@ const MOODS := {
 	&"surprised": {"lid": -0.12, "slant": -0.05, "low": -0.10, "brow": 0.026, "tilt": -0.12, "cock": 0.0, "mouth": {"ooh": 1.0}},
 	&"afraid": {"lid": -0.08, "slant": -0.20, "low": 0.0, "brow": 0.018, "tilt": -0.38, "cock": 0.0, "mouth": {"frown": 0.7, "open": 0.4}},
 }
-const CLEAR := 0.025   # cm kept outside the sculpted shape
+const CLEAR := 0.018 # cm kept outside the sculpted shape
 const SHAPES := ["smile", "frown", "open", "ooh", "grit"]
 
 var info: Dictionary
@@ -101,6 +101,8 @@ func _gaze(sk: Skeleton3D, delta: float) -> void:
 	_look = _look.lerp(want, 1.0 - exp(-delta * 7.0))
 	var turn := Vector2(clampf(_look.x * 0.72, -0.95, 0.95), clampf(_look.y * 0.65, -0.4, 0.4))
 	var q := Quaternion(Vector3.UP, turn.x) * Quaternion(Vector3.RIGHT, turn.y)
+	if info.get("skin") == "juniper":
+		q *= Quaternion(Vector3.BACK, 0.16 * _shape_now.get("smile", 0.0))
 	sk.set_bone_pose_rotation(head, sk.get_bone_pose_rotation(head) * q)
 	# Small darts of the eyes keep the face awake between looks.
 	_next_dart -= delta
@@ -132,20 +134,23 @@ func _emote(sk: Skeleton3D, delta: float) -> void:
 	var shut := maxf(sin(_blink * PI), resting)
 	var lid: float = lerpf(_face.lid, 1.0, shut)
 	var travel: float = info.lid_travel
+	var lift_low: float = _face.low * (0.31 if info.get("skin") == "juniper" else 0.5) + shut * 0.10
 	for side in ["_r", "_l"]:
 		var sx := 1.0 if side == "_r" else -1.0
 		var frame := Basis(Vector3.UP, -info.eye_yaw * sx) * Basis(Vector3.RIGHT, info.eye_pitch)
 		var slant: float = _face.slant * (1.0 - shut)
 		var up := Quaternion(frame.z, slant * sx) * Quaternion(frame.x, -lid * travel)
 		sk.set_bone_pose_rotation(_bones["lid_u" + side], up)
-		sk.set_bone_pose_rotation(_bones["lid_d" + side], Quaternion(frame.x, (_face.low * 0.5 + shut * 0.10) * travel))
+		sk.set_bone_pose_rotation(_bones["lid_d" + side], Quaternion(frame.x, lift_low * travel))
 		var id: int = _bones["brow" + side]
 		var lift: float = _face.brow + (_face.cock if side == "_l" else 0.0) - shut * 0.004
 		sk.set_bone_pose_position(id, sk.get_bone_rest(id).origin + Vector3(0, lift, lift * 0.5))
 		sk.set_bone_pose_rotation(id, Quaternion(Vector3.FORWARD, -_face.tilt * sx))
 	if eyes and info.has("eye"):
 		var e: Dictionary = info.eye
-		eyes.set_instance_shader_parameter(&"lids", Vector4(e.up - lid * travel, e.slant + _face.slant * (1.0 - shut), e.dn + (_face.low * 0.5 + shut * 0.10) * travel, e.slant))
+		if e.has("lower_arc"):
+			eyes.set_instance_shader_parameter(&"lower_arc", e.lower_arc)
+		eyes.set_instance_shader_parameter(&"lids", Vector4(e.up - lid * travel, e.slant + _face.slant * (1.0 - shut), e.dn + lift_low * travel, e.slant))
 		eyes.set_instance_shader_parameter(&"socket", Vector4(e.r, e.side, -_eye_turn.x, _eye_turn.y))
 	if mouth:
 		var talk := maxf(0.0, sin(_clock * 13.0) * 0.6 + sin(_clock * 21.0 + 1.0) * 0.4) if talking else 0.0
@@ -168,12 +173,14 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 		var links: Array = c.links
 		var parent := sk.get_bone_parent(links[0].bone)
 		var frame := sk.get_bone_global_pose(parent)
+		var calm := frame # the chain as sculpted, before any swing
 		var n := 0
 		for l in links:
 			var local := sk.get_bone_pose(l.bone)
 			var joint := frame * Transform3D(local.basis.orthonormalized(), sk.get_bone_rest(l.bone).origin)
 			var goal: Vector3 = xf * (joint * (l.tip as Vector3))
 			var hinge := xf * joint.origin
+			calm = calm * sk.get_bone_rest(l.bone)
 			if _settle or goal.distance_squared_to(l.pos) > 4.0 * size * size:
 				l.pos = goal
 				l.old = goal
@@ -190,7 +197,8 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 			var reach: float = l.len * size
 			p = hinge + (p - hinge).normalized() * reach
 			if c.solid:
-				p = _outside(p, goal, balls, CLEAR * size)
+				# Measured from the sculpted shape. From the swung one, every link would push the next further out.
+				p = _outside(p, xf * (calm * (l.tip as Vector3)), balls, CLEAR * size)
 				p = hinge + (p - hinge).normalized() * reach
 				for b in balls:
 					var away: Vector3 = p - b[0]

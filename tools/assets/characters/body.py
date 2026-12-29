@@ -260,7 +260,7 @@ class Body:
             q[:, 0] = np.abs(q[:, 0])
             l = (q - self.eye_c) @ self.eye_rot
             ring = np.sqrt((l[:, 0] / e["a"]) ** 2 + (l[:, 1] / e["up"]) ** 2)
-            col = mix(col, self.dark * 0.8, smooth(1.12, 0.93, ring) * (l[:, 2] < 0))
+            col = mix(col, srgb(e["socket"]) if "socket" in e else self.dark * 0.8, smooth(1.12, 0.93, ring) * (l[:, 2] < 0))
             front = smooth(0.0, -r[2] * 0.95, p[:, 2] - c[2])
             col = col * (1 + 0.16 * front)[:, None]
             if "head_paint" in s:
@@ -270,7 +270,14 @@ class Body:
         lo, hi = c - r - pad, c + r + pad
         lo[1] -= 0.03
         self.body.append(sculpt(f, lo, hi, 0.013 if rank else 0.0050, 950 if rank else s.get("head_tris", int(15000 * s["detail"])), colour, self.kind, "head", ao=0.045))
-        dark = self.dark
+        if "socket" in e:
+            # Baked shade pools in the socket and reads as tired rings; keep it light on a bright face.
+            part = self.body[-1]
+            q = part.rest.copy()
+            q[:, 0] = np.abs(q[:, 0])
+            l = (q - self.eye_c) @ self.eye_rot
+            near = smooth(1.75, 1.25, np.hypot(l[:, 0] / e["a"], l[:, 1] / e["up"])) * (l[:, 2] < 0)
+            part.c[:, 3] = np.maximum(part.c[:, 3], 0.86 * near)
         # Antennae: thin stalks ending in a club, each a separate rounded segment.
         pts, k = self._antenna_points(), s["ant_r"]
         for a, b, bone, rad in ((0, 1, "ant1_r", (0.0100, 0.0095, 0.0095)), (1, 2, "ant2_r", (0.0105, 0.0095, 0.0105)), (2, 3, "ant3_r", (0.0105, 0.0125, 0.0185))):
@@ -331,7 +338,7 @@ class Body:
         s, e = self.s, self.s["eye"]
         R = e["r"]
         # Eyeball cap. UV holds angles in units of the eye radius so the shader can draw the iris.
-        nr, ns = 9, 20
+        nr, ns = (12, 34) if "lower_arc" in e else (9, 20)
         th = np.linspace(0, 0.98, nr)
         v, uv = [], []
         for t in th:
@@ -356,11 +363,11 @@ class Body:
         lid_col = self.face_col * 0.80
 
         def lid(edge, span, rr, upper):
-            az = np.linspace(-0.88, 0.88, 13)
+            az = np.linspace(-0.88, 0.88, 25 if "lower_arc" in e else 13)
             el = np.linspace(0, 1, 6)
             A, E = np.meshgrid(az, el, indexing="ij")
             sgn = 1 if upper else -1
-            base = edge - sgn * (0.30 if upper else 0.24) * A ** 2 + e["slant"] * A
+            base = edge - sgn * (0.30 if upper else e.get("lower_arc", 0.24)) * A ** 2 + e["slant"] * A
             ang = base + sgn * E * span
             rad = rr + 0.0035 * np.exp(-(E * span / 0.045) ** 2) - (0.024 if upper else 0.010) * E ** 2
             p = np.stack([np.sin(A) * np.cos(ang), np.sin(ang), -np.cos(A) * np.cos(ang)], -1) * rad[..., None]
@@ -381,6 +388,8 @@ class Body:
                 fs, nn = fs[:, ::-1], -nn
             col = np.tile(lid_col, (len(v2), 1))
             col[np.arange(len(v2)) % m <= 1] = self.dark * 0.6
+            if not upper and "lower_arc" in e:
+                col[np.arange(len(v2)) % m <= 1] = self.face_col * 0.62
             return Part(v2, fs, nn, col, self.kind, "lid_u_r" if upper else "lid_d_r").move(self.eye_rot, self.eye_c)
         self.lid_up, self.lid_dn = np.arcsin(e["up"] / R) - 0.05, -np.arcsin(e["dn"] / R)
         self.both(lid(self.lid_up, 0.66, R + 0.0045, True))
@@ -393,14 +402,14 @@ class Body:
         rr = R + 0.0050
         rim = np.stack([x, y, -np.sqrt(np.maximum(rr * rr - x * x - y * y, 1e-5))], 1)
         thick = np.where(np.sin(t) > 0, 0.0062, 0.0050) * e.get("rim", 1.0)
-        part = sweep(rim, thick, self.face_col * 0.40, HUSK, "head", sides=7, caps=False)
+        part = sweep(rim, thick, self.face_col * e.get("rim_shade", 0.40), HUSK, "head", sides=7, caps=False)
         part.c[:, 3] = 0.6
         self.both(part.move(self.eye_rot, self.eye_c))
 
     def _mouth(self):
         m, c = self.s["mouth"], self.head_c
         f0 = self.head_sdf(False)
-        nu, nv = 25, 7
+        nu, nv = (39, 9) if "lower_arc" in self.s["eye"] else (25, 7)
         S, T = [a.ravel() for a in np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv), indexing="ij")]
 
         def shape(w=1.0, curve=1.0, up=0.0, dn=0.0, dy=0.0, skew=0.0, s=S, t=T, off=0.0022, grow=0.0):
@@ -459,6 +468,8 @@ class Body:
         for name, kw in dict(smile=dict(w=1.16, curve=1.8, dn=0.004, dy=-0.004), frown=dict(w=0.86, curve=-0.80, dy=0.012),
                              open=dict(w=0.95, curve=0.7, up=0.012, dn=0.052, dy=0.004), ooh=dict(w=0.42, curve=0.1, up=0.026, dn=0.032),
                              grit=dict(w=0.98, curve=-0.45, up=0.012, dn=0.015, dy=0.006)).items():
+            if name == "grit" and m.get("snarl"):
+                kw.update(curve=1.1, up=0.010, dn=0.009, skew=0.005)
             t, u = shape(**kw), lips(**kw)
             self.morphs[name] = (np.concatenate([t - base, u - lbase]), np.concatenate([unit(normals(t, fs, flip)) - n1, unit(normals(u, lf, lflip)) - n2]))
 
@@ -529,10 +540,10 @@ class Body:
         for x, y in prof[1:-1]:
             if y > np.interp(x - 0.07, t, r) + 0.004:
                 worn = np.maximum(worn, 0.75 * np.exp(-((v - x) / 0.035) ** 2))
-        part.c[:, :3] = mix(part.c[:, :3], srgb("#857a74"), worn)
+        part.c[:, :3] = mix(part.c[:, :3], srgb(self.s.get("worn", "#857a74")), worn)
         part.c[:, 3] = 0.40 + 0.60 * smooth(-0.06, 0.12, v) * smooth(1.10, 0.97, v)
         self.both(part)
-        for x, side, back, ln in spines:
+        for x, side, back, ln in spines if self.s.get("setae", True) else ():
             o = np.array([side, 0, back], float)
             o /= np.linalg.norm(o)
             base = a + (b - a) * x + o * np.interp(x, t, r) * 0.9

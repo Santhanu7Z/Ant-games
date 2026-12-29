@@ -1,13 +1,103 @@
 # character-artist
 
+## Elder Thistle · yard review
+
+**DONE** — Approved under the owner’s two-7 exception. Strict verdict FAIL. A shadow crosses the eyes in walk. In the reviewer’s rear angle the staff and petal overlap an antenna. All other applicable scores reached 8 or 9. Revised the shell repairs, clouded eyes, beard, staff grip, walk and folded petal robe.
+
+Independent review in Godot 4.3 Forward+ at 1440×810, quality 2, fixed 30 fps. Motion and lineup support a distinct silhouette and gait.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 9 | 9 | 8 |
+| Happy | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 9 | 9 | 8 |
+| Sun | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 9 | 8 |
+| Walk | 7 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 9 | 8 |
+| Follow | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 9 | 8 |
+| Independent rear quarter | 8 | 8 | 8 | 8 | 7 | 8 | 8 | 8 | — | 9 | 9 | 8 |
+
+**IN PROGRESS** — 114,170 triangles. Character tests passed 90 with six inherited Moss failures. All 228 models passed scale with none unlisted. Seat and 36 drive channels unchanged. The role-specific spring cloth probe sampled 5,131 vertices with zero intersections for all five movements. An extra probe covering attached panels as well found 0.71% contact against the Body mesh, mostly at waist and chest attachments, deepest 0.029 cm. The Body mesh includes costume pieces. The whole robe cannot be called intersection-free.
+
+**NEXT STEP** — The Commander, then young Pip and young Juniper.
+
+## Vale · yard review
+
+**DONE** — Vale approved under the owner’s two-7 exception. The strict blind verdict remains FAIL. The only two 7s were cleanliness in happy and walk. The reviewer recognized an adult woman immediately and distinguished her silhouette and gait. Reworked the smile clearance, silk binding, leaf veins, amber transmission, cord contrast, skirt panels and hem clearance.
+
+Godot 4.3 Forward+ yard quality 2, 1440×810 at fixed 30 fps. Independent review included a reviewer-selected rear angle, motion sheet and silhouette lineup.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 9 | 9 | 8 |
+| Happy | 8 | 8 | 8 | 8 | 8 | 8 | 7 | 9 | 8 | 9 | 9 | 8 |
+| Sun | 9 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | 9 | 9 | 8 |
+| Walk | 8 | 8 | 8 | 8 | 8 | 8 | 7 | 8 | — | 9 | 9 | 8 |
+| Follow | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 9 | 8 |
+| Independent rear quarter | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | — | 9 | 9 | 8 |
+
+**IN PROGRESS** — No further Vale work scheduled. The lower right silk corner turns just below the palm in happy and walk. If revisited, anchor it to the curled fingers in hand space. Ember remains owner-approved.
+
+Vale has 111,525 triangles. The cloth probe found 0.00% penetration over 6,647 sampled vertices in idle, walk, run, stop and turn. Scale passed for 228 models with none unlisted. Character tests passed 89 with the seven inherited Moss and Elder failures. Seating and all 36 drive channels are unchanged.
+
+**NEXT STEP** — Elder Thistle, then the Commander, young Pip and young Juniper.
+
+## Ember · yard review
+
+**DONE** — Three additional blind rounds in Godot 4.3 Forward+ at 1440×810, yard quality 2. Added a raised flame and rivets to the dented copper breastplate, darkened and fluted the iron guards, split the match base and wound two distinct bands around the shaft. Set the dark barb in a flared socket, differentiated trophy edges, rounded the rear head plates and broke up the regular glow on the limb joints.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
+| Fierce | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | 8 | 7 |
+| Sun | 7 | 7 | 7 | 7 | 7 | 8 | 8 | 8 | 7 | 8 | 8 | 7 |
+| Walk | 7 | 7 | 7 | 7 | 7 | 8 | 8 | 7 | — | 8 | 8 | 7 |
+| Follow | 7 | 7 | 7 | 7 | 7 | 8 | 8 | 8 | — | 8 | 8 | 7 |
+| Independent rear quarter | 8 | 8 | 7 | 7 | 7 | 8 | 8 | 7 | — | 8 | 8 | 7 |
+
+**OWNER APPROVED** — Ember accepted at 1fa2b0d. The owner overrode the visual gate. Independent result remains FAIL after three rounds. Portrait materials scored 7, 6 and 6. Craft scored 7, 6 and 7. The final silhouette scored 8, motion appeal 7 and motion design 8. Dark slivers remain on the fingertips despite removing the wrap under the fist. A flare still occurred in the second reviewer’s independent yard view. The role-adapted probe sampled 5,241 mantle vertices with 0.00% penetration in idle, walk, run, stop and turn. All 228 models passed scale with none unlisted. The character suite passed 89 with the same seven inherited Moss and Elder failures. Ember has 114,505 triangles and Blender reports 0.015 sprint leg overreach. All 38 drive channels and seating values match 950c43f.
+
+**NEXT STEP** — Ember is closed by owner approval. Proceed to Vale.
+
+## Onyx · yard review
+
+**DONE** — Rebuilt the brow as a single arch, raised smile corners, opened the nail grip, reshaped the bark shield and added an idle salute and weighted walk. The lacquer shader settings apply only to Onyx. Captured five Godot 4.3 Forward+ yard views at 1440×810 and quality 2. The independent reviewer also rendered a rear three-quarter view. The capture position clears the bunting. The revised walk angle no longer shows the belt flare. Other angles may still show it.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 6 | 7 | 6 | 7 | 7 | 8 | 7 | 7 | 6 | 8 | 7 | 6 |
+| Happy | 6 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | 6 | 8 | 7 | 6 |
+| Sun | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | 6 | 8 | 7 | 7 |
+| Walk | 7 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | — | 8 | 7 | 7 |
+| Follow | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 7 | — | 8 | 7 | 6 |
+| Independent rear quarter | 7 | 7 | 6 | 7 | 8 | 8 | 7 | 7 | — | 8 | 7 | 6 |
+
+**IN PROGRESS** — FAIL across all six views after four reviews. Recognizable silhouette and back. The final model has 113,233 triangles and no simulated cloth chains. Scale passed all 228 entries with none unlisted. Character tests had 89 passes and seven failures identical to the Moss and Elder baseline.
+
+**NEXT STEP** — Escalate the repeated misses to the lead. Try independently sculpted shield flakes and pierced lashing anchors, separate bevels on the brows and jaws, and directional grain under neutral black lacquer. Check cheek lighting with the yard owner. Rework the planted knee and pelvis together and swing the nail clear of the antenna. Verify motion at game speed.
+
+## Juniper · yard review
+
+**DONE** — Juniper has the owner-requested medium bob under her goggles, layered nape locks, finer eyelids and mouth, a sculpted grip, a stitched sash and an idle tool inspection. The walk separates her drill from the belt. Godot 4.3 Forward+ yard, 1440×810, quality 2. Blind scores below combine the portrait review with a separate review of the revised walk and follow shots. Dashes indicate criteria the reviewer excluded.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Cleanliness | Appeal | Wow | Identity | Design | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Neutral | 8 | 8 | 8 | 8 | 8 | — | 8 | 8 | — | 9 | 8 | 8 |
+| Happy | 8 | 8 | 8 | 8 | 8 | — | 8 | 9 | — | 9 | 8 | 8 |
+| Sun | 8 | 8 | 8 | 8 | 8 | — | 8 | 8 | — | 9 | 8 | 8 |
+| Walk | 7 | 7 | 7 | 8 | 7 | 8 | 7 | 8 | — | 8 | 8 | 7 |
+| Follow | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 8 | — | 8 | 8 | 7 |
+
+**IN PROGRESS** — Juniper FAIL overall. Three portrait views passed before the last rear hair, grip, sash and motion edits. The final gameplay review used submitted frames and motion samples. Juniper sash probe measured 0.00% inside for idle, walk, run, stop and turn. Scale passed all 228 models with none unlisted. Character tests passed 89 with seven inherited Moss and Elder failures matching 9e6d968.
+
+**NEXT STEP** — Escalate repeated gameplay failures to the lead. Break up the crown grooves with overlapping asymmetric locks, separate the drill from the head and the sash from the leg in projection, and refine the tool finish and chin grain. Coordinate yard focus, foliage glare and the abrupt moss edge with the environment owner. Recheck from an independent player-height angle.
+
 ## State
 - **Crown tuft, 26 December (Astra)**. Pip alone has 50 swept, tapered setae with amber ends. One cached, single-surface mesh follows the head bone. The body, staff, bristle brows and animations stay unchanged. The additional geometry is 6,000 triangles per Pip. The runtime mesh is separate from the GLB, so inspect in Godot. All 66 character checks passed including the stem clearance check (0.0253 cm in bind pose). Forward+ studio render inspected. Judge to check motion and the 100 px silhouette before approval.
 - **Pip**: sculpted, rigged, animated, in the engine; the lead's six notes are done. Failed round 1 narrowly; round 2 also failed, more narrowly. Round 3 is built (all seven points below) and is with the judge (e2e2efc), no verdict yet. 82,791 triangles with the staff: budgets (70,000 Pip, 60,000 others) are guides since 26 December, because the owner prefers visual quality over simple savings; spend only where it shows.
 - **Drive entry, 26 December (Astra)**. The animation tree now samples the authored drive pose immediately when `play_action(&"drive")` is called. No clip edits or API changes. Vehicle seating still owns prop visibility, positioning and steering. Preserved the Ember and Juniper autosave.
 - In Godot 4.3 all 58 character checks pass. Six new checks failed before the fix and now pass for Pip, Juniper and Ember at spawn and when interrupting a wave. The standalone branch still fails its inherited trail check and reports six scale issues outside character code. A Blender inspection of Pip's sampled first frame confirms seated hips and raised feet. Check the tiller and footrest in the merged Godot scene before visual approval.
-- **Juniper**: sculpted, dressed and in the engine (`leads/juniper.py`, skin `chestnut`); looks good in the studio; next is the yard light, then the judge.
-- **Ember**: first sculpt written (`leads/ember.py`, skin `copper`, coal glow through gaps between plates); reads well in the studio after two passes. Next: yard light, hands, mandibles.
-- **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. Not yet built: Moss, Thistle, Onyx, Vale, Mint and the five rank-and-file roles. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
+- **Juniper** — Yard review in progress. See the latest blind scores above.
+- **Ember** — See the latest yard review above.
+- **Toolkit**: skeleton, clip set, exporter and runtime are in place and shared by every lead. See the current cast manifest for available models. Until `worker_leafcutter` exists, missing roles fall back to the first built one.
 - Judge verdicts: Pip rounds 1 (a68032b) and 2 (fb640c4) FAIL. **Round 3 (e2e2efc): FAIL on the jaws only.** Body, strike, limbs, gear, eyes and brows pass.
 
 | Round 3 frame | colour | materials | form | clean | character | identity | craft | design |
@@ -26,7 +116,23 @@ Round 4 frames, quality 2: neutral and happy busts, head-on, walk front right, f
 **Approved for other leads**: shell, feet, plates, scarf, limbs, strike. Jaws wait for Pip.
 
 ## Next
-1. Pip round 3, following the list above. He also needs a lighter version for distance and crowded race shots.
+1. State of each model (27 December). "Seen" means looked at in the studio; nothing below has a judge PASS until it says so.
+
+   | Role id | Who | State |
+   |---|---|---|
+   | `pip` | Pip | Round 4: jaws, crest, cloth fixed; yard frames being rendered for the judge |
+   | `juniper` | Juniper | Yard set reviewed. Below gate, see Juniper above. |
+   | `ember` | Ember | Short pincers complete. Yard gate remains open. |
+   | `onyx` | Onyx | Mask, collar, bark, jaws fixed: seen, good. Needs yard frames, then judge |
+   | `commander` | Pip's father (opening) | Seen, good |
+   | `queen` | Leafcutter Queen (opening) | Seen; leaves and lace then toned down, look again |
+   | `child` | Pip as a child (opening) | Seen, good |
+   | `carver` | Juniper's father (opening) | Seen; apron then widened, look again |
+   | `moss` | Moss | Astra's version; whiskers, slab moss and limbs still to rework |
+   | `vale`, `mint`, `elder`, Burl, ranks | | Not built; Vale and Mint show a stand-in |
+
+   He also needs a lighter version for distance and crowded race shots.
+   Cloth: links are kept outside the *sculpted* shape (`calm` in `ant_life.gd`). Measuring from the swung parent makes scarves flare like wings. Check with `tests/dev/cloth_probe.gd` (now 0.01%).
 2. Driving pose is agreed with the vehicle engineer: do not change the `drive` clip. `AntModel.seat_points()` gives grip, sole and abdomen reach per character (from `cast.json`), `set_steer(-1..1)` leans.
 3. Finish Juniper (narrator, on screen in the opening), then Ember, then Moss, Thistle, Onyx, Vale, Mint from `docs/CHARACTERS.md` and the materials table in `docs/STYLE_GUIDE.md`.
 4. Rank and file (`Body` with `rank=True`, under about 5k triangles).
@@ -60,3 +166,8 @@ Round 4 frames, quality 2: neutral and happy busts, head-on, walk front right, f
 ## 26 December · Astra · Yard review
 - Reviewed Q2 Forward+ front and rear. The amber tips are clear in front, but the dark side of the tuft overlaps the Commons sign from behind. In the portrait the lantern sits on the tuft and an antenna crosses the staff. Try a cleaner angle before altering the rig.
 - Judge FAIL for the yard frame, including foliage speckles. Character appeal 8/10, composition 6/10, cleanliness 4/10. Character design still needs the 100 px lineup and movement check. Reproduce with the environment branch tests/yard_views.gd world=1 views=pip,rear.
+
+## After first playable · Astra · Crest and scout
+- Supersedes the old runtime tuft and missing Moss entries. Pip uses c657a9b’s GLB Hair on head. Moss has his own 2.1 cm sculpt, not a fallback. Recovered 993ffed before editing. The new material routes only the crest through amber transmission. Yarn uses crossed felt fibres and grazing pile light.
+- 86 character checks passed under 4.3. Minimum hair vertex distance to each first antenna segment sampled at 16 times per clip was 0.0268 cm idle, 0.0255 walking, 0.0209 running, 0.0290 attacking and 0.0256 driving. Staff vertices stayed outside the expanded hair box in all four visible clips. The scout tests measure the loaded rig, head aspect, wool hood, cloak, shell and raised pack cap.
+- Check 100 px silhouettes and the actual Forward+ yard before approval. All 184 meshes including Onyx have valid scale entries.

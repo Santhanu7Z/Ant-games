@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform vec4 white : source_color = vec4(0.86, 0.79, 0.67, 1.0);
 instance uniform float iris_size = 0.0405;
+instance uniform float lower_arc = 0.24;
 uniform float pupil = 0.60;
 uniform bool angry_glow = false;
 // Set every frame by ant_life.gd, in radians on the eyeball: upper lid height and tilt, lower lid height and tilt.
@@ -29,6 +30,17 @@ void fragment() {
 	vec3 iris = COLOR.rgb * mix(0.45, 1.75, pool) * (0.88 + 0.24 * ray * t);
 	iris = mix(iris, COLOR.rgb * 0.22, smoothstep(0.80, 0.98, t));
 	iris = mix(vec3(0.006, 0.004, 0.004), iris, smoothstep(pupil - w, pupil + w, t));
+	// Ember’s damaged eye has a translucent milky veil over the pupil.
+	bool clouded = abs(COLOR.a - 0.25) < 0.01;
+	if (clouded) {
+		float haze = 1.0 - smoothstep(0.63, 1.0, t);
+		iris = mix(iris, vec3(0.46, 0.53, 0.51) * (0.74 + 0.36 * pool + 0.1 * ray), haze * 0.88);
+	}
+	// Thistle's eyes retain a clear outer iris around the cloudy centre.
+	if (abs(abs(COLOR.a - 0.5) - 0.375) < 0.01) {
+		float mist = 1.0 - smoothstep(0.41, 0.93, t);
+		iris = mix(iris, vec3(0.31, 0.45, 0.49) * (0.7 + 0.48 * pool), 0.60 * mist);
+	}
 	// Rounder whites: warm and bright by the iris, rosy at the corners, shaded by the upper lid.
 	vec3 ball = white.rgb * mix(vec3(1.08, 1.05, 1.0), vec3(0.88, 0.72, 0.67), smoothstep(0.035, 0.095, abs(UV.x)));
 	float lid_shade = smoothstep(0.012, 0.050, UV.y);
@@ -47,7 +59,7 @@ void fragment() {
 	float side = COLOR.a > 0.5 ? 1.0 : -1.0;
 	vec2 at = vec2((UV.x / socket.x - socket.z) * side, UV.y / socket.x + socket.w);
 	float gap_up = lids.x + lids.y * at.x - 0.30 * at.x * at.x - at.y;
-	float gap_dn = at.y - (lids.z + lids.w * at.x + 0.24 * at.x * at.x);
+	float gap_dn = at.y - (lids.z + lids.w * at.x + lower_arc * at.x * at.x);
 	float gap_side = socket.y - abs(at.x);
 	float soft = smoothstep(-0.01, 0.20, gap_up) * 0.55 + 0.45;
 	soft *= smoothstep(-0.005, 0.055, gap_up) * smoothstep(-0.005, 0.060, gap_dn) * smoothstep(-0.02, 0.10, gap_side);
@@ -58,4 +70,11 @@ void fragment() {
 	SPECULAR = 0.6;
 	CLEARCOAT = 1.0;
 	CLEARCOAT_ROUGHNESS = 0.03;
+	if (clouded || lower_arc != 0.24) {
+		// Keep the painted catchlights clear of broad sun reflections.
+		SPECULAR = 0.18;
+		ROUGHNESS = 0.31;
+		CLEARCOAT = 0.14;
+		CLEARCOAT_ROUGHNESS = 0.32;
+	}
 }

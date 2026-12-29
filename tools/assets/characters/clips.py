@@ -57,6 +57,13 @@ class Clips:
         p.update(LOW[y["low"]])
         if y["hold"] and (self.prop if prop is None else prop):
             p.update(HOLD[y["hold"]])
+            if "match_grip" in y:
+                p["grip_r"] = y["match_grip"]
+            if y.get("salute"):
+                # Leave room inside the fist for the bound nail shaft.
+                p["grip_r"] = 0.46
+            if "tool_reach" in y:
+                p.update(arm_r=(y["tool_reach"], -0.22, -0.37), arm_r_f=(0.18, -0.22, -1), arm_r_n=(-1, 0, -0.18))
         elif y["left"] != "relaxed":
             for k in list(LEFT[y["left"]]):
                 p[k.replace("_l", "_r")] = LEFT[y["left"]][k]
@@ -80,6 +87,20 @@ class Clips:
         return p
 
     # -- loops -----------------------------------------------------------
+    def _weave(self, p, phase):
+        # Alternate tension in the upper hands while the lower pair hold the map.
+        for side, sign in (("_r", 1), ("_l", -1)):
+            pull = sign * np.sin(phase)
+            p["arm"+side] = (0.28 + 0.075*pull, -0.14 + 0.095*pull, -0.61)
+            p["arm"+side+"_f"] = (-0.43, 0.67, -0.54)
+            p["arm"+side+"_n"] = (-0.4, 0.25, 0.82)
+            p["arm"+side+"_p"] = (1, -0.7, 0.2)
+            p["grip"+side] = 0.22 + 0.12*pull
+            p["low"+side] = (0.22 - 0.055*pull, -0.39 + 0.06*sign, -0.60)
+            p["low"+side+"_f"] = (-0.68, 0.23, -0.55)
+            p["low"+side+"_n"] = (-0.1, 0.50, 0.82)
+            p["low"+side+"_p"] = (1, -0.7, 0.1)
+
     def idle(self, u):
         y, p = self.y, self.base()
         b = np.sin(u * TAU)
@@ -96,6 +117,8 @@ class Clips:
             add(p, "arm" + s, (0.02 * b * k, 0.012 * b * k, 0.012 * slow * k))
         for s in ("_l", "_r"):
             add(p, "low" + s, (0.02 * b, 0.02 * b, 0))
+        if y.get("weaver"):
+            self._weave(p, u * 3 * TAU)
         tw = y["twitch"]
         if tw:
             snap = np.exp(-((u - 0.30) / 0.018) ** 2) - np.exp(-((u - 0.62) / 0.02) ** 2) + 0.7 * np.exp(-((u - 0.68) / 0.02) ** 2)
@@ -103,6 +126,28 @@ class Clips:
             p["jaw"] = 10 * tw * abs(snap)
         p["ant_r"] = (4 * np.sin(u * TAU * 2) + tw * 10 * np.sin(u * TAU * 5), 3 * slow)
         p["ant_l"] = (4 * np.sin(u * TAU * 2 + 1.3) + tw * 10 * np.sin(u * TAU * 5 + 2), 3 * b)
+        if y.get("salute"):
+            # Onyx acknowledges the crowd with a slow fist to the chest and a nod.
+            lift = ease((u - 0.15) / 0.14) * ease((0.50 - u) / 0.12)
+            nod = lift * np.sin((u - 0.23) * TAU * 3)
+            add(p, "arm_l", (-0.18 * lift, 0.52 * lift, -0.24 * lift))
+            add(p, "arm_l_f", (-0.60 * lift, 0.72 * lift, 0))
+            add(p, "head", (11 * nod, 15 * lift, -4 * lift))
+            add(p, "chest", (4 * nod, 7 * lift, 0))
+            add(p, "ant_l", (12 * nod, -7 * lift))
+        if self.prop and "tool_reach" in y:
+            # Inspect the drill, roll it in the grip, then flick the antennae.
+            lift = ease((u-0.32)/0.16) * ease((0.91-u)/0.15)
+            roll = lift * np.sin((u-0.48)*TAU*2.5)
+            listen = ease((u-0.56)/0.09) * ease((0.81-u)/0.11)
+            add(p, "arm_r", (-0.31*lift, 0.47*lift, -0.31*lift))
+            add(p, "arm_r_f", (-0.22*lift, 0.34*roll, 0))
+            add(p, "arm_r_n", (0, 0.34*lift, 0.26*roll))
+            add(p, "low_r", (-0.12*lift, 0.46*lift, -0.15*lift))
+            add(p, "chest", (-4*lift, -9*lift, 4*lift))
+            add(p, "head", (-13*lift+6*listen, -18*lift, -11*lift+7*roll))
+            add(p, "ant_r", (-22*lift+34*listen, 13*roll))
+            add(p, "ant_l", (-10*lift+27*listen, -8*roll))
         return p
 
     def _gait(self, u, L, duty, bob, lift, lean, swing, run):
@@ -167,6 +212,64 @@ class Clips:
             else:
                 p["low" + s] = (0.36, -0.62, -0.28 - 0.36 * f)
                 p["low" + s + "_f"], p["low" + s + "_n"], p["low" + s + "_p"] = (-0.1, -0.7, -0.6), (-1, 0, 0), (0.8, -0.1, 0.9)
+        if y.get("thistle"):
+            # Keep both lower hands folded in front of the belled petals.
+            for side in ("_l", "_r"):
+                key = "low" + side
+                p[key] = (0.06, -0.04, -0.85)
+                p[key + "_f"] = (-0.95, 0.06, -0.35)
+                p[key + "_p"] = (1, 0.16, 0.05)
+            p["grip_r"] = 0.73
+            add(p, "low_r", (0.05, 0.11, 0))
+            add(p, "low_l", (0, -0.11, 0))
+            if held:
+                add(p, "arm_r", (0.12, -0.04, -0.05*c))
+            add(p, "hips", (0.015*s1, -0.009, 0))
+            add(p, "chest", (-9, 0, -5*c))
+            add(p, "head", (5, 0, 2*c))
+        if "match_grip" in y and not run:
+            # Keep the lower fist folded in while the upper arm swings wide.
+            add(p, "hips", (0.018 * s1, 0.005 * ph, 0))
+            add(p, "chest", (1.5 * ph, -8 * c, -3 * s1))
+            add(p, "head", (0, 5 * c, 1.5 * s1))
+            p["arm_l"] = (0.56, -0.61 + 0.10 * c, -0.18 + 0.54 * c)
+            p["grip_l"] = 0.84
+            p["arm_l_f"] = (-0.22, -0.56, -0.72)
+            p["low_l"] = (0.26, -0.18, -0.46 - 0.08 * c)
+            p["low_l_f"] = (-0.68, 0.08, -0.42)
+            p["low_r"] = (0.32, -0.41, -0.39 + 0.12 * c)
+            p["low_r_f"] = (-0.38, -0.16, -0.84)
+        if y.get("salute") and not run:
+            p["low_l"] = (0.64, -0.42, -0.19 - 0.32 * c)
+            p["low_r"] = (0.44, -0.46, -0.34 + 0.34 * c)
+            # Let the nail lag the shoulder as the weight settles.
+            add(p, "hips", (0.019 * s1, 0.006 * ph, 0))
+            add(p, "chest", (3 * ph, -9 * c, -6 * s1))
+            add(p, "head", (0, 5 * c, 2 * s1))
+            if held:
+                add(p, "arm_r_f", (0, 0.18 * c, 0))
+                add(p, "arm_r", (0, 0.05 * ph, -0.17 * c))
+        if "tool_reach" in y:
+            # Keep the free upper hand outside the pair of shorter arms.
+            p["arm_l"] = (0.51, -0.45 + 0.17 * c, -0.20 + 0.46 * c)
+            p["arm_l_f"] = (0.18, -0.73, -0.63)
+            p["grip_l"] = 0.18
+            p["low_r"] = (0.17, -0.55, -0.42 + 0.19 * c)
+            p["low_l"] = (0.28, -0.65, -0.29 - 0.23 * c)
+            if not run:
+                # Load the planted foot and counter-rotate the tool shoulder.
+                add(p, "hips", (0.012*s1, 0.006*ph, 0))
+                add(p, "hips_r", (0, 3*c, 2*s1))
+                add(p, "chest", (2*ph, -15*c, -5*s1))
+                add(p, "head", (0, 8*c, 1.5*s1))
+                if held:
+                    p["arm_r"] = (0.88, -0.16 + 0.13*s1, -0.17 + 0.14*c)
+                    p["arm_r_c"] = 0.35
+                    p["low_l"] = (0.29, -0.46+0.12*ph, -0.05-0.10*c)
+                    p["low_l_f"] = (-0.42, -0.79, -0.17)
+                    p["low_r"] = (0.26, -0.32+0.25*c, -0.42-0.18*c)
+        if y.get("weaver") and not run:
+            self._weave(p, u * TAU)
         q = np.sin((u - 0.12) * 2 * TAU)
         p["ant_r"] = (9 * (1 + run) * q + 14 * run, 4 * s1)
         p["ant_l"] = (9 * (1 + run) * np.sin((u - 0.16) * 2 * TAU) + 14 * run, -4 * s1)
@@ -355,7 +458,7 @@ class Clips:
     def attack(self):
         """Overhand blow from behind the right shoulder; it lands with the staff's head low and far in front."""
         if self.y["hold"] != "staff" or not self.prop:
-            return self.swat()
+            return self.stab() if self.prop and self.y["hold"] == "tool" else self.swat()
         guard = {"low_r": (0.42, -0.35, -0.45), "low_l": (0.42, -0.35, -0.45), "low_r_f": (-0.2, 0.2, -1), "low_l_f": (-0.2, 0.2, -1)}
         wind = dict(self.shaft((0.20, 0.03, 0.22), (0.20, 0.82, 0.60), (-0.3, 0.6, -0.75)), **guard, **{
             "+chest": (10, -40, -8), "+hips": (0.015, -0.05, 0.075), "+hips_r": (4, -16, 0), "+head": (-6, 40, 4), "+foot_r": (0, 0, 0.12), "+foot_l": (0, 0, -0.05)})
@@ -375,6 +478,20 @@ class Clips:
         hit = dict(self.shaft((-0.01, -0.26, -0.55), (-0.16, -0.06, -0.98), (-0.25, -1, 0)), **{
             "+chest": (-18, 16, 0), "+hips": (0, -0.11, -0.13), "+hips_r": (-7, 14, 0), "+head": (14, -16, 0), "+foot_l": (0, 0, -0.26), "+foot_r": (0, 0, 0.16), "foot_r_a": (-26, -20)})
         return [(0, {}), (0.13, wind), (0.20, hit), (0.36, {}), (0.70, None)]
+
+    def stab(self):
+        """One-handed downward stab with the point below the fist, timed like the staff blow so each frame reads."""
+        one = lambda hand, along, fingers: self.shaft(hand, along, fingers, weight=0.0)
+        guard = {"arm_l": (0.30, -0.10, -0.72), "arm_l_f": (-0.2, 0.4, -1), "arm_l_n": (0, -1, -0.3), "arm_l_p": (1, -0.8, 0), "grip_l": 0.4}
+        wind = dict(one((0.18, 0.24, 0.06), (0.10, 0.62, -0.70), (-0.6, -0.4, -0.5)), **guard, **{
+            "+chest": (12, -34, -8), "+hips": (0.012, -0.04, 0.07), "+hips_r": (4, -14, 0), "+head": (-6, 34, 4), "+foot_r": (0, 0, 0.11), "+foot_l": (0, 0, -0.05)})
+        over = dict(one((0.12, 0.20, -0.24), (0.05, 0.95, 0.10), (-0.5, 0, -1)), **guard, **{
+            "+chest": (-4, -6, 0), "+hips": (0, -0.05, -0.05), "+head": (0, 8, 0), "+foot_l": (0, 0.03, -0.18)})
+        hit = dict(one((-0.06, -0.20, -0.30), (0.06, 0.66, 0.75), (-0.7, -0.4, -0.4)), **{
+            "+chest": (-24, 22, 6), "+hips": (0, -0.12, -0.12), "+hips_r": (-9, 14, 0), "+head": (18, -18, 0), "+foot_l": (0, 0, -0.25), "+foot_r": (0, 0, 0.16), "foot_r_a": (-26, -20),
+            "arm_l": (0.42, -0.45, 0.35), "arm_l_f": (0.2, -0.6, 0.7)})
+        rest = dict(hit, **{"+chest": (-20, 25, 6), "+hips": (0, -0.11, -0.11)})
+        return [(0, {}), (0.12, wind), (0.155, wind), (0.19, over), (0.23, hit), (0.38, rest), (0.72, None)]
 
     def swat(self):
         """Overhand swing from the right shoulder, across the body."""

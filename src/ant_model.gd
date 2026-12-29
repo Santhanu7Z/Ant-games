@@ -55,6 +55,9 @@ func _ready() -> void:
 	var eyes: MeshInstance3D
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		match str(mesh.name):
+			"Lenses":
+				mesh.material_override = Library.material("juniper_lens")
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			"Eyes":
 				mesh.material_override = Library.material("ant_eye")
 				mesh.set_instance_shader_parameter(&"iris_size", info.iris)
@@ -65,6 +68,8 @@ func _ready() -> void:
 			_:
 				mesh.material_override = Library.material("ant", info.skin)
 				_painted.append(mesh)
+		if mesh.name == "Hair":
+			mesh.set_instance_shader_parameter(&"crest", 1.0)
 		if shown == "pip" and mesh.name in ["Body", "Hair", "Cape"]:
 			_appearance_parts[str(mesh.name)] = mesh
 		if mesh.name == "Prop":
@@ -99,6 +104,10 @@ func _ready() -> void:
 	_life.prepare(skeleton, info, mouth)
 	_life.eyes = eyes
 	skeleton.add_child(_life)
+	if shown == "vale":
+		var threads := preload("res://src/characters/vale_map.gd").new()
+		skeleton.add_child(threads)
+		threads.setup(skeleton, _blend, _life)
 
 func _process(delta: float) -> void:
 	if animate and _blend:
