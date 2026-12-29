@@ -7,8 +7,8 @@ const AMBIENCE: Array = ["garden", "pond", "battle"]
 const SFX: Array = ["footstep", "jump", "land", "staff_swing", "hit", "hurt", "pickup", "craft", "ui_move", "ui_accept", "cart_roll", "boost",
 	"sticky", "countdown", "go", "horn", "clash", "rain", "splash", "crowd", "chitter", "creature_hiss", "creature_hit"]
 const REPEATED: Array = ["footstep", "staff_swing", "hit", "hurt", "clash", "chitter", "creature_hiss", "creature_hit"]
-## Seconds free for each narration line, from docs/NARRATION.md.
-const LINE_WINDOWS: Array = [8.4, 8.0, 8.6, 8.0, 9.6, 9.0, 6.8, 12.6, 8.0, 3.9, 6.2, 2.4, 6.4]
+## Seconds from each narration line to the next (CUES in tools/audio/narration.py).
+const LINE_WINDOWS: Array = [24.4, 12.2, 15.8, 10.0, 8.8, 12.4, 5.7, 12.6, 8.5, 8.4, 7.6, 7.2, 4.3, 6.1]
 
 func run(t, tree) -> void:
 	_check_files(t)
