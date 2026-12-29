@@ -1,34 +1,63 @@
 # vehicle-engineer
 
-## 27 December · Claude · Owner's skinned pigeon (supersedes the entry below)
-**No independent blind judge was run: this session cannot start another agent.** Scores are the author's own, so they are not a gate. By them all three views still FAIL (8 needed everywhere).
+## 29 December · Claude · Pigeon and vehicles round 4
+**Not finished: a full blind PASS on every item has not been reached.** Every round below used a new `visual-judge` that saw no earlier scores. 8 on every criterion is a pass. "7/8" means as rendered / with the wider garden (hedges, fence, lawn, planters) set aside.
 
-| View | light | colour | materials | form | comp. | density | clean | appeal | wow | identity | craft |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Mid-dive (0.9 s) | 7 | 8 | 7 | 8 | 8 | 7 | 7 | 7 | 8 | 8 | 7 |
-| Peck (1.75 s) | 7 | 8 | 7 | 7 | 7 | 7 | 7 | 7 | 8 | 8 | 7 |
-| Full wing (free camera) | 7 | 8 | 7 | 8 | 7 | 7 | 7 | 7 | 7 | 8 | 7 |
+**Owner's exception:** an item whose only faults are in the garden team's scenery counts as a PASS. The real score is still shown.
 
-- DONE: model normalised (54 cm across, faces -z, 75 bones) and coloured by `tools/assets/vehicles/pigeon.py`; flight driven by seeking `metarigAction_004`, with bone offsets for sweep, talons, neck and bill; warm fill light on the bird only; camera fits bird and Pip during the stoop; LODs off.
-- Source defects worked around: the clip's keys were offsets from the rest pose (played raw, the bird collapses to a point); no textures; no author or licence (see CREDITS.md).
-- Godot drops unchanging tracks, so `reset_bone_poses()` must precede every seek or bone offsets accumulate.
-- Weak: bird is cool and flat on its shaded side; thrust toes read as a red tangle; eye and bill small at race distance; head hangs low in the peck; at 0.75 s the bird is still small. Rest span is 54 cm but bill to tail is only about 20 cm (a real pigeon is about 33).
-- NEXT STEP: independent judge on captures from `tools/race_shots.sh race=1 pigeon=1 at=0.9,1.25,1.75 --yard-quality=2`; then lighting and toes.
-- Captured in software Vulkan with other textures at reduced compression locally (not committed).
+**Judges disagree with each other.** Unchanged work moved 1 or 2 points between rounds, and items that passed later failed almost untouched. Read the trend, not one round.
 
-## 27 December · Claude · Living pigeon (from 1042214)
-Self-scored against `.claude/agents/visual-judge.md`. **Not an independent judge, and all three frames FAIL (every score must be 8).**
+### Pigeon (mid-dive 0.9 s, peck 1.75 s, full wing from a free camera; three scores in that order)
+| Round | light | colour | materials | form | comp. | density | clean | appeal | wow | identity | craft | Result |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 `29ecc7f` | 6 6 6 | 6 6 5 | 6 6 5 | 6 6 5 | 7 7 6 | 5 5 5 | 5 5 5 | 6 6 4 | 7 7 6 | 7 7 7 | 6 6 5 | fail |
+| 2 `b207f3c` | 7 7 7 | 7 7 7 | 6 6 6 | 7 6 7 | 8 8 8 | 7 8 7 | 6 5 6 | 7 7 7 | 8 8 7 | 8 8 8 | 7 6 6 | fail |
+| 3 `5a951c9` | 7/8 7 7 | 7/8 7 7 | 6 6 6 | 6 6 6 | 8 7 8 | 7/8 7/8 6/7 | 6 6 6 | 7 6 7 | 7 7 7 | 8 8 8 | 6 6 6 | fail |
+| 4 `829b0a1` | 8 8 8 | 8 8 8 | 7/8 all | 6/7 all | 8 8 7/8 | 7/8 7/8 6/8 | 8 7 7 | 8 8 7 | 8 8 7 | 8 8 8 | 7/8 all | fail |
+| 5 `87a3b57` | 8 8 8 | 8 8 8 | 7/8 6/7 8 | 6/8 6/7 7/8 | 8 9 8 | 7/8 all | 8 7 8 | 8 8 8 | 8 9 8 | 8 8 8 | 8 8 8 | **mid-dive and full wing PASS (exception)**, peck fail |
+| 6 `3c5ad99` | 7/8 7 8 | 7/8 7 7 | 6/7 6 6/7 | 6/7 5 6/7 | 8 7 8 | 6/8 all | 6 5 6 | 7 5 7 | 7 6 7 | 8 8 8 | 7 6 7 | fail |
+| 7 `90ad51b` | 7/8 7 7/8 | 7 7 7 | 6/7 all | 6/7 6/7 7 | 8 8 8 | 7/8 all | 7 6 7 | 8 7 7 | 8 8 7 | 8 8 7/8 | 7 7 6/7 | fail |
+| 8 `fa5b53b` | 8 8 8 | 8 8 8 | 7 7/8 7 | 7 7 7/8 | 8 8 8 | 7/8 all | 7 7 7 | 8 8 8 | 8 8 8 | 8 8 8 | 7 7 7 | fail, 7s only |
+| 9 `e7a2034` | 8 8 8 | 8 8 8 | 7 6 7 | 7/8 6/7 8 | 8 8 8 | 7/8 all | 7 7 7 | 8 7 8 | 8 8 8 | 8 8 8 | 7 7 7 | fail |
+| 10 `629b903` | 8 8 8 | 8 8 8 | 6/8 6/7 7/8 | 6/8 6/7 7/8 | 8 8 8 | 7/8 all | 8 7 7 | 8 7 7 | 8 8 8 | 8 8 8 | 7/8 6/7 7/8 | **mid-dive PASS (exception)**, others fail on the eyelid and wing-edge cards |
 
-| Frame | light | colour | materials | form | comp. | density | clean | appeal | wow | identity | craft |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Mid-dive | 7 | 8 | 7 | 7 | 7 | 7 | 8 | 7 | 7 | 8 | 7 |
-| Peck / take | 7 | 8 | 8 | 8 | 8 | 7 | 7 | 8 | 8 | 8 | 7 |
-| Full wing (free camera) | 7 | 8 | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 8 | 7 |
+### Vehicles (light, colour, materials, form, composition, density, clean, identity, craft)
+| Round | Chase (+ wow) | Bottle cap | Pencil | Maple key | Honey | Onyx | Ember |
+|---|---|---|---|---|---|---|---|
+| 1 `b207f3c` | 8 7 7 6 7 7 6 8 7, 7 | 7 8 7 8 8 8 7 8 7 | 8 8 8 8 8 8 8 8 7 | 8 8 8 8 8 8 7 8 8 | 7 7 5 5 7 7 6 8 5 | 8 7 7 8 8 8 7 8 7 | 8 8 7 8 8 8 8 8 7 |
+| 2 `5a951c9` | 8 7/8 7 6/8 7 7 7 8 8, 7 | 8 8 8 7 8 8 8 8 8 | 8 8 7 7 8 8 8 8 7 | 8 8 7 8 8 8 8 8 8 | 7 8 7 8 8 8 7 8 7 | 7 8 8 7/8 8 7/8 7 8 8 | 8 8 8 7/8 8 7/8 8 8 7 |
+| 4 `829b0a1` | 8 8 7/8 6/8 6/8 8 5/7 8 8, 6/7 | **PASS** | 6 8 7 8 8 8 4 8 8 | 8 8 7 8 8 8 7 8 8 | 8 8 7 8 8 8 8 8 7 | 8 7 7 7/8 8 8 8 9 8 | **PASS (exception)** |
+| 6 `3c5ad99` | 8 7/8 7 6/8 7 8 6/7 8 8, 7 | 7 8 7 8 8 8 7 8 8 | 7 8 7 7 8 8 6 8 7 | 8 8 8 7 8 8 7 8 8 | **PASS** | 7 7 7 7/8 8 8 7 9 8 | 7 8 8 7/8 8 8 8 9 8 |
+| 7 `90ad51b` | 8 7/8 7/8 5/8 7 7/8 6/7 8 8, 6/7 | 8 8 7 8 8 8 7 8 7 | 8 8 7 8 8 8 7 8 8 | 8 8 7 8 7 8 8 8 8 | 8 7 7 7 8 8 8 8 7 | 7 7 7 7 7 8 7 8 8 | 8 8 7 8 7/8 8 7 8 8 |
+| 8 `fa5b53b` | 8 7/8 7 6/8 7 8 7 8 8, 7 | 8 8 7 8 8 7/8 8 8 8 | 8 8 7 7 8 8 7 8 8 | 8 8 7 7 8 8 8 8 8 | 8 7 7 8 8 8 7 8 7 | **PASS (exception)** 8 8 8 7/8 8 8 8 9 9 | **PASS (exception)** 8 8 8 7/8 8 8 8 8 8 |
+| 9 `e7a2034` | 7 7/8 6/8 5/8 8 7/8 6/7 9 8, 6/7 | 7 7 7 7 8 8 8 8 7 | 7 8 7 8 8 8 7 8 8 | 7 8 7 7 8 8 7 9 8 | **PASS** | 7 7 8 7/8 8 8 7 9 8 | 7 8 8 7/8 7 8 7 9 8 |
+| 10 `629b903` | 8 7/8 6/8 6/8 7 8 7 8 8, 7 | 8 8 7 7 8 8 8 8 7 | **PASS** | 8 8 7 7 8 8 7 8 8 | 8 7 7 8 8 8 7 8 8 | 7 7 7 7 8 8 7 8 8 | 7 8 7 7 8 8 8 8 8 |
 
-- DONE: `pigeon.py` rebuilt (smooth skin with baked feather maps, cambered wings, amber eye, cere, jointed coral feet; surfaces plumage/vane/bare/eye). Matte shader, soft neck iridescence. Banked stoop, faces its travel, lands three-quarters on. Camera stands back from the rearmost cart. No outside mesh used.
-- Weak: wing edges read as ribbed bands and the wings as slabs edge-on; bird is backlit and dark from the game camera; its shadow reads as flat shade from that low; face is small mid-dive; Pip is small in the gust frame.
-- NEXT STEP: volume and smoother leading edge on the arm; a bounce light for the ambush; a closer mid-dive beat; then an independent judge.
-- Captures: `tools/race_shots.sh race=1 pigeon=1 at=0.82,1.25,1.75 --yard-quality=2` (default race=2 has no Onyx). Software Vulkan; other textures at reduced compression locally.
+Rounds 3 and 5 judged the pigeon only. **Silhouette row: PASS** in rounds 1, 2 and 4; the turning handle on Pip's motor has moved since and the row was not judged again.
+<!-- round 11 -->
+
+### Done
+- Bird at true size: 67 cm span, 33 cm bill to tail (it was 54 and 20). About 8300 modelled feathers, some 610k triangles; the owner allows it.
+- Mouth corner: the owner spotted a gap. The jaw now hinges at the corner of the mouth, with a pocket of flesh (`gape()` in `pigeon.py`).
+- Eyes seated in the skin with a fleshy rim (`eye_rings()`), neck of overlapping hackles, feet turned flat to the road with their own contact shadows (`_plant()`), far wing lowered toward the lens, warm bounce light on the shaded side.
+- Race camera: cart in the left third, warm ambient, strong small contact shadows. This is set in `race_camera.gd`, not in the shared atmosphere.
+- Parts: stamped brass keys, fine wear on the motor tins, steel cap rim, papery maple wing with a husk, darker honey, chipped pencil.
+
+### Still open
+1. Chase view: judges want a second rival close by (rival pace, a design choice), Pip more readable behind the motor, and better hedges and fence (environment-artist).
+2. Honey reads as opaque in some rounds; maple husk as clay; bottle cap flutes as thick plastic.
+3. Bird: finer scales on the toes, softer join between bill and face.
+
+### How to capture
+- Bird: `tools/race_shots.sh race=1 pigeon=1 at=0.9,1.25,1.75 --yard-quality=2`; full wing adds a free camera, view `36,-5,22>0,4,0>68`.
+- Chase: `tools/race_shots.sh race=1 driver=mint at=9,13,17,19 --yard-quality=2`. `driver=mint` holds Pip in mid-pack. The default driver leads alone, with no rivals in view, so these are staged to show traffic.
+- Finds and rivals: `tools/course_stills.sh finds=bottle_cap,pencil yaw=-0.6 …` or `who=onyx driver=0 …`. At most two finds a run, or it times out.
+- Import after every model or texture build, before rendering.
+
+### Pigeon traps
+- `reset_bone_poses()` must come before every `metarigAction_004` seek, or bone offsets add up. Godot drops tracks that do not change.
+- The clip's keys are offsets from the rest pose; played raw, the bird collapses to a point.
+- Licence is CC0 1.0, recorded in `docs/CREDITS.md`. Leave that entry as it is.
 
 ## State
 - Astra, Dec 26: nectar goes to the first cart across the gate within each tick. Contact pushes now trigger gum and nectar too. Both regressions failed before the fix and pass now. Guided starter finishes first in 29.94 s, throttle alone fifth in 54.53 s at 60 Hz.
@@ -61,7 +90,7 @@ Parts now come loose from repeated hits only (`WORK` 0.8 in `cart_body.gd`). All
 Nothing to change: the seated pose, fists and cape look right in the cart. The rivals' own models are still needed; Ember's stands in for all four.
 
 ## Next
-1. Round 4 goes to the judge: chase camera at 9, 13, 17, 19 s, close-ups of the four parts, Onyx, Ember, the silhouette row (`cart_lineup.gd set=mode:outlines`).
+1. Finish round 4: see "Still open" at the top, then one more blind round.
 2. For environment-artist: a moss cushion near (33.5, 0, -11) lies in the outer edge of the track; carts lean into it at 17 s.
 3. Check that each rival's fists meet the bar and pegs once their own models exist (`seat_points()`).
 4. Set 2 towards 40 finds. Tell mission-designer each new id.
