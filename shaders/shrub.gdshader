@@ -67,8 +67,8 @@ void fragment() {
 		float pocket = smoothstep(0.27, 0.70, flow.g * 0.68 + flow.b * 0.32);
 		vec3 facing = mat3(VIEW_MATRIX) * canopy;
 		NORMAL = normalize(mix(NORMAL, facing, cluster) + VIEW * 0.06);
-		base = mix(base, vec3(0.21, 0.29, 0.044) * (0.4 + flow.b), cluster * 0.24);
-		base *= mix(vec3(1.0), mix(vec3(0.46, 0.58, 0.66), vec3(1.09, 1.04, 0.93), pocket), cluster * 2.1);
+		base = mix(base, vec3(0.21, 0.29, 0.044) * (0.4 + flow.b), cluster * 0.50);
+		base *= mix(vec3(1.0), mix(vec3(0.21, 0.35, 0.48), vec3(1.09, 1.04, 0.93), pocket), cluster * 2.32);
 	}
 	ALBEDO = base * (1.0 - air);
 	if (oak) {
