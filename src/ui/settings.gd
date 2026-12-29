@@ -30,12 +30,15 @@ func load_settings(path: String = PATH) -> void:
 			values[bus] = clampf(float(data.get(bus, DEFAULTS[bus])), 0.0, 1.0)
 		values.sensitivity = clampf(float(data.get("sensitivity", 1.0)), 0.25, 2.5)
 		values.quality = clampi(int(data.get("quality", AUTO)), AUTO, 2)
+		# Before Auto existed, High was written for everybody, chosen or not.
+		if values.quality == 2 and not data.has("auto"):
+			values.quality = AUTO
 		values.subtitles = bool(data.get("subtitles", true))
 
 func save_settings(path: String = PATH) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify(values))
+		file.store_string(JSON.stringify(values.merged({"auto": true})))
 
 func put(name: String, value: Variant) -> void:
 	values[name] = value

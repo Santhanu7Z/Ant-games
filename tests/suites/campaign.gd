@@ -15,6 +15,7 @@ func _waits(t) -> void:
 	t.check(script[0].get("if", []) == ["!first_race", "!carts_won"] and script[0].to == "ready", "waiting at the first grid only repeats the start")
 
 func run(t, tree) -> void:
+	_picture_quality(t)
 	_waits(t)
 	_sabotage(t)
 	_pigeon(t)
@@ -197,3 +198,23 @@ func _world(t, tree) -> void:
 	t.check(world.state == "over" and screen is GameOver and not world.pip.can_move, "closing the result with no land left shows Game Over")
 	world.queue_free()
 	await tree.process_frame
+
+## Auto is the default; an old file's unchosen High becomes Auto, real choices stay.
+func _picture_quality(suite) -> void:
+	const Settings = preload("res://src/ui/settings.gd")
+	var path := "user://quality_test.json"
+	suite.check(Settings.new().values.quality == Settings.AUTO, "picture quality starts on Auto")
+	for case in [['{"quality": 2}', Settings.AUTO], ['{"quality": 0}', 0], ['{"quality": 2, "auto": true}', 2]]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(case[0])
+		file.close()
+		var settings = Settings.new()
+		settings.load_settings(path)
+		suite.check(settings.values.quality == case[1], "%s loads as %d" % case)
+	var chosen = Settings.new()
+	chosen.put("quality", 2)
+	chosen.save_settings(path)
+	var again = Settings.new()
+	again.load_settings(path)
+	suite.check(again.values.quality == 2, "a chosen High is remembered")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
