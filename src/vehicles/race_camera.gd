@@ -98,6 +98,7 @@ func witness(t: float, bird: Node3D, pip: Vector3, ahead: Vector3) -> void:
 	if peck > 0.0:
 		seen = seen.lerp(bird.head() - Vector3.UP * 1.5 - ahead * 2.0, peck * 0.72)
 		eye = eye.lerp(bird.head(), peck * 0.20)
+		eye += ahead.cross(Vector3.UP) * 3.2 * peck      # a step to the right, so the arch behind stands clear of its crown
 		lens = lerpf(lens, 46.0, peck)
 	var from := global_transform
 	var to := Transform3D(Basis.IDENTITY, eye).looking_at(seen, Vector3.UP)

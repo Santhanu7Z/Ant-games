@@ -15,6 +15,7 @@ const MATERIALS := {
 	"matchwood": ["matchwood", 1.0, 0.0, 0.8],
 	"matchhead": ["stone", 0.95, 0.0, 1.2],
 	"button": ["moulded", 0.9, 0.0, 0.6, "gloss"],
+	"rimtin": ["steel", 0.75, 0.55, 0.4],
 	"cappaint": ["cappaint", 1.75, 0.7, 0.9, "lacquer"],
 	"brightedge": ["", 0.32, 0.45, 0.0],
 	"steel": ["steel", 1.1, 0.6, 0.7],
@@ -85,7 +86,7 @@ static func material(kind: String) -> Material:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.disable_receive_shadows = kind == "wingskin"      # light comes straight through it, so its own veins never shade it in steps
 			m.backlight_enabled = true
-			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.95, 0.84, 0.58) if kind == "wingskin" else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
+			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.80, 0.69, 0.46) if kind == "wingskin" else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
 		"plastic":   # thin moulded plastic: light comes through it
 			m.backlight_enabled = true
 			m.backlight = Color(option[1])
@@ -122,8 +123,8 @@ static func material(kind: String) -> Material:
 		"lacquer":   # thin hard paint that shows the sky
 			m.metallic_specular = 0.10
 			m.clearcoat_enabled = true
-			m.clearcoat = 0.05
-			m.clearcoat_roughness = 0.6
+			m.clearcoat = 0.09
+			m.clearcoat_roughness = 0.52
 		"sheen":     # dark lacquer, its edges picked out by the sky
 			m.rim_enabled = true
 			m.rim = 0.55

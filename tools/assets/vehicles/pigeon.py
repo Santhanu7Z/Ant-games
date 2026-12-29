@@ -465,8 +465,8 @@ def bill(part):
     start = len(part["pos"])
     base, tip = np.array([0.0, .0965, .094]), np.array([0.0, .0868, .1245])
     line = tip - base
-    tube(part, [base, base + line * .45 + [0, .0010, 0], base + line * .82 + [0, .0010, 0], tip - [0, .0012, 0]], [.0059, .0043, .0031, .0006],
-         ["beak_001_T", "beak_001_T", "beak_002_T", "beak_002_T"], dark, 26, 14, .92)
+    tube(part, [base - line * .30 + [0, .0004, 0], base + line * .06, base + line * .45 + [0, .0010, 0], base + line * .82 + [0, .0010, 0], tip - [0, .0012, 0]], [.0038, .0057, .0043, .0031, .0006],
+         ["beak_001_T", "beak_001_T", "beak_001_T", "beak_002_T", "beak_002_T"], dark, 26, 14, .92)
     low, end = base - [0, .0040, 0], tip - [0, .0002, .0028]
     line = end - low
     tube(part, [low, low + line * .5 - [0, .0006, 0], low + line * .85, end], [.0045, .0032, .0021, .0005],
@@ -476,8 +476,8 @@ def bill(part):
     tube(part, [[0, .0925, .0800], [0, .0900, .0895], [0, .0893, .0985], [0, .0893, .1050]], [.0044, .0062, .0050, .0008],
          ["head", "head", "beak_001_B", "beak_001_B"], lambda t: (mix(SLATE, BLUE, .15) * .85, 1.0), 24, 16, .72, bare=0.0)
     # The cheek is solid behind the corner of the mouth: open, no daylight shows through.
-    tube(part, [[0, .0935, .0830], [0, .0932, .0900], [0, .0932, .0990]], [.0050, .0064, .0052],
-         ["head"] * 3, lambda t: (mix(SLATE, BLUE, .15) * .85, 1.0), 14, 16, .80, bare=0.0)
+    tube(part, [[0, .0935, .0830], [0, .0932, .0895], [0, .0928, .0965], [0, .0918, .1035]], [.0050, .0064, .0054, .0008],
+         ["head"] * 4, lambda t: (mix(SLATE, BLUE, .15) * .85, 1.0), 14, 16, .80, bare=0.0)
     # Inside the gape it is raw red.
     lips = mouth_end - start
     facing, p = part["nor"][start:mouth_end, 1], part["pos"][start:mouth_end]
@@ -589,7 +589,7 @@ def feet(part):
         # a feathered thigh that closes round the bare shank
         tube(part, [knee + [0, .014, .004], knee, mid, mid + (ankle - knee) * .06], [.0135, .0112, .0058, .0029],
              ["thigh" + s, "shin" + s, "shin" + s, "shin" + s], lambda t: (feathered * (1 - .15 * t), 1.0), 14, 16, bare=0.0)
-        tube(part, [knee + (ankle - knee) * (.60 * (1 - SHANK / np.linalg.norm(ankle - knee)) + .02), ankle + (knee - ankle) * .22, ankle, toe], [.0027, .0023, .0029, .0034],
+        tube(part, [knee + (ankle - knee) * (.60 * (1 - SHANK / np.linalg.norm(ankle - knee)) + .02), ankle + (knee - ankle) * .22, ankle, toe], [.0024, .0019, .0025, .0031],
              ["shin" + s, "shin" + s, "foot" + s, "toe" + s], shank, 45, 14)
         for name, splay, r in (("t_middle", 0.0, .0023), ("t_ring", .0040, .0021), ("t_index", -.0040, .0021), ("t_thumb", 0.0, .0019)):
             chain = [n for n in ("%s_00%d%s" % (name, k, s) for k in (1, 2, 3)) if n in BONE]
@@ -602,12 +602,12 @@ def feet(part):
             line = [toe] + line + [pad, claw]
             for k in range(len(line)):                  # spread, so no toe lies on another
                 line[k] = line[k] + [sign * splay * k / (len(line) - 1), .0012 if 0 < k < len(line) - 1 else 0.0, 0]
-            thick = [r * 1.15] + [r * f for f in np.linspace(1.06, .80, len(line) - 2)] + [r * .10]
+            thick = [r * 1.15] + [r * f for f in np.linspace(1.0, .64, len(line) - 2)] + [r * .10]
             scutes, joints_n = plates(4.2 * len(line), 1 - .92 / (len(line) - 1)), len(line) - 1
 
             def knuckled(t, scutes=scutes, joints_n=joints_n):
                 tone, swell = scutes(t)
-                return tone, swell * (1 + .15 * math.cos(math.tau * t * joints_n)) * (1 if t < .75 else 1 - .1 * (t - .75))
+                return tone, swell * (1 + .19 * math.cos(math.tau * t * joints_n)) * (1 if t < .75 else 1 - .1 * (t - .75))
             tube(part, line, thick, ["toe" + s] + chain + [chain[-1]] * 2, knuckled, 18 * len(line), 14, .82)
 
 

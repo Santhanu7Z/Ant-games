@@ -112,7 +112,7 @@ def honeycomb(p):
         return c * (1 - soil) + lin("#4a3320") * soil
     add(p, v, f, "wax", wax)
     rng = np.random.default_rng(23)
-    for _ in range(16):      # crumbs of wax round the break
+    for _ in range(9):      # crumbs of wax round the break
         t, far, s = rng.uniform(.2, 2.9), rng.uniform(.62, .92), rng.uniform(.010, .030)
         p.blob(V(math.cos(t) * far * .8, s * .5, math.sin(t) * far), V(s * rng.uniform(.8, 1.6), s * .7, s), "wax", (pale if rng.random() < .6 else amber) * rng.uniform(.8, 1.0), 9, 6, .25)
     # Each filled cell: its own pool, tucked into the wax all round and swollen in the middle.
@@ -124,7 +124,7 @@ def honeycomb(p):
             continue
         c, level = at(cell), h - .030
         dome = [hexagon(c, inner, level - .06, .35), hexagon(c, inner, level - .012, .35)]
-        dome += [hexagon(c, max(inner * k, .003), level + .058 * (1 - k ** 2.6), .35 + .65 * (1 - k)) for k in (.93, .82, .66, .48, .3, .14, .01)]
+        dome += [hexagon(c, max(inner * k, .003), level + .030 * (1 - k ** 2.6) + .020 * k ** 9, .35 + .65 * (1 - k)) for k in (.93, .82, .66, .48, .3, .14, .01)]
         if cell == RUNS:
             pools.append(shell(dome))
         else:

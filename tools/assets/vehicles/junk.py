@@ -341,7 +341,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
     slope = r / (tip - y1)
     cone = lambda y: np.maximum((tip - y) * slope, .007)
     edge = tip - hexa / slope + .004 * np.sin(a * 17) + .003 * np.sin(a * 31 + 1)
-    red = lin(paint)
+    red = lin(paint) * .84
     def bitten(yy):
         k, bare = hexa.copy(), np.zeros(n)
         for by, ba, deep in bites:
@@ -351,7 +351,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
         return k, bare
     rows, cols = [], []
     corner = ss(np.cos(a * 6 + math.pi), .90, 1.0)
-    rubs = [(p.rng.integers(6) * TAU / 6 + TAU / 12, p.rng.uniform(y0, y1), .012 + .13 * p.rng.random() ** 2.5, .05 + .38 * p.rng.random() ** 2) for _ in range(22)]
+    rubs = [(p.rng.integers(6) * TAU / 6 + TAU / 12, p.rng.uniform(y0, y1), .015 + .20 * p.rng.random() ** 2, .04 + .15 * p.rng.random() ** 1.5) for _ in range(22)]
     rubs += [(p.rng.uniform(0, TAU), p.rng.uniform(y0 + .1, y1), p.rng.uniform(.10, .30), p.rng.uniform(.012, .022)) for _ in range(16)]      # long scratches
     dings = [(p.rng.uniform(0, TAU), p.rng.uniform(y0, y1 * .98), p.rng.uniform(.012, .034), p.rng.uniform(.06, .16)) for _ in range(20)]
     for t in np.linspace(0, 1, 430):
@@ -372,7 +372,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
         k = np.where(yy > edge - .004, k - .003, k)      # lacquer has a thickness
         rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))
         grain = (.80 + .20 * np.sin(a * 58 + 1.4 * np.sin(yy * 5)) * np.sin(a * 23 + yy * 2) - .10 * np.sin(a * 131 + yy * 3))[:, None]
-        cols.append(mix3(red * worn, lin("#f3dfb4"), .7 * np.clip(lip - rub, 0, 1)[:, None] * (rub[:, None] < .5)) * (1 - m) + lin("#e6ad62") * grain * m)
+        cols.append(mix3(red * worn, lin("#f3dfb4"), .22 * np.clip(lip - rub, 0, 1)[:, None] * (rub[:, None] < .5)) * (1 - m) + lin("#e6ad62") * grain * m)
     solid(p, rows, "pencil", np.array(cols), vlen=np.linspace(0, 1.6, 430), caps=False)
     lead = tip - .20
     rows, cols = [], []
@@ -452,10 +452,10 @@ def cocktail_stick(p):
         y = y1
     turned(np.concatenate([[2.50], [q[0] for q in fine if q[0] > 2.505]]), birch)
     # Frill: strips cut in film, curled over a blade, held by a thread collar.
-    for i in range(84):
+    for i in range(32):
         t = i * 2.39996
         d, w = V(math.cos(t), 0, math.sin(t)), V(-math.sin(t), 0, math.cos(t))
-        L, lift = p.rng.uniform(.18, .50), p.rng.uniform(.10, 1.1)
+        L, lift = p.rng.uniform(.20, .38), p.rng.uniform(.10, 1.1)
         y0, turn = 2.64 + .05 * (i % 3), p.rng.uniform(1.2, 5.5) * (1 if i % 2 else -1)
         tone = (lin("#e0402f"), lin("#f2b233"), lin("#e0402f"), lin("#f7e2bd"))[i % 4]
         strip = []
@@ -464,7 +464,7 @@ def cocktail_stick(p):
             out = .05 + L * (.62 * k + .10 * math.sin(th * 1.6))
             up = L * (lift * math.sin(k * 2.2) * .9 - .55 * k * k) + .04 * math.cos(th * 2.2) * k
             tw = k * turn
-            strip.append([V(0, y0 + up, 0) + d * out + (w * math.cos(tw) + V(0, 1, 0) * math.sin(tw)) * h * .0165 * (1 - .7 * k) for h in (-1, 0, 1)])
+            strip.append([V(0, y0 + up, 0) + d * out + (w * math.cos(tw) + V(0, 1, 0) * math.sin(tw)) * h * .036 * (1 - .45 * k) for h in (-1, 0, 1)])
         p.grid(strip, "frill", tone, closed=False, uvscale=(.1, .4))
     p.lash(V(0, 2.665, 0), V(1, 0, 0), V(0, 0, 1), .072, .072, 4, .013, tail=False)
     block(p, V(0, .05, 0), V(.30, .20, .28))
