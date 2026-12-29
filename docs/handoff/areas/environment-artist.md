@@ -308,3 +308,22 @@ The owner approved the oak village (v_oak56.png, 50fcb84) and hill (v_hill.png, 
 The fungus comb and its brackets follow the left wall, exposing a cooler bend at the back. The bridge uses contoured wood grain and twisted lashings. Moved stones clear of the arch and softened the light on the comb. No changes to the approved oak or hill assets or camera values.
 
 Blind S2 review at 1280×720, Godot 4.3 Forward+ quality 2, remains open. Light 8, colour 8, materials 7, form 7, composition 8, density 8, cleanliness 7, wow 7, identity 8, craft 7. The next issues are clover overlapping the left binding, daylight under the root arch and the matching cyan caps. All 54 automated checks passed without script errors. Scale passed 206/206. The headless dummy renderer still logged 81 null mesh parameters.
+
+### Commons sightlines and distant oak lighting — visual gate open
+Moved the west lamp with its collision and light to clear the nest from both approaches.
+Turned the foreground clover and kept one roof-to-roof garland. Oak terrace bounce
+and lamp gain fade in from 120 to 280 cm to keep the approved close lighting.
+Camera positions unchanged. Godot 4.3 Forward+ quality 2, 1280×720, independent review.
+Wide was captured before the final near-lamp adjustment. The first lamp position
+obstructed the nest close-up and was rejected.
+
+|View|Light|Colour|Material|Form|Composition|Density|Clean|Wow|Identity|Craft|
+|---|---|---|---|---|---|---|---|---|---|---|
+|Home|8|8|8|8|8|8|8|7|9|8|
+|Nest|8|8|7|8|8|8|8|8|9|8|
+|Left|8|8|8|8|7|8|7|—|9|8|
+|Wide|8|8|8|7|8|8|7|7|8|8|
+
+Remaining issues are the empty road focal point, smooth teal caps, vertical stems
+and fine canopy edges. Environment, wake, hill, pond mirror and shared materials
+passed 54 checks with zero failures or script errors. Scale passed all 206 models.

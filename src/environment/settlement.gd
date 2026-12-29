@@ -12,7 +12,7 @@ const PIECES = [
 	["rack", 6.4, 10.2, 1.45, 1.0],
 	["goods", -6.0, 5.6, 0.9, 1.0],
 	["seat", -4.6, 7.4, 1.5, 1.0],
-	["lamp", -3.9, -0.9, -0.5, 1.0],
+	["lamp", -3.55, -1.95, 1.12, 1.0],
 	["lamp", 4.3, -1.2, 2.7, 1.05],
 	["lamp", 4.1, -11.6, 2.9, 0.95],
 	["lamp", -4.2, -11.4, 0.2, 0.9],
@@ -25,12 +25,11 @@ const PIECES = [
 ## Bunting spans: ends in world space.
 const LINES = [
 	[Vector3(-10.95, 3.74, -1.94), Vector3(4.91, 3.0, -3.08)],
-	[Vector3(4.85, 3.60, -3.05), Vector3(-11.85, 4.45, -3.5)],
 ]
 ## Canopy clover: model, x, z, yaw, scale
 const CANOPY = [
-	["clover_giant_a", -4.6, 2.2, 0.25, 1.0], ["clover_giant_c", -5.5, 0.6, -0.35, 0.92], ["clover_giant_b", -5.0, 4.4, -0.2, 0.95],
-	["clover_giant_a", 5.0, 2.6, 3.3, 0.98], ["clover_giant_b", 4.7, 0.3, 2.8, 0.85], ["clover_giant_c", 5.9, 1.3, 2.9, 0.9],
+	["clover_giant_a", -4.6, 2.2, 1.06, 0.89], ["clover_giant_c", -5.5, 0.6, -0.35, 0.92], ["clover_giant_b", -5.0, 4.4, -0.2, 0.95],
+	["clover_giant_a", 5.0, 2.6, 3.86, 1.04], ["clover_giant_b", 4.7, 0.3, 2.8, 0.85], ["clover_giant_c", 5.9, 1.3, 2.9, 0.9],
 	["clover_giant_c", -16.4, 0.6, 0.9, 0.95], ["clover_giant_c", -6.6, -7.8, 0.6, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
@@ -64,9 +63,7 @@ func _ready() -> void:
 		var x := along.normalized()
 		var z := x.cross(Vector3.UP).normalized()
 		var b := Basis(x, z.cross(x), z)
-		# The higher span is tied tighter. Its end points stay on the same posts.
-		var drop := 0.73 if along.x < 0.0 else 1.0
-		kit.place(self, kit.mesh(&"settlement", &"bunting"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 7.5, drop, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
+		kit.place(self, kit.mesh(&"settlement", &"bunting"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 7.5, 1, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
 	var clover_shapes := {}
 	for c in CANOPY:
 		var mesh: Mesh = kit.mesh(&"foliage", c[0])
