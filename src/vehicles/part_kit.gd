@@ -30,8 +30,8 @@ const MATERIALS := {
 	"spoonplastic": ["moulded", 0.9, 0.0, 0.5, "plastic:#5fae9f"],
 	"wrap": ["wrap", 1.0, 0.0, 1.0, "film"],
 	"rubber": ["painted", 1.25, 0.0, 0.5],
-	"pencil": ["moulded", 1.0, 0.0, 0.16, "gloss"],
-	"ferrule": ["steel", 0.95, 0.85, 0.5],
+	"pencil": ["moulded", 1.7, 0.0, 0.16, "dull"],
+	"ferrule": ["steel", 1.0, 0.55, 0.5],
 	"tin": ["tin", 1.45, 0.45, 0.6, "dull"],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
 	"turned": ["moulded", 1.7, 0.0, 0.6],
@@ -106,7 +106,7 @@ static func material(kind: String) -> Material:
 			m.rim = 1.0
 			m.rim_tint = 0.0
 			m.metallic_specular = 0.9
-			m.albedo_color.a = 0.46      # the road has to show through the sail
+			m.albedo_color.a = 0.60      # the road has to show through the sail
 		"wax":       # beeswax: soft, never white, a little light held inside it
 			m.backlight_enabled = true
 			m.backlight = Color(0.50, 0.33, 0.13)

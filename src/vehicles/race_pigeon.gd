@@ -41,6 +41,7 @@ var _perch := Vector3.ZERO
 var _facing := 0.0
 var _left := Vector3.ZERO       # where it took off
 var _pitch := 0.0
+var _marks: Array[Decal] = []      # the dark under each foot
 
 const FEATHERS := """
 shader_type spatial;
@@ -106,10 +107,13 @@ void fragment() {
 	// down, so the shaded side keeps its form instead of going flat and blue.
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	float below = 0.5 - 0.5 * dot(NORMAL, up);
-	EMISSION = base * (kind == 3 || bare ? vec3(kind == 3 ? 0.22 : 0.03) : mix(0.07, 0.50, below * below) * vec3(1.55, 1.0, 0.55));
+	EMISSION = base * (kind == 3 || bare ? vec3(kind == 3 ? 0.22 : 0.03) : mix(0.07, 0.50, below * below) * vec3(1.25, 1.0, 0.76));
+	if (kind == 0 && !bare) {
+		EMISSION += base * 0.06;      // what shows between feathers is down, not a hole
+	}
 	// Low sun shows through the flight feathers.
 	if (kind == 1 && UV2.x < 0.02) {
-		BACKLIGHT = (base * 1.1 + 0.16) * vec3(1.0, 0.60, 0.28) * (0.25 + 0.75 * UV.y) * clamp(1.0 + UV2.y, 0.0, 1.0);
+		BACKLIGHT = base * 1.25 * vec3(1.0, 0.80, 0.58) * (0.25 + 0.75 * UV.y) * clamp(1.0 + UV2.y, 0.0, 1.0);
 	}
 }
 """
@@ -128,12 +132,27 @@ func _ready() -> void:
 			sun = light.global_basis.z.normalized()
 	# A soft warm fill from the camera's side, on the bird and nothing else.
 	_fill = DirectionalLight3D.new()
-	_fill.light_color = Color(1.0, 0.76, 0.48)
+	_fill.light_color = Color(1.0, 0.88, 0.74)
 	_fill.light_energy = 1.9
 	_fill.light_specular = 0.2
 	_fill.light_cull_mask = BIRD_LAYER
 	_fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(_fill)
+	var soft := GradientTexture2D.new()
+	soft.gradient = Gradient.new()
+	soft.gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+	soft.gradient.colors = PackedColorArray([Color(0.02, 0.015, 0.02, 0.92), Color(0.02, 0.015, 0.02, 0.7), Color(0.02, 0.015, 0.02, 0.0)])
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	for foot in 2:
+		var mark := Decal.new()
+		mark.texture_albedo = soft
+		mark.size = Vector3(4.6, 1.2, 5.6)
+		mark.top_level = true
+		mark.visible = false
+		add_child(mark)
+		_marks.append(mark)
 
 ## Swap the model's plain surfaces for the feather shader, by surface name.
 func _dress() -> void:
@@ -307,6 +326,11 @@ func fly(t: float, drivers: Array[Node3D]) -> void:
 		var sole := minf(_at("toe_L").y, _at("toe_R").y)
 		global_position.y += (_perch.y + 0.55 - sole) * smoothstep(TAKE - 0.18, TAKE, t)
 		_left = global_position
+	for foot in _marks.size():
+		var toe := _at(["toe_L", "toe_R"][foot])
+		_marks[foot].visible = t > GUST and t < LIFT + 0.2
+		_marks[foot].modulate.a = 1.0 - smoothstep(0.6, 5.0, toe.y - _perch.y)
+		_marks[foot].global_transform = Transform3D(Basis(Vector3.UP, turn), Vector3(toe.x, _perch.y, toe.z))
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
 		var from := cam.global_position - global_position

@@ -132,9 +132,9 @@ func gust(at: Vector3, ahead: Vector3) -> void:
 		p.initial_velocity_max = 34.0
 		p.damping_min = 14.0
 		p.damping_max = 24.0
-		p.scale_amount_min = 1.8
-		p.scale_amount_max = 5.0
-		p.color = Color(0.80, 0.76, 0.68, 0.26)      # pale stone dust: the low sun warms it
+		p.scale_amount_min = 1.2
+		p.scale_amount_max = 3.4
+		p.color = Color(0.80, 0.76, 0.68, 0.17)      # pale stone dust: the low sun warms it
 		if kind == 1:
 			p.mesh = _scrap()
 			p.gravity = Vector3(0, -16.0, 0)

@@ -208,12 +208,12 @@ def main():
     old = smooth(raw, .705, .73) * smooth(noise(5, 5, 166, 3), .45, .5)
     rn = noise(24, 24, 66, 4)
     rustc = ramp(rn * 1.3 - .15, [(0, "#4a200e"), (.45, "#8a3d16"), (.75, "#c0651f"), (1, "#e0994a")])
-    lac = np.clip(.96 + (c - .5) * .08 - hair * .03, 0, 1)[..., None] * hexc("#bb3522") * (1 - rim[..., None] * .30)
+    lac = np.clip(.96 + (c - .5) * .08 - hair * .03, 0, 1)[..., None] * hexc("#bb3522") * (1 - rim[..., None] * .08)
     # Vertex colour multiplies this, so the metal is lifted to stay bright.
     tinned = np.clip(hexc("#cfc3ae") * (.80 + fine[..., None] * .3), 0, 1)
     m, o = chip[..., None], old[..., None]
-    save("cappaint", lac * (1 - m) + (tinned * (1 - o) + rustc * o) * m, -chip * .55 + rn * .12 * old, 1.6,
-         (.24 + sc * .2 + scuff * .12) * (1 - chip) + chip * (.52 * (1 - old) + .9 * old), chip * (1 - old))
+    save("cappaint", lac * (1 - m) + (tinned * (1 - o) + rustc * o) * m, -chip * .12 + rn * .12 * old, 1.6,
+         (.24 + sc * .2 + scuff * .12) * (1 - chip) + chip * (.52 * (1 - old) + .9 * old), chip * (1 - old) * .55)
 
     rust, rh = rust_mask(69, .67)
     brush = noise(3, 160, 70, 3)
@@ -227,7 +227,7 @@ def main():
     v = smooth(noise(34, 2, 72, 1), .60, .82)
     save("samara", ramp(.86 + (f - .5) * .45 - v * .34 + (noise(6, 6, 73) - .5) * .25, [(0, "#6b3f17"), (.45, "#c08c42"), (.8, "#e6c27a"), (1, "#f8e5b4")]), f * .4 + v * .5, 1.2, .62)
 
-    save("wingskin", np.clip(.95 + (f - .5) * .16 + (noise(7, 7, 173) - .5) * .12, 0, 1)[..., None] * np.array([1, .985, .95]), f * .25 + noise(60, 60, 174, 2) * .05, 1.0, .55)
+    save("wingskin", np.clip(.95 + (f - .5) * .05 + (noise(7, 7, 173) - .5) * .12, 0, 1)[..., None] * np.array([1, .985, .95]), f * .06 + noise(60, 60, 174, 2) * .08, 1.0, .55)
 
     # Sharpened cedar: long grain, pores, the odd tear.
     g2 = sample(noise(70, 2, 181, 5), x + (noise(4, 3, 182) - .5) * .03, y)

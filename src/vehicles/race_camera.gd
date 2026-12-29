@@ -2,7 +2,7 @@ extends Camera3D
 ## Chase camera, high enough to see the driver over his motor: swings wide of a slide, drops back with speed, looks into
 ## the bend. In the countdown it comes round from the front of the grid.
 const Course = preload("res://src/vehicles/race_course.gd")
-const ASIDE := 3.0          # cm to the right of the cart, to see Pip past his motor
+const ASIDE := 2.4          # cm to the right of the cart, to see Pip past his motor
 var _pace := 0.0
 var _shake := 0.0
 var _swing := 0.0
@@ -109,7 +109,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	var ahead := Course.tangent(body.distance)
 	var out := Course.normal(body.distance)
 	var back := lerpf(4.8, 5.5, _pace) - 0.4 * minf(1.0, body.boost)
-	var lift := lerpf(4.5, 4.9, _pace)
+	var lift := lerpf(4.1, 4.5, _pace)
 	# Follow the road, not the tail: inside the bunting and the kerbs.
 	var trail := Course.flat_point(body.distance - back, clampf(body.lane + ASIDE - _swing * 1.6, -7.6, 7.6))
 	trail.y = at.y

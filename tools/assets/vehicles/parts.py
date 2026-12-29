@@ -239,7 +239,7 @@ def cap_wheel(p, r=.36):
     # Cut edge: rolled over, rubbed to bright metal.
     lip = [(-.066, r * .957, .088), (-.069, r * .972, .088), (-.076, r * .981, .088), (-.085, r * .981, .088), (-.092, r * .972, .088), (-.094, r * .958, .088), (-.090, r * .944, .088), (-.081, r * .938, .088)]
     grit = np.clip(.5 + .5 * np.sin(a * 5 + 1) * np.sin(a * 13) + .3 * np.sin(a * 37), 0, 1)[:, None]
-    worn = lin("#8f8a80") * (1 - grit * .8) + lin("#7a3b17") * grit * .8
+    worn = lin("#d2ccc0") * (1 - grit * .45) + lin("#7a3b17") * grit * .45
     p.grid([ring(*q) for q in lip], "steel", np.repeat(worn[None], len(lip), 0), uvscale=(6, .2), flip=True)
     inner = [(-.081, r * .938, .088), (-.055, r * .932, .084), (-.020, r * .915, .074), (.010, r * .900, .050), (.026, r * .885, .012), (.045, r * .862, .004), (.060, r * .82, 0)]
     p.grid([ring(*q) for q in inner], "brightedge", lin("#b9b2a2"), uvscale=(4, .6), flip=True)
@@ -382,7 +382,7 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
             line, w = main + c * np.maximum(K - k0, 0), .0052 * (1 - .35 * K)
             vein = np.maximum(vein, strong * (1 - .35 * K) * (K >= k0) * np.exp(-((S[:, None] - line) / w) ** 2))
     rows = [[at(s, k, .0045 * vein[a, b]) for b, k in enumerate(K)] for a, s in enumerate(S)]
-    base, edge, brown = lin("#cdbb95"), lin("#e4d8b8"), lin("#7d5f3e")
+    base, edge, brown = lin("#d6c8a6"), lin("#efe6cc"), lin("#7d5f3e")
     cols = [[(base * (1 - k ** 3) + edge * k ** 3) * (1 - .5 * math.exp(-s * 9)) + brown * .5 * math.exp(-s * 9) for k in K] for s in S]
     cols = np.array(cols)
     blotch = np.array([[.5 + .25 * math.sin(s * 9 + k * 5 + ph[1]) + .25 * math.sin(s * 23 - k * 11 + ph[2]) * math.sin(k * 7) for k in K] for s in S])[..., None]

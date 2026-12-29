@@ -121,7 +121,12 @@ def vane_maps(w=256, h=1024):
     q = v * 400 - np.abs(x) * 60 + np.interp(v, np.linspace(0, 1, 40), rng.random(40)) * 2.5
     barbs = np.sin(q * math.tau / 2.6)
     height = .20 * barbs * np.clip(1 - np.abs(x) ** 4, 0, 1) + 1.3 * shaft 
-    value = .93 + .06 * barbs - .30 * shaft - .14 * np.abs(x) ** 3
+    # Barbs cling together in locks of slightly different grey, with a dark line where two have parted.
+    along = v * 46 - np.abs(x) * 7 + np.sign(x) * 3.7 + 60
+    lock = np.interp(along, np.arange(140), rng.random(140))
+    split = np.interp(along % 1, [0, .06, .94, 1], [1, 0, 0, 1]) * (rng.random(140)[along.astype(int)] > .72) * np.clip(np.abs(x) * 1.6 - .3, 0, 1)
+    height = height + .5 * lock - .8 * split
+    value = .90 + .06 * barbs + .20 * (lock - .5) - .24 * split - .30 * shaft - .14 * np.abs(x) ** 3
     maps("pigeon_vane", height, value, .78 - .2 * shaft, 1.6)
 
 
@@ -407,6 +412,21 @@ def refeather(part, skin):
     skin["full"] = skin_w
     contour(coat, [body_part, skin], [eye_part["pos"][eye_part["pos"][:, 0] * s > 0].mean(0) for s in (1, -1)],
             [k for k, n in enumerate(NAMES) if n.startswith(("thigh", "shin"))])
+    # Where the thigh ends its feathers hang loose over the top of the shank.
+    for s in ("_L", "_R"):
+        knee, ankle, bone = SOLE[BONE["shin" + s]], SOLE[BONE["foot" + s]], np.eye(len(NAMES))[list(NAMES).index("shin" + s)]
+        down = (ankle - knee) / np.linalg.norm(ankle - knee)
+        mid = knee + (ankle - knee) * .60 * (1 - SHANK / np.linalg.norm(ankle - knee))
+        one = np.cross(down, [0, 0, 1.0])
+        one /= np.linalg.norm(one)
+        two = np.cross(down, one)
+        for lay, (back, r0, r1, long) in enumerate(((.0005, .0050, .0030, .0085), (.0035, .0062, .0040, .0085), (.0065, .0074, .0054, .0085))):
+            for k in range(11):
+                turn = (k + .5 * lay + coat.rng.uniform(-.2, .2)) / 11 * math.tau
+                away, tone = one * math.cos(turn) + two * math.sin(turn), coat.rng.uniform(.9, 1.06)
+                coat.feather(mid - down * back + away * r0, mid + down * (long * coat.rng.uniform(.8, 1.2) - back) + away * r1, away, np.cross(away, down), .0052, bone, bone,
+                             lambda t, x: mix(BLUE, PALE, .45) * tone, 0.0, curl=.0, camber=.12, tilt=.05, blunt=1.6, rows=8, cols=5)
+                coat.out["uv2"][-1][:, 0] = coat.rng.uniform(.04, .44)
     # Under the collar the skin sinks, so that none of it shows between the feathers.
     body_part["pos"] = body_part["pos"] - body_part["nor"] * (.0022 * np.clip(body_part["colour"][:, 3:4], 0, 1) * (body_part["uv2"][:, :1] < .5))
     for k, arrays in coat.out.items():
@@ -521,7 +541,7 @@ def feet(part):
             if t > claw:
                 return HORN * 1.1, 1.0
             ring = .5 + .5 * math.cos(math.tau * t * count)
-            return CORAL * (.88 + .16 * ring ** .5), .985 + .02 * ring
+            return CORAL * (.78 + .26 * ring ** .4), .985 + .02 * ring
         return at
 
     for s, sign in (("_L", 1.0), ("_R", -1.0)):

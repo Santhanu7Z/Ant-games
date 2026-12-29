@@ -41,7 +41,7 @@ def contour(coat, skins, eyes, thigh_bones):
     arm = np.arange(len(pos)) >= DENSE
     size = size_at(pos) * np.where(np.arange(len(pos)) >= DENSE, .62, 1.0)
     size = size * (1 - .50 * step(.2, .9, full[:, thigh_bones].sum(1)))        # small and tight down the thigh
-    size = size * (1 - .40 * step(-.025, -.050, pos[:, 2]))                    # and where the tail grows out
+    size = size * (1 - .58 * step(-.020, -.045, pos[:, 2]))                    # and where the tail grows out
     leg = full[:, thigh_bones].sum(1) * (1 - step(.030, .044, pos[:, 1]))
     thigh = full[:, thigh_bones].sum(1)
     seam = np.clip(4 * thigh * (1 - thigh), 0, 1)           # where thigh meets belly: short, so none is dragged
@@ -65,7 +65,7 @@ def contour(coat, skins, eyes, thigh_bones):
     for i in range(len(pos)):
         if dead[i]:
             continue
-        p, n, long = pos[i], nor[i], size[i] * rng.uniform(1.18, 1.32) * (1 + .22 * sleek[i]) * (1 - .40 * seam[i])
+        p, n, long = pos[i], nor[i], size[i] * rng.uniform(1.18, 1.32) * (1 + .22 * sleek[i]) * (1 - .22 * seam[i])
         around = near(p, size[i] * .42)
         dead[around[np.linalg.norm(pos[around] - p, axis=1) < size[i] * .37]] = True
         flow = mix(np.array([0.0, -.22, -1.0]), np.array([0.0, -1.0, -.25]), min(1.0, leg[i] * 1.4))
@@ -81,7 +81,7 @@ def contour(coat, skins, eyes, thigh_bones):
         if len(there):
             k = there[np.linalg.norm(pos[there] - end, axis=1).argmin()]
             drop, w_tip = np.clip((end - pos[k]) @ n, -long * .12, long * .42) - lift, full[k]
-            if arm[i] or np.abs(full[i] - full[k]).sum() > .7:       # its tip lies on something that moves on its own
+            if arm[i] or np.abs(full[i] - full[k]).sum() > (.25 if p[2] < -.010 else .7):       # its tip lies on something that moves on its own
                 w_tip = full[i]
         else:
             if p[2] < .02:            # nothing under its tip: it would stand off the body by itself
@@ -91,6 +91,8 @@ def contour(coat, skins, eyes, thigh_bones):
         tint = base[i] * tone * (1 + np.array([warm, 0, -warm]))
         rim = mix(tint, PALE, .16 * (1 - neck[i]) * (1 - .6 * sleek[i]))
         colour = lambda t, x: mix(mix(tint * 1.05, tint, step(.3, .7, t)), rim, step(.80, .97, t + .10 * x * x))
+        if p[2] < -.012 and np.linalg.norm(end - n * drop - pos[near(end, .006)], axis=1).min(initial=1) > .0040:
+            continue                  # by the tail: its tip would hang in the air
         wide = long * rng.uniform(.78, .88) * (1 - .24 * sleek[i])
         fine = long > .012
         coat.feather(p + n * long * .012, end, n, np.array([1.0, 0, 0]), wide, full[i], w_tip, colour, curl=drop / long, camber=.08,

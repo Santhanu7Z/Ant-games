@@ -322,16 +322,16 @@ def ferrule(p, y, r, eraser=True):
             q[:, 1] -= max(0, i - 2) * .0065 * (.5 + .5 * np.cos(t - 1.1)) * np.linalg.norm(q[:, [0, 2]], axis=1) / r
         tones = [lin("#d98b80") * (1 - w * .75 * np.clip(.55 + .6 * np.sin(t * 2 + 1) * np.sin(t * 5), 0, 1))[:, None] for w in (.2, .2, .25, .3, .38, .45, .45, .40, .25, .10, .0)]
         solid(p, rows, "rubber", np.array(tones))
-        for _ in range(26):                   # crumbs it has shed
+        for _ in range(9):                    # crumbs it has shed
             a, k = p.rng.uniform(0, TAU), p.rng.uniform(.3, 1.02)
-            s = p.rng.uniform(.006, .015)
+            s = p.rng.uniform(.004, .008)
             p.blob(V(math.cos(a) * r * k, y + .14 + .141 - .02 * k - .10 * max(0, k - .93) * 10 * p.rng.random(), math.sin(a) * r * k), V(s * 1.6, s * .8, s), "rubber", lin("#b06a64") * p.rng.uniform(.5, 1.0), 7, 5, .2)
 
 
 def stub(p, y0, y1, tip, r, paint, bites):
     """Sharpened hexagonal pencil along +Y: flat lacquered sides ending in the
     scallops a sharpener leaves, bare cedar, a graphite point."""
-    n = 240
+    n = 300
     a = np.arange(n) / n * TAU
     hexa = r * np.minimum(np.cos(math.pi / 6) / np.cos(a % (TAU / 6) - TAU / 12), .994)
     slope = r / (tip - y1)
@@ -350,7 +350,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
     rubs = [(p.rng.integers(6) * TAU / 6 + TAU / 12, p.rng.uniform(y0, y1), .012 + .13 * p.rng.random() ** 2.5, .05 + .38 * p.rng.random() ** 2) for _ in range(22)]
     rubs += [(p.rng.uniform(0, TAU), p.rng.uniform(y0 + .1, y1), p.rng.uniform(.10, .30), p.rng.uniform(.012, .022)) for _ in range(16)]      # long scratches
     dings = [(p.rng.uniform(0, TAU), p.rng.uniform(y0, y1 * .98), p.rng.uniform(.012, .034), p.rng.uniform(.06, .16)) for _ in range(20)]
-    for t in np.linspace(0, 1, 340):
+    for t in np.linspace(0, 1, 430):
         yy = y0 + (edge - y0) * t
         k, bare = bitten(yy)
         rub, grey, lip = corner * .18, np.zeros(n), np.zeros(n)
@@ -368,8 +368,8 @@ def stub(p, y0, y1, tip, r, paint, bites):
         k = np.where(yy > edge - .004, k - .003, k)      # lacquer has a thickness
         rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))
         grain = (.80 + .20 * np.sin(a * 58 + 1.4 * np.sin(yy * 5)) * np.sin(a * 23 + yy * 2) - .10 * np.sin(a * 131 + yy * 3))[:, None]
-        cols.append(red * worn * (1 - .45 * np.clip(lip - rub, 0, 1)[:, None]) * (1 - m) + lin("#c99a5e") * grain * m)
-    solid(p, rows, "pencil", np.array(cols), vlen=np.linspace(0, 1.6, 340), caps=False)
+        cols.append(red * worn * (1 - .45 * np.clip(lip - rub, 0, 1)[:, None]) * (1 - m) + lin("#e6ad62") * grain * m)
+    solid(p, rows, "pencil", np.array(cols), vlen=np.linspace(0, 1.6, 430), caps=False)
     lead = tip - .20
     rows, cols = [], []
     for t in np.linspace(0, 1, 26):

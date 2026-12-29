@@ -235,6 +235,18 @@ def wing(coat, cards, skin, skin_w, side):
     cover([(1.00, .046, .021, .0085, lower(.60), 0.0), (.74, .042, .019, .0085, lower(.34), 0.0), (.50, .034, .017, .0085, lower(.16), 0.0),
            (.28, .027, .015, .0080, lower(.06), 0.0), (.07, .021, .013, .0044, lower(0), 0.0), (.02, .013, .010, .0034, lower(0), 0.0)], -1.0)
 
+    # Small feathers wrapped round the front edge, each lying on the next one out.
+    for a in np.linspace(-.02, .99, 104):
+        near_body = 1 - float(step(.0, .30, a))                  # fades into the shoulder, small and grey
+        base, ahead_of = front(a), unit(front(a) - back(a))
+        near = np.argsort(((skin - base) ** 2).sum(1))[:10]
+        out = unit(front(a + .02) - front(a - .02))
+        ahead_of = unit(ahead_of - out * (ahead_of @ out))
+        r = base + ahead_of * (max(((skin[near] - base) @ ahead_of).max(), 0) + .0004)
+        tone = rng.uniform(.93, 1.05)
+        coat.feather(r, r + out * .0125 * rng.uniform(.9, 1.1) * (1 - .45 * near_body) * (1 - .35 * float(step(.8, 1, a))) + ahead_of * .0008, ahead_of, unit(up(behind(a))), .0135 * (1 - .55 * near_body) * (1 - .35 * float(step(.75, 1, a))), skin_w[near].mean(0),
+                     skin_w[near].mean(0), lambda t, x: mix(mix(PALE, LINING, .35), mix(BLUE, PALE, .5), near_body) * tone, -.4 - .5 * near_body, curl=.02, camber=.24, tilt=0.0, blunt=1.8, rows=11, cols=9)
+
 
 def tail(coat, cards):
     """Twelve feathers in a fan, the middle pair on top, each with its own dark band."""
@@ -257,5 +269,5 @@ def tail(coat, cards):
         e = r + way * long * (1 - .06 * s * s) * coat.rng.uniform(.975, 1.02)
         band, tone = coat.rng.uniform(-.022, .022), coat.rng.uniform(.90, 1.08)
         coat.feather(r, e, n, np.array([-np.sign(s), 0.0, 0]), .034, w, w,
-                     lambda t, x: mix(mix(BLUE, PALE, .25) * tone, BAR, step(.75 + band, .79 + band, t + .015 * x * x) * (1 - .6 * step(.965, .985, t))),
-                     .12, curl=.03, camber=.0, tilt=0.0, blunt=2.6, rows=25, cols=11, splits=int(coat.rng.integers(1, 3)))
+                     lambda t, x: mix(mix(BLUE, PALE, .25) * tone, BAR, step(.76 + band, .775 + band, t + .015 * x * x) * (1 - .6 * step(.965, .985, t))),
+                     .12, curl=.03, camber=.0, tilt=0.0, blunt=2.6, rows=64, cols=11, splits=int(coat.rng.integers(1, 3)))
