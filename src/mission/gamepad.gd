@@ -19,14 +19,13 @@ const BUTTONS := {
 		JOY_BUTTON_LEFT_SHOULDER: KEY_Q, JOY_BUTTON_RIGHT_SHOULDER: KEY_E, JOY_BUTTON_START: KEY_ESCAPE},
 }
 const TRIGGERS := {
-	"explore": {JOY_AXIS_TRIGGER_RIGHT: KEY_SHIFT},
 	"bench": {JOY_AXIS_TRIGGER_RIGHT: KEY_TAB, JOY_AXIS_TRIGGER_LEFT: KEY_Z},
 	"bench_part": {JOY_AXIS_TRIGGER_RIGHT: KEY_TAB, JOY_AXIS_TRIGGER_LEFT: KEY_Z},
 }
 const ARROWS := {JOY_BUTTON_DPAD_UP: KEY_UP, JOY_BUTTON_DPAD_DOWN: KEY_DOWN, JOY_BUTTON_DPAD_LEFT: KEY_LEFT, JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT}
 ## What to draw in place of a key. An empty name hides it.
 const NAMES := {
-	"explore": {"WASD": "LS", "Mouse": "RS", "Shift": "RT", "Space": "A", "E": "Y", "R": "LB", "G": "RB", "J": "Back", "Esc": "Start", "F": "X", "Q": "B"},
+	"explore": {"WASD": "LS", "Mouse": "RS", "Shift": "L3", "V": "RT", "X": "LT", "Space": "A", "E": "Y", "R": "LB", "G": "RB", "J": "Back", "Esc": "Start", "F": "X", "Q": "B"},
 	"menu": {"E": "A", "J": "B", "W": "\u2191", "S": "\u2193", "Enter": "A", "Esc": "B"},
 	"bench": {"Q": "LB", "E": "RB", "Enter": "A", "X": "B", "Tab": "RT", "Esc": "B", "A": "RS", "D": "", "T": "X", "B": "Y", "H": "L3", "Z": "LT"},
 }

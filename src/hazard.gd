@@ -306,6 +306,10 @@ func _connect() -> void:
 		_missed = false
 		caught.emit()
 		return
+	if target.has_method("intercept_staff") and target.intercept_staff(self):
+		_missed = false
+		hold(0.07)
+		return
 	_felled = false
 	if target.has_signal("defeated"):
 		target.connect("defeated", _on_felled, CONNECT_ONE_SHOT)
@@ -320,6 +324,10 @@ func _connect() -> void:
 		awareness = 0.0
 		_enter(State.RETURN)
 		caught.emit()
+
+func deflected() -> void:
+	_poise = 0.0
+	stagger(-_heading * 3.0, BROKEN_STAGGER)
 
 func _on_felled() -> void:
 	_felled = true

@@ -1,5 +1,11 @@
 # combat-designer
 
+## Astra · forked staff (astra/combat-moveset from 7b7afd5)
+
+- **Done** — See [the field card](../../COMBAT_DESIGN.md) for new links, sprint poke, plunge, brace and charge. Exploration sprints with L3. Its old RT-to-Shift translation conflicted with Heavy and was removed. Workshop and race triggers stay contextual.
+- **Verification** — 262 focused combat checks passed, including the three live windups, a held-jump rebound, early guard stamina and the delay boundary. Scale passed for 286 models. Checked the fork poses in isolated Forward+ frames.
+- **Next** — Playtest the 130 ms catch and 450 ms delayed third press in the yard with a controller. The ranked scavenging and cart ideas are proposals only.
+
 ## Claude · feel juice (`claude/feel-juice`, from 352b877)
 - **Landing:** tap at 4.0 cm/s (`land`, -10 dB, pitch 1.12), thump at 7.5 (-1 dB, 0.72). Landings under 4.0 are now silent.
 - **Out of stamina:** a refused swing or dodge gives a low `ui_back`, a small puff and a dull flash, at most every 0.45 s.
