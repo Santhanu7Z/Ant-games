@@ -159,9 +159,9 @@ def match_chassis(p):
 # -- wheels: axis X, outer face +X ------------------------------------------
 def button_wheel(p, r=.34):
     """Moulded button: fat worn rim, dished well, chipped edges."""
-    prof = [(-.050, .001), (-.050, r * .50), (-.052, r * .76), (-.060, r * .82), (-.062, r * .90), (-.054, r * .955), (-.040, r * .985), (-.020, r), (.018, r),
+    prof = [(-.050, .001), (-.050, r * .50), (-.052, r * .76), (-.060, r * .82), (-.062, r * .90), (-.054, r * .955), (-.040, r * .985), (-.030, r * .994), (-.020, r), (-.012, r), (-.006, r * .990), (.000, r * .988), (.006, r * .990), (.012, r), (.020, r), (.030, r * .994),
             (.040, r * .985), (.058, r * .955), (.070, r * .915), (.073, r * .87), (.068, r * .825), (.054, r * .785), (.040, r * .755), (.033, r * .70), (.031, r * .55), (.030, r * .30), (.034, .001)]
-    p.lathe(prof, "button", sides=96, chips=(13, .085), chipcolor=(1.5, 1.42, 1.3), tile=.62)
+    p.lathe(prof, "button", sides=300, chips=(13, .085), chipcolor=(1.5, 1.42, 1.3), tile=.62)
     # Dirt stays where a rolling button cannot shed it: the groove inside the
     # rim, round the holes, and a worn line on the tread.
     out = []
@@ -172,11 +172,16 @@ def button_wheel(p, r=.34):
         front = np.abs(v[:, 0]) > r * .06          # both faces: the back is what the race camera sees
         k = np.exp(-((q - r * .735) / (r * .040)) ** 2) * front * .75 * patchy
         k = np.maximum(k, (q > r * .97) * np.exp(-((v[:, 0] - .002) / .016) ** 2) * .42 * patchy)
-        k = np.maximum(k, (np.abs(v[:, 0]) > r * .05) * (q > r * .80) * np.clip(.35 * np.sin(a * 3 + 2) * np.sin(a * 7) + .30 * np.sin(a * 17 + q * 60) * np.sin(a * 4) + .10, 0, .5))      # road dust on the rim
+        k = np.maximum(k, (np.abs(v[:, 0]) > r * .05) * (q > r * .80) * np.clip(.35 * np.sin(a * 3 + 2) * np.sin(a * 7) + .30 * np.sin(a * 17 + q * 60) * np.sin(a * 4) + .28, 0, .7))      # road dust on the rim
+        # The tread: earth ground into the mould seam, scuffs across it, bare streaks between.
+        grit = np.sin(a * 41 + v[:, 0] * 90) * np.sin(a * 67 - v[:, 0] * 130) + .6 * np.sin(a * 113 + v[:, 0] * 210) + .8 * np.sin(a * 9 + 2)
+        tread = q > r * .95
+        k = np.maximum(k, tread * np.clip(.42 + .34 * grit, .05, .82))
+        k = np.maximum(k, (q > r * .97) * (np.abs(v[:, 0]) < .009) * .88)
         o = r * .41
         near = np.min([np.hypot(v[:, 1] - y * o, v[:, 2] - z * o) for y in (-1, 1) for z in (-1, 1)], axis=0)
         k = np.maximum(k, np.clip(1.5 - near / .062, 0, 1) * .6)
-        out.append((v, f, u, m, c * (1 - k[:, None]) + lin("#6e5136") * k[:, None]))
+        out.append((v, f, u, m, c * (1 - k[:, None]) + lin("#5d432b") * k[:, None]))
     p.chunks = out
 
 
@@ -240,7 +245,7 @@ def cap_wheel(p, r=.36):
     lip = [(-.066, r * .957, .088), (-.069, r * .972, .088), (-.076, r * .981, .088), (-.085, r * .981, .088), (-.092, r * .972, .088), (-.094, r * .958, .088), (-.090, r * .944, .088), (-.081, r * .938, .088)]
     grit = np.clip(.5 + .5 * np.sin(a * 5 + 1) * np.sin(a * 13) + .3 * np.sin(a * 37), 0, 1)[:, None]
     worn = lin("#d2ccc0") * (1 - grit * .45) + lin("#7a3b17") * grit * .45
-    p.grid([ring(*q) for q in lip], "steel", np.repeat(worn[None], len(lip), 0), uvscale=(6, .2), flip=True)
+    p.grid([ring(*q) for q in lip], "steel", np.repeat(worn[None], len(lip), 0), uvscale=(40, .04), flip=True)
     inner = [(-.081, r * .938, .088), (-.055, r * .932, .084), (-.020, r * .915, .074), (.010, r * .900, .050), (.026, r * .885, .012), (.045, r * .862, .004), (.060, r * .82, 0)]
     p.grid([ring(*q) for q in inner], "brightedge", lin("#b9b2a2"), uvscale=(4, .6), flip=True)
     liner = [(.052, r * .84, 0), (.046, r * .80, 0), (.050, r * .74, 0), (.058, r * .68, 0), (.058, .001, 0)]
@@ -375,25 +380,25 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
     K = np.linspace(0, 1, 150)
     # Veins, drawn into the surface: they leave the thick edge, bend back and fork to the torn margin.
     vein = np.zeros((len(S), len(K)))
-    for j in range(21):
-        s0, reach = -.30 + 1.10 * (j / 21) ** 1.05 + p.rng.uniform(-.006, .006), p.rng.uniform(.40, .52)
+    for j in range(32):
+        s0, reach = -.30 + 1.10 * (j / 32) ** 1.05 + p.rng.uniform(-.006, .006), p.rng.uniform(.40, .52)
         main = s0 + reach * K ** .62 * (1 - .35 * K) + .006 * np.sin(K * 9 + j * 2.4) + .003 * np.sin(K * 23 + j)
-        for c, k0, strong in ((0, 0, 1.0), (.055, .30, .7), (-.045, .52, .55), (.10, .62, .5)):
-            line, w = main + c * np.maximum(K - k0, 0), .0052 * (1 - .35 * K)
+        for c, k0, strong in ((0, 0, 1.0), (.085, .18, .7), (-.075, .42, .55), (.17, .55, .5), (-.14, .66, .4)):
+            line, w = main + c * np.maximum(K - k0, 0), .0030 * (1 - .35 * K)
             vein = np.maximum(vein, strong * (1 - .35 * K) * (K >= k0) * np.exp(-((S[:, None] - line) / w) ** 2))
-    rows = [[at(s, k, .0045 * vein[a, b]) for b, k in enumerate(K)] for a, s in enumerate(S)]
+    rows = [[at(s, k, .0024 * vein[a, b]) for b, k in enumerate(K)] for a, s in enumerate(S)]
     base, edge, brown = lin("#d6c8a6"), lin("#efe6cc"), lin("#7d5f3e")
     cols = [[(base * (1 - k ** 3) + edge * k ** 3) * (1 - .5 * math.exp(-s * 9)) + brown * .5 * math.exp(-s * 9) for k in K] for s in S]
     cols = np.array(cols)
     blotch = np.array([[.5 + .25 * math.sin(s * 9 + k * 5 + ph[1]) + .25 * math.sin(s * 23 - k * 11 + ph[2]) * math.sin(k * 7) for k in K] for s in S])[..., None]
-    cols = cols * (.80 + .34 * blotch) * (1 - blotch ** 4 * V(.02, .08, .14)) * (1 - vein[..., None] * V(.26, .36, .46))
+    cols = cols * (.80 + .34 * blotch) * (1 - blotch ** 4 * V(.02, .08, .14)) * (1 - vein[..., None] * V(.20, .30, .40))
     p.grid(rows, "wingskin", cols * tone, closed=False, uvscale=(1, 1))
     # Front edge: a rib that thins to nothing.
     t = np.linspace(0, .97, 26)
     p.tube([at(s, 0) for s in t], (1 - t) ** .8 * .030 * big + .005, "samara", lin("#a5814f") * tone, 8)
     # Seed: plump, ribbed, flattened where its twin broke off.
-    seed = V(.120, .066, .088) * big
-    p.blob(root + d * .055 * big + e * .012, seed, "samara", lin("#a98352") * tone, 28, 18, .03, axes=M)
+    seed = V(.128, .046, .090) * big
+    p.blob(root + d * .055 * big + e * .012, seed, "samara", lin("#a98352") * tone, 44, 28, .09, axes=M)
     for j in range(9):
         ang = (j - 4) * .29 + p.rng.normal(0, .07)
         q = []

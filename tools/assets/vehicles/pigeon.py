@@ -126,7 +126,7 @@ def vane_maps(w=256, h=1024):
     lock = np.interp(along, np.arange(140), rng.random(140))
     split = np.interp(along % 1, [0, .06, .94, 1], [1, 0, 0, 1]) * (rng.random(140)[along.astype(int)] > .72) * np.clip(np.abs(x) * 1.6 - .3, 0, 1)
     height = height + .5 * lock - .8 * split
-    value = .90 + .06 * barbs + .20 * (lock - .5) - .24 * split - .30 * shaft - .14 * np.abs(x) ** 3
+    value = .90 + .06 * barbs + .32 * (lock - .5) - .34 * split - .30 * shaft - .14 * np.abs(x) ** 3
     maps("pigeon_vane", height, value, .78 - .2 * shaft, 1.6)
 
 
@@ -341,7 +341,7 @@ def paint(part):
             r = max(np.hypot(off[:, 1], off[:, 2]).max(), 1e-6)
             uv[side] = np.c_[off[:, 2], off[:, 1]] / r * .5 + .5
             # a little larger and prouder than modelled, so it reads at race distance
-            p[side] = mid + off * np.array([.8, 1.95, 1.95]) + np.array([np.sign(mid[0]) * .0002, 0, 0])
+            p[side] = mid + off * np.array([.5, 1.95, 1.95]) - np.array([np.sign(mid[0]) * .0006, 0, 0])
         neck = np.zeros(n)
         bare[:] = 1
     part["colour"] = np.c_[np.clip(colour, 0, 1), np.clip(neck, 0, 1)]
@@ -420,7 +420,7 @@ def refeather(part, skin):
         one = np.cross(down, [0, 0, 1.0])
         one /= np.linalg.norm(one)
         two = np.cross(down, one)
-        for lay, (back, r0, r1, long) in enumerate(((.0005, .0050, .0030, .0085), (.0035, .0062, .0040, .0085), (.0065, .0074, .0054, .0085))):
+        for lay, (back, r0, r1, long) in enumerate(((.0005, .0050, .0026, .0125), (.0035, .0062, .0036, .0110), (.0065, .0074, .0054, .0085))):
             for k in range(11):
                 turn = (k + .5 * lay + coat.rng.uniform(-.2, .2)) / 11 * math.tau
                 away, tone = one * math.cos(turn) + two * math.sin(turn), coat.rng.uniform(.9, 1.06)
@@ -541,7 +541,7 @@ def feet(part):
             if t > claw:
                 return HORN * 1.1, 1.0
             ring = .5 + .5 * math.cos(math.tau * t * count)
-            return CORAL * (.78 + .26 * ring ** .4), .985 + .02 * ring
+            return CORAL * (.84 + .19 * ring ** .4) * (1 + .10 * math.sin(t * 61 + 9 * math.sin(t * 17))), .992 + .01 * ring
         return at
 
     for s, sign in (("_L", 1.0), ("_R", -1.0)):
@@ -551,7 +551,7 @@ def feet(part):
         # a feathered thigh that closes round the bare shank
         tube(part, [knee + [0, .014, .004], knee, mid, mid + (ankle - knee) * .06], [.0135, .0112, .0058, .0029],
              ["thigh" + s, "shin" + s, "shin" + s, "shin" + s], lambda t: (feathered * (1 - .15 * t), 1.0), 14, 16, bare=0.0)
-        tube(part, [knee + (ankle - knee) * .4, ankle + (knee - ankle) * .22, ankle, toe], [.0030, .0027, .0033, .0036],
+        tube(part, [knee + (ankle - knee) * .4, ankle + (knee - ankle) * .22, ankle, toe], [.0027, .0023, .0029, .0034],
              ["shin" + s, "shin" + s, "foot" + s, "toe" + s], plates(11), 45, 14)
         for name, splay, r in (("t_middle", 0.0, .0023), ("t_ring", .0040, .0021), ("t_index", -.0040, .0021), ("t_thumb", 0.0, .0019)):
             chain = [n for n in ("%s_00%d%s" % (name, k, s) for k in (1, 2, 3)) if n in BONE]

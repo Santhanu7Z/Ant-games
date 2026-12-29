@@ -41,6 +41,7 @@ var _perch := Vector3.ZERO
 var _facing := 0.0
 var _left := Vector3.ZERO       # where it took off
 var _pitch := 0.0
+var spread := 1.0       # how far the far wing is let down for the camera
 var _marks: Array[Decal] = []      # the dark under each foot
 
 const FEATHERS := """
@@ -78,9 +79,9 @@ void fragment() {
 		if (kind == 0) {      // bare skin between the feathers stays dark
 			hue = vec3(0.045, 0.05, 0.06);
 		}
-		base = mix(base, hue, min(1.0, glint * 1.15));
-		rough = mix(rough, 0.52, glint);
-		specular = mix(specular, 0.26, glint);
+		base = mix(base, hue, min(1.0, glint * 1.35));
+		rough = mix(rough, 0.66, glint);
+		specular = mix(specular, 0.14, glint);
 	} else if (kind == 3) {
 		// Orange iris, black pupil, a pale ring of bare lid and one catch of sky.
 		vec2 p = (UV - 0.5) * 2.0;
@@ -190,8 +191,14 @@ func _pose(at: float, sweep: float, neck: float, talons: float, gape: float, gla
 	# offsets below would pile up frame on frame without this.
 	_skeleton.reset_bone_poses()
 	_player.seek(at, true)
+	var cam := get_viewport().get_camera_3d()
+	var seen := 0.0 if cam == null else _skeleton.global_basis.x.normalized().dot((cam.global_position - global_position).normalized())
 	for side in [["_L", 1.0], ["_R", -1.0]]:
 		_turn("Wing" + side[0], Vector3.UP, side[1] * sweep * 0.65)
+		# The wing on the far side is held lower, or the lens sees only its edge.
+		var far := clampf(-seen * side[1] * 1.6, 0.0, 1.0) * spread
+		_turn("Wing" + side[0], Vector3.BACK, -side[1] * far * 0.42)
+		_turn("Wing" + side[0], Vector3.UP, side[1] * far * 0.35)
 		_turn("Wing_001" + side[0], Vector3.UP, side[1] * sweep * 0.45)
 		_turn("Wing_002" + side[0], Vector3.UP, side[1] * sweep * 0.35)
 		_turn("thigh" + side[0], Vector3.RIGHT, -talons * 0.5)

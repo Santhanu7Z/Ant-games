@@ -82,7 +82,7 @@ static func material(kind: String) -> Material:
 		"leaf":
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.backlight_enabled = true
-			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.80, 0.74, 0.54) if kind == "wingskin" else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
+			m.backlight = Color(0.42, 0.50, 0.14) if kind.begins_with("leaf") else (Color(0.95, 0.84, 0.58) if kind == "wingskin" else Color(0.8, 0.45, 0.25) if kind == "frill" else Color(0.42, 0.30, 0.14))
 		"plastic":   # thin moulded plastic: light comes through it
 			m.backlight_enabled = true
 			m.backlight = Color(option[1])

@@ -328,6 +328,10 @@ def ferrule(p, y, r, eraser=True):
             p.blob(V(math.cos(a) * r * k, y + .14 + .141 - .02 * k - .10 * max(0, k - .93) * 10 * p.rng.random(), math.sin(a) * r * k), V(s * 1.6, s * .8, s), "rubber", lin("#b06a64") * p.rng.uniform(.5, 1.0), 7, 5, .2)
 
 
+def mix3(a, b, t):
+    return a * (1 - t) + b * t
+
+
 def stub(p, y0, y1, tip, r, paint, bites):
     """Sharpened hexagonal pencil along +Y: flat lacquered sides ending in the
     scallops a sharpener leaves, bare cedar, a graphite point."""
@@ -353,7 +357,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
     for t in np.linspace(0, 1, 430):
         yy = y0 + (edge - y0) * t
         k, bare = bitten(yy)
-        rub, grey, lip = corner * .18, np.zeros(n), np.zeros(n)
+        rub, grey, lip = corner * np.clip(.42 + .55 * np.sin(yy * 9 + a * 2) + .35 * np.sin(yy * 31 + a * 5), .12, 1), np.zeros(n), np.zeros(n)
         for ra, ry, ly, la in rubs:       # corners knocked back to the wood, each a different size
             d = ((yy - ry) / ly) ** 2 + (((a - ra + math.pi) % TAU - math.pi) / la) ** 2 + .30 * np.sin(yy * (38 + 20 * la) + a * 9 + ra * 7) + .22 * np.sin(yy * 113 - a * 15 + ry * 40) + .10 * np.sin(a * 61 + yy * 37 + ra * 11)
             rub = np.maximum(rub, ss(1.0 - d, 0, .07))
@@ -368,7 +372,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
         k = np.where(yy > edge - .004, k - .003, k)      # lacquer has a thickness
         rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))
         grain = (.80 + .20 * np.sin(a * 58 + 1.4 * np.sin(yy * 5)) * np.sin(a * 23 + yy * 2) - .10 * np.sin(a * 131 + yy * 3))[:, None]
-        cols.append(red * worn * (1 - .45 * np.clip(lip - rub, 0, 1)[:, None]) * (1 - m) + lin("#e6ad62") * grain * m)
+        cols.append(mix3(red * worn, lin("#f3dfb4"), .7 * np.clip(lip - rub, 0, 1)[:, None] * (rub[:, None] < .5)) * (1 - m) + lin("#e6ad62") * grain * m)
     solid(p, rows, "pencil", np.array(cols), vlen=np.linspace(0, 1.6, 430), caps=False)
     lead = tip - .20
     rows, cols = [], []
@@ -600,7 +604,7 @@ def band_frame(p):
 def band_stub(p):
     """Turning part, axis X: pencil stub, wound band, matchstick crank."""
     q = type(p)(3)
-    hexrod(q, -.40, .36, .180, "#2f7a4c", [(-.30, .10), (.26, .08)], sides=84)
+    hexrod(q, -.40, .36, .180, "#2f7a4c", [(-.30, .10), (.26, .08)], sides=180, step=.009)
     for y0, y1, tint in ((-.405, -.400, "#e6bd84"), (-.36, -.335, "#e8c45a"), (-.325, -.315, "#e8c45a")):      # sawn end, gold bands
         hexrod(q, y0, y1 + .001, .182 if y0 > -.4 else .176, tint, step=(y1 - y0) / 2, sides=84)
     solid(q, [np.stack([k * np.cos(np.arange(20) / 20 * TAU), np.full(20, y), k * np.sin(np.arange(20) / 20 * TAU)], 1) for y, k in ((-.40, .05), (-.425, .045))], "graphite", lin("#2c2a30"))
@@ -614,8 +618,8 @@ def band_stub(p):
         rr = .186 + lay * .018 + .004 * np.sin(a * 2.3)
         path = np.stack([off + (t * 2 - 1) * w, rr * np.cos(a), rr * np.sin(a)], 1)
         ribbon(p, path, .022, .008, "rubber", BAND * (1.0 + .12 * lay), np.stack([path[:, 0], np.zeros(150), np.zeros(150)], 1))
-    P.match(p, V(.47, -.04, 0), V(.48, .34, .02), .050)
-    p.lash(V(.46, 0, 0), V(0, 1, 0), V(0, 0, 1), .10, .10, 2, .014, tail=False)
+    P.match(p, V(-.47, -.04, 0), V(-.48, .34, .02), .050)      # on the outer side, clear of the driver
+    p.lash(V(-.46, 0, 0), V(0, 1, 0), V(0, 0, 1), .10, .10, 2, .014, tail=False)
 
 
 # -- wheels, coin, clip -----------------------------------------------------

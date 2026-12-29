@@ -270,4 +270,4 @@ def tail(coat, cards):
         band, tone = coat.rng.uniform(-.022, .022), coat.rng.uniform(.90, 1.08)
         coat.feather(r, e, n, np.array([-np.sign(s), 0.0, 0]), .034, w, w,
                      lambda t, x: mix(mix(BLUE, PALE, .25) * tone, BAR, step(.76 + band, .775 + band, t + .015 * x * x) * (1 - .6 * step(.965, .985, t))),
-                     .12, curl=.03, camber=.0, tilt=0.0, blunt=2.6, rows=64, cols=11, splits=int(coat.rng.integers(1, 3)))
+                     .12, curl=.03, camber=.0, tilt=0.0, blunt=2.6, rows=64, cols=11, splits=int(coat.rng.integers(3, 7)))

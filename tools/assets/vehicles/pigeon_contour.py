@@ -57,7 +57,7 @@ def contour(coat, skins, eyes, thigh_bones):
     dead = np.zeros(len(pos), bool)
     for eye in eyes:
         dead |= np.linalg.norm(pos - eye, axis=1) < .0052
-    dead |= (np.linalg.norm(pos - FACE, axis=1) < .0050) | (leg > .5) & (pos[:, 1] < .012)
+    dead |= (np.linalg.norm(pos - FACE, axis=1) < .0042) | (leg > .5) & (pos[:, 1] < .012)
     dead |= arm & ((abs(pos[:, 0]) > .075) | (nor[:, 2] > .35) & (abs(pos[:, 0]) > .046))      # not on the leading edge
     base, neck = tints[:, :3], tints[:, 3]
     sleek = step(.030, .060, pos[:, 2])            # tight and narrow on head and neck, broad and loose behind
@@ -68,19 +68,19 @@ def contour(coat, skins, eyes, thigh_bones):
         p, n, long = pos[i], nor[i], size[i] * rng.uniform(1.18, 1.32) * (1 + .22 * sleek[i]) * (1 - .22 * seam[i])
         around = near(p, size[i] * .42)
         dead[around[np.linalg.norm(pos[around] - p, axis=1) < size[i] * .37]] = True
-        flow = mix(np.array([0.0, -.22, -1.0]), np.array([0.0, -1.0, -.25]), min(1.0, leg[i] * 1.4))
+        flow = mix(np.array([0.0, -.22, -1.0]), np.array([0.0, -1.0, -.25]), float(step(.45, 1.0, leg[i])))
         flow = flow + rng.normal(0, .022, 3)
         flow = flow - n * (flow @ n)
         if np.linalg.norm(flow) < .15:       # the very front, where they part
             flow = np.array([np.sign(p[0]) * .3, -1.0, 0]) - n * (np.array([np.sign(p[0]) * .3, -1.0, 0]) @ n)
         flow = unit(flow)
-        lift = long * rng.uniform(.035, .06) * (.6 if arm[i] else 1.0) * (1.5 - .7 * sleek[i])
+        lift = long * rng.uniform(.035, .06) * (.6 if arm[i] else 1.0) * (1.5 - .7 * sleek[i]) * (.35 if p[2] < -.018 else 1.0)
         end = p + flow * long
         there = near(end, .010)
         there = there[nor[there] @ n > .1] if len(there) else there
         if len(there):
             k = there[np.linalg.norm(pos[there] - end, axis=1).argmin()]
-            drop, w_tip = np.clip((end - pos[k]) @ n, -long * .12, long * .42) - lift, full[k]
+            drop, w_tip = np.clip((end - pos[k]) @ n, -long * .12, long * (.42 - .30 * seam[i])) - lift, full[k]
             if arm[i] or np.abs(full[i] - full[k]).sum() > (.25 if p[2] < -.010 else .7):       # its tip lies on something that moves on its own
                 w_tip = full[i]
         else:
@@ -96,9 +96,9 @@ def contour(coat, skins, eyes, thigh_bones):
         wide = long * rng.uniform(.78, .88) * (1 - .24 * sleek[i])
         fine = long > .012
         coat.feather(p + n * long * .012, end, n, np.array([1.0, 0, 0]), wide, full[i], w_tip, colour, curl=drop / long, camber=.08,
-                     tilt=rng.normal(0, .008 + .02 * sleek[i]), blunt=1.8, deep=.62 - .40 * sleek[i], rows=10 if fine else 7, cols=7 if fine else 5)
+                     tilt=rng.normal(0, .008 + .02 * sleek[i]), blunt=1.8, deep=.70 - .22 * sleek[i], rows=10 if fine else 7, cols=7 if fine else 5)
         # Shaded mostly by the body under it, so the coat reads as one soft form.
-        coat.out["nor"][-1] = unit(coat.out["nor"][-1] * (.38 - .24 * sleek[i]) + n * (.62 + .24 * sleek[i]))
+        coat.out["nor"][-1] = unit(coat.out["nor"][-1] * (.38 - .06 * sleek[i]) + n * (.62 + .06 * sleek[i]))
         coat.out["colour"][-1][:, 3] = np.clip(neck[i] * rng.uniform(.95, 1.04), 0, 1)
         coat.out["uv2"][-1][:, 0] = rng.uniform(.04, .44)          # marks a contour feather, and gives it its own number
         laid += 1

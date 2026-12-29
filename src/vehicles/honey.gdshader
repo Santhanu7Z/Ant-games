@@ -28,9 +28,9 @@ void vertex() {
 
 void fragment() {
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float thin = max(pow(1.0 - facing, 1.6), 0.55 * (1.0 - smoothstep(0.004, 0.05, here.y)));
+	float thin = max(pow(1.0 - facing, 1.6), 0.30 * (1.0 - smoothstep(0.004, 0.05, here.y)));
 	vec3 way = normalize(inward);
-	vec3 amber = mix(vec3(0.20, 0.045, 0.0008), vec3(0.74, 0.30, 0.010), thin);
+	vec3 amber = mix(vec3(0.13, 0.036, 0.0008), vec3(0.62, 0.30, 0.020), thin);
 	float swirl = sin(here.x * 9.0 + sin(here.z * 7.0) * 1.7 + here.y * 5.0) * 0.5 + 0.5;
 	amber *= 0.85 + 0.3 * swirl;
 	// The waxy floor, bent and dimmed by the honey over it.
@@ -42,14 +42,14 @@ void fragment() {
 	ALBEDO = amber * COLOR.rgb;
 	ROUGHNESS = 0.07;
 	SPECULAR = 0.5;
-	EMISSION = amber * mix(0.16, 0.34, thin) * mix(vec3(1.0), vec3(1.0, 0.62, 0.25), 1.0 - thin);
+	EMISSION = amber * mix(0.12, 0.24, thin) * mix(vec3(1.0), vec3(1.0, 0.62, 0.25), 1.0 - thin);
 }
 
 // Light goes in on the sunny side and gathers, gold, against the far one.
 void light() {
 	float facing_sun = dot(NORMAL, LIGHT);
 	float gathered = smoothstep(0.75, -0.05, facing_sun) * (0.35 + 0.65 * smoothstep(-0.6, 0.1, facing_sun));
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * (max(facing_sun, 0.0) * 0.40 + gathered * vec3(1.15, 0.62, 0.16));
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * (max(facing_sun, 0.0) * 0.40 + gathered * vec3(0.80, 0.52, 0.16));
 	float glint = max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0);
 	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * (pow(glint, 1400.0) * 5.0 + pow(glint, 90.0) * 0.05);
 }

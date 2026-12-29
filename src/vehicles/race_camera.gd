@@ -108,8 +108,8 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	at.y = body.height
 	var ahead := Course.tangent(body.distance)
 	var out := Course.normal(body.distance)
-	var back := lerpf(4.8, 5.5, _pace) - 0.4 * minf(1.0, body.boost)
-	var lift := lerpf(4.1, 4.5, _pace)
+	var back := lerpf(4.4, 5.0, _pace) - 0.4 * minf(1.0, body.boost)
+	var lift := lerpf(3.8, 4.1, _pace)
 	# Follow the road, not the tail: inside the bunting and the kerbs.
 	var trail := Course.flat_point(body.distance - back, clampf(body.lane + ASIDE - _swing * 1.6, -7.6, 7.6))
 	trail.y = at.y
