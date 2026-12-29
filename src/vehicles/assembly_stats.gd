@@ -210,6 +210,7 @@ static func stats(design: Dictionary, here: Array, mounts: Array, rider: String 
 
 	# -- balance ------------------------------------------------------------
 	var height := maxf(0.25, centre.y + stance.height)
+	var rear := clampf((centre.z - (low.z + high.z) * 0.5) / wheelbase, -0.5, 0.5)
 	var lean := centre.x / (track * 0.5)
 	var tip_in := _tip_edge(points, centre, -1.0) / height   # g to go over left
 	var tip_out := _tip_edge(points, centre, 1.0) / height   # g to go over right
@@ -248,7 +249,7 @@ static func stats(design: Dictionary, here: Array, mounts: Array, rider: String 
 		if not coat.is_empty():
 			glued += float(coat.get("hold", 0.0)) * 0.3
 		if p.type != "coat":
-			bits.append({"key": p.key, "hold": float(p.use.strength) * float(tie.firm) * glued * (PEGGED if p.type == "axle" else 1.0), "position": at, "armour": float(p.use.get("armour", 0.0))})
+			bits.append({"key": p.key, "support": p.use.role in ["wheel", "skid"], "hold": float(p.use.strength) * float(tie.firm) * glued * (PEGGED if p.type == "axle" else 1.0), "position": at, "armour": float(p.use.get("armour", 0.0))})
 	# A bluff body behind a low nose slips along better than a square one.
 	drag *= 1.0 - 0.35 * maxf(0.0, nose_down)
 	for i in range(drives.size()):
@@ -273,7 +274,8 @@ static func stats(design: Dictionary, here: Array, mounts: Array, rider: String 
 		"drag": drag, "sail_area": sail_area, "balance": Vector3(centre.x, height, centre.z), "ground_points": points, "pull": pull,
 		"roll": roll, "bite": bite, "sink": sink + digs * 1.2, "spring": spring, "steady": steady,
 		"loose": clampf(0.30 + push_at * 0.28 - steady, 0.0, 1.0), "tip": tip, "tip_in": tip_in, "tip_out": tip_out, "lean": lean, "nose_down": nose_down,
-		"ram": ram, "snag": snag, "armour": armour, "wheelbase": wheelbase, "track": track,
+		"ram": ram, "snag": snag, "armour": armour, "rear_bias": rear, "transfer": clampf(height * 2.5 / wheelbase, 0.45, 1.8),
+		"wheelbase": wheelbase, "track": track,
 		"length": float(base.size.z), "width": maxf(float(base.size.x), track + 0.24), "ride_height": stance.height, "slope": stance.slope,
 		"drives": drives, "sails": sails, "bits": bits,
 	}

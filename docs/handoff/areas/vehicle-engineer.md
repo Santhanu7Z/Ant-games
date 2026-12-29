@@ -84,6 +84,9 @@ Rounds 3 and 5 judged the pigeon only. **Silhouette row:** PASS in rounds 1, 2 a
 - Licence is CC0 1.0, recorded in `docs/CREDITS.md`. Leave that entry as it is.
 
 ## State
+- Astra, astra/cart-physics from 1042214. Axle span and mass distribution now affect weight transfer, steering and launch. Broken knots shudder for 0.20 s before the legality check. Lost supports leave directional sag, drag and pull. RaceSim still owns mass sharing and lance damage. CartBody uses that blow for lateral kick and spin. Low bouncing debris can hit trailing carts, with a 0.35 s cooldown.
+- CartVisual reads the race driver index for extra spin, droop, compression and knot motion. Cart still supplies rolling distance and Race supplies slope, steering, dive and roll. Keep these paths separate to avoid doubling motion.
+- Godot 4.3 headless, complete vehicles and racing suites at 60 Hz, zero failures or script errors. Guided starter first at 179.35 s, throttle alone fifth at 242.65 s. Repeated guided finish state matched exactly. Headless visual transform smoke check passed. In-game visual review remains open.
 - Astra, Dec 26: nectar goes to the first cart across the gate within each tick. Contact pushes now trigger gum and nectar too. Both regressions failed before the fix and pass now. Guided starter finishes first in 29.94 s, throttle alone fifth in 54.53 s at 60 Hz.
 - Claude completed a second pass on the buttons, sail, lashings and cocktail stick through 1f7a31d. Keep the detailed mast. The next step is to render round 2 for the judge.
 Vehicles are built from junk: catalogue, assembly rules, statistics, simulation, rival builds, wind, sail, damage and shedding all work, at true centimetre sizes. All tests pass.
