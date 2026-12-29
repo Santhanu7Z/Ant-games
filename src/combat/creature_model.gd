@@ -107,6 +107,8 @@ func locomote(speed: float) -> void:
 
 func flash(amount: float = 1.0) -> void:
 	_flash = amount
+	for mat in _mats:  # written now, so that flash(0) really puts it out
+		mat.set_shader_parameter("flash", _flash)
 
 ## Freeze for hit-stop without touching the global time scale.
 func hold(seconds: float) -> void:

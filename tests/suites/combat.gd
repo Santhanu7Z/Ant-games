@@ -56,6 +56,10 @@ func run(suite, scene_tree) -> void:
 	await _recenter()
 	await _switching()
 	await _halting()
+	await _landing_sounds()
+	await _winded_cues()
+	await _empower_cues()
+	await _flash_safety()
 	await _vitals()
 	for species: StringName in Species.DATA:
 		await _hunt(species)
@@ -728,6 +732,92 @@ func _halting() -> void:
 	t.check(pip.staff.act == Staff.Act.FREE, "a held charge is dropped, not loosed")
 	beast.free()
 	pip.free()
+
+func _heard(pip: CharacterBody3D) -> Array:
+	var cues: Array = []
+	pip.cued.connect(func(id, volume, pitch): cues.append([id, volume, pitch]))
+	return cues
+
+func _landing_sounds() -> void:
+	var pip = await _ready_pip()
+	var cues := _heard(pip)
+	pip.landed.emit(3.0)
+	t.check(cues.is_empty(), "a tiny drop is silent")
+	pip.landed.emit(4.0)
+	pip.landed.emit(7.5)
+	t.check(cues.size() == 2 and cues[0][0] == &"land" and cues[1][0] == &"land", "landings tap and thump with the landing sound")
+	t.check(cues[1][1] > cues[0][1] and cues[1][2] < 1.0 and cues[0][2] > 1.0, "the heavy one is louder and lower")
+	cues.clear()
+	pip.position.y += 4.0
+	await _wait(1.2)
+	t.check(cues.size() == 1 and cues[0][2] < 1.0, "a real big drop thumps once")
+	pip.free()
+
+func _winded_cues() -> void:
+	var pip = await _ready_pip()
+	var cues := _heard(pip)
+	pip.stamina = 1.0
+	pip.set("_since_effort", -10.0)  # hold off recovery for the test
+	t.check(not pip.attack() and cues.size() == 1, "a swing with no stamina says so")
+	t.check(not pip.attack() and cues.size() == 1, "mashing does not repeat it at once")
+	await _wait(Player.WINDED_GAP + 0.1)
+	pip.stamina = 1.0
+	t.check(not pip.dodge(AHEAD) and cues.size() == 2, "so does a dodge")
+	await _wait(Player.WINDED_GAP + 0.1)
+	pip.stamina = pip.max_stamina
+	cues.clear()
+	t.check(pip.attack() and cues.is_empty(), "with stamina there is no cue")
+	t.check(not pip.dodge(AHEAD) or pip.staff.act == Staff.Act.DODGE, "a press refused for timing alone is not a stamina matter")
+	t.check(cues.is_empty(), "and stays quiet")
+	pip.free()
+
+func _empower_cues() -> void:
+	var pip = await _ready_pip()
+	var gone: Array = []
+	pip.staff.empower_expired.connect(func(): gone.append(true))
+	pip.staff.empowered = Staff.EMPOWER_TIME
+	await _wait(Staff.EMPOWER_TIME - 0.2)
+	t.check(gone.is_empty() and pip.staff.empowered > 0.0, "the bonus is still up just before 1.4 s")
+	await _wait(0.5)
+	t.check(gone.size() == 1 and pip.staff.empowered == 0.0, "running out announces it, once")
+	pip.staff.empowered = 1.0
+	pip.attack()
+	await _wait(1.3)
+	t.check(gone.size() == 1, "a bonus spent on a swing does not")
+	pip.staff.empowered = 1.0
+	pip.staff.clear()
+	await _wait(1.2)
+	t.check(gone.size() == 1, "nor does one cleared by a reset")
+	pip.free()
+
+func _lit(beast: Node3D) -> float:
+	var most := 0.0
+	for mat in beast.model.get("_mats"):
+		var value: Variant = mat.get_shader_parameter("flash")
+		most = maxf(most, float(value) if value != null else 0.0)
+	return most
+
+func _flash_safety() -> void:
+	var beast := _creature(&"spider", FIELD, null)
+	await _wait(0.2)
+	beast.model.process_mode = Node.PROCESS_MODE_DISABLED  # the fade itself stalls
+	for case in ["telegraph", "stagger", "death"]:
+		match case:
+			"telegraph":
+				beast.call("_tell")
+			"stagger":
+				beast.call("_tell")
+				beast.stagger(Vector3.ZERO, 1.0)
+			"death":
+				beast.take_hit(9999.0, beast.position + Vector3.RIGHT)
+		t.check(_lit(beast) > 0.0, "%s: the creature lights up" % case)
+		await _wait(Hazard.FLASH_LIFE + 0.1)
+		t.check(_lit(beast) == 0.0, "%s: and never stays lit" % case)
+	beast.revive()
+	beast.call("_tell")
+	beast.revive()
+	t.check(_lit(beast) == 0.0, "a reset mid-flash puts it out at once")
+	beast.free()
 
 func _vitals() -> void:
 	var pip := _pip(FIELD)

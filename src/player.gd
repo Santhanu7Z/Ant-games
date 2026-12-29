@@ -16,6 +16,8 @@ signal stamina_changed(current: float, maximum: float)
 signal defeated
 signal levelled_up(level: int, abilities: Array[StringName])
 signal landed(impact: float)  ## downward speed, cm/s, on touching the ground
+## A feedback sound was asked for (id, loudness, pitch).
+signal cued(id: StringName, volume_db: float, pitch: float)
 
 const COYOTE := 0.12
 const JUMP_BUFFER := 0.13
@@ -35,6 +37,7 @@ const DUST_FALL := 4.0        # landing speed that kicks up dust
 const THUMP_FALL := 7.5       # beyond a jump on the flat: the camera dips
 const FLICK_ON := 0.75        # right stick, to switch target
 const FLICK_OFF := 0.35       # and back inside this before it can again
+const WINDED_GAP := 0.45      # mashing with no breath left cues no faster than this
 
 @export var speed: float = 3.6
 @export var sprint_speed: float = 5.6
@@ -91,6 +94,8 @@ var _lock: Node3D            # the creature locked on to, if any
 var _jumping := false        # in the air because of a jump
 var _flick_ready := true
 var _step_ease := 0.0        # how far the model still trails a step up
+var _winded_wait := 0.0
+var _flash_id := 0           # a newer flash outlives an older one's timer
 
 func _ready() -> void:
 	Controls.register()
@@ -113,6 +118,8 @@ func _ready() -> void:
 	staff.name = "Staff"
 	staff.body = self
 	add_child(staff)
+	staff.exhausted.connect(_on_exhausted)
+	landed.connect(_on_landed)
 	pivot = FollowCamera.new()
 	add_child(pivot)
 	pivot.setup(self)
@@ -261,6 +268,7 @@ func push(impulse: Vector3) -> void:
 	_push = impulse
 
 func _physics_process(delta: float) -> void:
+	_winded_wait = maxf(0.0, _winded_wait - delta)
 	if _hold > 0.0:  # hit-stop: the body waits, the camera does not
 		_hold -= delta
 		if _hold <= 0.0:
@@ -349,13 +357,32 @@ func _move(delta: float) -> void:
 	_grounded = is_on_floor()
 
 func _land(impact: float) -> void:
-	Audio.sfx(&"land", global_position)
 	_squash = clampf(impact / 8.0, 0.0, 1.0)
 	if impact > DUST_FALL:
 		Effects.dust(self, global_position, clampf(impact / 9.0, 0.4, 1.3))
 	if impact > THUMP_FALL:
 		pivot.land((impact - THUMP_FALL) / 6.0)
 	landed.emit(impact)
+
+## A soft tap for an ordinary landing, a deeper thump after a big drop.
+func _on_landed(impact: float) -> void:
+	if impact >= THUMP_FALL:
+		_cue(&"land", -1.0, 0.72)
+	elif impact >= DUST_FALL:
+		_cue(&"land", -10.0, 1.12)
+
+## Pressed swing or dodge with no breath left: say so.
+func _on_exhausted() -> void:
+	if _winded_wait > 0.0:
+		return
+	_winded_wait = WINDED_GAP
+	_cue(&"ui_back", -7.0, 0.7)
+	Effects.dust(self, global_position + Vector3.UP * 0.9 + facing() * 0.25, 0.35)
+	flash_cue(0.45, Color(0.45, 0.5, 0.62))
+
+func _cue(id: StringName, volume_db: float, pitch: float) -> void:
+	Audio.sfx(id, global_position, volume_db, pitch)
+	cued.emit(id, volume_db, pitch)
 
 ## Lift Pip onto a low kerb he is running into. It must fit under what is
 ## overhead, lead onto walkable ground no more than step_height up, and not be
@@ -498,11 +525,13 @@ func restore_stamina(amount: float) -> void:
 	_winded = _winded and stamina < max_stamina * 0.3
 	stamina_changed.emit(stamina, max_stamina)
 
-## A brief pale flash on Pip: the roll went clean through a strike.
-func flash_cue() -> void:
-	visual.set_flash(0.7, Color(0.75, 0.93, 1.0))
+## A brief flash on Pip; pale unless told otherwise (a clean roll through).
+func flash_cue(amount: float = 0.7, tint: Color = Color(0.75, 0.93, 1.0)) -> void:
+	_flash_id += 1
+	var id := _flash_id
+	visual.set_flash(amount, tint)
 	get_tree().create_timer(0.16, true, false, true).timeout.connect(func() -> void:
-		if is_instance_valid(visual):
+		if id == _flash_id and is_instance_valid(visual):
 			visual.set_flash(0.0))
 
 func is_invulnerable() -> bool:
