@@ -32,6 +32,7 @@ const MATERIALS := {
 	"rubber": ["painted", 1.25, 0.0, 0.5],
 	"pencil": ["moulded", 1.7, 0.0, 0.16, "dull"],
 	"ferrule": ["steel", 1.2, 0.40, 0.5, "dull"],
+	"brass": ["steel", 1.0, 0.75, 0.35],
 	"tin": ["tin", 1.45, 0.45, 0.6, "dull"],
 	"frill": ["", 0.18, 0.0, 0.0, "leaf"],
 	"turned": ["moulded", 1.7, 0.0, 0.6],

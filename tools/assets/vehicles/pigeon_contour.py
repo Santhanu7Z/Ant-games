@@ -57,7 +57,7 @@ def contour(coat, skins, eyes, thigh_bones):
 
     dead = np.zeros(len(pos), bool)
     for eye in eyes:
-        dead |= np.linalg.norm(pos - eye, axis=1) < .0064
+        dead |= np.linalg.norm(pos - eye, axis=1) < .0066
     dead |= (np.linalg.norm(pos - FACE, axis=1) < .0042) | (leg > .5) & (pos[:, 1] < .012)
     dead |= arm & ((abs(pos[:, 0]) > .075) | (nor[:, 2] > .35) & (abs(pos[:, 0]) > .046))      # not on the leading edge
     base, neck = tints[:, :3], tints[:, 3]
@@ -97,9 +97,9 @@ def contour(coat, skins, eyes, thigh_bones):
         wide = long * rng.uniform(.78, .88) * (1 - .24 * sleek[i])
         fine = long > .012
         coat.feather(p + n * long * .012, end, n, np.array([1.0, 0, 0]), wide, full[i], w_tip, colour, curl=drop / long, camber=.08,
-                     tilt=rng.normal(0, .008 + .02 * sleek[i]), blunt=1.8, deep=.70 - .22 * sleek[i] + .8 * neck[i], rows=10 if fine else 7, cols=7 if fine else 5)
+                     tilt=rng.normal(0, .008 + .02 * sleek[i]), blunt=1.8, deep=.62 - .40 * sleek[i] + 1.05 * neck[i], rows=10 if fine else 7, cols=7 if fine else 5)
         # Shaded mostly by the body under it, so the coat reads as one soft form.
-        coat.out["nor"][-1] = unit(coat.out["nor"][-1] * (.38 - .06 * sleek[i] + .22 * neck[i]) * (1 - .6 * seam[i]) + n * (.62 + .06 * sleek[i] - .20 * neck[i]))
+        coat.out["nor"][-1] = unit(coat.out["nor"][-1] * (.38 - .24 * sleek[i] + .38 * neck[i]) * (1 - .6 * seam[i]) + n * (.62 + .24 * sleek[i] - .36 * neck[i]))
         coat.out["colour"][-1][:, 3] = np.clip(neck[i] * rng.uniform(.86, 1.04), 0, 1)
         coat.out["uv2"][-1][:, 0] = rng.uniform(.04, .44)          # marks a contour feather, and gives it its own number
         laid += 1

@@ -917,18 +917,22 @@ def _flip_ring(rows):
 
 
 def motor_key(p):
-    """Butterfly key, axis X."""
-    brass = lin("#dcb35a")
-    p.tube([V(-.10, 0, 0), V(.12, 0, 0)], .024, "tin", brass, 10)
-    p.lathe([(.05, .001), (.05, .040), (.09, .040), (.09, .001)], "tin", color=brass, sides=16)
+    """Butterfly key stamped from brass sheet, axis X: flat faces, bevelled edges."""
+    brass = lin("#d9ab4c")
+    p.tube([V(-.10, 0, 0), V(.12, 0, 0)], .024, "brass", brass, 14)
+    p.lathe([(.05, .001), (.05, .034), (.054, .040), (.086, .040), (.09, .034), (.09, .001)], "brass", color=brass, sides=28)
+    b = (np.arange(8) + .5) / 8 * TAU          # an eight-sided section: two flats, two edges, four bevels
+    wide, thick = .019 * np.sign(np.cos(b)) * np.where(np.abs(np.cos(b)) > .7, 1, .82), .0095 * np.sign(np.sin(b)) * np.where(np.abs(np.sin(b)) > .7, 1, .45)
     for s in (-1, 1):
-        c, b = V(.15, s * .085, 0), np.arange(16) / 16 * TAU
-        rows = []
-        for a in np.arange(65) / 64 * TAU:    # one closed ring, so there is no seam
+        rows, shade = [], []
+        for a in np.arange(97) / 96 * TAU:    # one closed ring, so there is no seam
             out = unit(V(math.cos(a) * .072, math.sin(a) * .055, 0))
-            mid = c + V(.055 * math.cos(a), .072 * math.sin(a), 0)
-            rows.append(mid + np.outer(np.cos(b) * .021, out) + np.outer(np.sin(b) * .021, V(0, 0, 1)))
-        p.grid(np.array(rows), "tin", brass * 1.08, uvscale=(1, 3), flip=_flip_ring(rows))
+            mid = V(.15, s * .085, 0) + V(.055 * math.cos(a), .072 * math.sin(a), 0)
+            rows.append(mid + np.outer(wide, out) + np.outer(thick, V(0, 0, 1)))
+            grip = .5 + .5 * math.sin(a * 3 + s)      # thumbs keep some of it bright
+            shade.append(np.tile(brass * (.72 + .38 * grip), (8, 1)))
+        p.grid(np.array(rows), "brass", np.array(shade), uvscale=(1, 3), flip=_flip_ring(rows))
+    p.blob(V(.135, 0, 0), V(.030, .026, .0105), "brass", brass, 16, 8)
 
 
 def honey_coat(p):

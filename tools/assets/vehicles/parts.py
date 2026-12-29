@@ -245,7 +245,7 @@ def cap_wheel(p, r=.36):
     lip = [(-.066, r * .957, .088), (-.069, r * .972, .088), (-.076, r * .981, .088), (-.085, r * .981, .088), (-.092, r * .972, .088), (-.094, r * .958, .088), (-.090, r * .944, .088), (-.081, r * .938, .088)]
     grit = np.clip(.5 + .5 * np.sin(a * 5 + 1) * np.sin(a * 13) + .3 * np.sin(a * 37), 0, 1)[:, None]
     worn = lin("#d2ccc0") * (1 - grit * .45) + lin("#7a3b17") * grit * .45
-    p.grid([ring(*q) for q in lip], "steel", np.repeat(worn[None], len(lip), 0), uvscale=(40, .04), flip=True)
+    p.grid([ring(*q) for q in lip], "steel", np.repeat(worn[None], len(lip), 0) * .8, uvscale=(7, .5), flip=True)
     inner = [(-.081, r * .938, .088), (-.055, r * .932, .084), (-.020, r * .915, .074), (.010, r * .900, .050), (.026, r * .885, .012), (.045, r * .862, .004), (.060, r * .82, 0)]
     p.grid([ring(*q) for q in inner], "brightedge", lin("#b9b2a2"), uvscale=(4, .6), flip=True)
     liner = [(.052, r * .84, 0), (.046, r * .80, 0), (.050, r * .74, 0), (.058, r * .68, 0), (.058, .001, 0)]
@@ -392,13 +392,13 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
     cols = np.array(cols)
     blotch = np.array([[.5 + .25 * math.sin(s * 9 + k * 5 + ph[1]) + .25 * math.sin(s * 23 - k * 11 + ph[2]) * math.sin(k * 7) for k in K] for s in S])[..., None]
     cols = cols * (.80 + .34 * blotch) * (1 - blotch ** 4 * V(.02, .08, .14)) * (1 - vein[..., None] * V(.20, .30, .40))
-    p.grid(rows, "wingskin", cols * tone, closed=False, uvscale=(1, 1))
+    p.grid(rows, "wingskin", cols * tone * .86, closed=False, uvscale=(1, 1))
     # Front edge: a rib that thins to nothing.
     t = np.linspace(0, .97, 26)
     p.tube([at(s, 0) for s in t], (1 - t) ** .8 * .030 * big + .005, "samara", lin("#a5814f") * tone, 8)
     # Seed: plump, ribbed, flattened where its twin broke off.
-    seed = V(.128, .046, .090) * big
-    p.blob(root + d * .055 * big + e * .012, seed, "husk", lin("#d0a467") * tone, 44, 28, .09, axes=M)
+    seed = V(.132, .036, .088) * big
+    p.blob(root + d * .055 * big + e * .012, seed, "husk", lin("#d0a467") * tone, 44, 28, .045, axes=M)
     for j in range(9):
         ang = (j - 4) * .29 + p.rng.normal(0, .07)
         q = []

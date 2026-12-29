@@ -245,7 +245,7 @@ def wing(coat, cards, skin, skin_w, side):
         r = base + ahead_of * (max(((skin[near] - base) @ ahead_of).max(), 0) + .0004)
         tone = rng.uniform(.93, 1.05)
         coat.feather(r, r + out * .0125 * rng.uniform(.9, 1.1) * (1 - .45 * near_body) * (1 - .35 * float(step(.8, 1, a))) + ahead_of * .0008, ahead_of, unit(up(behind(a))), .0135 * (1 - .55 * near_body) * (1 - .35 * float(step(.75, 1, a))), skin_w[near].mean(0),
-                     skin_w[near].mean(0), lambda t, x: mix(mix(PALE, LINING, .35), mix(BLUE, PALE, .5), near_body) * tone, -.4 - .5 * near_body, curl=.02, camber=.24, tilt=0.0, blunt=1.8, rows=11, cols=9)
+                     skin_w[np.argsort(((skin - r - out * .0125) ** 2).sum(1))[:10]].mean(0), lambda t, x: mix(mix(PALE, LINING, .35), mix(BLUE, PALE, .5), near_body) * tone, -.4 - .5 * near_body, curl=.02, camber=.24, tilt=0.0, blunt=1.8, rows=11, cols=9)
 
 
 def tail(coat, cards):

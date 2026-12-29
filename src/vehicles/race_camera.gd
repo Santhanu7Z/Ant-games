@@ -35,7 +35,7 @@ static func graded(yard: Environment) -> Environment:
 	# Small, strong corner shadows pin wheels and finds to the ground.
 	environment.ssao_enabled = true
 	environment.ssao_radius = 0.9
-	environment.ssao_intensity = 5.0
+	environment.ssao_intensity = 3.8
 	environment.ssao_power = 1.6
 	environment.ssao_light_affect = 0.45
 	environment.adjustment_contrast = 1.12
@@ -123,7 +123,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	want.y = maxf(want.y, Course.height(body.distance - back, body.lane) + 1.4)
 	var turn := Course.flat_point(body.distance + 9.0 + 6.0 * _pace, body.lane * 0.6)
 	turn.y = Course.height(body.distance + 4.0, 0.0) + 0.55
-	var look := at.lerp(turn, 0.24) + Vector3.UP * 1.2 + out * 1.0      # the cart left of the middle, the road open on the right
+	var look := at.lerp(turn, 0.24) + Vector3.UP * 1.2 + out * 0.45      # the cart left of the middle, the road open on the right
 	if countdown > 0.0:
 		# Start in front of the leaders, slip down the outside of the grid and
 		# settle behind the cart. Stays over the track, where nothing grows.

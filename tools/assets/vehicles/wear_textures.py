@@ -49,8 +49,8 @@ for name, ground, one, two, seed in (("housing", "#b5301f", "#f0b64a", "#5b1710"
     if name == "housing":                                            # Ember's: licked by the exhaust
         soot = smooth(noise(5, 5, 324, 5) + (y - .5) * .5, .45, .75)[..., None]
         paint = paint * (1 - soot * .70)
-    c, l, o = chips(seed, smooth(r, .72, .98) * .16, .70)
-    lacquer(name, paint, np.maximum(c, rivet), np.maximum(l, 0), o * (1 - rivet))
+    c, l, o = chips(seed, smooth(r, .84, .99) * .15, .765)
+    lacquer(name, paint, np.maximum(c, rivet), np.maximum(l, 0), o * (1 - rivet), "#8d8b84")
 
 # Screw cap plastic: chalky from the sun, scuffed grey, road dirt ground in.
 scuff = smooth(noise(9, 9, 331, 6, .65), .56, .70)

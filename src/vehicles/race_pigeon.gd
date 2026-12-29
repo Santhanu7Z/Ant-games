@@ -91,10 +91,10 @@ void fragment() {
 		float fleck = 0.85 + 0.3 * fract(sin(atan(p.y, p.x) * 41.0) * 93.7);
 		base = mix(vec3(0.82, 0.19, 0.004) * fleck, vec3(0.34, 0.03, 0.002), smoothstep(0.45, 0.72, r));
 		base = mix(vec3(0.004), base, smoothstep(0.38, 0.43, r));
-		base = mix(base, vec3(0.09, 0.09, 0.105), smoothstep(0.74, 0.79, r));
+		base = mix(base, vec3(0.012), smoothstep(0.74, 0.79, r));
 		base = mix(base, vec3(1.0), 1.0 - smoothstep(0.09, 0.13, length(p - vec2(0.17, 0.24))));
 		// A heavy lid, lower toward the bill, and the shadow under it.
-		float lid = p.y - (0.30 - 0.40 * p.x);
+		float lid = p.y - (0.58 - 0.16 * p.x);
 		base *= mix(0.35, 1.0, smoothstep(0.0, -0.45, lid));
 		base = mix(base, vec3(0.020, 0.021, 0.026), smoothstep(-0.02, 0.03, lid));
 		rough = r < 0.74 && lid < 0.0 ? 0.05 : 0.6;

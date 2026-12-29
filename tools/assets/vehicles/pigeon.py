@@ -340,8 +340,20 @@ def paint(part):
             off = p[side] - mid
             r = max(np.hypot(off[:, 1], off[:, 2]).max(), 1e-6)
             uv[side] = np.c_[off[:, 2], off[:, 1]] / r * .5 + .5
-            # a little larger and prouder than modelled, so it reads at race distance
-            p[side] = mid + off * np.array([.5, 1.95, 1.95]) - np.array([np.sign(mid[0]) * .0006, 0, 0])
+            # Seated in the head: turned to lie in the skin round it, a low dome.
+            face, sign = next(q for q in parts if q["name"] == "body"), np.sign(mid[0])
+            close = np.argsort(np.linalg.norm(face["pos"] - mid, axis=1))[:14]
+            out = face["nor"][close].mean(0)
+            out /= np.linalg.norm(out)
+            along = np.array([0.0, 0.0, 1.0]) - out * out[2]
+            along /= np.linalg.norm(along)
+            above = np.cross(along, out) * sign
+            above *= np.sign(above[1])
+            seat = face["pos"][close].mean(0)
+            seat = mid + out * ((seat - mid) @ out)
+            tall = max(np.abs(off[:, 0]).max(), 1e-6)
+            p[side] = seat + np.outer(off[:, 2] * 1.75, along) + np.outer(off[:, 1] * 1.75, above) + np.outer(off[:, 0] * sign / tall * .0011 + .0002, out)
+            EYES.append((seat, out, along, above, r * 1.75))
         neck = np.zeros(n)
         bare[:] = 1
     part["colour"] = np.c_[np.clip(colour, 0, 1), np.clip(neck, 0, 1)]
@@ -435,6 +447,18 @@ def refeather(part, skin):
     print("feathers", len(coat.out["pos"]), "tris", len(part["idx"]) // 3)
 
 
+EYES = []
+
+
+def eye_rings(part):
+    """The fleshy rim round each eye, heavier above, where it makes a brow."""
+    for seat, out, along, above, r in EYES:
+        turn = np.linspace(0, math.tau, 15) + 1.2
+        line = [seat + out * (.0007 + .0004 * max(0, math.sin(t))) + along * math.cos(t) * r * .80 + above * math.sin(t) * r * (.78 - .13 * max(0, math.sin(t + .35))) for t in turn]
+        thick = [.0004 + .0005 * max(0.0, math.sin(t + .35)) ** 1.5 for t in turn]
+        tube(part, line, thick, ["head"] * len(line), lambda t: (lin("#2b272c") * (.92 + .16 * math.sin(t * 90)), 1.0), 60, 10)
+
+
 def bill(part):
     """A slim dove's bill with a drooped tip, and the two chalky cushions over it."""
     dark = lambda t: (HORN * (.75 + .9 * t), 1.0)          # worn paler toward the point
@@ -455,8 +479,8 @@ def bill(part):
     part["colour"][start:][mouth, :3] = lin("#a8383a")
     for s in (-1, 1):
         a, b = np.array([s * .0022, .1012, .0965]), np.array([s * .0012, .0975, .1062])
-        chalk = lambda t: (CERE * .46 * (.62 + .38 * math.sin(math.pi * min(1.0, t + .15))), math.sqrt(max(0.0, 1 - (2 * t - 1) ** 2)) + .02)
-        tube(part, [a, a * .5 + b * .5 + [0, .0004, 0], b], [.0034, .0031, .0012], ["beak_001_T"] * 3, chalk, 22, 16, .62)
+        chalk = lambda t: (CERE * .36 * (.62 + .38 * math.sin(math.pi * min(1.0, t + .15))), math.sqrt(max(0.0, 1 - (2 * t - 1) ** 2)) + .02)
+        tube(part, [a, a * .5 + b * .5 + [0, .0004, 0], b], [.0028, .0026, .0010], ["beak_001_T"] * 3, chalk, 22, 16, .62)
     tube(part, [low + [0, .0008, .003], low + line * .32 + [0, .0016, 0], low + line * .62 + [0, .0010, 0]], [.0016, .0019, .0004],
          ["beak_001_B"] * 3, lambda t: (lin("#a5484a"), 1.0), 14, 10, .5)       # tongue
     gape(part)
@@ -541,7 +565,7 @@ def feet(part):
             if t > claw:
                 return HORN * 1.1, 1.0
             ring = .5 + .5 * math.cos(math.tau * t * count)
-            return CORAL * (.84 + .19 * ring ** .4) * (1 + .10 * math.sin(t * 61 + 9 * math.sin(t * 17))), .992 + .01 * ring
+            return CORAL * (.90 + .11 * ring ** .4) * (1 + .10 * math.sin(t * 61 + 9 * math.sin(t * 17))), .992 + .01 * ring
         return at
 
     for s, sign in (("_L", 1.0), ("_R", -1.0)):
@@ -670,5 +694,6 @@ for part in parts:
         unwrap(part)
         feet(part)
         bill(part)
+eye_rings(next(p for p in parts if p["name"] == "body"))
 refeather(next(p for p in parts if p["name"] == "feeathers"), next(p for p in parts if p["name"] == "wing"))
 write()
