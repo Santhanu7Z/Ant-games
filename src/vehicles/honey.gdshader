@@ -41,8 +41,8 @@ void fragment() {
 	amber = mix(amber, vec3(1.0, 0.72, 0.25), clamp(air.x * 0.45 + air.y * 0.8, 0.0, 1.0));
 	ALBEDO = amber * COLOR.rgb;
 	ROUGHNESS = 0.07;
-	SPECULAR = 0.5;
-	EMISSION = amber * mix(0.12, 0.24, thin) * mix(vec3(1.0), vec3(1.0, 0.62, 0.25), 1.0 - thin);
+	SPECULAR = 0.22;
+	EMISSION = amber * mix(0.26, 0.36, thin) * mix(vec3(1.0), vec3(1.0, 0.62, 0.25), 1.0 - thin);
 }
 
 // Light goes in on the sunny side and gathers, gold, against the far one.

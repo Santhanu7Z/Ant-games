@@ -91,6 +91,8 @@ func build(value: Dictionary) -> void:
 			elif p.type == "nose" and p.id in ["pencil", "cocktail_stick"]:
 				model.basis = Basis(Quaternion(Vector3.UP, Vector3.FORWARD))
 				model.position.z = 0.9     # tied along the frame, point out in front
+			elif p.type == "tail" and p.id == "feather":
+				model.rotation.y = 0.9     # turned, so its blade shows from the side too
 		for node in model.find_children("*", "", true, false):
 			if str(node.name).begins_with("sheets"):
 				_sheets.append(node)

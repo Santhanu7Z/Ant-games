@@ -194,7 +194,7 @@ def wing(coat, cards, skin, skin_w, side):
                 along = unit(along - n * (along @ n))
                 along = unit(along + np.cross(n, along) * rng.normal(0, .07))
                 r = base + n * (max(humps(i)[0], 0) + .0006)
-                e = base + along * long * rng.uniform(.90, 1.14) * (1 - .42 * step(.72, 1.0, a)) * (1 - .30 * (1 - step(-.10, .10, a)) * (over < 0))
+                e = base + along * long * rng.uniform(.90, 1.14) * (1 - (.42 if long > .03 else .72) * step(.72, 1.0, a)) * (1 - .30 * (1 - step(-.10, .10, a)) * (over < 0))
                 # How far must each end rise to clear what is already there?
                 lift = -1.0
                 for t in (.3, .5, .7, .85, 1.0):
@@ -211,6 +211,8 @@ def wing(coat, cards, skin, skin_w, side):
                 rise = np.minimum(rise, .0008)
             rise = Curve(row, rise[:, None], 3.0)
             for i, (a, s, n, base, r, e, _) in zip(row, plan):
+                if a > .86 and c < .45 or over > 0 and (c < .7 and a > .82 or c < .9 and a > .91):                          # past the wrist the edge lies clean
+                    continue
                 e = e + n * rise(i)[0]
                 near = np.argsort(((skin - base) ** 2).sum(1))[:10]
                 w0 = skin_w[near].mean(0)
@@ -235,17 +237,26 @@ def wing(coat, cards, skin, skin_w, side):
     cover([(1.00, .046, .021, .0085, lower(.60), 0.0), (.74, .042, .019, .0085, lower(.34), 0.0), (.50, .034, .017, .0085, lower(.16), 0.0),
            (.28, .027, .015, .0080, lower(.06), 0.0), (.07, .021, .013, .0044, lower(0), 0.0), (.02, .013, .010, .0034, lower(0), 0.0)], -1.0)
 
-    # Small feathers wrapped round the front edge, each lying on the next one out.
-    for a in np.linspace(-.02, .99, 104):
-        near_body = 1 - float(step(.0, .30, a))                  # fades into the shoulder, small and grey
-        base, ahead_of = front(a), unit(front(a) - back(a))
-        near = np.argsort(((skin - base) ** 2).sum(1))[:10]
-        out = unit(front(a + .02) - front(a - .02))
-        ahead_of = unit(ahead_of - out * (ahead_of @ out))
-        r = base + ahead_of * (max(((skin[near] - base) @ ahead_of).max(), 0) + .0004)
-        tone = rng.uniform(.93, 1.05)
-        coat.feather(r, r + out * .0125 * rng.uniform(.9, 1.1) * (1 - .45 * near_body) * (1 - .35 * float(step(.8, 1, a))) + ahead_of * .0008, ahead_of, unit(up(behind(a))), .0135 * (1 - .55 * near_body) * (1 - .35 * float(step(.75, 1, a))), skin_w[near].mean(0),
-                     skin_w[np.argsort(((skin - r - out * .0125) ** 2).sum(1))[:10]].mean(0), lambda t, x: mix(mix(PALE, LINING, .35), mix(BLUE, PALE, .5), near_body) * tone, -.4 - .5 * near_body, curl=.02, camber=.24, tilt=0.0, blunt=1.8, rows=11, cols=9)
+    # The front edge is rounded over with small scales: five rows, from under the wing to on top of it.
+    for lane, angle in enumerate((-1.45, 1.25, -.75, .65, 0.0)):
+        for a in np.linspace(-.02, .93, 86) + .0055 * (lane % 2):
+            near_body = 1 - float(step(.0, .30, a))              # fades into the shoulder, small and grey
+            end = float(step(.70, .93, a))                       # and dies away into the hand
+            base, ahead_of = front(a), unit(front(a) - back(a))
+            out = unit(front(a + .02) - front(a - .02))
+            ahead_of = unit(ahead_of - out * (ahead_of @ out))
+            top = unit(up(behind(a)))
+            top = unit(top - out * (top @ out) - ahead_of * (top @ ahead_of))
+            face = ahead_of * math.cos(angle) + top * math.sin(angle)
+            near = np.argsort(((skin - base) ** 2).sum(1))[:14]
+            r = base + face * (max(((skin[near] - base) @ face).max(), 0) + .0003)
+            tone, long = rng.uniform(.88, 1.04), .0120 * rng.uniform(.85, 1.15) * (1 - .45 * near_body) * (1 - .55 * end)
+            onto = np.argsort(((skin - r - out * long) ** 2).sum(1))[:10]
+            tuck = back(a) - front(a)
+            tip_at = r + out * long + unit(tuck) * long * .22 * abs(math.sin(angle))
+            coat.feather(r, tip_at, face, top, .0105 * (1 - .40 * near_body) * (1 - .40 * end), skin_w[near[:10]].mean(0), skin_w[onto].mean(0),
+                         lambda t, x: mix(mix(mix(PALE, BLUE, .12), mix(BLUE, PALE, .5), near_body), SMOKE, .35 * end) * tone,
+                         -.4 - .5 * near_body, curl=.03, camber=.10, tilt=0.0, blunt=1.7, rows=9, cols=7)
 
 
 def tail(coat, cards):

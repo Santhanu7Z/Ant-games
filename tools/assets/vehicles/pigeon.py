@@ -473,8 +473,8 @@ def bill(part):
          ["beak_001_B", "beak_001_B", "beak_002_B", "beak_002_B"], dark, 22, 14, .62)
     # The feathered chin runs forward under the root of the lower half and moves with it.
     mouth_end = len(part["pos"])
-    tube(part, [[0, .0935, .0850], [0, .0898, .0920], [0, .0890, .0990], [0, .0893, .1050]], [.0030, .0056, .0044, .0008],
-         ["head", "beak_001_B", "beak_001_B", "beak_001_B"], lambda t: (mix(SLATE, BLUE, .25), 1.0), 24, 16, .72, bare=0.0)
+    tube(part, [[0, .0935, .0850], [0, .0898, .0920], [0, .0890, .0990], [0, .0893, .1050]], [.0006, .0046, .0043, .0008],
+         ["head", "beak_001_B", "beak_001_B", "beak_001_B"], lambda t: (mix(SLATE, BLUE, .15) * .85, 1.0), 24, 16, .72, bare=0.0)
     # Inside the gape it is raw red.
     lips = mouth_end - start
     facing, p = part["nor"][start:mouth_end, 1], part["pos"][start:mouth_end]
@@ -580,13 +580,13 @@ def feet(part):
 
         def shank(t):                 # feathered down to where it leaves the thigh, never a cut end
             tone, swell = scales(t)
-            down = 1 - float(step(.30, .38, t + .018 * math.sin(t * 190)))
-            return mix(tone, feathered * .9, down), swell * (1 + .22 * down)
+            down = 1 - float(step(.12, .20, t + .018 * math.sin(t * 190)))
+            return mix(tone, feathered * .9, down), swell * (1 - .75 * down)
 
         # a feathered thigh that closes round the bare shank
         tube(part, [knee + [0, .014, .004], knee, mid, mid + (ankle - knee) * .06], [.0135, .0112, .0058, .0029],
              ["thigh" + s, "shin" + s, "shin" + s, "shin" + s], lambda t: (feathered * (1 - .15 * t), 1.0), 14, 16, bare=0.0)
-        tube(part, [knee + (ankle - knee) * .4, ankle + (knee - ankle) * .22, ankle, toe], [.0027, .0023, .0029, .0034],
+        tube(part, [knee + (ankle - knee) * (.60 * (1 - SHANK / np.linalg.norm(ankle - knee)) + .02), ankle + (knee - ankle) * .22, ankle, toe], [.0027, .0023, .0029, .0034],
              ["shin" + s, "shin" + s, "foot" + s, "toe" + s], shank, 45, 14)
         for name, splay, r in (("t_middle", 0.0, .0023), ("t_ring", .0040, .0021), ("t_index", -.0040, .0021), ("t_thumb", 0.0, .0019)):
             chain = [n for n in ("%s_00%d%s" % (name, k, s) for k in (1, 2, 3)) if n in BONE]

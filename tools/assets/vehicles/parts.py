@@ -233,6 +233,14 @@ def cap_wheel(p, r=.36):
         return np.stack([np.full(N, x), q * np.cos(a), q * np.sin(a)], 1)
     prof = [(.098, .001, 0), (.0985, r * .30, 0), (.098, r * .56, 0), (.0965, r * .77, 0), (.093, r * .828, 0), (.086, r * .862, 0), (.074, r * .884, 0), (.059, r * .895, 0),
             (.044, r * .897, .001), (.034, r * .907, .004), (.026, r * .914, .016), (.018, r * .920, .036), (.010, r * .925, .054), (.000, r * .930, .066), (-.018, r * .937, .076), (-.036, r * .944, .082), (-.054, r * .951, .086), (-.068, r * .957, .088)]
+    # Rounded through, so the outline shows no straight pieces.
+    steps, fine = np.arange(len(prof)), np.linspace(0, len(prof) - 1, (len(prof) - 1) * 4 + 1)
+    table, soft = np.array(prof, float), []
+    for t in fine:
+        k = min(int(t), len(prof) - 2)
+        q0, q1, q2, q3, u = table[max(k - 1, 0)], table[k], table[k + 1], table[min(k + 2, len(prof) - 1)], t - k
+        soft.append(.5 * (2 * q1 + (q2 - q0) * u + (2 * q0 - 5 * q1 + 4 * q2 - q3) * u ** 2 + (3 * q1 - q0 - 3 * q2 + q3) * u ** 3))
+    prof = [tuple(q) for q in soft]
     red, dirty, bare = lin("#d8cbc7"), lin("#c9b4a4"), lin("#f4ecda")
     rows, cols = [], []
     for i, (x, rr, am) in enumerate(prof):
@@ -394,8 +402,8 @@ def samara(p, root, direction, normal, length=.62, wing=.20, tone=1.0):
     cols = cols * (.80 + .34 * blotch) * (1 - blotch ** 4 * V(.02, .08, .14)) * (1 - vein[..., None] * V(.20, .30, .40))
     p.grid(rows, "wingskin", cols * tone * .86, closed=False, uvscale=(1, 1))
     # Front edge: a rib that thins to nothing.
-    t = np.linspace(0, .97, 26)
-    p.tube([at(s, 0) for s in t], (1 - t) ** .8 * .030 * big + .005, "samara", lin("#a5814f") * tone, 8)
+    t = np.linspace(0, .995, 40)
+    p.tube([at(s, 0) for s in t], (1 - t) ** .8 * .030 * big + .0012, "samara", lin("#a5814f") * tone, 8)
     # Seed: plump, ribbed, flattened where its twin broke off.
     seed = V(.132, .036, .088) * big
     p.blob(root + d * .055 * big + e * .012, seed, "husk", lin("#d0a467") * tone, 44, 28, .045, axes=M)

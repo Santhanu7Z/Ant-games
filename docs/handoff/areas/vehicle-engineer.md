@@ -21,6 +21,7 @@
 | 9 `e7a2034` | 8 8 8 | 8 8 8 | 7 6 7 | 7/8 6/7 8 | 8 8 8 | 7/8 all | 7 7 7 | 8 7 8 | 8 8 8 | 8 8 8 | 7 7 7 | fail |
 | 10 `629b903` | 8 8 8 | 8 8 8 | 6/8 6/7 7/8 | 6/8 6/7 7/8 | 8 8 8 | 7/8 all | 8 7 7 | 8 7 7 | 8 8 8 | 8 8 8 | 7/8 6/7 7/8 | **mid-dive PASS (exception)**, others fail on the eyelid and wing-edge cards |
 | 11 `c9201e8` | 8 8 8 | 8 8 8 | 7 7/8 7 | 6/7 6/8 7/8 | 8 8 7 | 7/8 8 7/8 | 7 7 7 | 7 7 8 | 8 8 7 | 8 8 8 | 8 8 8 | fail: chin, top of the shank, tail feathers, gap at the inner wing |
+| 12 `aadf3de` | 8 8 7/8 | 8 8 8 | 7/8 7 7/8 | 7 6/7 7 | 8 8 8 | 7/8 8 7/8 | 8 7 7 | 8 8 8 | 8 8 7 | 8 8 8 | 7/8 7 7 | fail: tuft at the wrist, mouth corner, near leg |
 
 ### Vehicles (light, colour, materials, form, composition, density, clean, identity, craft)
 | Round | Chase (+ wow) | Bottle cap | Pencil | Maple key | Honey | Onyx | Ember |
@@ -34,8 +35,9 @@
 | 9 `e7a2034` | 7 7/8 6/8 5/8 8 7/8 6/7 9 8, 6/7 | 7 7 7 7 8 8 8 8 7 | 7 8 7 8 8 8 7 8 8 | 7 8 7 7 8 8 7 9 8 | **PASS** | 7 7 8 7/8 8 8 7 9 8 | 7 8 8 7/8 7 8 7 9 8 |
 | 10 `629b903` | 8 7/8 6/8 6/8 7 8 7 8 8, 7 | 8 8 7 7 8 8 8 8 7 | **PASS** | 8 8 7 7 8 8 7 8 8 | 8 7 7 8 8 8 7 8 8 | 7 7 7 7 8 8 7 8 8 | 7 8 7 7 8 8 8 8 8 |
 | 11 `c9201e8` | 8 8 7/8 6/8 8 8 7 9 8, 7 | 7 7 7 7 8 8 8 8 7 | 8 8 8 8 8 8 7 8 8 | 8 8 7 7 8 8 7 8 8 | 8 8 8 8 8 8 7 8 8 | 7 7 7 7/8 8 8 7 9 8 | 8 7 7/8 7/8 8 8 7 9 8 |
+| 12 `aadf3de` | 8 8 7/8 6/7 8 8 7/8 9 8, 7 | 7 8 8 7 8 8 8 8 8 | **PASS** | 8 8 7 8 8 8 7 8 8 | 8 8 8 7 8 8 7 8 8 | 8 8 7/8 7 8 8 8 9 8 | 8 8 7 8 8 8 8 9 8 |
 
-Rounds 3 and 5 judged the pigeon only. **Silhouette row: PASS** in rounds 1, 2 and 4; the turning handle on Pip's motor has moved since and the row was not judged again.
+Rounds 3 and 5 judged the pigeon only. **Silhouette row:** PASS in rounds 1, 2 and 4. Round 12 FAIL on Vale only (6: the feather was edge-on and looked like a pole); it has been turned since. Render it with `tools/shoot.sh node=res://tests/dev/cart_lineup.gd set=mode:outlines cam=0,3,60 look=0,3,0 fov=24`.
 
 
 ### Done
@@ -47,7 +49,7 @@ Rounds 3 and 5 judged the pigeon only. **Silhouette row: PASS** in rounds 1, 2 a
 
 ### Still open
 1. Chase view: judges want a second rival close by (rival pace, a design choice), Pip more readable behind the motor, and better hedges and fence (environment-artist).
-2. Honey reads as opaque in some rounds; maple husk as clay; bottle cap flutes as thick plastic.
+2. Maple husk and wing read as clay and thin wood; bottle cap flutes as thick plastic.
 3. Bird: finer scales on the toes, softer join between bill and face.
 
 ### How to capture
