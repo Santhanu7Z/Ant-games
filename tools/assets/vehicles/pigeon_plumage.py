@@ -276,10 +276,10 @@ def tail(coat, cards):
         s = (k - 5.5) / 5.5
         w = np.clip(weight(s), 0, None)
         way = unit(middle) * math.cos(fan * s) + np.array([1.0, 0, 0]) * math.sin(fan * s)
-        rise = n * (.0011 * rank - .008)
+        rise = n * (.0015 * rank - .010)
         r = root + np.array([s * .012, 0.0, 0.0]) + rise
-        e = r + way * long * (1 - .06 * s * s) * coat.rng.uniform(.99, 1.01)
-        band, tone = coat.rng.uniform(-.010, .010), coat.rng.uniform(.90, 1.08)
+        e = r + way * long * (1 - .06 * s * s) * coat.rng.uniform(.965, 1.015)
+        band, tone = coat.rng.uniform(-.018, .018), coat.rng.uniform(.88, 1.10)
         coat.feather(r, e, n, np.array([-np.sign(s), 0.0, 0]), .034, w, w,
-                     lambda t, x: mix(mix(BLUE, PALE, .25) * tone, BAR, step(.76 + band, .775 + band, t + .015 * x * x) * (1 - .6 * step(.965, .985, t))),
-                     .12, curl=.03, camber=.0, tilt=0.0, blunt=2.6, rows=64, cols=11, deep=1.35)
+                     lambda t, x: mix(mix(BLUE, PALE, .25) * tone, BAR, step(.745 + band, .80 + band, t + .035 * x * x + .008 * np.sin(x * 9 + rank * 2.1)) * (1 - .6 * step(.965, .985, t))),
+                     .12, curl=.03, camber=.0, tilt=0.0, blunt=2.1, rows=64, cols=11, deep=1.35)

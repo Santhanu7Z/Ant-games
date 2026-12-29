@@ -357,18 +357,18 @@ def stub(p, y0, y1, tip, r, paint, bites):
     for t in np.linspace(0, 1, 430):
         yy = y0 + (edge - y0) * t
         k, bare = bitten(yy)
-        rub, grey, lip = corner * np.clip(.42 + .55 * np.sin(yy * 9 + a * 2) + .35 * np.sin(yy * 31 + a * 5), .12, 1), np.zeros(n), np.zeros(n)
+        rub, grey, lip = ss(corner + .55 * np.sin(yy * 9 + a * 2) + .30 * np.sin(yy * 31 + a * 5) + .18 * np.sin(yy * 97 - a * 11), 1.30, 1.38), np.zeros(n), np.zeros(n)
         for ra, ry, ly, la in rubs:       # corners knocked back to the wood, each a different size
             d = ((yy - ry) / ly) ** 2 + (((a - ra + math.pi) % TAU - math.pi) / la) ** 2 + .30 * np.sin(yy * (38 + 20 * la) + a * 9 + ra * 7) + .22 * np.sin(yy * 113 - a * 15 + ry * 40) + .10 * np.sin(a * 61 + yy * 37 + ra * 11)
-            rub = np.maximum(rub, ss(1.0 - d, 0, .07))
+            rub = np.maximum(rub, ss(1.0 - d, 0, .03))
             lip = np.maximum(lip, ss(1.0 - d, -.30, -.04))
         for ra, ry, ly, la in dings:
             d = np.hypot((yy - ry) / ly, ((a - ra + math.pi) % TAU - math.pi) / la)
-            k = k - r * .034 * np.clip(1.1 - d, 0, 1)
+            k = k - r * .045 * ss(1.0 - d, 0, .45)
             grey = np.maximum(grey, np.clip(1.2 - d, 0, 1))
         k = k - .004 * rub
         side = np.array([1.06, .80, .97, 1.10, .84, .94])[(a / (TAU / 6)).astype(int) % 6]      # six flat sides, each its own tone
-        worn = side[:, None] * (.90 + .10 * np.sin(yy * 7 + a * 2) * np.sin(a * 5 - yy * 3) - .06 * grey)[:, None]
+        worn = side[:, None] * (.90 + .10 * np.sin(yy * 7 + a * 2) * np.sin(a * 5 - yy * 3) - .02 * grey)[:, None]
         m = np.clip(np.maximum(bare, rub), 0, 1)[:, None]
         k = np.where(yy > edge - .004, k - .003, k)      # lacquer has a thickness
         rows.append(np.stack([k * np.cos(a), yy, k * np.sin(a)], 1))
@@ -395,12 +395,21 @@ def _stamp(p, r, y0, y1, ang):
     out, across = V(math.cos(ang), 0, math.sin(ang)), V(math.sin(ang), 0, -math.cos(ang))
     foil = lin("#5a2f14")
     def stroke(pts, w=.011):
-        for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
-            q0, q1 = [out * flat + across * z + V(0, x, 0) for x, z in ((x0, z0), (x1, z1))]
-            side = unit(np.cross(q1 - q0, out)) * w
-            p.grid([[q0 - side, q0 + side], [q1 - side, q1 + side]], "foil", foil, closed=False)
+        pts = np.array(pts, float)              # one ribbon, mitred where it turns
+        way = np.diff(pts, axis=0)
+        way /= np.linalg.norm(way, axis=1, keepdims=True)
+        rows = []
+        for k, (x, z) in enumerate(pts):
+            a, b = way[max(k - 1, 0)], way[min(k, len(way) - 1)]
+            n = a + b
+            n = np.array([-n[1], n[0]]) / np.linalg.norm(n)
+            n = n * w / max(n @ [-b[1], b[0]], .5)
+            rows.append([out * flat + across * (z + s * n[1]) + V(0, x + s * n[0], 0) for s in (-1, 1)])
+        p.grid(rows, "foil", foil, closed=False)
     m = y0 + (y1 - y0) * .22
-    stroke([(m, -.028), (m + .018, -.05), (m + .070, -.05), (m + .088, -.028), (m + .084, -.004), (m, .05), (m + .094, .05)])
+    bowl = [(m + .044 - .040 * math.cos(t), -.012 - .038 * math.sin(t)) for t in np.linspace(.15, 3.5, 22)]
+    stroke(bowl + [(m + .004, .046)])
+    stroke([(m - .006, .046), (m + .094, .046)])
     stroke([(m + .15, -.05), (m + .15, .05)]); stroke([(m + .24, -.05), (m + .24, .05)]); stroke([(m + .162, 0), (m + .228, 0)])
     for i in range(3):
         stroke([(m + .34 + i * .04, -.03), (m + .34 + i * .04, .03)], .007)

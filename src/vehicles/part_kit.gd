@@ -208,12 +208,20 @@ static func pickup(id: String, model: Node3D, flat: bool) -> Node3D:
 		model.basis = Basis(Quaternion(Vector3.RIGHT, Vector3.UP))
 	elif LYING.has(id):
 		model.basis = Basis(Quaternion(Vector3.UP, LYING[id]))
-		if id == "pencil":      # rolled on to two of its struts, its point on the ground
-			model.basis = Basis(Vector3.RIGHT, -0.090) * model.basis * Basis(Vector3.UP, 4.887)
+		if id == "pencil":      # its lashing and the shoulder of its barrel on the ground
+			model.basis = Basis(Vector3.RIGHT, -0.045) * model.basis * Basis(Vector3.UP, 4.887)
+		elif id == "seed_propeller":      # turned level on its pin, so both wing tips and both ends of the crossbar touch
+			model.basis = Basis(Quaternion(Vector3(0.0, -0.293, 0.956).normalized(), Vector3.DOWN))
+			var key: Node3D = model.find_child("spin", true, false)
+			if key != null:
+				key.rotation.z -= 0.302
 	var box := bounds(model)
 	model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
-	if id == "pencil":      # the box counts the loose ends of its thread, which bend under the weight
-		model.position.y -= 0.07
+	# Boxes count loose thread, which bends under the weight; these are where the solid parts touch.
+	if id == "pencil":
+		model.position.y = 0.385
+	elif id == "seed_propeller":
+		model.position.y = 0.195
 	holder.set_meta("size", box.size)
 	return holder
 

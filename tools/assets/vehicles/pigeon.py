@@ -258,6 +258,7 @@ def forehead(p):
     out[:, 1] -= h * (1 - s) * step(0, .012, h)                     # eased in just above the eye, so there is no crease
     # The brow is drawn back over the cere, the chin hardly at all.
     f = .80 - .62 * step(.086, .102, p[:, 1])
+    out[:, 0] *= 1 - .20 * step(.086, .102, p[:, 2]) * step(.0985, .108, p[:, 1])      # rounded off in front, not a block
     ahead = np.clip(p[:, 2] - .0895, 0, None)
     out[:, 2] -= ahead ** 2 / (ahead + .004) * (1 - f)
     return out
@@ -265,11 +266,11 @@ def forehead(p):
 
 def breast(p):
     """A pigeon is all breast: fuller and deeper there, slim again at the belly and the neck."""
-    near = np.exp(-((p[:, 2] - .030) / .026) ** 2) * (1 - step(.066, .092, p[:, 1]))
+    near = np.exp(-((p[:, 2] - .034) / .029) ** 2) * (1 - step(.066, .092, p[:, 1]))
     out = p.copy()
-    out[:, 0] *= 1 + .15 * near
-    out[:, 1] -= .10 * near * np.clip(.066 - p[:, 1], 0, None)
-    out[:, 2] += .0065 * near * step(.02, .05, p[:, 2])
+    out[:, 0] *= 1 + .33 * near
+    out[:, 1] -= .26 * near * np.clip(.066 - p[:, 1], 0, None)
+    out[:, 2] += .0095 * near * step(.02, .05, p[:, 2])
     return out
 
 
@@ -503,9 +504,9 @@ def bill(part):
     mouth = np.where(upper, facing < -.80, facing > .84) & (p[:, 2] < .1165)
     part["colour"][start:mouth_end][mouth, :3] = lin("#a8383a")
     for s in (-1, 1):
-        a, b = np.array([s * .0022, .1012, .0965]), np.array([s * .0012, .0975, .1062])
+        a, b = np.array([s * .0018, .1006, .0950]), np.array([s * .0010, .0966, .1056])
         chalk = lambda t: (CERE * .36 * (.62 + .38 * math.sin(math.pi * min(1.0, t + .15))), math.sqrt(max(0.0, 1 - (2 * t - 1) ** 2)) + .02)
-        tube(part, [a, a * .5 + b * .5 + [0, .0004, 0], b], [.0028, .0026, .0010], ["beak_001_T"] * 3, chalk, 22, 16, .62)
+        tube(part, [a, a * .5 + b * .5 + [0, .0004, 0], b], [.0025, .0022, .0008], ["beak_001_T"] * 3, chalk, 22, 16, .62)
     tube(part, [low + [0, .0008, .003], low + line * .32 + [0, .0016, 0], low + line * .62 + [0, .0010, 0]], [.0016, .0019, .0004],
          ["beak_001_B"] * 3, lambda t: (lin("#a5484a"), 1.0), 14, 10, .5)       # tongue
     gape(part)

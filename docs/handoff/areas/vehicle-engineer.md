@@ -29,6 +29,7 @@
 | 15 `125cacb` | 8 8 7 | 8 8 8 | 7/8 7 8 | 7 6 7 | 8 8 7/8 | 7/8 all | 7 7 7 | 8 7 8 | 8 8 7 | 8 8 8 | 8 8 8 | fail: straight wing root, tan scrap at the armpit, narrow breast, far eye proud |
 | 16 `d3237a6` | 8 8 7 | 8 8 8 | 6/8 6/8 7/8 | 6/7 6/7 7 | 8 8 7 | 7/8 all | 8 7 7 | 8 8 7 | 8 9 7 | 8 8 8 | 7/8 all | fail: wing root still squared, mouth corner, black bars read as holes, blunt brow |
 | 17 `58ab993` | 8 8 7 | 8 8 7/8 | 7/8 all | 7 7/8 7 | 8 8 8 | 7/8 all | 7 7 7 | 7 7 7 | 8 8 7 | 8 8 8 | 8 8 8 | fail: bill base and gape, breast, bare strip at the wing; peck feet, grip on the ant, straight paving edge |
+| 18 `b407a0a` | 7/8 8 7 | 7/8 all | 6/7 7/8 6/7 | 6/7 all | 8 9 7 | 7/8 7/8 6/8 | 7 7 7 | 7 8 7 | 7/8 8 7 | 8 8 8 | 8 8 7 | fail: breast too slim, bill cushions like pebbles, boxy brow, ruler-clean tail band, thighs |
 
 ### Vehicles (light, colour, materials, form, composition, density, clean, identity, craft)
 | Round | Chase (+ wow) | Bottle cap | Pencil | Maple key | Honey | Onyx | Ember |
@@ -48,6 +49,7 @@
 | 15 `125cacb` | 8 7/8 6/8 6/8 8 8 7 9 8, 7 | 8 8 7 8 8 8 8 8 8 | 7 8 7 7 8 8 7 8 8 | 8 8 9 8 8 8 8 8 9: **PASS** | 8 8 7 7 8 8 8 8 7 | 8 8 7 7/8 8 8 7 9 8 | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception |
 | 16 `d3237a6` | 8 8 7/8 5/8 7 7/8 7 8 8, 6/7 | 8 8 7 7 8 8 7 8 7 | 7 8 7 7 8 8 8 8 7 | 8 8 9 8 8 8 8 8 8: **PASS** | 8 8 7 6 8 8 7 8 7 | 7 8 7/8 7/8 8 8 8 9 8 | 8 8 7/8 7/8 8 8 7 9 8 |
 | 17 `58ab993` | 8 7/8 7/8 5/8 8 7/8 6/7 8 8, 6/7 | 8 8 7 8 8 8 7 8 8 | 7 8 7 8 8 8 6 8 7 | 8 8 9 8 8 8 8 8 9: **PASS** | 8 8 7 7 8 8 7 8 7 | 8 8 7 7/8 8 8 7 9 8 | 8 8 8 7/8 8 8 8 9 8: **PASS** by the owner's exception |
+| 18 `b407a0a` | 8 7/8 6/8 5/8 7/8 8 7 9 7/8, 6/7 | 8 8 9 8 8 8 8 8 8: **PASS** | 7 8 7 8 8 8 7 8 8 | 8 8 8 8 8 8 7 9 9 | 8 9 9 8 8 8 8 8 8: **PASS** | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception |
 
 Rounds 3 and 5 judged the pigeon only. **Silhouette row:** PASS in rounds 1, 2 and 4. Round 12 FAIL on Vale only (6: the feather was edge-on and looked like a pole); turned since, and the row **PASSED** in round 13. Render it with `tools/shoot.sh node=res://tests/dev/cart_lineup.gd set=mode:outlines cam=0,3,60 look=0,3,0 fov=24`.
 
@@ -120,3 +122,5 @@ Nothing to change: the seated pose, fists and cape look right in the cart. The r
 
 ## Tools
 `tools/assets/vehicles/build_junk.py`, `build_parts.py`, `build_track.py [id ...]`; `tests/dev/cart_lineup.gd` for looking at vehicles.
+
+**Shadow gap, for the environment team:** `atmosphere.gd` sets the sun's `shadow_normal_bias` to 2.4, which draws every shadow a little away from its object. 0.7 with `shadow_bias` 0.03 closed it slightly in a trial on finds. Not changed here.
