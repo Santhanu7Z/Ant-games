@@ -64,3 +64,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-29 20:37 **claude** released cinematic-director: Opening restaged: every shot matches the line, real fights, no floating. Next: owner's reaction; minor list in the area note
 - 2026-12-29 20:54 **claude** took lead
 - 2026-12-29 21:31 **claude** released lead: Merged the owner's evening commits: staff moveset, Commons scenery, Moss. Next: owner's playtest
+- 2026-12-29 22:30 **claude** took lead
