@@ -79,7 +79,7 @@ void fragment() {
 		// Each feather keeps its own shade under the colour: dark at the root, bright at the rim.
 		hue *= contour ? 1.35 * clamp(pow(COLOR.g / 0.16, 1.4), 0.30, 2.0) * (0.88 + g.b * 0.24) : 1.0;
 		base *= mix(1.0, 0.80, smoothstep(0.35, 1.0, 0.5 - 0.5 * dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)) * (contour || kind == 0 ? 1.0 : 0.0));      // the belly keeps its own shade
-		base *= kind == 0 ? 0.86 : 1.0;      // down between feathers lies in their shade
+		base *= kind == 0 ? 0.90 : 1.0;      // down between feathers lies in their shade
 		if (kind == 0) {      // bare skin between the feathers stays dark
 			hue = vec3(0.045, 0.05, 0.06);
 		}
@@ -155,7 +155,7 @@ func _ready() -> void:
 	for foot in 2:
 		var mark := Decal.new()
 		mark.texture_albedo = soft
-		mark.size = Vector3(4.6, 1.2, 5.6)
+		mark.size = Vector3(6.4, 1.2, 7.6)
 		mark.top_level = true
 		mark.visible = false
 		add_child(mark)

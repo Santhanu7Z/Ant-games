@@ -209,7 +209,7 @@ static func pickup(id: String, model: Node3D, flat: bool) -> Node3D:
 	elif LYING.has(id):
 		model.basis = Basis(Quaternion(Vector3.UP, LYING[id]))
 		if id == "pencil":      # rolled on to two of its struts, its point on the ground
-			model.basis = Basis(Vector3.RIGHT, -0.110) * model.basis * Basis(Vector3.UP, 4.887)
+			model.basis = Basis(Vector3.RIGHT, -0.090) * model.basis * Basis(Vector3.UP, 4.887)
 	var box := bounds(model)
 	model.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
 	if id == "pencil":      # the box counts the loose ends of its thread, which bend under the weight

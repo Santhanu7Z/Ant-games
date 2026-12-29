@@ -201,11 +201,11 @@ def main():
     # only in the middle of the old ones.
     # Flakes break along straight cracks, so the edge is stepped from cell to cell.
     e7, w7 = voronoi(44, 44, 167, x + (noise(30, 30, 168) - .5) * .012, y)
-    raw = noise(7, 7, 65, 5, .55) + (w7 - .5) * .13
-    chip = smooth(raw, .690, .694)
+    raw = noise(7, 7, 65, 5, .55) + (w7 - .5) * .05
+    chip = smooth(raw, .690, .697)
     chip = np.maximum(chip, smooth(sc, .62, .70))
     rim = smooth(raw, .673, .686) * (1 - chip)
-    old = smooth(raw, .722, .745) * smooth(noise(5, 5, 166, 3), .45, .5)
+    old = smooth(raw, .760, .80) * smooth(noise(5, 5, 166, 3), .45, .5)
     rn = noise(24, 24, 66, 4)
     rustc = ramp(rn * 1.3 - .15, [(0, "#4a200e"), (.45, "#8a3d16"), (.75, "#c0651f"), (1, "#e0994a")])
     lac = np.clip(.96 + (c - .5) * .08 - hair * .03, 0, 1)[..., None] * hexc("#b85e50") * (1 - rim[..., None] * .08)

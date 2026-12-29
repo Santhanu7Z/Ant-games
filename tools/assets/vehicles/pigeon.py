@@ -265,11 +265,11 @@ def forehead(p):
 
 def breast(p):
     """A pigeon is all breast: fuller and deeper there, slim again at the belly and the neck."""
-    near = np.exp(-((p[:, 2] - .030) / .026) ** 2) * (1 - step(.060, .088, p[:, 1]))
+    near = np.exp(-((p[:, 2] - .030) / .026) ** 2) * (1 - step(.066, .092, p[:, 1]))
     out = p.copy()
     out[:, 0] *= 1 + .15 * near
     out[:, 1] -= .10 * near * np.clip(.066 - p[:, 1], 0, None)
-    out[:, 2] += .0035 * near * step(.02, .05, p[:, 2])
+    out[:, 2] += .0065 * near * step(.02, .05, p[:, 2])
     return out
 
 
@@ -495,7 +495,7 @@ def bill(part):
             y, z = .0930 - .0022 * t ** 1.5, .0985 - .0105 * t
             r = np.interp(z, [.083, .0895, .0965, .1035], [.0050, .0064, .0054, .0030])
             fold.append([sign * (math.sqrt(max(r * r - (y - .0932) ** 2, 1e-8)) + .0001), y, z])
-        tube(part, fold, [.0008, .0009, .0008, .0007, .0006, .0004, .0001], ["head"] * 7, lambda t: (mix(lin("#2a2027"), SLATE * .72, min(1.0, t * 1.5)), 1.0), 24, 8)
+        tube(part, fold, [.0008, .0009, .0008, .0007, .0006, .0004, .0001], ["head"] * 7, lambda t: (mix(lin("#2a2027"), SLATE * .72, min(1.0, t * 1.5)), 1.0), 24, 8, bare=0.0)
     # Inside the gape it is raw red.
     lips = mouth_end - start
     facing, p = part["nor"][start:mouth_end, 1], part["pos"][start:mouth_end]

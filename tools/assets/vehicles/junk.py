@@ -347,7 +347,7 @@ def stub(p, y0, y1, tip, r, paint, bites):
         for by, ba, deep in bites:
             d = np.hypot((yy - by) / .020, ((a - ba + math.pi) % TAU - math.pi) / .17)
             k -= deep * r * np.clip(1.1 - d, 0, 1) ** .7
-            bare = np.maximum(bare, ss(1.0 - d, .25, .6))
+            bare = np.maximum(bare, ss(1.0 - d, .0, .16))
         return k, bare
     rows, cols = [], []
     corner = ss(np.cos(a * 6 + math.pi), .90, 1.0)
@@ -401,7 +401,7 @@ def _stamp(p, r, y0, y1, ang):
             p.grid([[q0 - side, q0 + side], [q1 - side, q1 + side]], "foil", foil, closed=False)
     m = y0 + (y1 - y0) * .22
     stroke([(m, -.028), (m + .018, -.05), (m + .070, -.05), (m + .088, -.028), (m + .084, -.004), (m, .05), (m + .094, .05)])
-    stroke([(m + .15, -.05), (m + .15, .05)]); stroke([(m + .24, -.05), (m + .24, .05)]); stroke([(m + .15, 0), (m + .24, 0)])
+    stroke([(m + .15, -.05), (m + .15, .05)]); stroke([(m + .24, -.05), (m + .24, .05)]); stroke([(m + .162, 0), (m + .228, 0)])
     for i in range(3):
         stroke([(m + .34 + i * .04, -.03), (m + .34 + i * .04, .03)], .007)
     for z in (-.075, .075):
@@ -419,8 +419,8 @@ def pencil_mast(p):
     for i in range(3):
         t = i / 3 * TAU + .5
         d = V(math.cos(t), 0, math.sin(t))
-        p.twig(d * .31 + V(0, -.04, 0), d * .250 + V(0, .30, 0), .042, .010, .8, 12)
-    p.lash(V(0, .20, 0), V(1, 0, 0), V(0, 0, 1), .32, .32, 3, .020)
+        p.twig(d * .275 + V(0, -.04, 0), d * .240 + V(0, .30, 0), .034, .010, .8, 12)
+    p.lash(V(0, .20, 0), V(1, 0, 0), V(0, 0, 1), .285, .285, 3, .020)
 
 
 def ferrule_down(p, y, r):

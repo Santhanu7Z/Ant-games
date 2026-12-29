@@ -302,9 +302,9 @@ def cap_tub(p):
 def tube_cap(p, r=.42, w=.56):
     """Ribbed screw cap from a toothpaste tube, 1.26 cm across. Axis X."""
     n = 30
-    rib = lambda th, i: 1 - (.055 * np.clip(.5 - .9 * np.cos(th * n), 0, 1) if 3 <= i <= 8 else 0)
+    rib = lambda th, i: 1 - (.055 * np.clip(.5 - .9 * np.cos(th * n), 0, 1) if 3 <= i <= 20 else 0)
     h = w / 2
-    prof = [(-h, .001), (-h, r * .78), (-h * 1.0, r * .93), (-h * .94, r), (-h * .86, r), (-h * .3, r * .985), (h * .3, r * .97), (h * .74, r * .955), (h * .84, r * .95), (h * .95, r * .90), (h, r * .80), (h * .97, r * .60), (h * .92, r * .57), (h * .92, .001)]
+    prof = [(-h, .001), (-h, r * .78), (-h * 1.0, r * .93), (-h * .94, r), *((h * x, r * float(np.interp(x, [-.86, .74], [1.0, .955]))) for x in np.linspace(-.86, .74, 16)), (h * .84, r * .95), (h * .95, r * .90), (h, r * .80), (h * .97, r * .60), (h * .92, r * .57), (h * .92, .001)]
     c = lin("#7db4d8")
     p.lathe(prof, "roller", color=c, sides=n * 8, radial=rib, tile=.9)
     out = []
@@ -312,7 +312,7 @@ def tube_cap(p, r=.42, w=.56):
         q, t = np.linalg.norm(v[:, 1:], axis=1), np.arctan2(v[:, 1], v[:, 2])
         full = r * np.interp(v[:, 0], [-h * .86, h * .74], [1.0, .955])
         on = (np.abs(v[:, 0]) < h * .80) & (q > r * .85)
-        patchy = np.clip(.55 + .5 * np.sin(t * 3 + 1 + v[:, 0] * 5) * np.sin(t * 7 - v[:, 0] * 9), .1, 1)
+        patchy = np.clip(.62 + .22 * np.sin(np.round(t * n / math.tau) * 2.4) + .20 * np.sin(v[:, 0] * 31 + np.round(t * n / math.tau) * 1.7), .2, 1)      # each groove packed on its own
         low = (on * np.clip((1 - q / full) / .035, 0, 1) * patchy)[:, None]
         high = (on * np.clip(1 - (1 - q / full) / .010, 0, 1) * .45)[:, None]
         k = k * (1 - low * .9) + lin("#4a3322") * low * .9

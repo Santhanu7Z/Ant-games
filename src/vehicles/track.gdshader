@@ -142,7 +142,7 @@ void fragment() {
 	c = mix(c, vec3(0.09, 0.05, 0.025) * (0.7 + grit), more.a * root * (1.0 - verge));
 	// Broken paving laid by hand: every piece its own colour and lean, chipped
 	// round the edge, with moss and earth sunk in the joints.
-	float stone = UV2.x * (1.0 - verge);
+	float stone = UV2.x;
 	float joint = 0.0;
 	float rim = 0.0;
 	vec2 fall = vec2(0.0);
@@ -151,6 +151,10 @@ void fragment() {
 		vec2 wander = (texture(noise, UV * 0.33).rg - 0.5) * 0.22 + (texture(noise, UV * 1.9).rg - 0.5) * 0.05;
 		vec3 slab = paving(UV * 0.52 + wander, fall);
 		vec2 own = seed(slab.xy + 3.7);
+		// Each piece is laid whole or not at all, so the edge of the paving is
+		// the edges of stones and never a line cut across them.
+		float middle = abs(slab.x + 0.12 + 0.76 * seed(slab.xy).x) / 0.52 * 2.5;
+		stone *= 1.0 - step(8.1 + own.x * 0.9, middle) ;
 		float wear = texture(noise, UV * 0.9 + own).g;
 		float chipped = slab.z - (wear - 0.5) * 0.05;
 		joint = 1.0 - smoothstep(0.030, 0.052, chipped);

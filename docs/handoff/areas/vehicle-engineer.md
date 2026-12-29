@@ -5,6 +5,8 @@
 
 **Owner's exception:** an item whose only faults are in the garden team's scenery counts as a PASS. The real score is still shown.
 
+**Second exception (owner, 29 Dec 2026):** the race view is left as it is for now. If the only fault left on the chase set is that it feels parked, or shows only one rival nearby, it counts as a PASS, with the real score still shown. Do not change rival pace or spacing for this.
+
 **Judges disagree with each other.** Unchanged work moved 1 or 2 points between rounds, and items that passed later failed almost untouched. Read the trend, not one round.
 
 ### Pigeon (mid-dive 0.9 s, peck 1.75 s, full wing from a free camera; three scores in that order)
@@ -26,6 +28,7 @@
 | 14 `a79e27d` | 8 8 7 | 8 8 8 | 7/8 6/8 8 | 6/7 6/7 7 | 8 7 8 | 7/8 all | 8 8 7 | 8 8 8 | 8 8 7 | 8 8 8 | 7/8 7/8 8 | fail: bill joins the face too squarely, arch behind the crown, thick toes |
 | 15 `125cacb` | 8 8 7 | 8 8 8 | 7/8 7 8 | 7 6 7 | 8 8 7/8 | 7/8 all | 7 7 7 | 8 7 8 | 8 8 7 | 8 8 8 | 8 8 8 | fail: straight wing root, tan scrap at the armpit, narrow breast, far eye proud |
 | 16 `d3237a6` | 8 8 7 | 8 8 8 | 6/8 6/8 7/8 | 6/7 6/7 7 | 8 8 7 | 7/8 all | 8 7 7 | 8 8 7 | 8 9 7 | 8 8 8 | 7/8 all | fail: wing root still squared, mouth corner, black bars read as holes, blunt brow |
+| 17 `58ab993` | 8 8 7 | 8 8 7/8 | 7/8 all | 7 7/8 7 | 8 8 8 | 7/8 all | 7 7 7 | 7 7 7 | 8 8 7 | 8 8 8 | 8 8 8 | fail: bill base and gape, breast, bare strip at the wing; peck feet, grip on the ant, straight paving edge |
 
 ### Vehicles (light, colour, materials, form, composition, density, clean, identity, craft)
 | Round | Chase (+ wow) | Bottle cap | Pencil | Maple key | Honey | Onyx | Ember |
@@ -44,6 +47,7 @@
 | 14 `a79e27d` | 8 8 7/8 6/8 8 8 7 9 8, 7 | 7 7 7 8 8 8 8 8 7 | 8 8 7 8 8 8 8 8 7 | 8 7 8 7 8 8 8 9 8 | 8 8 8 7 8 8 7 8 8 | 8 8 7/8 7/8 8 8 8 9 8: **PASS** by the owner's exception | 8 7 7 7/8 8 8 8 9 8 |
 | 15 `125cacb` | 8 7/8 6/8 6/8 8 8 7 9 8, 7 | 8 8 7 8 8 8 8 8 8 | 7 8 7 7 8 8 7 8 8 | 8 8 9 8 8 8 8 8 9: **PASS** | 8 8 7 7 8 8 8 8 7 | 8 8 7 7/8 8 8 7 9 8 | 8 8 7/8 7/8 8 8 8 9 9: **PASS** by the owner's exception |
 | 16 `d3237a6` | 8 8 7/8 5/8 7 7/8 7 8 8, 6/7 | 8 8 7 7 8 8 7 8 7 | 7 8 7 7 8 8 8 8 7 | 8 8 9 8 8 8 8 8 8: **PASS** | 8 8 7 6 8 8 7 8 7 | 7 8 7/8 7/8 8 8 8 9 8 | 8 8 7/8 7/8 8 8 7 9 8 |
+| 17 `58ab993` | 8 7/8 7/8 5/8 8 7/8 6/7 8 8, 6/7 | 8 8 7 8 8 8 7 8 8 | 7 8 7 8 8 8 6 8 7 | 8 8 9 8 8 8 8 8 9: **PASS** | 8 8 7 7 8 8 7 8 7 | 8 8 7 7/8 8 8 7 9 8 | 8 8 8 7/8 8 8 8 9 8: **PASS** by the owner's exception |
 
 Rounds 3 and 5 judged the pigeon only. **Silhouette row:** PASS in rounds 1, 2 and 4. Round 12 FAIL on Vale only (6: the feather was edge-on and looked like a pole); turned since, and the row **PASSED** in round 13. Render it with `tools/shoot.sh node=res://tests/dev/cart_lineup.gd set=mode:outlines cam=0,3,60 look=0,3,0 fov=24`.
 

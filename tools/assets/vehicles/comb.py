@@ -53,7 +53,7 @@ def fuse(shells, voxel, rounds):
     m.mode, m.voxel_size = "VOXEL", voxel
     m = ob.modifiers.new("s", "SMOOTH")
     m.iterations, m.factor = rounds, .5
-    ob.modifiers.new("d", "DECIMATE").ratio = .32
+    ob.modifiers.new("d", "DECIMATE").ratio = .85
     out = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     out.calc_loop_triangles()
     v = np.array([q.co[:] for q in out.vertices])
@@ -99,7 +99,7 @@ def honeycomb(p):
     v, f = fuse(walls, .0095, 4)
     bump = lumps(v, 34, 5) * .5 + lumps(v, 80, 6) * .3
     v = v + np.stack([lumps(v, 13, 1), lumps(v, 13, 2) * .5, lumps(v, 13, 3)], 1) * .006 * np.clip(v[:, 1:2] / .05, 0, 1)
-    v = v + (np.stack([lumps(v, 62, 11), lumps(v, 57, 12) * .6, lumps(v, 66, 13)], 1) * .0030 + np.stack([lumps(v, 120, 14), lumps(v, 126, 15), lumps(v, 118, 16)], 1) * .0012)      # kneaded by mandibles
+    v = v + (np.stack([lumps(v, 62, 11), lumps(v, 57, 12) * .6, lumps(v, 66, 13)], 1) * .0046 + np.stack([lumps(v, 120, 14), lumps(v, 126, 15), lumps(v, 118, 16)], 1) * .0012)      # kneaded by mandibles
     pale, amber, old = lin("#f0d79c"), lin("#dcb468"), lin("#8a5a28")
 
     def wax(q, n):
@@ -132,7 +132,7 @@ def honeycomb(p):
             add(p, q, g, "honey", amberlight)
     # The one that has run over: a sheet down the broken face, spreading where it lands.
     c, h = at(RUNS), dict(CELLS)[RUNS]
-    path = [(.0, h - .035, .110, .016), (.10, h + .006, .112, .020), (.170, h + .012, .106, .021), (.222, h - .05, .092, .021), (.234, h - .13, .072, .021), (.242, .07, .064, .024), (.280, .030, .105, .026), (.33, .012, .15, .024)]
+    path = [(.0, h - .035, .110, .016), (.10, h + .006, .112, .020), (.170, h + .012, .106, .021), (.226, h - .05, .084, .027), (.240, h - .13, .058, .031), (.250, .07, .050, .032), (.280, .030, .105, .026), (.33, .012, .15, .024)]
     path = np.array(path)
     t = np.linspace(0, len(path) - 1, 40)
     path = np.stack([np.interp(t, np.arange(len(path)), path[:, k]) for k in range(4)], 1)
