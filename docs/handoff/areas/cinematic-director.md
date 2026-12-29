@@ -19,6 +19,7 @@ Owner's order (DIRECTION 41). The film was restaged from 9 s on; `raid_shots.gd`
 - **Fallen**: `actor.lie()` needs a tiny first `advance`, or the clip rewinds and he stands.
 - **Water**: `Fx.wade()` breaks the surface round whoever is in it. Keep it above the knee, or they look as if they stood on it.
 - **Tests**: the cinematic suite now fails when anybody floats, sinks or stands inside somebody, or when crowd clips are all alike. Exceptions are listed in `HELD`.
+- **Judge**: PASS on the three complaints from stills (staging only, not the 12-point score). Minor left: the stair fighters are small; a spear crosses the centre ant at 60.5; the feet of the ant on the stretcher hover a little.
 - **Look at it moving**: `tests/reel.gd` takes `times=` with `run=1` for strips at the moment of a blow.
 
 ## Shot table
