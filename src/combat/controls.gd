@@ -6,9 +6,10 @@ const KEYS := {
 	&"move_forward": [KEY_W, KEY_UP], &"move_back": [KEY_S, KEY_DOWN],
 	&"sprint": [KEY_SHIFT], &"jump": [KEY_SPACE], &"sneak": [KEY_CTRL, KEY_C],
 	&"attack": [KEY_F], &"dodge": [KEY_Q], &"interact": [KEY_E], &"lock_on": [KEY_TAB],
+	&"lock_prev": [KEY_BRACKETLEFT], &"lock_next": [KEY_BRACKETRIGHT],
 	&"look_left": [], &"look_right": [], &"look_up": [], &"look_down": [],
 }
-const MOUSE := {&"attack": MOUSE_BUTTON_LEFT}
+const MOUSE := {&"attack": MOUSE_BUTTON_LEFT, &"lock_prev": MOUSE_BUTTON_WHEEL_UP, &"lock_next": MOUSE_BUTTON_WHEEL_DOWN}
 const PAD := {
 	&"jump": JOY_BUTTON_A, &"dodge": JOY_BUTTON_B, &"attack": JOY_BUTTON_X, &"interact": JOY_BUTTON_Y,
 	&"sprint": JOY_BUTTON_LEFT_STICK, &"sneak": JOY_BUTTON_LEFT_SHOULDER, &"lock_on": JOY_BUTTON_RIGHT_STICK,

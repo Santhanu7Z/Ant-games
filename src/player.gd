@@ -15,6 +15,7 @@ signal health_changed(current: float, maximum: float)
 signal stamina_changed(current: float, maximum: float)
 signal defeated
 signal levelled_up(level: int, abilities: Array[StringName])
+signal landed(impact: float)  ## downward speed, cm/s, on touching the ground
 
 const COYOTE := 0.12
 const JUMP_BUFFER := 0.13
@@ -25,6 +26,15 @@ const LOCK_RANGE := 9.0
 ## Longer freezes make the physics lurch.
 const MAX_HIT_STOP := 0.065
 const SOFT_RANGE := 5.0
+## Near the top of a held jump gravity eases, for a moment to aim the landing.
+const BODY_RADIUS := 0.28
+const BODY_HEIGHT := 1.35
+const APEX_SPEED := 0.7
+const APEX_PULL := 0.55
+const DUST_FALL := 4.0        # landing speed that kicks up dust
+const THUMP_FALL := 7.5       # beyond a jump on the flat: the camera dips
+const FLICK_ON := 0.75        # right stick, to switch target
+const FLICK_OFF := 0.35       # and back inside this before it can again
 
 @export var speed: float = 3.6
 @export var sprint_speed: float = 5.6
@@ -34,7 +44,14 @@ const SOFT_RANGE := 5.0
 @export var friction: float = 32.0
 @export var air_control: float = 9.0
 @export var gravity: float = 13.5
-@export var can_move: bool = true
+## Highest kerb Pip runs up without jumping, cm.
+@export var step_height: float = 0.22
+## False for dialogue, cutscenes and the bench: nothing held or buffered survives.
+@export var can_move: bool = true:
+	set(value):
+		can_move = value
+		if not value:
+			_halt()
 @export var mouse_sensitivity: float = 0.003
 @export var stick_sensitivity: float = 2.9
 
@@ -71,14 +88,17 @@ var _watching: Node3D
 var _squash := 0.0
 var _model_size := Vector3.ZERO
 var _lock: Node3D            # the creature locked on to, if any
+var _jumping := false        # in the air because of a jump
+var _flick_ready := true
+var _step_ease := 0.0        # how far the model still trails a step up
 
 func _ready() -> void:
 	Controls.register()
 	add_to_group(&"player")
 	var collider := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.28
-	capsule.height = 1.35
+	capsule.radius = BODY_RADIUS
+	capsule.height = BODY_HEIGHT
 	collider.shape = capsule
 	collider.position.y = capsule.height * 0.5
 	add_child(collider)
@@ -119,6 +139,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		dodge()
 	elif event.is_action_pressed(&"lock_on"):
 		toggle_lock()
+	elif locked_on() and event.is_action_pressed(&"lock_prev"):
+		switch_lock(-1)
+	elif locked_on() and event.is_action_pressed(&"lock_next"):
+		switch_lock(1)
 	elif event.is_action_pressed(&"jump"):
 		_buffered = JUMP_BUFFER
 
@@ -154,13 +178,63 @@ func act_out(clip: StringName, fallback: StringName) -> void:
 func locked_on() -> bool:
 	return is_instance_valid(_lock) and _lock.can_be_hit() and _lock.global_position.distance_to(global_position) < LOCK_RANGE
 
-## Lock on to the nearest creature, or let go.
+## Lock on to the nearest creature, or let go. With none in range, swing the
+## camera round behind Pip instead.
 func toggle_lock() -> bool:
 	if locked_on():
 		_lock = null
 		return false
 	_lock = _nearest(LOCK_RANGE, false)
+	if _lock == null:
+		pivot.recenter(visual.rotation.y)
 	return _lock != null
+
+## Move the lock to the next creature on screen: side +1 right, -1 left, going
+## round past the end.
+func switch_lock(side: int) -> bool:
+	if not can_move or not locked_on() or side == 0:
+		return false
+	var current := _bearing(_lock)
+	var best: Node3D = null
+	var nearest := INF
+	for creature in get_tree().get_nodes_in_group(&"creatures"):
+		if creature == _lock or not creature.can_be_hit() or creature.global_position.distance_to(global_position) >= LOCK_RANGE:
+			continue
+		var turn := fposmod(wrapf(current - _bearing(creature), -PI, PI) * signi(side), TAU)
+		if turn < nearest:
+			nearest = turn
+			best = creature
+	if best == null:
+		return false
+	_lock = best
+	return true
+
+## The camera yaw that would look straight at a node.
+func _bearing(node: Node3D) -> float:
+	var gap := node.global_position - global_position
+	return atan2(-gap.x, -gap.z)
+
+## A crisp sideways flick of the right stick switches target.
+func _flick() -> void:
+	var stick := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
+	if absf(stick.x) < FLICK_OFF:
+		_flick_ready = true
+	elif _flick_ready and absf(stick.x) > FLICK_ON and absf(stick.x) > absf(stick.y) * 1.5:
+		_flick_ready = false
+		switch_lock(int(signf(stick.x)))
+
+func _halt() -> void:
+	_buffered = 0.0
+	_coyote = 0.0
+	_jumping = false
+	sneaking = false
+	sprinting = false
+	_lock = null
+	_flick_ready = false  # a stick still held over must be released first
+	if pivot:
+		pivot.cancel_recenter()
+	if staff and staff.act == Staff.Act.CHARGE:
+		staff.clear()  # or the held blow would loose itself mid-conversation
 
 ## The creature combat turns toward: the locked one, else the nearest hunter close by.
 func focus_target() -> Node3D:
@@ -195,6 +269,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if can_move:
 		var look := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
+		if locked_on():
+			_flick()
+			look.x = 0.0  # sideways belongs to target switching while locked
 		_look(look * look.length() * Vector2(stick_sensitivity, stick_sensitivity * 0.7) * delta)
 	staff.tick(delta, can_move and Input.is_action_pressed(&"attack"))
 	_move(delta)
@@ -202,6 +279,10 @@ func _physics_process(delta: float) -> void:
 	_recover(delta)
 	if can_move and locked_on():
 		yaw = pivot.lock_yaw(yaw, global_position, _lock.global_position, delta)
+	elif pivot.recentering():
+		var view: Vector2 = pivot.recenter_step(yaw, pitch, delta)
+		yaw = view.x
+		pitch = view.y
 	pivot.yaw = yaw
 	pivot.pitch = pitch
 	pivot.sneaking = sneaking
@@ -246,6 +327,8 @@ func _move(delta: float) -> void:
 			pull *= 1.35
 		elif not Input.is_action_pressed(&"jump"):
 			pull *= 1.9
+		if _jumping and absf(velocity.y) < APEX_SPEED and Input.is_action_pressed(&"jump"):
+			pull = gravity * APEX_PULL  # the same going over as coming down
 		velocity.y -= pull * delta
 	else:
 		velocity.y = maxf(velocity.y, 0.0) if velocity.y < 0.0 else 0.0
@@ -253,15 +336,70 @@ func _move(delta: float) -> void:
 		_buffered = 0.0
 		_coyote = 0.0
 		velocity.y = jump_speed
+		_jumping = true
 		Audio.sfx(&"jump", global_position)
 	_fall_speed = -velocity.y
+	_step_up(delta)
 	move_and_slide()
-	if is_on_floor() and not _grounded and _fall_speed > 2.5:
-		Audio.sfx(&"land", global_position)
-		_squash = clampf(_fall_speed / 8.0, 0.0, 1.0)
-		if _fall_speed > 5.0:
-			Effects.dust(self, global_position, 0.6)
+	if is_on_floor():
+		if not _grounded and _fall_speed > 2.5:
+			_land(_fall_speed)
+		if velocity.y <= 0.0:
+			_jumping = false
 	_grounded = is_on_floor()
+
+func _land(impact: float) -> void:
+	Audio.sfx(&"land", global_position)
+	_squash = clampf(impact / 8.0, 0.0, 1.0)
+	if impact > DUST_FALL:
+		Effects.dust(self, global_position, clampf(impact / 9.0, 0.4, 1.3))
+	if impact > THUMP_FALL:
+		pivot.land((impact - THUMP_FALL) / 6.0)
+	landed.emit(impact)
+
+## Lift Pip onto a low kerb he is running into. It must fit under what is
+## overhead, lead onto walkable ground no more than step_height up, and not be
+## a creature.
+func _step_up(delta: float) -> void:
+	var run := Vector3(velocity.x, 0.0, velocity.z) * delta
+	if step_height <= 0.0 or not is_on_floor() or velocity.y > 0.0 or run.length() < 0.004:
+		return
+	var here := global_transform
+	var ahead := run.normalized() * maxf(run.length(), 0.03)
+	var bump := KinematicCollision3D.new()
+	if not test_move(here, ahead, bump) or bump.get_angle() <= floor_max_angle or _is_creature(bump.get_collider()):
+		return
+	# The top just past the edge must itself be low enough, or a taller wall
+	# gets climbed in two hops off its corner.
+	var beyond := bump.get_position() + run.normalized() * 0.03
+	beyond.y = here.origin.y
+	var probe := PhysicsRayQueryParameters3D.create(beyond + Vector3.UP * BODY_HEIGHT * 0.5, beyond + Vector3.DOWN * 0.1, 1, [get_rid()])
+	var top := get_world_3d().direct_space_state.intersect_ray(probe)
+	if not top.is_empty() and top.position.y - here.origin.y > step_height + 0.005:
+		return
+	var lift := Vector3.UP * (step_height + 0.02)
+	if test_move(here, lift):
+		return  # no headroom
+	var raised := here.translated(lift)
+	for reach in [run.length(), 0.07, 0.11, 0.16]:
+		var forward: Vector3 = run.normalized() * reach
+		if test_move(raised, forward):
+			return  # still in the way at full height: a wall
+		var over := raised.translated(forward)
+		var floor_hit := KinematicCollision3D.new()
+		if not test_move(over, -lift - Vector3.UP * 0.03, floor_hit):
+			continue
+		var landing := over.origin + floor_hit.get_travel()
+		var rise := landing.y - here.origin.y
+		if floor_hit.get_angle() > floor_max_angle or rise < 0.01 or _is_creature(floor_hit.get_collider()):
+			continue  # only the edge so far: look a little further in
+		if rise <= step_height + 0.005:
+			global_position = landing
+			_step_ease = minf(step_height, _step_ease + rise)
+		return
+
+func _is_creature(thing: Object) -> bool:
+	return thing is Node and (thing as Node).is_in_group(&"creatures")
 
 func _animate(delta: float) -> void:
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
@@ -290,6 +428,8 @@ func _animate(delta: float) -> void:
 	visual.rotation.z = _lean.x
 	visual.scale = _base_scale() * Vector3(1.0, 1.0 - _squash * 0.10, 1.0)  # scale-ok: landing squash
 	visual.set_locomotion(pace, is_on_floor() or _coyote > 0.05)
+	_step_ease = move_toward(_step_ease, 0.0, delta * 1.8)
+	visual.position.y = -_step_ease  # the model glides up what the body hopped
 	if is_on_floor() and pace > 0.4 and not staff.busy():
 		_stride += pace * delta
 		if _stride > (0.95 if sprinting else 0.72):
