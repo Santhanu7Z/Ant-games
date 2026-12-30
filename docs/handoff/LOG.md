@@ -89,3 +89,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 17:46 **astra** took mission-designer
 - 2026-12-30 17:46 **astra** took environment-artist
 - 2026-12-30 17:46 **astra** took cinematic-director
+- 2026-12-30 18:02 **astra** took character-artist
