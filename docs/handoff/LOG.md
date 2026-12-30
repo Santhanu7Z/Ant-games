@@ -81,3 +81,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 13:24 **claude** took lead
 - 2026-12-30 14:20 **claude** released lead: Version 10: crash cause fixed (too many graphics allocations). Next: read the speed lines in the owner's report.
 - 2026-12-30 14:26 **claude** took lead
+- 2026-12-30 14:32 **claude** released lead: Version 11: DirectX 12 automatically on old AMD Vulkan drivers, first picture in steps. Next: read the owner's report.
