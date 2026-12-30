@@ -51,7 +51,10 @@ var _litter: Litter
 var _said_count := 4
 var _skid := 0.0
 var _turbos := 0
-var _blobs: Dictionary = {}   # trap id -> its gum on the ground
+const Tools = preload("res://src/vehicles/race_traps.gd")
+const Forage = preload("res://src/vehicles/forage_view.gd")
+var _forage: Forage
+var _warning := ""
 
 static func point(distance: float, lane: float = 0.0) -> Vector3:
 	return Course.point(distance, lane)
@@ -81,8 +84,12 @@ func start(design: Dictionary) -> void:
 	if pigeon_due:
 		Pigeon.fetch()
 	sim.ambush.struck.connect(_on_pigeon)
-	sim.traps.dropped.connect(_on_trap)
-	sim.traps.sprung.connect(_on_sprung)
+	_forage = Forage.new()
+	add_child(_forage)
+	_warning = ""
+	sim.traps.fired.connect(_on_fire)
+	sim.traps.impact.connect(_on_impact)
+	sim.traps.found.connect(_on_found)
 	stats = Build.stats(design)
 	active = true
 	countdown = COUNT
@@ -145,11 +152,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if (event is InputEventKey and event.physical_keycode == KEY_SPACE) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_X):
 		toggle_sail()
 	if (event is InputEventKey and event.physical_keycode == KEY_F) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B):
-		sabotage()
+		sabotage(Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER))
 
-## Leave a wad of gum behind for whoever is following.
-func sabotage() -> bool:
-	return active and countdown <= 0.0 and not sim.ambush.holds_pip and sim.traps.drop(0, sim.bodies[0])
+func sabotage(rear := false) -> bool:
+	if not active or countdown > 0 or not sim.traps.use(sim, 0, rear):
+		return false
+	_forage.show_course(sim)
+	return true
 
 ## Drop or raise Pip's sail. Does nothing on a cart without one.
 func toggle_sail() -> void:
@@ -209,6 +218,11 @@ func _show(dt: float, snap: bool = false) -> void:
 			for bit in body.stats.bits:
 				cart.visual().set_loose(bit.key, body.looseness(bit.key))
 		_dust.follow(i, cart.global_transform, way, body)
+	_forage.show_course(sim)
+	var alert := sim.traps.warning(sim.bodies[0], 0)
+	if alert != "" and alert != _warning:
+		Audio.sfx(&"horn", drivers[0].global_position, -4.0, 1.35)
+	_warning = alert
 	_litter.move(dt, sim)
 	if is_instance_valid(_pigeon):
 		_bird()
@@ -281,21 +295,28 @@ func _on_pigeon(victim: int) -> void:
 	_pigeon.stage_lane = sim.bodies[0].lane
 	add_child(_pigeon)
 
-func _on_trap(id: int, who: int, distance: float, lane: float) -> void:
-	var blob := Kit.part("track_gum")
-	add_child(blob)
-	blob.position = Course.point(distance, lane)
-	_blobs[id] = blob
+func _on_found(who: int, kind: int) -> void:
 	if who == 0:
-		_say("Gum dropped, %d left" % sim.traps.left(0))
+		Audio.sfx(&"pickup", drivers[0].global_position)
+		_say(Tools.NAMES[kind])
 
-func _on_sprung(id: int, who: int) -> void:
-	if _blobs.has(id):
-		_blobs[id].queue_free()
-		_blobs.erase(id)
+func _on_fire(h: Dictionary) -> void:
+	var at := drivers[h.owner].global_position
+	Audio.sfx(&"boost" if h.kind == Tools.NECTAR else &"staff_swing", at)
+	if h.kind == Tools.NECTAR:
+		_dust.burst(at, 0.9, Color("#ffb929"))
+	if h.owner == 0:
+		_say(Tools.NAMES[h.kind] + (" away!" if h.kind != Tools.NECTAR else " surge!"))
+
+func _on_impact(kind: int, who: int, d: float, lane: float) -> void:
+	var at := Course.point(d, lane)
+	if who >= 0:
+		at = drivers[who].global_position
+	Audio.sfx(&"sticky" if kind in [Tools.GUM, Tools.POLLEN] else &"clash", at)
+	if kind != Tools.SAP or who < 0:
+		_dust.scatter(at, kind, Course.tangent(d))
 	if who == 0:
-		Audio.sfx(&"sticky", drivers[0].global_position)
-		_say("Gum on the wheels")
+		_say(Tools.NAMES[kind] + " hit!")
 
 func _on_spill(who: int) -> void:
 	_dust.burst(drivers[who].global_position, 1.0)
@@ -318,9 +339,9 @@ func reset() -> void:
 	finish_times.clear()
 	_dust.clear()
 	_litter.clear()
-	for blob in _blobs.values():
-		blob.queue_free()
-	_blobs.clear()
+	if is_instance_valid(_forage):
+		_forage.queue_free()
+	_forage = null
 	if is_instance_valid(_pigeon):
 		_pigeon.queue_free()
 	_pigeon = null
@@ -349,7 +370,7 @@ func get_telemetry() -> Dictionary:
 		"countdown": countdown, "message": message if message_timer > 0.0 else "", "off_track": me.surface == Course.Surface.MOSS,
 		"order": order.map(func(i): return sim.bodies[i].rider),
 		"durability": me.condition(), "sail": -1 if me.stats.sails.is_empty() else int(me.sail_up), "wind": me.wind, "surface": Course.SURFACE_NAMES[me.surface],
-		"boost": me.boost, "drifting": me.drifting, "gum_left": sim.traps.left(0), "tilt": me.tilt, "lost": lost_parts.duplicate(),
+		"boost": me.boost, "drifting": me.drifting, "item": me.item, "warning": _warning, "haze": me.haze, "ready": maxf(0, me.ready_at - sim.elapsed), "armor": me.armor, "tilt": me.tilt, "lost": lost_parts.duplicate(),
 	}
 
 func status_text() -> String:

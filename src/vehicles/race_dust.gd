@@ -93,7 +93,29 @@ func follow(who: int, at: Transform3D, way: Vector3, body) -> void:
 	p.scale_amount_min = size * 0.6
 	p.scale_amount_max = size * 1.3
 
-func burst(at: Vector3, strength: float) -> void:
+const Tools = preload("res://src/vehicles/race_traps.gd")
+
+func scatter(at: Vector3, kind: int, ahead: Vector3) -> void:
+	var tint: Color = [Color.WHITE, Color("#ec7097"), Color("#ae833a"), Color("#ffe7a0"), Color("#ffcc40"), Color.WHITE, Color("#ffb347")][kind]
+	burst(at, 0.8, tint)
+	var p := _bursts[_next]
+	if kind == Tools.SAP:
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		p.emission_ring_axis = Vector3.UP
+		p.emission_ring_radius = 2.0
+		p.emission_ring_inner_radius = 1.6
+		p.emission_ring_height = 0.2
+		p.direction = -ahead
+		p.spread = 150.0
+	elif kind == Tools.GUM:
+		p.direction = -ahead
+		p.spread = 12.0
+	elif kind == Tools.STONE:
+		p.scale_amount_max = 0.14
+		p.scale_amount_min = 0.05
+		p.initial_velocity_max = 6.0
+
+func burst(at: Vector3, strength: float, tint: Color = TINTS[2]) -> void:
 	if _bursts.size() < 4:
 		var made := _cloud(18, 0.9)
 		made.one_shot = true
@@ -105,8 +127,11 @@ func burst(at: Vector3, strength: float) -> void:
 		_bursts.append(made)
 	_next = (_next + 1) % _bursts.size()
 	var p := _bursts[_next]
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.global_position = at + Vector3.UP * 0.25
-	p.color = Color(TINTS[2], 0.6)
+	p.direction = Vector3.UP
+	p.spread = 80.0
+	p.color = Color(tint, 0.78)
 	p.initial_velocity_min = 0.6
 	p.initial_velocity_max = 1.4 + strength * 2.0
 	p.scale_amount_min = 0.25

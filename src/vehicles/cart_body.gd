@@ -57,6 +57,13 @@ var roll := 0.0              # + leans to the outside
 var pitch := 0.0             # + nose up
 var dive := 0.0              # -1 braking .. +1 accelerating, smoothed
 var damage := 0.0            # points taken off toughness
+const Items = preload("res://src/vehicles/race_traps.gd")
+var item := Items.GUM
+var site := 0
+var refills := {}
+var ready_at := 0.0
+var armor := 0.0
+var haze := 0.0
 var boost := 0.0
 var gum := 0.0
 var snagged := 0.0           # someone's burr has hold of it
@@ -162,6 +169,8 @@ func tip_limit() -> float:
 	return stats.tip_out + HIKE
 
 func step(dt: float, steering: float, brake: float, throttle: float) -> void:
+	armor = maxf(0, armor - dt)
+	haze = maxf(0, haze - dt)
 	jolt = 0.0
 	if _pending != "":
 		_shake -= dt
@@ -279,7 +288,34 @@ func steer_for_bend() -> float:
 	var bend := Course.curvature(distance)
 	return -bend * speed / maxf(0.25, 1.0 + bend * lane) / maxf(0.1, _swing(grip_limit()))
 
+func sabotaged(kind: int, side: float) -> void:
+	var kick: float = clampf(1.0 / mass, 0.45, 1.25) / Course.GRIP[surface]
+	match kind:
+		Items.GUM:
+			speed *= 0.55
+			gum = 0.9
+		Items.BURR:
+			spin += side * 2.4
+			if speed >= 15.0:
+				hurt(4.5, Vector3(-side, 0, -0.4))
+			speed *= 0.7
+			spilled = 0.32
+		Items.STONE:
+			slip += side * 5.8 * kick
+			snagged = 0.38
+			speed *= 0.79
+		Items.POLLEN:
+			haze = 0.9
+			speed *= 0.78
+			slip += (wind.y + side * 2.0) * kick
+		Items.SAP:
+			slip += side * 5.4 * kick
+			spin += side * 0.85
+			speed *= 0.68
+	jolt = maxf(jolt, 3.0 if kind == Items.POLLEN else 6.0)
+
 func _fall() -> void:
+	armor = 0.0
 	fallen = FALL_TIME
 	falls += 1
 	side_off = signf(lane)

@@ -1,5 +1,13 @@
 # vehicle-engineer
 
+## Astra · race forage · astra/race-sabotages from 7b7afd5
+
+- **Done** — [Six finds, draw bands and controls](../../RACE_SABOTAGE_DESIGN.md). One slot per racer, 19 parcels with independent four-second refills. F or B spends the find. Shift or LB drops a burr behind. Shared physics, rival tactics, warning HUD and pigeon lockout. The permanent gum gates still use the approved stretched wad.
+- **Tests** — Godot 4.3 headless ran 883 checks across 17 suites, including 91 sabotage checks. Zero failures and zero script errors. Dummy renderer logged 3,791 null mesh diagnostics. Starter won the guided replay in 185.81 s. Scale checked 292 models, zero problems and zero unlisted.
+- **Visuals** — Forward+ quality 2 lineup, parcel and active pollen / hoverfly captures via `tests/dev/forage_shots.gd` with `--fixed-fps 60`. Corrected the staged comb height. No obvious clipping at these angles. Local PNGs stay in build/forage.
+- **Cost and follow-up** — The matched yard parcel shot added 3 draw calls (1,741 to 1,744). The isolated 320 × 180 race profile with identical carts added 3 for visible effects, with stable warm buffers and textures. All six new meshes together added 969,468 buffer bytes and no texture bytes in a separate load probe. These are software Vulkan measurements. Verify frame times on hardware and playtest the warning windows with a controller.
+
+
 ## 29 December · Claude · Pigeon and vehicles round 4
 **Pigeon and Round 4 closed by the owner, 29 Dec 2026.** Not every item has a blind PASS: bottle cap and honeycomb passed in round 18; Onyx's cart, Ember's cart, the pigeon, the pencil and the maple key are approved by the owner; the race view is left as it is and has not passed. Every round below used a new `visual-judge` that saw no earlier scores. 8 on every criterion is a pass. "7/8" means as rendered / with the wider garden (hedges, fence, lawn, planters) set aside.
 
