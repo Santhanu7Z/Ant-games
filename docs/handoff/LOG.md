@@ -90,3 +90,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 17:46 **astra** took environment-artist
 - 2026-12-30 17:46 **astra** took cinematic-director
 - 2026-12-30 18:02 **astra** took character-artist
+- 2026-12-30 18:09 **astra** released character-artist: Lighting, clock and balance on astra/yard-lighting-review. Godot 4.3 checks passed. Independent visual review remains before integration.
