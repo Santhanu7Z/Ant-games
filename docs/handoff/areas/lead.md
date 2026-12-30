@@ -1,5 +1,14 @@
 # Lead
 
+## 30 December · Claude · Version 7 closed by itself while loading on the owner's laptop
+**LIKELY CAUSE, not proven** — Ryzen 5 with 0.5 GB shared graphics. The rehearsal of the whole film and race at once took the game to 5.0 GB here, against 3.8 GB for version 6, which ran on that laptop. No log from the laptop yet.
+**DONE** — Peak with Auto on built-in graphics now 3.2 GB (software renderer, so only the comparison counts).
+- Built-in graphics rehearse only the first picture; cards with their own memory still rehearse everything (`--rehearse` forces it). The price on built-in graphics: short stops at some film cuts and at the first race start, as in version 6.
+- If a start ends in the rehearsal, the next one leaves it out. `src/report.gd` writes `AntGames-report.txt` beside the game with every step and the memory: ask for that file first when a start fails.
+- The oak's bark is solid only below 200 cm and the road's collision uses every second point: about 550 MB less, nothing visible.
+
+**NEXT STEP** — Does version 8 open on the owner's laptop? If not, read the report file.
+
 ## 30 December · Claude · Freezes at New Game and at the race, and lag on a strong laptop
 **CAUSE** — New Game built the garden in one block (14 to 25 s here, no pictures, so Windows said "Not Responding"), then the driver prepared every shader on the first drawn frame. The race has its own light and haze, and fading rivals are drawn another way: both were first prepared on the grid. Lag: many models had no useful detail levels (`tools/lods`), `lod_bias` overrides went up to 20, and Auto began High at four times the screen's pixels.
 **DONE**

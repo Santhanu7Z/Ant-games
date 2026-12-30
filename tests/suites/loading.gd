@@ -3,6 +3,7 @@ extends RefCounted
 ## no step holds the picture up for long.
 const World = preload("res://src/world.gd")
 const Loading = preload("res://src/ui/loading.gd")
+const Report = preload("res://src/report.gd")
 const Breath = preload("res://src/breath.gd")
 
 func run(t, tree: SceneTree) -> void:
@@ -11,6 +12,7 @@ func run(t, tree: SceneTree) -> void:
 	t.check(at_once.prepared, "without a loading screen the world is ready at once")
 	var plain := _tally(at_once)
 	at_once.free()
+	Report.folder = ProjectSettings.globalize_path("user://")
 	World.boot = "new"
 	Loading.enter(tree, "res://world.tscn")
 	var longest := 0
@@ -25,6 +27,15 @@ func run(t, tree: SceneTree) -> void:
 	t.check(Breath._open == 0, "every part that started building finished")
 	# Windows calls a program hung after five seconds.
 	t.check(longest < 2500, "no step holds the picture for long (%d ms)" % longest)
+	var written := FileAccess.get_file_as_string(Report.path())
+	t.check(written.contains(": garden") and written.strip_edges().ends_with(Report.DONE), "the report says how far the start came")
+	Report.start()
+	t.check(not Report.ended_in(Report.REHEARSAL), "a start that worked is rehearsed again")
+	Report.note(Report.REHEARSAL + " of the film")
+	Report.start()
+	t.check(Report.ended_in(Report.REHEARSAL), "a start that ended in the rehearsal is remembered")
+	DirAccess.remove_absolute(Report.path())
+	Report.folder = ""
 	var stepped := _tally(world)
 	t.check(plain == stepped, "built in steps, the garden and course are the same (%s, %s)" % [plain, stepped])
 	world.free()
