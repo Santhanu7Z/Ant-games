@@ -5,7 +5,10 @@ extends RefCounted
 const YARD_HALF := 390.0
 const HERO := Rect2(-38, -44, 76, 74)
 const TRAILS = [
-	[Vector2(0,20),Vector2(0,-37),3.4],
+	[Vector2(0,24),Vector2(0,-12),4.7],
+	[Vector2(0,-12),Vector2(0,-37),3.4],
+	[Vector2(-19,12),Vector2(14,12),2.8],
+	[Vector2(-6,-1),Vector2(12,0),3.2],
 	[Vector2(-18,-13),Vector2(16,-13),2.55],
 	[Vector2(-17,-26),Vector2(14,-26),2.35],
 	[Vector2(-14,-12),Vector2(-14,-26),1.7],
@@ -18,9 +21,9 @@ const TRAILS = [
 	[Vector2(0,-37),Vector2(-29,-99),2.0]
 ]
 ## The last trails are neutral rights of way and get paler gravel.
-const NEUTRAL_FROM := 8
+const NEUTRAL_FROM := 11
 const CLEARINGS = [
-	Vector3(0,-5,5.8), Vector3(8,-5,4.5), Vector3(0,1.5,3.8),
+	Vector3(0,-5,5.8), Vector3(8,-5,4.5), Vector3(0,4,6.2), Vector3(14,16,5.2), Vector3(-17,18,5.6),
 	Vector3(-9,-14,2.0), Vector3(11,-14,2.0), Vector3(-3,-26,2.4),
 	Vector3(-15,-26,2.4), Vector3(13,-26,2.4), Vector3(42,-15,3.0), Vector3(-7.2,-3.4,2.0), Vector3(46,-18,5.0), Vector3(33,-5,1.2),
 	# Mission spots: caps and Rue, matchstick, washers, bridge peg, Tansy, Mint, rival line-up.
@@ -63,7 +66,7 @@ static func load_distance(p: Vector2) -> float:
 	return sqrt(d) - LOAD_RADIUS
 
 ## Fallen leaves that lead the eye along the first path: model, x, z, scale.
-const BIG_LEAVES = [["leaf_dry_a", -2.9, 3.0, 0.95], ["leaf_dry_b", 2.5, 2.7, 0.8], ["leaf_dry_b", -1.9, -2.6, 0.6], ["leaf_dry_a", 1.6, -7.6, 0.7], ["leaf_dry_a", -2.3, 9.0, 0.9]]
+const BIG_LEAVES = [["leaf_dry_a", -5.9, 3.0, 0.95], ["leaf_dry_b", 6.5, 5.7, 0.8], ["leaf_dry_b", -5.9, -2.6, 0.6], ["leaf_dry_a", 3.3, -7.6, 0.7], ["leaf_dry_a", -5.3, 9.0, 0.9]]
 const Course = preload("res://src/vehicles/race_course.gd")
 ## The cross-country course runs through the outer meadow. Plants there keep
 ## this far from its centre line.
@@ -107,7 +110,7 @@ const POND_CENTER := Vector2(-25,-17)
 const POND_RADII := Vector2(5.4,7.2)
 ## Models that plants must not grow through: x, z, radius.
 const SOLIDS = [
-	Vector3(-11.6,-3.4,4.3), Vector3(7.0,4.6,2.0), Vector3(-7.4,10.2,2.0), Vector3(-6.0,5.6,1.5), Vector3(6.4,10.2,1.5),
+	Vector3(-11.6,-3.4,4.3), Vector3(14,15,2.0), Vector3(-19,18,2.0), Vector3(-16,20,1.5), Vector3(11,18.5,1.5),
 	Vector3(-39,10,9.0), Vector3(-25,-34.5,7.5), Vector3(29,-37,7.0),
 	Vector3(62,-2,9.0), Vector3(58,-34,9.0), Vector3(-60,16,9.0), Vector3(-72,-6,6.5), Vector3(-52,38,6.0), Vector3(8,-64,7.0), Vector3(-6,-80,5.0),
 	Vector3(-52,-56,5.0)

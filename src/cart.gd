@@ -1,6 +1,7 @@
 extends Node3D
 ## Handmade cart: models, cargo and towing. In a race the race controller moves
 ## it; otherwise it is a loaded wagon pulled on a rope by `target`.
+const Territory = preload("res://src/mission/territory.gd")
 const Build = preload("res://src/build_design.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Visual = preload("res://src/vehicles/cart_visual.gd")
@@ -15,6 +16,7 @@ const BED := 0.87             # top of the slats, above the ground
 var target: Node3D
 var follow_enabled: bool = true
 var racing: bool = false
+var driving := false
 var design: Dictionary = Build.defaults()
 var livery: Variant = null
 var _visual: Visual
@@ -55,7 +57,7 @@ func _ready() -> void:
 		_add_cargo_mesh(_cargo_kinds[i], i)
 
 func _physics_process(delta: float) -> void:
-	if racing:
+	if racing or driving:
 		return
 	if follow_enabled and is_instance_valid(target):
 		if global_position.distance_to(_tow_position) > 0.6:
@@ -173,11 +175,29 @@ func _slide(motion: Vector3) -> void:
 		if pass_index == 0:
 			# A square hit has no tangent. Let the rope choose a side of
 			# the post, keeping a small sideways creep even dead centre.
-			if motion.length() < remaining.length() * 0.25 and is_instance_valid(target):
+			if motion.length() < remaining.length() * 0.25 and not driving and is_instance_valid(target):
 				var tangent := normal.cross(Vector3.UP)
 				var side := tangent.dot(target.global_position - global_position)
 				motion = tangent * remaining.length() * (0.25 if side >= 0 else -0.25)
 			_speed *= lerpf(0.85, 1.0, absf(normal.dot(global_basis.x)))
+
+## Yard driving uses the same swept bed, suspension and wheel travel as towing.
+func drive(dt: float, axis: Vector2) -> void:
+	var before := global_position
+	var old_speed := _speed
+	var limit := 15.0 if axis.y < 0.0 else 6.0
+	var braking := axis.y * _speed > 0.0
+	_speed = move_toward(_speed, -axis.y * limit, (28.0 if braking else 14.0) * dt)
+	_steer = move_toward(_steer, axis.x, 6.0 * dt)
+	var turn := -_steer * clampf(_speed / 3.0, -1.0, 1.0) * 2.0
+	rotate_y(turn * dt)
+	var forward := -global_basis.z
+	_slide(forward * _speed * dt)
+	_follow_ground(forward, dt)
+	if not Territory.walkable(global_position) or absf(global_position.y - before.y) > 0.45:
+		global_position = before
+		_speed = 0.0
+	_ride(turn, (_speed - old_speed) / maxf(dt, 0.001), dt)
 
 func _target_speed(direction: Vector3) -> float:
 	if target is CharacterBody3D:

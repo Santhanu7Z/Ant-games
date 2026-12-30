@@ -83,9 +83,20 @@ func _play_mission() -> void:
 	world.cycle_slot(1)
 	check(world.design != prior,"swap wheels with collected materials")
 	check(world.commit_build(),"assembled cart")
+	check(world.race._track._prizes.is_empty() and world.race._forage == null, "no race items in the yard")
+	world.trolley.position = world.HOME
+	world.pip.position = world.HOME + Vector3.RIGHT * 2
+	world._interact()
+	check(world.state == "drive" and world.ride.camera.current and not world.pip.visible, "interact mounts the built cart in exploration")
+	for i in range(60):
+		world.trolley.drive(1.0/60.0, Vector2.UP)
+	check(world.trolley.position.z < world.HOME.z - 5 and not world.race.active, "drive through the open supply lane without starting a race")
+	check(world.ride.dismount() and world.pip.visible and world.pip.camera.current and world.trolley.follow_enabled, "dismount restores walking and towing")
 	check(world.start_race(),"race entered")
+	check(not world.race._track._prizes.is_empty() and world.race._forage != null, "race items appear at the start")
 	check(world.race.drivers.size() == 5,"four distinct rival racers")
 	world.race.reset()
+	check(world.race._track._prizes.is_empty() and world.race._forage == null, "race items clear at reset")
 	world.end_race(2,41.5)
 	_hush(world)
 	check(world.campaign.land == 1 and not world.quest.built and world.campaign.flags.rebuild == "due","the first loss leaves one plot and a cart to rebuild")

@@ -53,6 +53,8 @@ func on_key(key: int) -> void:
 		world.workshop.on_key(key)
 	elif key == KEY_ESCAPE:
 		set_paused(true)
+	elif world.state == "drive" and key == KEY_E:
+		world.ride.dismount()
 	elif world.state == "explore" and key == KEY_E:
 		world._interact()
 	elif world.state == "explore" and key == KEY_R:

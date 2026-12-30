@@ -76,6 +76,7 @@ func _ready() -> void:
 func start(design: Dictionary) -> void:
 	if active:
 		return
+	_track.start()
 	sim = Sim.new(design, true, absent)
 	sim.set_laps(laps)
 	sim.clash.connect(_on_clash)
@@ -343,6 +344,7 @@ func reset() -> void:
 	_dust.clear()
 	_litter.clear()
 	if is_instance_valid(_forage):
+		_forage.hide()
 		_forage.queue_free()
 	_forage = null
 	if is_instance_valid(_pigeon):

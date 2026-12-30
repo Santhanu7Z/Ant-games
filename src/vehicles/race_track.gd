@@ -20,6 +20,11 @@ func _ready() -> void:
 	await _lay_earth()
 	_decor = Decor.new()
 	add_child(_decor)
+	Breath.end()
+
+func start() -> void:
+	if not _prizes.is_empty():
+		return
 	for gate in range(1, Course.GATES + 1):
 		var gum := Course.gate_is_gum(gate)
 		var prize := Kit.part("track_gum" if gum else "part_honey")
@@ -27,7 +32,6 @@ func _ready() -> void:
 		prize.position = Course.point(Course.gate_distance(gate), Course.gate_lane(gate))
 		prize.rotation.y = gate * 1.9
 		_prizes[gate] = prize
-	Breath.end()
 
 ## Meshes over the whole width, on a bank down to the yard's own ground.
 func _lay_earth() -> void:
@@ -125,6 +129,8 @@ func live(dt: float, sim) -> void:
 		prize.scale = Vector3(swell * (1.0 - wobble), swell * (1.0 + wobble), swell * (1.0 - wobble))   # scale-ok: a drop swelling
 
 func rest() -> void:
-	for gate in _prizes:
-		_prizes[gate].visible = true
-		_prizes[gate].scale = Vector3.ONE
+	for prize in _prizes.values():
+		prize.hide()
+		prize.queue_free()
+	_prizes.clear()
+	_away.clear()

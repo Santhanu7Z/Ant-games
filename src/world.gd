@@ -72,6 +72,7 @@ var prepared: bool = false
 var last_legal_position: Vector3 = HOME
 
 var workshop := Workshop.new()
+var ride := preload("res://src/mission/yard_drive.gd").new()
 var race_day := RaceDay.new()
 var guide := Guide.new()
 var mishaps := Mishaps.new()
@@ -119,7 +120,7 @@ func _ready() -> void:
 	trolley = Cart.new()
 	trolley.follow_enabled = false
 	add_child(trolley)
-	trolley.position = Vector3(4.0, 0, -3.6)
+	trolley.position = _on_ground(HOME + Vector3.BACK * 7.0 if quest.started and quest.hitched else Vector3(8, 0, 1.5))
 	props = Props.new()
 	add_child(props)
 	props.setup(ground, yard.get("workshop") != true)
@@ -143,7 +144,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	story.setup(self)
-	for part in [workshop, race_day, guide, mishaps, menus, gamepad, evening]:
+	for part in [ride, workshop, race_day, guide, mishaps, menus, gamepad, evening]:
 		add_child(part)
 		part.setup(self)
 	if Breath.due():
@@ -247,7 +248,7 @@ func _set_hud_visible(value: bool) -> void:
 	hud.visible = value
 
 func _refresh_hud() -> void:
-	hud.explore.visible = state == "explore" and not get_tree().paused and not story.talking() and not hud.result.visible
+	hud.explore.visible = state in ["explore", "drive"] and not get_tree().paused and not story.talking() and not hud.result.visible
 	show_cargo()
 
 func show_cargo() -> void:
@@ -374,6 +375,8 @@ func _interact() -> void:
 				collect(entry.node)
 		"person":
 			story.begin(story.scene_for(entry.id), entry.id)
+		"drive":
+			ride.mount()
 		"trolley":
 			toggle_trolley()
 		"bench":
