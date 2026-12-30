@@ -170,6 +170,9 @@ func _activate(index: int) -> void:
 	_refresh()
 
 func open() -> void:
+	if campaign != null:
+		var minutes := floori(campaign.hour * 60.0)
+		paper.get_node("Heading").text = "Paused    ·    %02d:%02d" % [minutes / 60, minutes % 60]
 	selected = 0
 	if on_menu:
 		# Centred whatever the window's shape.
