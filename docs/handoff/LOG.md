@@ -70,3 +70,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 07:02 **claude** released lead: Merged race sabotages and the nest view; build 6. Next: owner's playtest
 - 2026-12-30 08:40 **claude** took lead
 - 2026-12-30 10:21 **claude** released lead: Freezes at New Game and race fixed, detail levels remade; next: owner's frame rate on version 7
+- 2026-12-30 11:34 **claude** took lead
