@@ -144,4 +144,4 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	look_at(at + _focus, Vector3.UP + out * clampf(body.roll * 0.5, -0.12, 0.12))
 	h_offset = sin(_clock * 53.0) * _shake * 0.12
 	v_offset = sin(_clock * 71.0) * _shake * 0.12
-	fov = lerpf(fov, 58.0 + 11.0 * _pace + (7.0 if body.boost > 0.0 else 0.0), 1.0 - exp(-dt * 4.0))
+	fov = lerpf(fov, 58.0 + 11.0 * _pace + (4.0 if body.armor > 0 else 0.0) + (7.0 if body.boost > 0.0 else 0.0), 1.0 - exp(-dt * 4.0))

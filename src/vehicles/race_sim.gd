@@ -79,6 +79,11 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			_roll_out(body, dt)
 			continue
 		var before := body.distance
+		var into := fposmod(before, Course.LENGTH)
+		while body.site < traps.caches.size() and traps.caches[body.site].x < into - 1.3:
+			body.site += 1
+		if body.site == traps.caches.size():
+			body.site = 0
 		if i == ambush.victim and ambush.taken(self):
 			body.speed = 0.0
 			continue
@@ -89,7 +94,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		else:
 			var lead := body.distance - bodies[0].distance
 			var effort := ambush.effort(self, i)
-			drivers[i].think(bodies, i, elapsed, laps, open, (1.0 - clampf(lead / BAND_GAP, -1.0, 1.0) * BAND) * effort)
+			drivers[i].think(bodies, i, elapsed, laps, open, (1.0 - clampf(lead / BAND_GAP, -1.0, 1.0) * BAND) * effort, traps if ambush.at < 0 else null)
 			body.step(dt, drivers[i].steering, 1.0 if effort <= 0.0 else drivers[i].brake, drivers[i].throttle if effort > 0.0 else 0.0)
 		ambush.chase(self, i, dt)
 		ambush.hold(self, i)
@@ -102,7 +107,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		if body.falls > falls:
 			fell.emit(i)
 		_collect_gates(i, before, crossings)
-		traps.cross(i, body, before)
+
 		pre_contact[i] = body.distance
 		if body.distance >= goal:
 			body.finished_at = elapsed - dt + dt * (goal - before) / maxf(0.001, body.distance - before)
@@ -118,8 +123,8 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			_collect_gates(i, pre_contact[i], crossings)
 	_apply_gates(crossings)
 	debris.step(dt, bodies)
-	traps.step(dt, self)
 	ambush.step(self)
+	traps.step(dt, self)
 	# Contact correction can push a cart over the line at the end of the tick.
 	# Record it now, before the next step interpolates from beyond the goal.
 	for body in bodies:
@@ -171,6 +176,12 @@ func _contacts(dt: float) -> void:
 			if deep <= 0.0 or wide <= 0.0:
 				continue
 			var share := b.mass / (a.mass + b.mass)
+			if (a.armor > 0) != (b.armor > 0):
+				share = 0.0 if a.armor > 0 else 1.0
+				var victim := b if a.armor > 0 else a
+				var sign_out := 1.0 if across >= 0 else -1.0
+				victim.slip = sign_out * (7.0 if a.armor > 0 else -7.0)
+				victim.jolt = maxf(victim.jolt, 4.0)
 			var force := 0.0
 			if wide < deep * 0.9:
 				var side := 1.0 if across >= 0.0 else -1.0
@@ -211,6 +222,8 @@ func _contacts(dt: float) -> void:
 ## One cart takes a hit from another; way points at the other. A lance or a
 ## burr on the other's nose makes it worse, but only if it is pointing here.
 func _knock(body: Body, by: Body, way: Vector3, points: float) -> void:
+	if body.armor > 0:
+		return
 	var aimed := way.z > 0.0 and absf(by.lane - body.lane) < 1.0
 	if aimed:
 		points *= 1.0 + float(by.stats.ram) * 1.2

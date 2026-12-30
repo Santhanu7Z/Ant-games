@@ -29,22 +29,21 @@ func _sabotage(t) -> void:
 	var rival = sim.bodies[1]
 	pip.distance = 30.0
 	pip.lane = 0.0
-	t.check(sim.traps.drop(0, pip), "Pip can drop gum")
+	t.check(sim.traps.use(sim, 0), "Pip can drop gum")
 	var trap: Dictionary = sim.traps.down[0]
 	trap.age = 1.0
 	rival.lane = trap.lane
 	rival.speed = 8.0
 	rival.distance = trap.distance + 0.1
-	sim.traps.cross(1, rival, trap.distance - 0.1)
+	sim.traps.step(DT, sim)
 	t.check(rival.speed < 5.0 and rival.gum > 0.0 and sim.traps.down.is_empty(), "a rival is caught by Pip's gum, once")
-	t.check(sim.traps.drop(0, pip) and not sim.traps.drop(0, pip) and sim.traps.left(0) == 0, "gum runs out")
+	t.check(not sim.traps.use(sim, 0) and pip.item == Traps.EMPTY, "gum runs out")
 	sim.elapsed = 20.0
 	rival.distance = 40.0
 	pip.distance = 36.0
 	pip.lane = rival.lane
-	var before: int = sim.traps.left(1)
 	sim.traps.step(DT, sim)
-	t.check(sim.traps.left(1) == before - 1, "a rival drops gum on Pip when he follows close")
+	t.check(rival.item == Traps.EMPTY, "a rival drops gum on Pip when he follows close")
 
 func _lead_to_finish(sim) -> void:
 	sim.bodies[0].distance = sim.goal - 13.0

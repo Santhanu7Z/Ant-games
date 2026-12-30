@@ -6,6 +6,11 @@ const Colonies = preload("res://src/mission/colonies.gd")
 const Places = preload("res://src/mission/places.gd")
 const ROLE_COLONY := {"pip": "leafcutter", "onyx": "carpenter", "ember": "fire", "mint": "trapjaw", "vale": "weaver"}
 
+const Tools = preload("res://src/vehicles/race_traps.gd")
+var held: Label
+var warning: Label
+var icon := 0
+var haze := 0.0
 var place: Label
 var suffix: Label
 var detail: Label
@@ -27,6 +32,11 @@ func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	Look.picture(self, "tag_s", 330).position = Vector2(-40, 12)
+	held = Look.label(self, Look.sans(true), 20, Look.CREAM, true)
+	held.position = Vector2(1048, 43)
+	warning = Look.label(self, Look.serif(800), 30, Look.GOLD, true)
+	Look.put(warning, 320, 68, 640, 48)
+	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	place = Look.label(self, Look.serif(800), 66, Look.CREAM, true)
 	place.position = Vector2(34, 23)
 	suffix = Look.label(self, Look.serif(), 32, Look.GOLD, true)
@@ -78,6 +88,12 @@ func _ready() -> void:
 
 func update(race: Node, delta: float) -> void:
 	var data: Dictionary = race.get_telemetry() if race.has_method("get_telemetry") else _own_reading(race)
+	icon = data.get("item", 0)
+	haze = data.get("haze", 0.0)
+	warning.text = data.get("warning", "")
+	var prompt := "F / B" if data.get("ready", 0) <= 0 else "%.1fs" % data.ready
+	held.text = Tools.NAMES[icon] + "   " + prompt if icon else ("Armored" if data.get("armor", 0) > 0 else "Find a parcel")
+	queue_redraw()
 	var position: int = int(data.get("place", 0))
 	place.visible = position > 0
 	suffix.visible = position > 0
@@ -157,3 +173,38 @@ func start() -> void:
 	patch.modulate.a = 0.0
 	message.modulate.a = 0.0
 	show()
+
+func _draw() -> void:
+	if haze > 0.0:
+		for i in 16:
+			var w := size.x * 0.009
+			var color := Color(1.0, 0.73, 0.18, haze * 0.38 * (1.0 - i / 16.0))
+			for x in [i*w, size.x-(i+1)*w]:
+				draw_rect(Rect2(x, 0, w, size.y), color)
+	var at := Vector2(1015, 57)
+	draw_rect(Rect2(1015, 29, 224, 56), Color("#392418e6"))
+	draw_circle(at, 28, Color("#392418"))
+	draw_arc(at, 23, 0, TAU, 36, Look.GOLD, 2, true)
+	var ink: Color = [Color("#89b847"), Color("#ff87ad"), Color("#db9a46"), Color("#98bbcf"), Look.CREAM, Look.GOLD, Color("#f94542")][icon]
+	match icon:
+		Tools.POLLEN, Tools.BURR:
+			for n in 10:
+				var ray := Vector2.RIGHT.rotated(n * TAU / 10)
+				draw_line(at, at + ray * 17, ink, 2, true)
+				if icon == Tools.POLLEN:
+					draw_circle(at + ray * 14, 3, ink)
+			draw_circle(at, 10 if icon == Tools.BURR else 5, ink)
+		Tools.NECTAR, Tools.STONE:
+			var points := PackedVector2Array()
+			for n in 6:
+				points.append(at + Vector2.UP.rotated(n * TAU / 6) * (15 if icon == Tools.NECTAR or n%2 else 10))
+			draw_colored_polygon(points, ink)
+			if icon == Tools.NECTAR:
+				draw_circle(at, 7, Color("#95441f"))
+		_:
+			draw_circle(at, 13, ink)
+			draw_circle(at - Vector2(4,4), 4, Look.CREAM)
+			if icon == Tools.GUM:
+				draw_circle(at + Vector2(10,6), 7, ink)
+			else:
+				draw_line(at + Vector2(0,-9), at + Vector2(9,-17), Color("#b9ed65"), 4, true)

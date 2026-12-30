@@ -31,7 +31,7 @@ Anyone may add a suite for their own area in `tests/suites/`.
 - **Saves** (`src/saves.gd`): the running save plus one taken at the grid before each of the last five races. `World.load_path` is the one chosen.
 - **Laps**: `Race.laps` is set before `start`; 1 for the first race, `Race.LAPS` (now also 1, until the owner decides) after.
 - **Trolley**: `World.toggle_trolley()` (R, left shoulder). Saved as `mission.hitched` and `mission.parked`. Collecting and racing need the trolley hitched or in reach.
-- **Sabotage**: two gum wads per racer (`src/vehicles/race_traps.gd`); F or B button for Pip. **Pigeon**: `src/vehicles/race_ambush.gd` (rules; it always eats Onyx, who stays dead: flag `onyx_dead`, absent from the yard and `Race.absent`) and `race_pigeon.gd` (`assets/models/vehicles/pigeon.glb`, built by `tools/assets/vehicles/pigeon.py`; not judged).
+- **Sabotage**: one forage slot per racer, opening gum and six finds (see RACE_SABOTAGE_DESIGN.md) (`src/vehicles/race_traps.gd`); F or B button for Pip. **Pigeon**: `src/vehicles/race_ambush.gd` (rules; it always eats Onyx, who stays dead: flag `onyx_dead`, absent from the yard and `Race.absent`) and `race_pigeon.gd` (`assets/models/vehicles/pigeon.glb`, built by `tools/assets/vehicles/pigeon.py`; not judged).
 - **Audio** (`src/audio/audio.gd`, static): `music`, `stop_music`, `current_music`, `ambience`, `sfx`, `loop_on(node, id)`, `voice(id)`, `stop_voice`, `set_bus_volume(bus, 0..1)`, `get_bus_volume(bus)`. Buses: Master, Music, Ambience, SFX, Voice; music ducks under Voice. Saving volumes is the caller's job. `explore` follows `victory` and `defeat` by itself.
 
 ## Backyard and course coordinates (DIRECTION 17, 18, 25, 26)
