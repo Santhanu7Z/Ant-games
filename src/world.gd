@@ -324,6 +324,8 @@ func _set_hour() -> void:
 	var sky = yard.parts.get("atmosphere")
 	if sky != null and sky.has_method("set_hour"):
 		sky.set_hour(campaign.hour)
+		if state == "race" and is_instance_valid(race.camera):
+			race_day.sync_lighting(sky.environment, race.camera.environment)
 
 func _start_explore() -> void:
 	_set_hour()

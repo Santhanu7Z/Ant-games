@@ -66,6 +66,16 @@ func _integration(t, tree) -> void:
 	var board = world.board
 	board.start(true)
 	t.check(world.state == "race" and world.race.drivers.size() == 2 and world.race.drivers[1].rider_mount().get_node("Rider").role == "moss" and not world.race.pigeon_due, "friendly carts use the invited rider without the cutscene")
+	await tree.process_frame
+	var lens = world.race.camera.environment
+	if lens != null:
+		var air = world.yard.parts.atmosphere
+		c.hour = 0.0
+		world._set_hour()
+		var moon: float = lens.ambient_light_energy
+		c.hour = 12.0
+		world._set_hour()
+		t.check(lens.ambient_light_energy > moon and lens.adjustment_saturation == air.environment.adjustment_saturation and lens.fog_density < air.environment.fog_density, "race daylight follows the yard without losing track visibility")
 	var driver = world.race.sim.drivers[1]
 	var base: float = driver.style.pace
 	world.hud.pause._level(-1)
