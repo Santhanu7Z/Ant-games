@@ -51,8 +51,29 @@ const TRAIL_LOADS := [
 ]
 const TRACK_EDGE := Vector2(33.5, -11)
 
+# Index nearby loads once. Scatter and relief query this for every sample.
+static var _find_cells := {}
+
+static func find_distance(p: Vector2) -> float:
+	if _find_cells.is_empty():
+		for item in preload("res://src/mission/places.gd").PARTS:
+			var at := Vector2(item.at.x, item.at.z)
+			var cell := Vector2i((at / 8.0).floor())
+			for x in range(-1, 2):
+				for y in range(-1, 2):
+					var key := cell + Vector2i(x, y)
+					if not _find_cells.has(key):
+						_find_cells[key] = []
+					_find_cells[key].append(at)
+	var nearest := INF
+	var key := Vector2i((p / 8.0).floor())
+	if _find_cells.has(key):
+		for at: Vector2 in _find_cells[key]:
+			nearest = minf(nearest, at.distance_squared_to(p))
+	return sqrt(nearest) - 3.0
+
 static func plant_clear(p: Vector2) -> bool:
-	if p.distance_squared_to(TRACK_EDGE) < 2.25 or load_distance(p) <= 0.0:
+	if p.distance_squared_to(TRACK_EDGE) < 2.25 or load_distance(p) <= 0.0 or find_distance(p) <= 0.0:
 		return false
 	for spot: Vector2 in TRAIL_LOADS:
 		if p.distance_squared_to(spot) <= LOAD_RADIUS * LOAD_RADIUS:
@@ -148,7 +169,7 @@ static func wheel_distance(p: Vector2) -> float:
 	return nearest
 
 static func trail_distance(p: Vector2) -> float:
-	return minf(_original_trail_distance(p), load_distance(p))
+	return minf(_original_trail_distance(p), minf(load_distance(p), find_distance(p)))
 
 static func _original_trail_distance(p: Vector2) -> float:
 	## Signed distance to the nearest walkable route or clearing; negative inside.

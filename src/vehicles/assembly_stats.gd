@@ -226,11 +226,18 @@ static func stats(design: Dictionary, here: Array, mounts: Array, rider: String 
 	var spring: float = float(tie.spring) + float(base.flex) * 0.6
 	var strength: float = float(base.strength)
 	var bits: Array[Dictionary] = []
+	# A second pawl on the same shaft cannot double the reduction.
+	var clutch := 0.0
+	var cushion := 0.0
+	var bristles := 0.0
 	for p in here:
 		var at: Vector3 = p.transform.origin
 		drag += float(p.use.get("drag", 0.0))
 		steady += float(p.use.get("steady", 0.0)) * clampf((at.z - centre.z) * 0.6 + 0.2, -0.4, 1.3)
 		armour += float(p.use.get("armour", 0.0))
+		clutch = maxf(clutch, p.use.get("clutch", 0.0))
+		cushion = maxf(cushion, p.use.get("cushion", 0.0))
+		bristles = maxf(bristles, p.use.get("bristles", 0.0))
 		ram += float(p.use.get("ram", 0.0))
 		snag += float(p.use.get("snag", 0.0))
 		spring += float(p.use.get("spring", 0.0))
@@ -267,6 +274,9 @@ static func stats(design: Dictionary, here: Array, mounts: Array, rider: String 
 	nimble *= pow(2.3 / maxf(track, 1.2), 0.15) * (1.0 - 0.16 * spring) * (1.0 - 0.4 * toe)
 	var out := {
 		"handling": clampf(nimble, 0.6, 4.2),
+		"clutch": clutch + float(bonus.get("clutch", 0.0)),
+		"cushion": cushion + float(bonus.get("cushion", 0.0)),
+		"bristles": bristles,
 		"weight": mass,
 		"durability": strength * float(tie.firm) + armour + 22.0,
 		"traction": clampf(grip, 0.3, 1.6),

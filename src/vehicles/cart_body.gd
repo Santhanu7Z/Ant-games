@@ -235,11 +235,14 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	if drifting:
 		resist += 0.25 * mass
 	elif brake > 0.0 and (throttle <= 0.0 or speed > top * BRAKED_PACE):
-		resist += brake * minf(BRAKE, grip / CORNER * 0.95) * mass
+		resist += brake * (1.0 + float(stats.bristles)) * minf(BRAKE, grip / CORNER * 0.95) * mass
 	speed += PACE * (ground + air) / mass * dt
 	speed = maxf(0.0, speed - PACE * resist / mass * dt)
 	if not airborne:
-		speed = maxf(0.0, speed - GRAVITY * Course.grade(distance) * 0.55 * dt)
+		var grade := Course.grade(distance)
+		if grade > 0.0:
+			grade *= 1.0 - float(stats.clutch) * clampf(throttle, 0.0, 1.0)
+		speed = maxf(0.0, speed - GRAVITY * grade * 0.55 * dt)
 	dive = lerpf(dive, clampf((speed - before) / dt / 8.0, -1.0, 1.0), minf(1.0, dt * 9.0))
 
 	# -- Turning. Weight on the front wheels sharpens it; weight off the back
@@ -455,6 +458,8 @@ func _suspend(dt: float, yaw: float) -> void:
 ## An impact. from points at where it came from, in vehicle space. The parts
 ## nearest take it, loosen, and in the end come off.
 func hurt(points: float, from: Vector3 = Vector3.ZERO) -> void:
+	if from.z < 0.0:
+		points *= 1.0 - float(stats.cushion) * -from.normalized().z
 	# RaceSim already weights the blow by closing speed, mass share and ram.
 	if from.y == 0.0 and from != Vector3.ZERO:
 		var kick := minf(points, 8.0)

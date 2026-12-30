@@ -1,5 +1,33 @@
 # vehicle-engineer
 
+## Yard finds · astra/yard-finds-expansion · based on b93b483
+
+**Done** — 31 loads, one per catalogue item except Juniper's free thread. Five story exchanges stay with their speakers. The winged seed still requires four plots. The workbench reads Extras and Ties from the catalogue. No save format change.
+
+| Fitting | Mount and effect | Pair |
+| --- | --- | --- |
+| Cork crumple bar, 1.91 cm | Nose. Reduces head-on damage by 35%, tapering to zero at the sides. Preserves speed in yard glances. | Spring back with a pen spring within 3 cm absorbs 55% head-on. |
+| Bristle brake, 1.43 cm | Tail. Adds 38% braking force outside drifts. In the yard press reverse while moving forward. | Leaves the deck open for the ratchet. |
+| Zip-tie ratchet, 0.79 cm | Deck. Offsets 45% of uphill grade loss at full throttle and improves uphill acceleration in the yard. | Click and climb with a band drive within 3 cm offsets 70%. A second pawl cannot stack. |
+
+### Map
+
+Coordinates are x, z in cm. The exact pickup list lives in `src/mission/places.gd`.
+
+| Route | Finds |
+| --- | --- |
+| Starter paths | Twig frame, four buttons, band drive, wrap sail, match frame, bottle cap, spoon and rubber band |
+| Pond, web and oak | Leaf hull, feather, spider silk, burr, honey and thread reel |
+| East trail, Dandelion Hill and eastern meadow | Windup motor, winged seed, toy wheels, toy brick, bristle brake (279, 242), tube caps and twist tie |
+| Picnic trail to southern bricks | Cocktail stick, gum, cork bar (−166, 211), tin lid and coins |
+| Patio, garage and northern edging | Paperclips, washers, pencil, pen spring and ratchet (189, −274) |
+
+**Assets** — Run `python3 tools/assets/vehicles/yard_finds.py` with NumPy, then `tools/lods/make.sh`. Six new models including the three loose ties. Only these six were staged for LOD generation. The fitted twig cart measures 4.44 × 2.95 cm. Forward+ Q2 at fixed 60 fps, 1440 × 810 via `tests/dev/yard_finds.gd` shows Pip beside the loose parts and two mounted angles. The ratchet sits above the raised twig crossbar. These views cover the default fitted build, not every manual turn and slide.
+
+**Verification** — Godot 4.3 vehicle and environment suites passed 179 checks. Each site has a flat clearing and at least one 6 cm approach tested with a 2.8 cm wide sweep and ground rays. This checks local access, not automated driving all the way from the bench. Scale passed on 307 models with zero problems or omissions.
+
+**Full run** — Godot 4.3 passed 1,092 checks across 19 suites and the opening mission with zero failures and zero script errors. The headless engine also logged 4,263 null mesh diagnostics from dummy rendering and one outside-tree transform diagnostic. Both messages appeared in the earlier run as well.
+
 ## Astra · race forage · astra/race-sabotages from 7b7afd5
 
 - **Done** — [Six finds, draw bands and controls](../../RACE_SABOTAGE_DESIGN.md). One slot per racer, 19 parcels with independent four-second refills. F or B spends the find. Shift or LB drops a burr behind. Shared physics, rival tactics, warning HUD and pigeon lockout. The permanent gum gates still use the approved stretched wad.

@@ -67,6 +67,9 @@ static func remark(design: Dictionary, said: Array = []) -> Dictionary:
 			"sail": sails += 1
 	var on := func(id: String, mount: String) -> bool: return layout.any(func(p): return p.id == id and p.type == mount)
 	var lines := [
+		["cork_guard", bill.has("cork_guard"), "A soft nose. Now try to keep it out of trouble."],
+		["reed_brake", bill.has("reed_brake"), "Half a broom and twice the nerve. Try braking just before the bend."],
+		["zip_ratchet", bill.has("zip_ratchet"), "Hear that click? That's the hill losing an argument."],
 		["runners", int(wheels.get("paperclip", 0)) >= 2 and wheels.size() == 1, "This cart hasn't got any wheels, so it'll slide along like a sledge. I've never seen anyone race like that."],
 		["many", ground >= 6, "That's %d wheels. They'll grip well in mud, but they'll slow you down on hard ground." % ground],
 		["three", ground == 3, "Three wheels. Lean in when you turn, or it'll go over."],
@@ -98,6 +101,8 @@ static func remark(design: Dictionary, said: Array = []) -> Dictionary:
 ## What she says, and what she writes in the journal, when two finds turn out
 ## to do something together. [spoken, written]
 const PAIRS := {
+	"spring_back": ["The cork squashes first, then the spring takes the rest.", "Juniper: A cork and a spring. A second chance for your nose."],
+	"click_pull": ["The ratchet saves each twist on the climb.", "Juniper: Even when you slip uphill, that band won't unwind backwards."],
 	"gale_rig": ["The feather holds the sail steady, so they both pull harder now.", "Juniper: The feather goes well with the plastic wrap. The wrap stops flapping about and they both pull harder."],
 	"catapult_seat": ["The rubber band winds up the spring as well, so you'll shoot off the starting line.", "Juniper: The rubber band winds the spring up as well. It gives a much stronger start."],
 	"lance": ["With that penny behind it, the pencil will hit much harder.", "Juniper: A pencil on the front with a penny behind it will move another cart. I've told Pip to be careful with it."],

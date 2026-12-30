@@ -9,7 +9,7 @@ const Meadow = preload("res://src/environment/meadow.gd")
 class PlantScatter extends Scatter:
 	func add(shape: Mesh, at: Transform3D, tint: Color = Color.WHITE) -> void:
 		var p := Vector2(at.origin.x, at.origin.z)
-		if not Layout.on_course(p) and (p.length_squared() > 3600.0 or Layout.plant_clear(p)):
+		if not Layout.on_course(p) and (Layout.find_distance(p) > 0.0 if p.length_squared() > 3600.0 else Layout.plant_clear(p)):
 			super.add(shape, at, tint)
 
 const SEED := 17345

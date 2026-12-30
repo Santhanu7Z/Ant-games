@@ -220,6 +220,33 @@ func _blocked(space: PhysicsDirectSpaceState3D, p: Vector2) -> bool:
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(p.x, 0.78, p.y))
 	return not space.intersect_shape(query, 1).is_empty()
 
+# Sweep a cart-width volume out of the load, including its starting overlap.
+func _tow_access(space: PhysicsDirectSpaceState3D, p: Vector2) -> bool:
+	var shape := CylinderShape3D.new()
+	shape.radius = 1.4
+	shape.height = 1.1
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, Vector3(p.x, 0.83, p.y))
+	if not space.intersect_shape(query, 1).is_empty():
+		return false
+	for i in 16:
+		var dir := Vector2.from_angle(i * TAU / 16.0)
+		query.motion = Vector3(dir.x, 0, dir.y) * 6.0
+		if space.cast_motion(query)[0] < 1.0:
+			continue
+		var open := true
+		for step in 7:
+			var at := query.transform.origin + query.motion * (step / 6.0)
+			var ray := PhysicsRayQueryParameters3D.create(at, at - Vector3.UP * 1.1)
+			var hit := space.intersect_ray(ray)
+			if hit.is_empty() or hit.normal.y < 0.8 or absf(hit.position.y) > 0.25 or not preload("res://src/mission/territory.gd").walkable(at):
+				open = false
+				break
+		if open:
+			return true
+	return false
+
 func _check_loads(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
 	var loads := LOADS.duplicate()
 	if ResourceLoader.exists("res://src/mission/places.gd"):
@@ -228,6 +255,8 @@ func _check_loads(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
 	var fail := []
 	for id in loads:
 		var p: Vector2 = loads[id]
+		t.check(not Layout.on_course(p), "%s stays clear of race banks" % id)
+		t.check(_tow_access(space, p), "%s has a cart-width approach" % id)
 		if Layout.trail_distance(p) > -1.599 or _blocked(space, p):
 			fail.append(id)
 			continue
