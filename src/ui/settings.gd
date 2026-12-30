@@ -16,12 +16,20 @@ signal changed
 ## Graphics that share the computer's memory. High there is the same garden and light, at the screen's
 ## own size: four times its pixels closed the game on the owner's laptop.
 static func shared() -> bool:
-	return RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+	return RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU or built_in(RenderingServer.get_video_adapter_name())
+
+## By name, because through DirectX 12 the engine calls every chip a card of its own.
+static func built_in(name: String) -> bool:
+	var plain := name.replace("(TM)", "").replace("(R)", "")
+	var numbered := RegEx.create_from_string("Arc +(Pro +)?[AB]\\d")
+	if plain.contains("Intel"):
+		return numbered.search(plain) == null
+	return plain.contains("Radeon") and plain.strip_edges().ends_with("Graphics")
 
 static func resolved(quality: int) -> int:
 	if quality != AUTO:
 		return quality
-	return 1 if RenderingServer.get_video_adapter_type() in [RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU] else 2
+	return 1 if shared() or RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU else 2
 
 static func quality_name(quality: int) -> String:
 	return QUALITY_NAMES[quality] if quality != AUTO else "Auto: " + QUALITY_NAMES[resolved(quality)]

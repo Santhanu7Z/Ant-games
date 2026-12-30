@@ -53,6 +53,7 @@ func play(from: float, to: float) -> void:
 	# The race has its own light and haze, and with those the driver prepares everything afresh.
 	var race_light: Environment = Chase.graded(_world.get_world_3d().environment)
 	for i in looks.size():
+		Report.note("rehearsal, look %d of %d" % [i + 1, looks.size()])
 		eye.look_at_from_position(looks[i][0], looks[i][1])
 		eye.environment = race_light if i >= 4 else null
 		# The first look meets nearly every shader: a little further each time, so no picture waits long.
@@ -134,6 +135,7 @@ func next(show: Node = null) -> void:
 ## Every shot of a film, half way through.
 func film(show: Node, from: float, to: float) -> void:
 	for i in show.shots.size():
+		Report.note("rehearsal, film %d of %d" % [i + 1, show.shots.size()])
 		show.seek(show.shot_start(i) + float(show.shots[i].len) * 0.5)
 		await _drawn()
 		Breath.reach(lerpf(from, to, float(i + 1) / show.shots.size()))

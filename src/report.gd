@@ -9,6 +9,9 @@ const REHEARSAL := "rehearsal"
 static var folder := ""          # tests write elsewhere
 static var _before := ""
 static var _text := ""
+static var _told := {}
+static var _heard := 0
+const MOST := 60
 
 static func path() -> String:
 	if folder != "":
@@ -67,9 +70,30 @@ static func _complaints() -> String:
 		out += "  | " + line.strip_edges().replace(OS.get_data_dir().get_base_dir().get_base_dir(), "~").left(200) + "\n"
 	return out
 
+## New lines of the engine's own log that say something went wrong, each told once.
+static func _troubles() -> String:
+	var log := FileAccess.open("user://logs/godot.log", FileAccess.READ)
+	if log == null or _told.size() >= MOST:
+		return ""
+	log.seek(mini(_heard, log.get_length()))
+	var out := ""
+	var after := false            # the line below says where in the engine
+	while log.get_position() < log.get_length():
+		var line := log.get_line().strip_edges()
+		var trouble := line.contains("ERROR:")
+		if (trouble or after) and not _told.has(line) and _told.size() < MOST:
+			_told[line] = true
+			out += "  ! " + line.replace(OS.get_data_dir().get_base_dir().get_base_dir(), "~").left(240) + "\n"
+			after = trouble
+		else:
+			after = false
+	_heard = log.get_length()
+	return out
+
 static func note(step: String) -> void:
 	if _text == "":
 		return
+	_text += _troubles()
 	_text += "%.1f s, game %d MB, graphics %d MB, free %d MB: %s\n" % [Time.get_ticks_msec() / 1000.0, OS.get_static_memory_usage() / 1048576,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, OS.get_memory_info().available / 1048576, step]
 	# Written out and closed at every step: a crash leaves no time for it.

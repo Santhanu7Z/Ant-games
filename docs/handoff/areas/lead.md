@@ -1,5 +1,15 @@
 # Lead
 
+## 30 December · Claude · Version 12: the DirectX 12 crash is a fault in Godot 4.3
+**CAUSE** — Version 11 closed on the owner's laptop with "illegal instruction" at 0x7FF71044FDED. Only one fatal stop in the exe has that offset: the driver's `_bind_vertex_buffers`, in draw indexed, reading a stride the pipeline in use does not have. Likely because the right pipeline could not be made, so the previous one is still in use; which one, and why, is not known yet. It depends on the order of drawing, which fits New Game working once and a save not. Version 11's protections for built-in graphics were also all off: through DirectX 12 the chip was not recognised as one (the report shows the full rehearsal).
+**DONE**
+- `tools/patch_windows.py`: **run it on the exe after every Windows export.** Leaves out only the draw in question. Checked by calling both patched functions with made-up states, and by playing the patched file under Wine through Vulkan. An object may be missing where the game used to close.
+- `Settings.shared()` also goes by the chip's name.
+- The report quotes new engine errors as they happen (lines with `!`), and names each look of the rehearsal.
+- Wine 11.23 from the Nix cache starts Godot's DirectX 12, but cannot read its shaders: no use for testing the game.
+
+**NEXT STEP** — The `!` lines of the owner's next report name the pipeline that fails. Mend that shader or material.
+
 ## 30 December · Claude · Version 11, second part: a saved game closed on DirectX 12
 **KNOWN** — Version 10 through DirectX 12: New Game ran smoothly on the owner's laptop, then loading a save closed it between "first picture" and "playing" with 2,300 MB on the card; the owner says also on Medium. Version 10 on Vulkan had failed on buffers ("Buffer argument is not a valid buffer"). Direct3D 12 cannot be run here, so the cause is inferred: a save shows the whole garden at full size at once (a card busy too long is reset by Windows), High drew at four times the screen, and memory is tight (about 1 GB of buffers at Medium once each is rounded to 64 KB, plus 1.1 GB for the game itself).
 **DONE** — On shared graphics only: High draws at the screen's own size with the Medium shadow map; every quality starts at 0.6 of the size after loading and rises (`steady.gd`); a start that failed on High goes back to Auto; High saved by older versions becomes Auto once. Loading a save also draws the view to three other sides beforehand. DirectX 12 descriptor room per frame raised in project.godot. The report names the first eight pictures and quotes each engine complaint once.

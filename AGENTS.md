@@ -38,6 +38,7 @@ godot --headless --path . --script tests/run_tests.gd -- --ant-game-test
 python3 tools/check_scale.py   # sizes: 1 unit = 1 real centimetre
 tests/handoff_test.sh      # after changing tools/handoff.py
 tools/lods/make.sh   # after changing any .glb: remakes its detail levels
+python3 tools/patch_windows.py build/windows/AntGames.exe   # after every Windows export: mends a DirectX 12 crash of Godot 4.3
 tools/shoot.sh out=build/a.png cam=0,2,6 look=0,1,0   # look at the result
 /opt/anttools/venv/bin/python tools/assets/<area>/<script>.py   # rebuild models
 ```
