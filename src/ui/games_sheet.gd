@@ -13,15 +13,15 @@ var zoom := 1.0
 var origin := Vector2.ZERO
 
 func _gui_input(event: InputEvent) -> void:
-	if board.match_game != null:
+	if board.match_game != null or get_tree().paused:
 		return
 	if event is InputEventMouseMotion or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		var p: Vector2 = (event.position - origin) / zoom
-		var index := floori((p.y - (465 if board.chapter >= 0 else 154)) / 54)
+		var index := floori((p.y - (465 if board.chapter >= 0 else 138)) / 51)
 		if index >= 0 and index < board.rows().size() and absf(p.x - (640 if board.chapter >= 0 else 826)) < 297:
 			board.choice = index
 			if event is InputEventMouseButton:
-				board.key(KEY_ENTER)
+				board.key(KEY_LEFT if p.x < 720 and board.chapter < 0 and index in [1,2,5,6,7] and index < board.rows().size()-1 else KEY_ENTER)
 			queue_redraw()
 
 func _text(s: String, x: float, y: float, pt := 24, tint := Paper, title := false) -> void:
@@ -43,7 +43,7 @@ func _draw() -> void:
 	draw_rect(Rect2(106, 58, 1068, 604), Color("#bb9460"), false, 2)
 	var chapter: int = board.chapter
 	var x := 826
-	var y := 154
+	var y := 138
 	if chapter >= 0:
 		var page: Array = board.CHAPTERS[chapter]
 		_text("THE GREAT OAK     /     %02d" % (chapter + 1), 640, 133, 20, Rust)
@@ -69,7 +69,7 @@ func _draw() -> void:
 		var active: bool = board.choice == row
 		draw_rect(Rect2(x - 297, y, 594, 47), Rust if active else Color("#ebdab6"))
 		_text(board.rows()[row], x, y + 32, 22, Paper if active else Ink)
-		y += 54
+		y += 51
 	_text(board.notice if chapter < 0 and board.notice != "" else "Arrows to choose     ·     Enter to select     ·     Esc to leave", 640, 632, 21, Pine)
 
 func _course(g) -> void:
@@ -82,7 +82,7 @@ func _course(g) -> void:
 		for row in 3:
 			draw_line(Vector2(0, 260 + row * 60), Vector2(1280, 260 + row * 60), Color("#ecac68"), 7)
 		_text(g.cue(), 640, 176, 56, Gold, true)
-		_boxer(460 + (75 if g.countered else 0), 1, Gold, g.countered, Input.is_key_pressed(KEY_S) or g.blocked)
+		_boxer(460 + (75 if g.countered else 0), 1, Gold, g.countered, g.guarding or g.blocked)
 		_boxer(820 - (75 if g.cycle >= 1 and g.cycle < 1.25 else 0), -1, Rust, g.cycle >= 1 and g.cycle < 1.25, g.cue() == "Guard!")
 		_text("Pip   %d     /     %d   %s          %ds" % [g.score, g.against, other, ceili(45 - g.time)], 640, 63, 32)
 		_text("Hold S to guard   ·   Release and tap Space to counter   ·   First to five", 640, 660)
@@ -99,11 +99,11 @@ func _course(g) -> void:
 				var p := Vector2(640 + side * (552 + i % 3 * 21), fposmod(i * 71 + g.distance * 46, 994) - 130)
 				draw_circle(p, 78, Color("#63944a") if i % 2 else Pine)
 		if flying and g.distance < 8:
-			var top: float = 515 + g.distance * 46
+			var top: float = 495 + g.distance * 65
 			draw_line(Vector2(0, top + 100), Vector2(810, top), Color("#824933"), 95, true)
 			for i in 11:
 				draw_circle(Vector2(i * 72, top + 42 + 56 * sin(i)), 85, Color("#497538") if i % 2 else Color("#759e39"))
-			_text("Great Oak   ·   Crown", 640, top + 70, 26, Paper, true)
+			_text("Great Oak   ·   Crown", 345, top + 62, 26, Paper, true)
 		for i in g.GATES.size():
 			var p := Vector2(640 + 442 * g.GATES[i], 472 - ((i + 1) * 10 - g.distance) * 46)
 			draw_line(p - Vector2(141, 0), p + Vector2(141, 0), Color(1, 0.9, 0.4, 0.7), 7)
@@ -113,9 +113,14 @@ func _course(g) -> void:
 		var finish: float = 472 - (g.FINISH - g.distance) * 46
 		for i in 32:
 			draw_rect(Rect2(40 * i, finish, 40, 20), Ink if i % 2 else Paper)
-		var ry := clampf(472 - (g.opponent - g.distance) * 46, 149, 571)
+		var leap := 0.0
+		if flying:
+			leap = 62.0 * sin(PI * clampf(g.time / 1.6, 0, 1))
+			if g.time >= 0:
+				draw_circle(Vector2(640 + g.lane * 442, 492), 23, Color(0,0,0,0.18))
+		var ry := clampf(472 - leap - (g.opponent - g.distance) * 46, 171, 560)
 		_craft(Vector2(640 + g.rival_lane * 442, ry), Rust, flying, (g.wing + 1) % 3, 1 - g.tail, other, 0)
-		_craft(Vector2(640 + g.lane * 442, 472), Gold, flying, g.wing, g.tail, "Pip", g.drift * 0.18)
+		_craft(Vector2(640 + g.lane * 442, 472 - leap), Gold, flying, g.wing, g.tail, "Pip", g.drift * 0.18)
 		draw_rect(Rect2(0, 0, 1280, 85), Pine)
 		_text("%s     ·     Pip %d     /     %s %d     ·     %d gates" % [Games.SPORTS[g.sport], g.distance, other, g.opponent, g.hits], 640, 53, 28)
 		draw_rect(Rect2(0, 624, 1280, 96), Pine)
@@ -134,7 +139,11 @@ func _craft(p: Vector2, tint: Color, flying: bool, wing: int, tail: int, label: 
 			draw_colored_polygon(PackedVector2Array([Vector2(0,-46), tip, Vector2(0,9)]), fabric)
 			draw_line(Vector2(0,-46), tip, Ink, 4, true)
 			draw_line(Vector2(0,7), tip, tint, 7, true)
-			draw_line(Vector2(0,8), tip * 0.57 + Vector2(0,-20), Color("#ac7847"), 3, true)
+			var knot := tip * 0.57 + Vector2(0,-20)
+			var tight: bool = board.match_game.band == 1 if label == "Pip" else false
+			draw_line(Vector2(0,8), knot, Color("#ac7847"), 3, true)
+			if not tight:
+				draw_line(Vector2(0,16), knot, Color("#ac7847"), 2, true)
 		draw_line(Vector2.ZERO, Vector2(0,53), Ink, 5)
 		for i in 6:
 			draw_line(Vector2(0,32 + i * 4), Vector2(19 if tail else -12,44 + i * 4), Paper, 4)

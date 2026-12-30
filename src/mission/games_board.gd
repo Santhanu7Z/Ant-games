@@ -14,8 +14,6 @@ var world
 var sheet := Sheet.new()
 var sport := 0
 var guest := 0
-var wing := 0
-var tail := 0
 var choice := 0
 var notice := ""
 var rival := ""
@@ -40,9 +38,7 @@ func open(message := "") -> void:
 	world.encounters.set_paused(true)
 	world._refresh_hud()
 	world._capture_mouse(false)
-	guests = Games.FRIENDS.duplicate()
-	if world.story.flag("onyx_dead"):
-		guests.erase("onyx")
+	guests = Games.FRIENDS.filter(func(id): return Games.available(world.campaign, id))
 	guest = mini(guest, guests.size() - 1)
 	sport = mini(3, Games.sport(world.campaign.land))
 	choice = 0
@@ -62,14 +58,18 @@ func rows() -> Array:
 	var c = world.campaign
 	var id: String = guests[guest]
 	var title: String = Games.SPORTS[Games.sport(c.land)]
-	var options := ["Compete   ·   " + title if c.land < 10 else "Read the ending" if c.flags.has("verdict") else "Join the celebration",
+	var action := "Compete   ·   " + title
+	if c.land == 10:
+		action = "Read the ending" if c.flags.has("verdict") else "Join the celebration"
+	var options := [action,
 		"Friendly   ‹   " + Games.SPORTS[sport] + "   ›",
-		"Invite   ‹   %s    ·    %d / 5 points   ›" % [id.capitalize(), Games.points(c, id)],
+		"Invite   ‹   %s    ·    %d pts  (5 needed)   ›" % [id.capitalize(), Games.points(c, id)],
 		"Spend time with " + id.capitalize() + "    +1",
 		"Play friendly   ·   no land at stake"]
 	if sport == 2 or Games.sport(c.land) == 2:
-		options.append("Wing   ‹   " + Contest.WINGS[wing] + "   ›")
-		options.append("Tail   ‹   " + Contest.TAILS[tail] + "   ›")
+		options.append("Wing   ‹   " + Contest.WINGS[c.glider[0]] + "   ›")
+		options.append("Tail   ‹   " + Contest.TAILS[c.glider[1]] + "   ›")
+		options.append("Rubber bands   ‹   " + Contest.BANDS[c.glider[2]] + "   ›")
 	options.append("Return to the yard")
 	return options
 
@@ -98,10 +98,15 @@ func key(code: int) -> void:
 		elif choice == 2:
 			guest = posmod(guest + way, guests.size())
 			notice = ""
-		elif choice == 5:
-			wing = posmod(wing + way, Contest.WINGS.size())
-		elif choice == 6:
-			tail = 1 - tail
+		elif choice in [5, 6, 7]:
+			var slot := choice - 5
+			c.glider[slot] = posmod(c.glider[slot] + way, 3 if slot == 0 else 2)
+			notice = [
+				["Leaf balances turn and lift.", "Paper is fast and agile.", "Plastic wrap holds lift longer."][c.glider[0]],
+				["Feathers steady turns.", "A folded paper tail adds speed."][c.glider[1]],
+				["Flexible bands catch more lift.", "Tight bands turn harder."][c.glider[2]],
+			][slot]
+			world._save()
 		elif select and choice == 3:
 			c.award(guests[guest], 1)
 			notice = "You shared a picnic with " + guests[guest].capitalize() + "."
@@ -129,6 +134,8 @@ func start(practice: bool) -> void:
 	if kind == 4:
 		chapter = 0
 		return
+	if practice and kind > Games.sport(c.peak):
+		return
 	if practice and not Games.accepts(c, guests[guest]):
 		notice = guests[guest].capitalize() + " declined. Spend time together to reach 5 points."
 		return
@@ -150,7 +157,7 @@ func start(practice: bool) -> void:
 		close()
 		world.race_day.start(rival if practice else "")
 		return
-	match_game = Contest.new(kind, wing if kind == 2 else 0, tail if kind == 2 else 0)
+	match_game = Contest.new(kind, c.glider[0], c.glider[1], c.glider[2]) if kind == 2 else Contest.new(kind)
 	world.state = "event"
 	world._capture_mouse(true)
 	world._play(&"race")
@@ -176,9 +183,11 @@ func finish(won: bool, kind: int) -> void:
 		message += "  ·  " + rival.capitalize() + " +1 friendship"
 	else:
 		c.compete(won)
+		c.colonies.after_race(["leafcutter", "fire"] if won else ["fire", "leafcutter"], 1 if won else -1)
 		message += "  ·  " + c.journal.back().text
 		if c.land == 6 and not c.flags.has("vesper"):
 			c.flags.vesper = true
+			c.award("vesper", 4)
 			c.note("Juniper held a reed steady while I cut Vesper free of the spiderweb.")
 			message = "Vesper is free of the web! Launch from the oak with rubber-band lashings."
 		if c.land == 8:

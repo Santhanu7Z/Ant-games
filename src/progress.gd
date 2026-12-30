@@ -15,6 +15,8 @@ var land: int = 2
 var peak := 2
 var difficulty := 1
 var bonds := {}
+# Wing, tail and rubber-band tension. These are Games workshop supplies.
+var glider := [0, 0, 0]
 var races: int = 0
 var wins: int = 0
 var xp: int = 0
@@ -63,7 +65,7 @@ func note(text: String, kind: String = "pip") -> void:
 
 func to_data() -> Dictionary:
 	return {
-		"peak": peak, "difficulty": difficulty, "bonds": bonds,
+		"glider": glider, "peak": peak, "difficulty": difficulty, "bonds": bonds,
 		"version": VERSION, "land": land, "races": races, "wins": wins, "xp": xp, "best_time": best_time,
 		"flags": flags, "colonies": colonies.to_data(), "journal": journal, "mission": mission
 	}
@@ -108,6 +110,11 @@ func load_campaign(path: String = SAVE_PATH) -> bool:
 		land = 2
 	peak = clampi(int(data.peak), land, 10) if _number(data.get("peak")) else maxi(2, land)
 	difficulty = clampi(int(data.difficulty), 0, 2) if _number(data.get("difficulty")) else 1
+	glider = [0, 0, 0]
+	if data.get("glider") is Array and data.glider.size() == glider.size():
+		for i in glider.size():
+			if _number(data.glider[i]):
+				glider[i] = clampi(int(data.glider[i]), 0, 2 if i == 0 else 1)
 	bonds.clear()
 	var saved_bonds := _dictionary(data.get("bonds"))
 	for id in Games.FRIENDS:

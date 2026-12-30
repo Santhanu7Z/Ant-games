@@ -14,6 +14,7 @@ var ground: Callable
 var holds: Callable
 var people: Dictionary = {}
 var leaders: Dictionary = {}
+var patrol_factor := 1.0
 var hazards: Array = []
 var patrol: Array = []
 var gathered: bool = false
@@ -167,7 +168,7 @@ func _walk_patrol(delta: float) -> void:
 		_step(lead, goal, delta)
 		if _flat(lead.position, goal) < 0.3:
 			_leg = (_leg + 1) % Places.PATROL_ROUTE.size()
-			_wait = 2.2
+			_wait = 2.2 / patrol_factor
 	else:
 		lead.set_locomotion(0.0, true)
 	var behind: Vector3 = lead.position + lead.global_basis.z * 1.5 + lead.global_basis.x * 0.5
@@ -181,10 +182,10 @@ func _walk_patrol(delta: float) -> void:
 func _step(actor_node: Node3D, goal: Vector3, delta: float) -> void:
 	var line := goal - actor_node.position
 	line.y = 0.0
-	actor_node.position += line.normalized() * minf(line.length(), PATROL_SPEED * delta)
+	actor_node.position += line.normalized() * minf(line.length(), PATROL_SPEED * patrol_factor * delta)
 	actor_node.position.y = ground.call(actor_node.position)
 	actor_node.rotation.y = lerp_angle(actor_node.rotation.y, atan2(-line.x, -line.z), minf(1.0, delta * 4.0))
-	actor_node.set_locomotion(PATROL_SPEED, true)
+	actor_node.set_locomotion(PATROL_SPEED * patrol_factor, true)
 
 ## Carpenters look where they are going and nowhere else.
 func sees(at: Vector3) -> bool:
@@ -193,7 +194,7 @@ func sees(at: Vector3) -> bool:
 	for soldier in patrol:
 		var line: Vector3 = at - soldier.position
 		line.y = 0.0
-		if line.length() < 1.9 or (line.length() < SIGHT and (-soldier.global_basis.z).dot(line.normalized()) > 0.45):
+		if line.length() < 1.9 or (line.length() < SIGHT * patrol_factor and (-soldier.global_basis.z).dot(line.normalized()) > 0.45):
 			return true
 	return false
 

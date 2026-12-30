@@ -1,6 +1,7 @@
 # mission-designer
 
 ## State
+- Saved glider workshop choices now cover wing, tail and rubber-band tension. Difficulty also changes patrol sight, speed and rests. Vesper can join after the rescue. The previous src/rules.gd territory helper is unused by the campaign and belongs to vehicles.
 - B or right stick opens the Games. A friendship score of five accepts a friendly match. Conversations, picnics and playing together build points. Friendly carts reuse the 3D grid with one guest. Boats, gliders and boxing use illustrated courses, an oak launch and timed guard/counter. Ten holdings open an interactive story ending. Full 3D later chapters remain future work.
 - Campaign v3 verifies the flushed temporary file before replacement and prunes checkpoints only after success. Load Game skips corrupt saves and discards unsafe part data.
 - Godot 4.3 mission suite passed 96 checks with zero failures or script errors, including v1/v2 migration and 60 playthroughs.

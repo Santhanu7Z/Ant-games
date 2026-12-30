@@ -5,7 +5,7 @@ const PLOTS := ["Great Oak", "Spawn settlement", "Pond bank", "Reed beds", "Lily
 const SPORTS := ["Cart race", "Boat race", "Gliding race", "Boxing", "Celebration"]
 const LEVELS := ["Easy", "Normal", "Hard"]
 const FACTORS := [0.80, 1.0, 1.16]
-const FRIENDS := ["moss", "juniper", "dock", "rue", "tansy", "lisle", "knot", "thistle", "vale", "mint", "burl", "onyx"]
+const FRIENDS := ["moss", "juniper", "dock", "rue", "tansy", "lisle", "knot", "thistle", "vale", "mint", "burl", "onyx", "vesper"]
 const ALLIES := {"lisle":"weaver", "vale":"weaver", "knot":"carpenter", "burl":"carpenter", "onyx":"carpenter", "mint":"trapjaw"}
 
 static func sport(held: int) -> int:
@@ -18,10 +18,18 @@ static func points(c, id: String) -> int:
 	return clampi(base + c.bonds.get(id, 0), 0, 100)
 
 static func accepts(c, id: String) -> bool:
-	return id in FRIENDS and not (id == "onyx" and c.flags.get("onyx_dead", false)) and points(c, id) >= 5
+	return available(c, id) and points(c, id) >= 5
+
+static func available(c, id: String) -> bool:
+	if id == "onyx":
+		return not c.flags.get("onyx_dead", false)
+	if id == "vesper":
+		return c.flags.get("vesper", false) == true
+	return id in FRIENDS
 
 static func tune(world) -> void:
 	var factor: float = FACTORS[world.campaign.difficulty]
+	world.encounters.patrol_factor = factor
 	for h in world.encounters.hazards:
 		h.data = h.Species.of(h.species).duplicate()
 		for key in ["chase", "stalk", "turn", "damage", "sight", "hearing"]:

@@ -21,9 +21,10 @@ func run(t, tree) -> void:
 	c.award("dock", 3)
 	c.land = 5
 	c.difficulty = 2
+	c.glider = [2,1,1]
 	var path := "user://games_%d.json" % Time.get_ticks_usec()
 	var loaded := Campaign.new()
-	t.check(c.save_campaign(path) and loaded.load_campaign(path) and loaded.difficulty == 2 and loaded.peak == 10 and loaded.land == 5 and Games.accepts(loaded, "dock"), "unlocks, bonds and difficulty persist independently of current land")
+	t.check(c.save_campaign(path) and loaded.load_campaign(path) and loaded.difficulty == 2 and loaded.glider == [2,1,1] and loaded.peak == 10 and loaded.land == 5 and Games.accepts(loaded, "dock"), "unlocks, bonds and difficulty persist independently of current land")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	for sport in [1,2,3]:
 		for factor in Games.FACTORS:
@@ -50,7 +51,7 @@ func _integration(t, tree) -> void:
 	var h = world.encounters.hazards[0]
 	var pace: float = h.data.chase
 	world.hud.pause._level(1)
-	t.check(h.data.chase > pace, "Hard changes creature behaviour")
+	t.check(h.data.chase > pace and world.encounters.patrol_factor > 1, "Hard changes creature behaviour")
 	world.hud.pause._level(-1)
 	t.check(is_equal_approx(h.data.chase, pace), "Normal restores the baseline")
 	world.menus.on_key(KEY_B)
@@ -80,6 +81,16 @@ func _integration(t, tree) -> void:
 	for i in 5:
 		board.key(KEY_ENTER)
 	t.check(c.flags.get("verdict") == "Spared" and board.chapter == -1, "ending resolves and returns to free play")
+	c.flags.vesper = true
+	c.award("vesper", 4)
+	board.close()
+	board.open()
+	board.guest = board.guests.find("vesper")
+	board.sport = 0
+	board.start(true)
+	t.check(world.state == "race" and world.race.drivers.size() == 2, "Vesper joins the grid after the rescue")
+	world.race.step(1.0/60, 0, false, true)
+	world.end_race(2, 48)
 	board.close()
 	world.queue_free()
 	await tree.process_frame

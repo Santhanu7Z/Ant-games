@@ -6,6 +6,7 @@ const Colonies = preload("res://src/mission/colonies.gd")
 const Places = preload("res://src/mission/places.gd")
 
 var world: Node3D
+var invited := ""
 var last_place: int = 0
 var last_time: float = 0.0
 var _mood: Dictionary = {}
@@ -18,9 +19,9 @@ func _process(delta: float) -> void:
 	if world.state == "race" and world.race.active:
 		world.hud.race.update(world.race, delta)
 
-var invited := ""
-
 func start(friend := "") -> bool:
+	if friend != "" and not world.Games.accepts(world.campaign, friend):
+		return false
 	if not world.quest.built or world.state != "explore":
 		return false
 	invited = friend
@@ -52,24 +53,33 @@ func start(friend := "") -> bool:
 		var cart = world.race.drivers[1]
 		var mount = cart.rider_mount()
 		var old = mount.get_node("Rider")
-		mount.remove_child(old)
+		old.name = "Loaner"
+		old.hide()
 		old.queue_free()
-		var rider = world.race.AntModel.new()
-		for entry in Places.PEOPLE + Places.GRID_LINE:
-			if entry.id == invited:
-				rider.role = entry.role
+		var rider = _guest_rider()
 		rider.name = "Rider"
 		mount.add_child(rider)
 		# The loaner already has its tiller and footrest.
 		rider.position = cart.seat()
-		rider.play_action(&"drive")
-		rider.set_prop_visible(false)
+		if rider.has_method("play_action"):
+			rider.play_action(&"drive")
+			rider.set_prop_visible(false)
 	world.Games.tune(world)
 	world.hud.race.start()
 	world._refresh_hud()
 	world._capture_mouse(true)
 	world._play(&"race")
 	return true
+
+func _guest_rider() -> Node3D:
+	if invited == "vesper":
+		return preload("res://src/mission/butterfly_guest.gd").new()
+	var rider = world.race.AntModel.new()
+	for entry in Places.PEOPLE + Places.GRID_LINE:
+		if entry.id == invited:
+			rider.role = entry.role
+			break
+	return rider
 
 func finish(place: int, seconds: float) -> void:
 	if invited != "":

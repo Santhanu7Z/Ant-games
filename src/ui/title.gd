@@ -124,8 +124,8 @@ func _save_row(parent: Node, text: String, held: int) -> Button:
 	title.text = text
 	for i in 10:
 		# A felt clover for a plot held; its stitched outline for one lost.
-		var clover := Look.picture(row, "plot_felt" if i < held else "plot_gone", 27.0)
-		clover.position = Vector2(WIDTH - 20.0 - (10 - i) * 25.0, 18)
+		var clover := Look.picture(row, "plot_felt" if i < held else "plot_gone", 23.0)
+		clover.position = Vector2(WIDTH - 20.0 - (10 - i) * 22.0, 18)
 	row.tooltip_text = ""
 	return row
 
