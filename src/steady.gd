@@ -2,7 +2,8 @@ extends Node
 ## Keeps the picture moving when the quality setting is Auto or Low. It watches how long the graphics
 ## card takes over a frame and draws at fewer pixels while that is too long, sharpening the
 ## result, then goes back up as soon as there is room. Medium and High are left alone:
-## there the player has chosen a look, and gets exactly that, except High on shared graphics. Low is chosen for speed.
+## there the player has chosen a look, and gets exactly that, except on shared graphics,
+## where a picture that takes too long can close the game. Low is chosen for speed.
 const Settings = preload("res://src/ui/settings.gd")
 const Report = preload("res://src/report.gd")
 const WANTED := 14.5        # milliseconds of drawing a frame, a little inside 60 a second
@@ -12,6 +13,8 @@ const STEP := 0.05
 const LOOK := 0.75          # seconds watched before each decision
 const PATIENCE := 5.0       # seconds of room before the picture is sharpened again
 const SMOOTH := 17.5        # milliseconds between pictures on a screen that keeps up with 60
+const HASTE := 1.0          # the same, while the picture is still rising after loading
+const FIRST := 8            # pictures after loading that the report names one by one
 const NOTED := 20.0         # seconds between lines in the report beside the game
 const NOTES := 45
 var settings
@@ -22,6 +25,8 @@ var _frames := 0
 var _time := 0.0
 var _room := 0.0
 var _notes := 0
+var _rising := false
+var _named := 0
 var _since := 0.0           # seconds, on the computer's clock
 var _pictures := 0
 
@@ -32,11 +37,19 @@ func _ready() -> void:
 	error = get_viewport().mesh_lod_threshold
 	if settings.values.quality == Settings.AUTO and full > START:
 		set_scale(START)
+	# Shared graphics begin with the smallest picture and rise within seconds. Loading a save shows the
+	# whole garden at once, and Windows closes a game whose picture takes the card too long.
+	_rising = Settings.shared() and full > LEAST
+	if _rising:
+		set_scale(LEAST)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 func _process(delta: float) -> void:
 	var view := get_viewport()
 	_note()
+	if _named < FIRST and OS.has_feature("template"):
+		_named += 1
+		Report.note("picture %d after loading" % _named)
 	if not watches(settings.values.quality):
 		if view.scaling_3d_scale != full:
 			set_scale(full)
@@ -50,7 +63,9 @@ func _process(delta: float) -> void:
 	if took <= 0.0:
 		took = guess(_time / _frames * 1000.0)
 	_room = _room + _time if took < WANTED * 0.8 else 0.0
-	var next := choose(view.scaling_3d_scale, took, full, _room)
+	var next := choose(view.scaling_3d_scale, took, full, _room + (PATIENCE - HASTE if _rising else 0.0))
+	if next < view.scaling_3d_scale or next >= full:
+		_rising = false
 	_sum = 0.0
 	_frames = 0
 	_time = 0.0
@@ -59,7 +74,7 @@ func _process(delta: float) -> void:
 		set_scale(next)
 
 static func watches(quality: int) -> bool:
-	return quality in [Settings.AUTO, 0] or (quality == 2 and Settings.shared())
+	return quality in [Settings.AUTO, 0] or Settings.shared()
 
 func set_scale(value: float) -> void:
 	var view := get_viewport()

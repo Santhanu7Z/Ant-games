@@ -58,7 +58,12 @@ static func _complaints() -> String:
 		return ""
 	var lines := Array(_read("user://logs/" + logs[-1]).strip_edges().split("\n"))
 	var out := ""
-	for line: String in lines.slice(-20):
+	# Each complaint once: hundreds of the same would push out the one that explains it.
+	var told := []
+	for line: String in lines:
+		if not told.has(line.strip_edges()):
+			told.append(line.strip_edges())
+	for line: String in told.slice(-40):
 		out += "  | " + line.strip_edges().replace(OS.get_data_dir().get_base_dir().get_base_dir(), "~").left(200) + "\n"
 	return out
 

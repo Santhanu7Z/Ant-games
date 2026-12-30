@@ -120,6 +120,12 @@ func next(show: Node = null) -> void:
 		eye.far = maxf(REACH[i], eye.near * 2.0)
 		await _drawn()
 		Breath.reach(lerpf(0.86, 0.99, float(i + 1) / REACH.size()))
+	if show == null:
+		# What the player meets on looking round.
+		for turn in 3:
+			eye.global_transform.basis = eye.global_transform.basis.rotated(Vector3.UP, PI * 0.5)
+			Report.note("first drawing, looking round %d" % (turn + 1))
+			await _drawn()
 	real.make_current()
 	eye.free()
 	Report.note("first drawing, whole")

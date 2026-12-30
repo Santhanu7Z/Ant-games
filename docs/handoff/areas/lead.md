@@ -1,5 +1,12 @@
 # Lead
 
+## 30 December · Claude · Version 11, second part: a saved game closed on DirectX 12
+**KNOWN** — Version 10 through DirectX 12: New Game ran smoothly on the owner's laptop, then loading a save closed it between "first picture" and "playing" with 2,300 MB on the card; the owner says also on Medium. Version 10 on Vulkan had failed on buffers ("Buffer argument is not a valid buffer"). Direct3D 12 cannot be run here, so the cause is inferred: a save shows the whole garden at full size at once (a card busy too long is reset by Windows), High drew at four times the screen, and memory is tight (about 1 GB of buffers at Medium once each is rounded to 64 KB, plus 1.1 GB for the game itself).
+**DONE** — On shared graphics only: High draws at the screen's own size with the Medium shadow map; every quality starts at 0.6 of the size after loading and rises (`steady.gd`); a start that failed on High goes back to Auto; High saved by older versions becomes Auto once. Loading a save also draws the view to three other sides beforehand. DirectX 12 descriptor room per frame raised in project.godot. The report names the first eight pictures and quotes each engine complaint once.
+**CHECKED** — All suites; the Windows file under Wine with a layer posing as built-in graphics: New Game, and a mid-game save on Medium and High, all reach play. Separate cards are untouched. No judge.
+
+**NEXT STEP** — The owner's report from version 11.
+
 ## 30 December · Claude · Version 11: DirectX 12 by itself where the Vulkan driver fails
 **KNOWN** — Version 10 got past the point where 9 closed (the allocation limit), built everything, and its report ends at "first drawing" on Vulkan 1.3.217. Why is not known: no engine log yet. Suspects: the first picture (the card held 62 MB until then, so everything went to it at once; Windows resets a card busy for two seconds) or that old AMD driver itself.
 **DONE**
