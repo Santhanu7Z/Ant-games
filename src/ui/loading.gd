@@ -53,8 +53,8 @@ func go(scene: String) -> void:
 	var tree := get_tree()
 	Breath.start()
 	Report.start()
-	# Shared graphics, or a start that failed: build with nothing drawn in between. The old AMD driver
-	# of the owner's laptop closed the game while the garden was loaded onto it between pictures.
+	# Shared graphics, or a start that failed: build with nothing drawn in between, and
+	# prepare only the first picture, which asks for much less memory at once.
 	careful = Settings.resolved(Settings.AUTO) != 2 or Report.failed()
 	if "--rehearse" in OS.get_cmdline_user_args():
 		careful = false

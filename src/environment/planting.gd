@@ -288,9 +288,10 @@ func _near_ground() -> void:
 	var paint := func(p: Vector2, scale: float) -> Color:
 		return image.get_pixel(posmod(int(p.x * scale * size), size), posmod(int(p.y * scale * size), size))
 	var mats := PlantScatter.new(4.0, 11.0, false)
-	mats.detail = 5.0
+	mats.detail = 5.0 if kit.quality == 2 else 1.0
 	var earth := Scatter.new(3.5, 8.0, false)
-	earth.detail = 6.0
+	# Thousands of triangles a crumb, for a millimetre: their finest level only right by the lens.
+	earth.detail = 6.0 if kit.quality == 2 else 1.0
 	var gap := 0.44 / sqrt(density)
 	var cells := Vector2i(Layout.HERO.size / gap)
 	for j in cells.y:

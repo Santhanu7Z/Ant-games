@@ -1,0 +1,190 @@
+extends Node
+## The plants of one Scatter that are only drawn near the camera, or only far from it. A block is
+## given to the graphics card shortly before it can be seen and taken back afterwards. All of them
+## at once were some 18,000 pieces of graphics memory: more than a small chip allows (4096), which
+## closed the game while loading, and hundreds of megabytes wasted on others.
+const Self = preload("res://src/environment/beds.gd")
+const SLACK := 10.0         # cm a block's own middle may lie from the middle of its plants' feet
+const LEAD := 12.0          # cm before a block is needed that it is made, a few at a time
+const FEW := 6
+const KEEP := 24.0          # cm further than that before it is dropped again
+const MOVED := 3.0          # cm the camera goes between looks
+const BUCKET := 64.0
+const GROUP := 4            # far blocks of this many squares a side, where all of them are far
+const STRIDE := 16
+const GONE_Y := -50.0
+## Everything at once, as tests and measuring tools expect. Set before the yard is built.
+static var whole: bool = "--ant-game-test" in OS.get_cmdline_user_args() and not "--beds" in OS.get_cmdline_user_args()
+## Openings in the plants for the shot being shown: [[x, z, radius], ...].
+static var openings: Array = []
+## Places seen from by something other than the camera (the pond's one reflection), and until which
+## drawn frame.
+static var also: Dictionary = {}
+var parent: Node3D
+var dress: Callable                       # finishes a new MultiMeshInstance3D: ranges, shadow, detail
+var _shapes: Array[Mesh] = []
+var _data: Array[PackedFloat32Array] = []
+var _origin: PackedVector3Array = []      # of the block's node
+var _middle: PackedVector3Array = []      # of its plants
+var _from: PackedFloat32Array = []        # needed between these distances from the camera
+var _to: PackedFloat32Array = []
+var _ranged: Array[bool] = []             # keeps the engine's own nearest distance
+var _shared: Array[bool] = []             # takes turns with others drawing the same plants
+var _buckets: Dictionary = {}
+var _live: Dictionary = {}
+var _seen := Vector3.INF
+var _waiting := false
+var _widest := 0.0
+var _openings: Array = []
+
+func _ready() -> void:
+	name = "Beds"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 90          # after every camera, before the pond's mirror
+
+static func buffer(poses: Array, tints: Array, centre: Vector3) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(poses.size() * STRIDE)
+	var k := 0
+	for i in poses.size():
+		var t: Transform3D = poses[i]
+		var c: Color = tints[i]
+		for row in 3:
+			out[k] = t.basis.x[row]
+			out[k + 1] = t.basis.y[row]
+			out[k + 2] = t.basis.z[row]
+			out[k + 3] = t.origin[row] - centre[row]
+			k += 4
+		out[k] = c.r
+		out[k + 1] = c.g
+		out[k + 2] = c.b
+		out[k + 3] = c.a
+		k += 4
+	return out
+
+static func multimesh(shape: Mesh, data: PackedFloat32Array) -> MultiMesh:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = shape
+	batch.instance_count = data.size() / STRIDE
+	batch.buffer = data
+	return batch
+
+func add(shape: Mesh, data: PackedFloat32Array, origin: Vector3, from: float, to: float, ranged: bool, about: Vector3 = Vector3.INF) -> void:
+	var low := Vector3.INF
+	var high := -Vector3.INF
+	for k in range(0, data.size(), STRIDE):
+		var foot := Vector3(data[k + 3], data[k + 7], data[k + 11])
+		low = low.min(foot)
+		high = high.max(foot)
+	var middle := origin + (low + high) * 0.5 if about == Vector3.INF else about
+	var key := Vector2i(floori(middle.x / BUCKET), floori(middle.z / BUCKET))
+	if not _buckets.has(key):
+		_buckets[key] = PackedInt32Array()
+	_buckets[key].append(_shapes.size())
+	_shapes.append(shape)
+	_data.append(data)
+	_origin.append(origin)
+	_middle.append(middle)
+	_from.append(from)
+	_to.append(to)
+	_ranged.append(ranged)
+	_shared.append(about != Vector3.INF)
+	_widest = maxf(_widest, to)
+
+func live() -> int:
+	return _live.size()
+
+func _process(_delta: float) -> void:
+	var eye := parent.get_viewport().get_camera_3d()
+	if eye == null:
+		return
+	if openings != _openings:
+		var before := _openings
+		_openings = openings
+		for i in _live:
+			if _near(i, before) or _near(i, _openings):
+				_live[i].multimesh.buffer = _opened(i)
+	var at := parent.global_transform.affine_inverse() * eye.global_position
+	if not _waiting and at.distance_squared_to(_seen) < MOVED * MOVED:
+		return
+	_seen = at
+	var eyes: Array[Vector3] = [at]
+	for place: Vector3 in also:
+		if Engine.get_frames_drawn() < also[place]:
+			eyes.append(place)
+			_seen = Vector3.INF        # look again until that is over
+	look(eyes)
+
+## Makes and drops blocks for these points of view. Which of two that draw the same plants is
+## shown goes by the first, the camera.
+func look(eyes: Array[Vector3]) -> void:
+	for i: int in _live.keys():
+		if not eyes.any(func(eye): return _wants(i, eye, LEAD + KEEP)):
+			_live[i].queue_free()
+			_live.erase(i)
+	var few := FEW
+	_waiting = false
+	for eye in eyes:
+		var span := _widest + SLACK + LEAD + MOVED
+		for key: Vector2i in _around(eye, span):
+			for i in _buckets[key]:
+				if _live.has(i) or not _wants(i, eye, LEAD):
+					continue
+				if _wants(i, eye, 0.0):
+					_make(i)
+				elif few > 0:
+					few -= 1
+					_make(i)
+				else:
+					_waiting = true
+	for i: int in _live:
+		if _shared[i]:
+			_live[i].visible = _turn(i, eyes[0])
+
+func _around(eye: Vector3, span: float) -> Array:
+	if span > 900.0:
+		return _buckets.keys()
+	var out: Array = []
+	for x in range(floori((eye.x - span) / BUCKET), floori((eye.x + span) / BUCKET) + 1):
+		for z in range(floori((eye.z - span) / BUCKET), floori((eye.z + span) / BUCKET) + 1):
+			if _buckets.has(Vector2i(x, z)):
+				out.append(Vector2i(x, z))
+	return out
+
+func _wants(i: int, eye: Vector3, early: float) -> bool:
+	var d := _middle[i].distance_to(eye)
+	return d < _to[i] + SLACK + MOVED + early and d > _from[i] - SLACK - MOVED - early
+
+func _turn(i: int, eye: Vector3) -> bool:
+	var d := _middle[i].distance_to(eye)
+	return d < _to[i] and d >= _from[i]
+
+func _make(i: int) -> void:
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = multimesh(_shapes[i], _opened(i))
+	node.position = _origin[i]
+	dress.call(node, _ranged[i])
+	node.add_to_group(&"beds")
+	parent.add_child(node)
+	_live[i] = node
+
+func _near(i: int, zones: Array) -> bool:
+	return zones.any(func(zone): return Vector2(_middle[i].x - zone[0], _middle[i].z - zone[1]).length() < zone[2] + 100.0)
+
+## The block's plants, less those standing in an opening.
+func _opened(i: int) -> PackedFloat32Array:
+	if not _near(i, _openings):
+		return _data[i]
+	var frame := parent.global_transform * Transform3D(Basis.IDENTITY, _origin[i])
+	var out := _data[i].duplicate()
+	for k in range(0, out.size(), STRIDE):
+		var p := frame * Vector3(out[k + 3], out[k + 7], out[k + 11])
+		for zone: Array in _openings:
+			if Vector2(p.x - zone[0], p.z - zone[1]).length_squared() < zone[2] * zone[2]:
+				for n in 12:
+					out[k + n] = 0.0
+				out[k + 7] = GONE_Y
+				break
+	return out

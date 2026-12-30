@@ -4,6 +4,7 @@ extends RefCounted
 ##
 ## Scenery is any child of the world in group "environment" or one that holds
 ## the WorldEnvironment. Shots list gaps as `clear`: [[x, z, radius], ...].
+const Beds = preload("res://src/environment/beds.gd")
 const AntModel = preload("res://src/ant_model.gd")
 const GONE := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3(0, -50, 0))
 
@@ -12,6 +13,7 @@ var _labels: Array = []
 var _layers: Array = []
 var _scenery: Array[Node] = []
 var _cuts: Dictionary = {}
+var _zones: Dictionary = {}
 var _open: Dictionary = {}
 var _key_of: Array[String] = []
 var _concealed := false
@@ -98,6 +100,7 @@ func survey(shots: Array) -> void:
 		var zones: Array = shot.get("clear", [])
 		var key := str(zones) if not zones.is_empty() else ""
 		_key_of.append(key)
+		_zones[key] = zones
 		if key != "" and not _cuts.has(key):
 			_cuts[key] = _find(zones)
 
@@ -108,7 +111,7 @@ func _find(zones: Array) -> Array:
 	for root in _scenery:
 		for node in root.find_children("*", "GeometryInstance3D", true, false):
 			if node is MultiMeshInstance3D:
-				if node.multimesh == null:
+				if node.multimesh == null or node.is_in_group(&"beds") or node.get_parent().is_in_group(&"beds"):
 					continue
 				var box: AABB = node.global_transform * node.multimesh.get_aabb()
 				var near: Array = zones.filter(func(z): return _overlaps(box, z))
@@ -153,6 +156,8 @@ func clear_for(shot: int) -> void:
 	for entry in _cuts.get(key, []):
 		_set_cut(entry, true)
 	_open["key"] = key
+	# Plants that come and go with the camera look here.
+	Beds.openings = _zones.get(key, [])
 
 func _set_cut(entry: Array, cut: bool) -> void:
 	if not is_instance_valid(entry[0]):

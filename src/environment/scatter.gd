@@ -1,6 +1,7 @@
 extends RefCounted
 ## Collects instances and emits one MultiMesh per model per square of ground, so the
 ## camera and the visibility ranges can drop most of them.
+const Beds = preload("res://src/environment/beds.gd")
 const Kit = preload("res://src/environment/kit.gd")
 ## Detail of the shadows, whatever the plants themselves are drawn with.
 const CASTER := 2.0
@@ -31,36 +32,61 @@ func add(shape: Mesh, at: Transform3D, tint: Color = Color.WHITE) -> void:
 
 func flush(parent: Node3D) -> int:
 	var total := 0
+	var beds: Beds = null
+	if not Beds.whole and (reach > 0.0 or begin > 0.0):
+		beds = Beds.new()
+		beds.parent = parent
+		beds.dress = _dress.bind([reach, begin, chunk, detail, shadow])
+	var groups := {}
 	for key in _cells:
 		var list: Array = _cells[key][0]
 		var tints: Array = _cells[key][1]
 		var centre := Vector3((key[1] + 0.5) * chunk, (key[3] + 0.5) * chunk if storeys else 0.0, (key[2] + 0.5) * chunk)
-		var batch := MultiMesh.new()
-		batch.transform_format = MultiMesh.TRANSFORM_3D
-		batch.use_colors = true
-		batch.mesh = key[0]
-		batch.instance_count = list.size()
-		for i in list.size():
-			var t: Transform3D = list[i]
-			t.origin -= centre
-			batch.set_instance_transform(i, t)
-			batch.set_instance_color(i, tints[i])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = batch
-		node.position = centre
-		node.lod_bias = minf(detail, FINE)
-		if reach > 0.0:
-			# Ranges are measured from the chunk centre.
-			node.visibility_range_end = reach + chunk * 0.7
-			node.visibility_range_end_margin = 2.0
-		if begin > 0.0:
-			node.visibility_range_begin = begin + chunk * 0.7
-			node.visibility_range_begin_margin = 2.0
-		if not shadow:
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		else:
-			Kit.cast_simply(node, CASTER)
-		parent.add_child(node)
 		total += list.size()
+		if beds == null:
+			var node := MultiMeshInstance3D.new()
+			node.multimesh = Beds.multimesh(key[0], Beds.buffer(list, tints, centre))
+			node.position = centre
+			_dress(node, true, [reach, begin, chunk, detail, shadow])
+			parent.add_child(node)
+		elif begin <= 0.0:
+			beds.add(key[0], Beds.buffer(list, tints, centre), centre, -INF, reach + chunk * 0.7 + 2.0, true)
+		else:
+			var group := [key[0], floori(float(key[1]) / Beds.GROUP), floori(float(key[2]) / Beds.GROUP)]
+			if not groups.has(group):
+				groups[group] = []
+			groups[group].append([centre, list, tints])
+	if beds != null:
+		for group in groups:
+			_far(beds, group, groups[group])
+		parent.add_child(beds)
 	_cells.clear()
 	return total
+
+## Squares that stand in for finer ones further off: one by one near the change, together beyond it.
+func _far(beds: Beds, group: Array, squares: Array) -> void:
+	var side := chunk * Beds.GROUP
+	var middle := Vector3((group[1] + 0.5) * side, 0.0, (group[2] + 0.5) * side)
+	# Past this every square of the group is beyond its own nearest distance.
+	var together := begin + chunk * 0.7 + 2.0 + side * 0.71 + Beds.SLACK
+	var poses: Array = []
+	var tints: Array = []
+	for square in squares:
+		beds.add(group[0], Beds.buffer(square[1], square[2], square[0]), square[0], -INF, together, true, middle)
+		poses.append_array(square[1])
+		tints.append_array(square[2])
+	beds.add(group[0], Beds.buffer(poses, tints, middle), middle, together, INF, false, middle)
+
+static func _dress(node: MultiMeshInstance3D, ranged: bool, with: Array) -> void:
+	node.lod_bias = minf(with[3], FINE)
+	if with[0] > 0.0:
+		# Ranges are measured from the chunk centre.
+		node.visibility_range_end = with[0] + with[2] * 0.7
+		node.visibility_range_end_margin = 2.0
+	if with[1] > 0.0 and ranged:
+		node.visibility_range_begin = with[1] + with[2] * 0.7
+		node.visibility_range_begin_margin = 2.0
+	if not with[4]:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		Kit.cast_simply(node, CASTER)
