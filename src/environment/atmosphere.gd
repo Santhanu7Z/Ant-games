@@ -121,7 +121,7 @@ func _make_backdrop_fill() -> void:
 func _make_environment(q: int) -> void:
 	var sky := Sky.new()
 	sky.sky_material = kit.shader("sky", {"noise_tex": kit.texture("noise")})
-	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	sky.process_mode = Sky.PROCESS_MODE_REALTIME
 	var env := Environment.new()
 	environment = env
@@ -276,16 +276,17 @@ func set_hour(hour: float) -> void:
 	var disk := smoothstep(0.0, 0.13, absf(orbit.y))
 	var warmth := 1.0 - smoothstep(0.06, 0.58, orbit.y)
 	var axis := orbit if orbit.y >= 0.0 else -orbit
+	kit.sunlight(axis, daylight)
 	sun.basis = Basis.looking_at(-axis)
 	sun.light_color = Color("#9ebeff").lerp(Color("#fff8ed").lerp(Color("#ffbc80"), warmth), daylight)
-	sun.light_energy = disk * (lerpf(1.6, 3.25, smoothstep(0.0, 0.46, orbit.y)) if orbit.y >= 0 else 0.47)
+	sun.light_energy = disk * (lerpf(1.6, 3.25, smoothstep(0.0, 0.46, orbit.y)) if orbit.y >= 0 else 0.58)
 	fill.light_energy = lerpf(0.12, 0.78, daylight)
 	var sky: ShaderMaterial = environment.sky.sky_material
 	sky.set_shader_parameter("daylight", daylight)
 	sky.set_shader_parameter("disk", disk)
 	sky.set_shader_parameter("warmth", warmth)
 	environment.ambient_light_color = Color("#94adda").lerp(Color("#bbcde1"), daylight)
-	environment.ambient_light_energy = lerpf(0.43, 0.84, daylight)
+	environment.ambient_light_energy = lerpf(0.54, 0.84, daylight)
 	environment.ambient_light_sky_contribution = lerpf(0.12, 0.40, daylight)
 	environment.fog_light_color = Color("#465987").lerp(Color("#b1bfd1").lerp(Color("#d7b59e"), warmth), daylight)
 	environment.fog_light_energy = lerpf(0.23, 0.54, daylight)

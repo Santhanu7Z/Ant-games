@@ -7,6 +7,11 @@ var _meshes: Dictionary = {}
 var _materials: Dictionary = {}
 var _loaded: Dictionary = {}
 var brush := preload("res://src/environment/foliage_brush.gd").new()
+# The backdrop has its own distance fog. Keep per-yard uniforms local so
+# a preview or a second viewport cannot relight another scene.
+var _distant: Array[ShaderMaterial] = []
+var _key := Vector3(0.5, 0.42, -0.75)
+var _day := 1.0
 var _leaves: Array[ShaderMaterial] = []
 
 var heights := PackedFloat32Array()
@@ -86,11 +91,29 @@ func material(name: String) -> Material:
 	_materials[name] = m
 	return m
 
+func sunlight(direction: Vector3, daylight: float) -> void:
+	_key = direction
+	# The virtual canopy projection divides by the ray elevation.
+	_key.y = maxf(_key.y, 0.12)
+	_day = daylight
+	for material in _distant:
+		_light_material(material)
+
+func _light_material(material: ShaderMaterial) -> void:
+	material.set_shader_parameter("sun_dir", _key)
+	material.set_shader_parameter("haze", Color("#26344e").lerp(Color("#aebccd"), _day))
+	material.set_shader_parameter("sunward", Color("#425777").lerp(Color("#f5dabe"), _day))
+	if material.shader.resource_path.ends_with("tree.gdshader"):
+		material.set_shader_parameter("daylight", _day)
+
 func shader(name: String, params: Dictionary = {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % name)
 	for key in params:
 		m.set_shader_parameter(key, params[key])
+	if name in ["backdrop", "tree", "shrub"]:
+		_distant.append(m)
+		_light_material(m)
 	return m
 
 func _create(name: String) -> Material:
