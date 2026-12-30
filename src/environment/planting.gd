@@ -77,6 +77,9 @@ func _bridge_verge(p: Vector2) -> float:
 	var nearest := Geometry2D.get_closest_point_to_segment(p, Vector2(-2.1, 0.9), Vector2(-6.5, -3.65))
 	return smoothstep(0.34, 1.15, p.distance_to(nearest))
 
+func _near_bridge(p: Vector2) -> bool:
+	return kit.quality == 2 and p.distance_squared_to(Vector2(-5.3, -3.0)) < 10.0
+
 func _carpet() -> void:
 	## Ankle-high cover, dense but only drawn nearby.
 	var low := PlantScatter.new(12.0, 16.0 if kit.quality > 0 else 13.0, false)
@@ -97,10 +100,16 @@ func _carpet() -> void:
 				moss = _m("moss_mat_a")
 			low.add(moss, _pose(p, rng.randf_range(0.7, 1.5) * (0.75 if d < 0.0 else 1.0), 0.3, 0.05, 1.0), _tint(0.9))
 		elif roll < 0.93:
-			low.add(_pick(["clover_low_a", "clover_low_b"]), _pose(p, rng.randf_range(0.8, 1.9), 0.2, 0.1, 0.5), _tint())
+			var clover := _pick(["clover_low_a", "clover_low_b"])
+			# Resolve the curled lips of the first leaves beside the bridge.
+			# The far side of the bank projects over the foreground too.
+			var bank: bool = kit.quality == 2 and p.distance_squared_to(Vector2(-6.5, -7.4)) < 4.0
+			if _near_bridge(p) or bank:
+				clover = kit.mesh(&"commons", &"sprouts")
+			low.add(clover, _pose(p, rng.randf_range(0.8, 1.9) * (0.58 if _near_bridge(p) else 1.0), 0.2, 0.1, 0.5), _tint())
 		else:
 			var cut := lerpf(0.24, 1.0, smoothstep(2.0, 5.0, p.distance_to(Vector2(11, 13))))
-			low.add(_m("grass_c"), _pose(p, rng.randf_range(0.5, 1.2) * cut, 0.3), _tint(1.0))
+			low.add(_m("moss_b" if _near_bridge(p) else "grass_c"), _pose(p, rng.randf_range(0.5, 1.2) * cut, 0.3), _tint(1.0))
 	instances += low.flush(self)
 
 func _borders() -> void:
@@ -118,7 +127,12 @@ func _borders() -> void:
 		var crown := p.distance_to(Vector2(18, 7.5)) < 6.5 or Layout.vista(p)
 		if d < 1.9 or crown:
 			if n > (0.40 if crown else 0.02):
-				mid.add(_pick(["clover_mid_a", "clover_mid_b"]), _pose(p, rng.randf_range(0.55, 0.9) + (0.0 if crown else minf(d, 2.0) * 0.14), 0.15), _tint())
+				var leaves := _pick(["clover_mid_a", "clover_mid_b"])
+				var size := rng.randf_range(0.55, 0.9) + (0.0 if crown else minf(d, 2.0) * 0.14)
+				if _near_bridge(p):
+					leaves = kit.mesh(&"commons", &"sprouts")
+					size *= 1.45
+				mid.add(leaves, _pose(p, size, 0.15), _tint())
 		elif n < -0.22:
 			continue  # rests between the clusters: moss and light only
 		elif rng.randf() < 0.66 + n * 0.8:
@@ -300,7 +314,7 @@ func _near_ground() -> void:
 				if cover > 0.48 and near.b > 0.38 and bare > -0.84:
 					var tuft := bed
 					tuft.basis = bed.basis * Basis.from_scale(Vector3.ONE * lerpf(0.13, 0.28, near.g)) # scale-ok: new shoots
-					mats.add(_m("grass_c"), tuft, Color(0.88, 0.93, 0.81))
+					mats.add(_m("moss_a" if _near_bridge(p) else "grass_c"), tuft, Color(0.88, 0.93, 0.81))
 				# Seed grit between shoots without advancing the planting generator.
 				if cover < 0.73 and near.g > 0.39:
 					var grit := bed

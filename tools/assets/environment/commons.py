@@ -5,8 +5,33 @@ sys.path.insert(0, os.path.dirname(__file__))
 from settlement import bunting
 from foliage import clover
 from kit import export
-from craft import Mesh, post, spool, rot, button, v3, mix, TAU, math, np
+from craft import root_limb, Mesh, post, spool, rot, button, v3, mix, TAU, math, np
 from rocks import dry_leaf
+
+
+def lintel():
+    """A second root beds the raised outer arch into the packed earth."""
+    m = Mesh(122)
+    root_limb(m, [v3(2.6, 1.4, 2.12), v3(2.4, 2.76, 1.51),
+                  v3(2.15, 3.32, .64), v3(2.24, 3.43, -.27),
+                  v3(2.33, 2.96, -1.43), v3(2.72, 1.51, -2.15)],
+              [.24, .34, .53, .55, .43, .22], 22, 38, 92, "#71412c", "#352022")
+    # Younger roots fork around the two shoulders.
+    for side in (-1, 1):
+        root_limb(m, [v3(2.78, 3.55, .41*side), v3(2.93, 3.15, 1.29*side),
+                      v3(3.06, 2.74, 1.76*side), v3(3.14, 2.06, 1.87*side),
+                      v3(3.4, 1.51, 1.99*side)], [.16, .15, .13, .092, .035],
+                  43 + side, 16, 47)
+    return m
+
+
+def sprouts():
+    m = Mesh(31)
+    for seed, x, z, yaw, height in [(71, -.19, .08, .82, .35),
+                                    (73, .13, .21, 2.1, .45),
+                                    (79, .21, -.19, -.36, .28)]:
+        m.add(clover(seed, height, .21, .23, 55, 41), (x, 0, z), yaw)
+    return m
 
 
 def tower():
@@ -64,8 +89,10 @@ def close_tips(mesh):
 
 if __name__ == "__main__":
     export("commons", {
+        "lintel": lintel(), "sprouts": close_tips(sprouts()),
         "tower": tower(), "sails": sails(), "curl": litter(),
         "garland": close_tips(bunting(5, 15.8, .76, {9: .76, 14: 1.18, 19: 1.04, 22: .73})),
+        "clover_rim_c": close_tips(clover(53, 7.4, 2.9, .30, 143, 43)),
         "clover_rim_a": close_tips(clover(51, 6.2, 2.7, .42, 119, 41)),
         "clover_rim": close_tips(clover(52, 5.0, 2.3, .55, 119, 41, 4)),
     })

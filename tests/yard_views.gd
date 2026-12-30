@@ -46,7 +46,7 @@ const VIEWS = {
 	"left": [Vector3(0,1.9,1.5), Vector3(-10,1.6,2), 68.0],
 	"cross": [Vector3(-1.5,1.2,-9), Vector3(6,1.4,-15), 60.0],
 	"back": [Vector3(0,1,-8), Vector3(-8,3,2), 60.0],
-	"wide": [Vector3(4,8.1,16), Vector3(-203,185,-265), 73.0],
+	"wide": [Vector3(-3.75,2.67,1.98), Vector3(-167,111,-265), 94.0],
 	"path": [Vector3(4.2,2.0,-0.6), Vector3(8.5,1.0,-6), 68.0],
 	"east": [Vector3(30,1.9,-13.5), Vector3(48,2.6,-16), 60.0],
 	"south": [Vector3(0,1.9,-3), Vector3(0,1.6,12), 68.0],

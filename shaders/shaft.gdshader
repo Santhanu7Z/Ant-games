@@ -12,7 +12,8 @@ void vertex() {
 	vec3 side = normalize(cross(axis, CAMERA_POSITION_WORLD - centre));
 	vec3 at = centre + MODEL_MATRIX[1].xyz * VERTEX.y + side * VERTEX.x * length(MODEL_MATRIX[0].xyz);
 	elevation = at.y;
-	near_fade = smoothstep(1.5, 5.0, distance(at, CAMERA_POSITION_WORLD));
+	// Feather oblique shafts when seen from above the ground mist.
+	near_fade = smoothstep(1.5, 5.0, distance(at, CAMERA_POSITION_WORLD)) * (1.0 - 0.68 * smoothstep(2.5, 3.5, CAMERA_POSITION_WORLD.y));
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz;
 }
 void fragment() {

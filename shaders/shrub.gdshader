@@ -61,18 +61,25 @@ void fragment() {
 	// approach pixel size. Share a normal across neighbouring leaves.
 	float cluster = 0.0;
 	if (oak) {
-		cluster = smoothstep(65.0, 260.0, length(to)) * 0.42;
-		vec3 flow = texture(noise_tex, world.xz * 0.022 + world.y * 0.009).rgb;
+		cluster = smoothstep(95.0, 310.0, length(to)) * 0.79;
+		vec3 flow = texture(noise_tex, world.xz * 0.007 + world.y * 0.004).rgb;
 		vec3 canopy = normalize(vec3(flow.r - 0.5, 0.36, flow.g - 0.5));
 		float pocket = smoothstep(0.27, 0.70, flow.g * 0.68 + flow.b * 0.32);
+		// Broad pools of skylight cross the upper boughs.
+		float light = smoothstep(0.33, 0.66, texture(noise_tex, world.xy * 0.005 + world.z * 0.001).r);
 		vec3 facing = mat3(VIEW_MATRIX) * canopy;
 		NORMAL = normalize(mix(NORMAL, facing, cluster) + VIEW * 0.06);
-		base = mix(base, vec3(0.21, 0.29, 0.044) * (0.4 + flow.b), cluster * 0.50);
-		base *= mix(vec3(1.0), mix(vec3(0.21, 0.35, 0.48), vec3(1.09, 1.04, 0.93), pocket), cluster * 2.32);
+		base = mix(base, vec3(0.13, 0.245, 0.039) * (0.4 + flow.b), cluster * 0.78);
+		base *= mix(vec3(1.0), mix(vec3(0.21, 0.35, 0.48), vec3(1.09, 1.04, 0.93), pocket), cluster * 1.25);
+		base *= mix(vec3(1.0), mix(vec3(0.43, 0.65, 0.86), vec3(1.82, 1.39, 0.84), light), cluster);
 	}
 	ALBEDO = base * (1.0 - air);
 	if (oak) {
 		float edge = pow(max(0.0, 1.0 - abs(dot(VIEW, NORMAL))), 3.0);
+		// Exposed eastern boughs transmit warm light at the crown edge.
+		float east = dot(world.xz - vec2(-220.0, -265.0), vec2(0.77, -0.638));
+		float rim = smoothstep(48.0, 151.0, east + 0.28 * (world.y - 262.0));
+		ALBEDO += vec3(0.30, 0.17, 0.028) * rim * cluster * COLOR.a * (1.0 - air);
 		ALBEDO += vec3(0.13, 0.074, 0.012) * (1.0 - cluster) * edge * COLOR.a * (1.0 - air);
 	}
 	ROUGHNESS = 0.55 + detail.b * 0.2;
