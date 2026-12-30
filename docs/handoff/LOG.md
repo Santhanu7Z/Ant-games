@@ -67,3 +67,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-29 22:30 **claude** took lead
 - 2026-12-29 23:44 **claude** released lead: Opening film and play drawn at a fraction of the cost. Next: the owner's frame rate on their laptop
 - 2026-12-30 06:39 **claude** took lead
+- 2026-12-30 07:02 **claude** released lead: Merged race sabotages and the nest view; build 6. Next: owner's playtest
