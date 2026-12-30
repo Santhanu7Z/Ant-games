@@ -28,7 +28,7 @@ const LOADS = {
 	"burr": Vector2(8.4, -31.6),
 	"toy_wheel": Vector2(30, 8),
 	"toy_brick": Vector2(28.4, 9.6),
-	"pencil": Vector2(-6.4, 2.6),
+	"pencil": Vector2(-16.6, 3.8),
 	"coin": Vector2(-13.4, 6.2),
 	"tin_lid": Vector2(-20.0, 6.6),
 	"honey": Vector2(25.4, -4.9),

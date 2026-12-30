@@ -71,8 +71,9 @@ func _play_mission() -> void:
 	check(world._allowed(Vector3(-45,0,-45)),"Pip may explore contested land without owning it")
 	check(not world.start_build(),"must collect materials first")
 	check(not world.start_race(),"cannot race without a cart")
+	check(not world.trolley.visible, "no cart in the lane before Juniper hands it over")
 	world.start_mission()
-	check(world.trolley.follow_enabled and world.pip.cart_attached,"Juniper gives physical collection cart")
+	check(world.trolley.visible and world.trolley.follow_enabled and world.pip.cart_attached,"Juniper gives physical collection cart")
 	for item in world.pickups.duplicate():
 		if item.get_meta("part") == "seed_propeller":
 			check(not world.collect(item),"locked territory material unavailable")

@@ -1,5 +1,5 @@
 extends Node3D
-## The leafcutter settlement: nest, workshop, huts, lanterns, bunting and salvage,
+## The leafcutter settlement: stores, workshop, huts, lanterns and salvage,
 ## plus the clover canopy over the first steps and the branches that dapple the light.
 const Layout = preload("res://src/environment/layout.gd")
 const Atmosphere = preload("res://src/environment/atmosphere.gd")
@@ -12,19 +12,15 @@ const PIECES = [
 	["rack", 11.0, 18.5, 1.45, 1.0],
 	["goods", -16.0, 20.0, 0.9, 1.0],
 	["seat", -16.0, 16.0, 1.5, 1.0],
-	["lamp", -7.0, -0.6, 1.12, 1.0],
-	["lamp", 11.7, -2.6, 2.7, 1.05],
-	["lamp", 4.1, -11.6, 2.9, 0.95],
-	["lamp", -4.2, -11.4, 0.2, 0.9],
+	["lamp", -22.0, 12.8, 1.12, 1.0],
+	["lamp", 19.0, 16.0, 2.7, 1.05],
+	["lamp", 9.4, -19.0, 2.9, 0.95],
+	["lamp", -10.5, -18.0, 0.2, 0.9],
 	["lamp", -13.0, 18.0, -0.2, 1.0],
 	["fence", -12.0, 21.0, 1.35, 1.0],
 	["fence", 8.7, 16.5, 1.68, 1.0],
 	["fence", -12.0, 16.5, 1.5, 1.0],
 	["fence", 16.0, 18.5, 0.25, 0.9],
-]
-## Bunting spans: ends in world space.
-const LINES = [
-	[Vector3(-10.95, 3.74, -1.94), Vector3(4.85, 3.60, -3.05)],
 ]
 ## Canopy clover: model, x, z, yaw, scale
 const CANOPY = [
@@ -50,10 +46,10 @@ func _process(delta: float) -> void:
 
 func _windmill() -> void:
 	# The thread spool stands on the verge, outside both crossing paths.
-	var base: Transform3D = kit.at(-4.55, -9.3, 0.38, 1.0, kit.height(-4.55, -9.3))
+	var base: Transform3D = kit.at(-15.8, -6.7, 0.38, 1.0, kit.height(-15.8, -6.7))
 	kit.place(self, kit.mesh(&"commons", &"tower"), base, 90.0)
-	kit.pillar(self, -4.55, -9.3, 0.59, 1.56)
-	kit.pillar(self, -4.55, -9.3, 0.14, 5.2)
+	kit.pillar(self, -15.8, -6.7, 0.59, 1.56)
+	kit.pillar(self, -15.8, -6.7, 0.14, 5.2)
 	sails = kit.place(self, kit.mesh(&"commons", &"sails"), base.translated_local(Vector3(0, 4.8, 0.6)), 90.0)
 
 
@@ -76,13 +72,6 @@ func _ready() -> void:
 		if p[0] == "lamp" and kit.quality > 0:
 			var b := Basis(Vector3.UP, p[3])
 			_light(Vector3(p[1], 0, p[2]) + b * Vector3(0.68, 1.5, 0.05) * p[4], Color("#ff9d3c"), 1.3, 4.0)
-	for l in LINES:
-		var along: Vector3 = l[1] - l[0]
-		# Keep gravity down even for spans strung from right to left.
-		var x := along.normalized()
-		var z := x.cross(Vector3.UP).normalized()
-		var b := Basis(x, z.cross(x), z)
-		kit.place(self, kit.mesh(&"commons", &"garland"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 15.8, 1, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
 	var clover_shapes := {}
 	for c in CANOPY:
 		var mesh: Mesh = kit.mesh(&"commons" if c[0].begins_with("clover_rim") else &"foliage", c[0])

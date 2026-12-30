@@ -121,6 +121,7 @@ func _ready() -> void:
 		item.position.y = ground(item.position)
 	trolley = Cart.new()
 	trolley.follow_enabled = false
+	trolley.visible = quest.started
 	add_child(trolley)
 	trolley.position = _on_ground(HOME + Vector3.BACK * 7.0 if quest.started and quest.hitched else Vector3(8, 0, 1.5))
 	props = Props.new()
@@ -311,6 +312,7 @@ func _start_explore() -> void:
 	Audio.ambience(&"garden")
 
 func _hitch() -> void:
+	trolley.show()
 	quest.hitched = true
 	quest.parked = []
 	trolley.target = pip
