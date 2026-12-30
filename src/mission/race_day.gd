@@ -19,6 +19,20 @@ func _process(delta: float) -> void:
 	if world.state == "race" and world.race.active:
 		world.hud.race.update(world.race, delta)
 
+## The chase lens owns a copy with shorter haze and stronger contact shadows.
+## Update its light from the yard without accumulating gain or replacing the lens.
+func sync_lighting(yard: Environment, lens: Environment) -> void:
+	if lens == null or lens == yard:
+		return
+	lens.ambient_light_color = yard.ambient_light_color
+	lens.ambient_light_energy = yard.ambient_light_energy * 1.28
+	lens.ambient_light_sky_contribution = yard.ambient_light_sky_contribution
+	lens.fog_light_color = yard.fog_light_color
+	lens.fog_light_energy = yard.fog_light_energy
+	lens.volumetric_fog_albedo = yard.volumetric_fog_albedo
+	lens.adjustment_saturation = yard.adjustment_saturation
+	lens.adjustment_contrast = yard.adjustment_contrast
+
 func start(friend := "") -> bool:
 	if friend != "" and not world.Games.accepts(world.campaign, friend):
 		return false
