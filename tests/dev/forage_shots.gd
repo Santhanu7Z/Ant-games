@@ -23,12 +23,11 @@ func run() -> void:
 	RenderingServer.render_loop_enabled = false
 	root.size = Vector2i(1280, 720)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/forage"))
-	var yard := preload("res://src/yard.gd").new()
-	yard.quality = 2
 	if profile:
-		yard.free()
 		root.size = Vector2i(320,180)
 	else:
+		var yard := preload("res://src/yard.gd").new()
+		yard.quality = 2
 		root.add_child(yard)
 	race = preload("res://src/race.gd").new()
 	root.add_child(race)
