@@ -1,6 +1,7 @@
 # mission-designer
 
 ## State
+- Verified 47e201d with Godot 4.3 headless --fixed-fps 60, tests/run_tests.gd (969 passes, 0 failures, no script errors, dummy renderer mesh_get_surface_count errors). Scale check clean across 301 models. Inspected staged Forward+ renders of difficulty, pause, Games and events. Independent art review remains open before integration. The first mixed-revision run had a garden replay mismatch and a stale glider script. Replay passed both isolated and in the clean run.
 - Saved glider workshop choices now cover wing, tail and rubber-band tension. Difficulty also changes patrol sight, speed and rests. Vesper can join after the rescue. The previous src/rules.gd territory helper is unused by the campaign and belongs to vehicles.
 - B or right stick opens the Games. A friendship score of five accepts a friendly match. Conversations, picnics and playing together build points. Friendly carts reuse the 3D grid with one guest. Boats, gliders and boxing use illustrated courses, an oak launch and timed guard/counter. Ten holdings open an interactive story ending. Full 3D later chapters remain future work.
 - Campaign v3 verifies the flushed temporary file before replacement and prunes checkpoints only after success. Load Game skips corrupt saves and discards unsafe part data.
