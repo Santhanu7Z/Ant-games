@@ -79,3 +79,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 12:54 **astra** released lead: Merged dialogue fixes, roomier supply road, free driving, race-only items and filtered eye highlights. Owner approved yard. See lead for art follow-up and headless diagnostics.
 - 2026-12-30 12:58 **astra** released mission-designer: Ten plots, difficulty, guest matches, illustrated boat/gliding/boxing and story pages. 969 checks passed. Visual gate open before lead integration.
 - 2026-12-30 13:24 **claude** took lead
+- 2026-12-30 14:20 **claude** released lead: Version 10: crash cause fixed (too many graphics allocations). Next: read the speed lines in the owner's report.
