@@ -21,7 +21,7 @@ void sky() {
 	vec3 horizon = mix(vec3(0.63, 0.79, 0.94), haze, warmth);
 	vec3 c = mix(horizon, mid, smoothstep(-0.02, 0.17, h));
 	c = mix(c, top, smoothstep(0.16, 0.70, h));
-	c = mix(c, gold, pow(toward, 11.0) * warmth * 0.70 * (1.0 - h * 0.8));
+	c = mix(c, gold, pow(toward, 11.0) * disk * warmth * 0.70 * (1.0 - h * 0.8));
 	c = mix(c, gold, smoothstep(0.12, 0.0, h) * warmth * 0.45);
 	if (!AT_CUBEMAP_PASS && h > 0.01) {
 		vec2 uv = d.xz / (h + 0.42) * 0.115 + vec2(0.13 + TIME * 0.0006, 0.42);
@@ -29,9 +29,9 @@ void sky() {
 		float a = density(uv, h);
 		float ahead = density(uv + step_, h);
 		float cloud = smoothstep(0.37, 0.455, a) * smoothstep(0.02, 0.12, h);
-		float lit = clamp(0.55 + (a - ahead) * 7.0 - smoothstep(0.40, 0.60, a) * 0.45, 0.0, 1.0);
-		vec3 belly = mix(vec3(0.46, 0.46, 0.70), vec3(0.86, 0.60, 0.56), toward * toward);
-		vec3 edge = mix(vec3(1.0, 0.88, 0.78), vec3(1.5, 1.02, 0.60), pow(toward, 3.0));
+		float lit = clamp(0.55 + (a - ahead) * 7.0 * disk - smoothstep(0.40, 0.60, a) * 0.45, 0.0, 1.0);
+		vec3 belly = mix(vec3(0.46, 0.46, 0.70), vec3(0.86, 0.60, 0.56), toward * toward * disk);
+		vec3 edge = mix(vec3(1.0, 0.88, 0.78), vec3(1.5, 1.02, 0.60), pow(toward, 3.0) * disk);
 		c = mix(c, mix(belly, edge, lit), cloud * 0.92);
 	}
 	c += gold * disk * (pow(toward, 40.0) * 0.16 + pow(toward, 300.0) * 0.8);

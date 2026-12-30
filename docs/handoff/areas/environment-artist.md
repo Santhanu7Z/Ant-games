@@ -2,6 +2,7 @@
 
 ## Light and soil
 The atmosphere accepts set_hour(decimal_hours). A tilted solar arc drives the key, sky, fog and beams. One shadow map switches to moonlight at zero intensity. Reduced orange fill and red bias in soil while retaining ACES. Standalone yard opens at 08:00.
+Night review caught separate daytime haze on the house. Kit now synchronizes backdrop, tree and shrub haze at creation and on clock changes. Keep firefly lanterns independent of solar bounce.
 ## Surface particles
 
 `yard.surface_fx.emit_step(pos, speed)`, `emit_land(pos, impact_speed)` and `emit_wheel(pos, velocity)` take world positions and cm/s. Steps accept an optional third argument of `&"dirt"`, `&"moss"` or `&"water"`. Visible player and creature groups and the world's towed trolley are sampled automatically. Avoid double-triggering tracked actors.
