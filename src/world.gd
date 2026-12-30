@@ -41,6 +41,7 @@ const Evening = preload("res://src/mission/evening.gd")
 const Saves = preload("res://src/saves.gd")
 const GameOver = preload("res://src/ui/game_over.gd")
 const Breath = preload("res://src/breath.gd")
+const Loading = preload("res://src/ui/loading.gd")
 const Report = preload("res://src/report.gd")
 const Rehearsal = preload("res://src/rehearsal.gd")
 const WarmUp = preload("res://src/warm_up.gd")
@@ -126,6 +127,7 @@ func _ready() -> void:
 	props.setup(ground, yard.get("workshop") != true)
 	if Breath.due():
 		await Breath.next(self)
+	Report.note("race course")
 	race = Race.new()
 	await Breath.add(self, race)
 	Breath.reach(0.56)
@@ -137,6 +139,7 @@ func _ready() -> void:
 	cinematic.completed.connect(_start_explore)
 	if Breath.due():
 		await Breath.next(self)
+	Report.note("colony")
 	story = Story.new()
 	add_child(story)
 	encounters = Encounters.new()
@@ -149,6 +152,7 @@ func _ready() -> void:
 		part.setup(self)
 	if Breath.due():
 		await Breath.next(self)
+	Report.note("creatures")
 	encounters.setup(pip, ground, story.dialogue.holds)
 	Breath.reach(0.62)
 	if Breath.due():
@@ -182,21 +186,22 @@ func _ready() -> void:
 ## Behind the loading screen: everything built, and drawn once. open() then starts the game.
 func _prepare(film: bool) -> void:
 	var rehearsal := Rehearsal.new(self)
-	rehearsal.open()
-	# In full on a card with memory of its own, unless the last start ended in it.
-	var whole: bool = (settings.resolved(Settings.AUTO) == 2 or "--rehearse" in OS.get_cmdline_user_args()) and not Report.ended_in(Report.REHEARSAL)
-	if whole:
+	if Loading.careful:
+		# Only the first picture, for graphics that share the computer's memory.
+		if film:
+			Report.note("film")
+			await cinematic.begin()
+		Report.note("first drawing")
+		RenderingServer.render_loop_enabled = true
+		rehearsal.open()
+		await rehearsal.next(cinematic if film else null)
+	else:
+		rehearsal.open()
 		Report.note(Report.REHEARSAL)
 		await rehearsal.play(0.62, 0.80)
-	if film:
-		Report.note(Report.REHEARSAL + " of the film" if whole else "film")
-		await cinematic.begin()
-		if whole:
+		if film:
+			await cinematic.begin()
 			await rehearsal.film(cinematic, 0.86, 1.0)
-		else:
-			await rehearsal.next(cinematic)
-	elif not whole:
-		await rehearsal.next()
 	Breath.reach(1.0)
 	rehearsal.close()
 
