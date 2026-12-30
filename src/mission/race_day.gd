@@ -18,9 +18,12 @@ func _process(delta: float) -> void:
 	if world.state == "race" and world.race.active:
 		world.hud.race.update(world.race, delta)
 
-func start() -> bool:
+var invited := ""
+
+func start(friend := "") -> bool:
 	if not world.quest.built or world.state != "explore":
 		return false
+	invited = friend
 	world.state = "race"
 	if world.story.talking():
 		world.story.dialogue.stop()
@@ -34,12 +37,33 @@ func start() -> bool:
 	world.encounters.gather(false)
 	world.encounters.set_paused(true)
 	world.scent.visible = false
-	var first: bool = world.campaign.races == 0
+	var first: bool = world.campaign.races == 0 and invited == ""
 	world.race.pigeon_due = first
 	world.race.laps = 1 if first else world.race.LAPS
-	world.campaign.flags.erase("pigeon_now")
+	if invited == "":
+		world.campaign.flags.erase("pigeon_now")
 	world.race.absent = ["onyx"] if world.story.flag("onyx_dead") else []
+	if invited != "":
+		var loaner: String = invited if invited in ["onyx", "mint", "vale"] else "vale"
+		world.race.absent = world.race.RACER_ROLES.filter(func(id): return id != loaner and id != "pip")
 	world.race.start(world.quest.design)
+	world.hud.race.invited = invited
+	if invited != "":
+		var cart = world.race.drivers[1]
+		var mount = cart.rider_mount()
+		var old = mount.get_node("Rider")
+		mount.remove_child(old)
+		old.queue_free()
+		var rider = world.race.AntModel.new()
+		for entry in Places.PEOPLE + Places.GRID_LINE:
+			if entry.id == invited:
+				rider.role = entry.role
+		rider.name = "Rider"
+		mount.add_child(rider)
+		# The loaner already has its tiller and footrest.
+		rider.position = cart.seat()
+		rider.play_action(&"drive")
+		rider.set_prop_visible(false)
 	world.Games.tune(world)
 	world.hud.race.start()
 	world._refresh_hud()
@@ -48,6 +72,15 @@ func start() -> bool:
 	return true
 
 func finish(place: int, seconds: float) -> void:
+	if invited != "":
+		invited = ""
+		world.race.reset()
+		world.hud.race.hide()
+		world.pip.show()
+		world.pip.camera.make_current()
+		world.trolley.show()
+		world.board.finish(place == 1, 0)
+		return
 	var order := _finishing_order(place)
 	var taken: int = world.race.sim.ambush.victim if world.race.sim != null else -1
 	if taken >= 0:
@@ -59,8 +92,6 @@ func finish(place: int, seconds: float) -> void:
 	if world.campaign.races == 0:
 		place = maxi(2, place)
 	world.campaign.apply_result(place)
-	world.campaign.flags.two_held = world.campaign.land == 2
-	world.campaign.flags.oak_only = world.campaign.land == 1
 	world._share_experience()
 	last_place = place
 	last_time = seconds

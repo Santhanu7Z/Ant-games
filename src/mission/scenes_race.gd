@@ -58,7 +58,7 @@ const SCENES := {
 		# "Not yet" at the first grid: nothing is lost so far, so only the start is repeated.
 		{"if": ["!first_race", "!carts_won"], "who": "thistle", "say": "Drivers, get into your carts.", "to": "ready"},
 		{"if": ["carts_won"], "who": "thistle", "say": "The cart races are over, so no land will change hands. You can all race for fun if you like.", "to": "ready"},
-		{"if": ["two_held"], "who": "thistle", "say": "The settlement is at stake. Win and you take the pond bank.", "to": "ready"},
+		{"if": ["land=2"], "who": "thistle", "say": "The settlement is at stake. Win and you take the pond bank.", "to": "ready"},
 		{"who": "thistle", "say": "This is your last stand. The leafcutters have one plot left. If Pip loses, the fire ants take their tree."},
 		{"who": "thistle", "say": "If Pip wins, the leafcutters get back their settlement."},
 		{"if": ["onyx_dead", "!met_burl_grid"], "who": "burl", "say": "I'm Sergeant Burl. I lead the carpenters now that Onyx is dead. We won't race today, because we've got nobody to drive for us.", "mood": "sad", "set": {"met_burl_grid": true}},
@@ -66,7 +66,7 @@ const SCENES := {
 		{"if": ["onyx_dead", "peg", "!peg_given"], "who": "burl", "say": "He made this. I'll take it home and we'll bury it for him. Thank you, Pip.", "mood": "sad", "set": {"peg_given": true}, "rel": [["leafcutter", "carpenter", 20]], "note": "I gave Sergeant Burl the peg that Onyx made for the old bridge. The carpenters are going to bury it for him."},
 		{"if": ["onyx_dead"], "who": "mint", "say": "I keep looking up at the sky in case that pigeon comes back! Is anyone else doing that?", "mood": "surprised"},
 		{"who": "ember", "say": "I'll beat you again, Pip. By tonight my people will be living in your tree."},
-		{"who": "pip", "say": "If I win, I want the seven workers back as well."},
+		{"who": "pip", "say": "If I win twice, I want the seven workers back as well."},
 		{"who": "ember", "say": "You can have them if you win. You won't."},
 		{"id": "ready", "who": "pip", "ask": [
 			{"say": "[Start the race]", "call": "start_race", "to": "end"},
@@ -115,10 +115,12 @@ const SCENES := {
 		{"who": "ember", "say": "Or I take their last plot, and their tree with it."},
 		{"who": "juniper", "say": "Come on, Pip. Let's go back to my bench. We're going to rebuild the cart tonight.", "to": "end"},
 		# Every race after the first.
-		{"id": "later", "if": ["two_held", "place=1"], "who": "juniper", "say": "Our settlement is ours again! One more win for the pond bank and the seven workers.", "to": "end"},
-		{"if": ["oak_only"], "who": "thistle", "say": "The settlement falls. Only the Great Oak remains.", "to": "end"},
+		{"id": "later", "if": ["act_one_told", "land=3", "place=1"], "who": "thistle", "say": "Pip wins the pond bank. Back to the boats!", "to": "end"},
+		{"if": ["land=2", "place=1", "act_one_told"], "who": "thistle", "say": "The settlement belongs to the leafcutters again!", "to": "end"},
+		{"if": ["land=2", "place=1"], "who": "juniper", "say": "Our settlement is ours again! One more win for the pond bank and the seven workers.", "to": "end"},
+		{"if": ["land=1"], "who": "thistle", "say": "The settlement falls. Only the Great Oak remains.", "to": "end"},
 		{"if": ["act_one_told", "place=1"], "who": "thistle", "say": "Pip wins, in {time}. This was only for fun, so no land changes hands.", "act": "cheer", "mood": "happy", "to": "end"},
-		{"if": ["act_one_told"], "who": "thistle", "say": "Pip is {nth}. This was only for fun, so you don't lose any land.", "to": "end"},
+		{"if": ["act_one_told", "land>=3"], "who": "thistle", "say": "Pip is {nth}. This was only for fun, so you don't lose any land.", "to": "end"},
 		{"if": ["place>1"], "who": "thistle", "say": "Pip is {nth}. The leafcutters have lost their last plot. I'm so sorry, Pip.", "mood": "sad"},
 		{"if": ["place>1"], "who": "ember", "say": "The tree belongs to the fire ants now. Your colony has to leave by tonight."},
 		{"if": ["place>1"], "who": "juniper", "say": "I'll go and tell everyone that we have to leave.", "mood": "sad", "to": "end"},

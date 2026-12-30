@@ -1,6 +1,7 @@
 # mission-designer
 
 ## State
+- B or right stick opens the Games. A friendship score of five accepts a friendly match. Conversations, picnics and playing together build points. Friendly carts reuse the 3D grid with one guest. Boats, gliders and boxing use illustrated courses, an oak launch and timed guard/counter. Ten holdings open an interactive story ending. Full 3D later chapters remain future work.
 - Campaign v3 verifies the flushed temporary file before replacement and prunes checkpoints only after success. Load Game skips corrupt saves and discards unsafe part data.
 - Godot 4.3 mission suite passed 96 checks with zero failures or script errors, including v1/v2 migration and 60 playthroughs.
 - Astra, yard-tow-physics from 58abf06. Fixed-step towing uses cargo count and catalogue mass, tension damping, grade, coasting and a sagging 5.0 rope. Swept clearance slides along solids. Ground samples drive bed tilt and pile bounce. Pip feels loaded tension and follows the drawbar around square wall contacts. Floor snap, landing recovery and jump buffering changed without changing the jump windows.

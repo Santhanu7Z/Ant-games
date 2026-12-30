@@ -49,6 +49,10 @@ func on_key(key: int) -> void:
 				world.story.begin("act_one")
 			else:
 				world._resume()
+	elif world.state in ["games", "event"]:
+		world.board.key(key)
+	elif world.state == "explore" and key == KEY_B:
+		world.board.open()
 	elif world.state == "build":
 		world.workshop.on_key(key)
 	elif key == KEY_ESCAPE:

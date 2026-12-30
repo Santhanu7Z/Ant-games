@@ -68,6 +68,7 @@ var scent
 var hud
 var settings := Settings.new()
 var campaign = Campaign.new()
+var board = preload("res://src/mission/games_board.gd").new()
 var state: String = "intro"
 var test_mode: bool = false
 ## All built; behind a loading screen, open() is then waited for.
@@ -148,7 +149,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	story.setup(self)
-	for part in [workshop, race_day, guide, mishaps, menus, gamepad, evening]:
+	for part in [board, workshop, race_day, guide, mishaps, menus, gamepad, evening]:
 		add_child(part)
 		part.setup(self)
 	if Breath.due():
@@ -394,7 +395,10 @@ func _interact() -> void:
 			else:
 				collect(entry.node)
 		"person":
-			story.begin(story.scene_for(entry.id), entry.id)
+			if entry.id == "thistle" and story.flag("carts_won"):
+				board.open()
+			else:
+				story.begin(story.scene_for(entry.id), entry.id)
 		"trolley":
 			toggle_trolley()
 		"bench":
@@ -403,8 +407,11 @@ func _interact() -> void:
 			else:
 				start_build()
 		"race":
-			_checkpoint()
-			story.begin(story.grid_scene())
+			if story.flag("carts_won"):
+				board.open()
+			else:
+				_checkpoint()
+				story.begin(story.grid_scene())
 		"peg":
 			campaign.flags.peg = true
 			props.peg.hide()
@@ -446,7 +453,7 @@ func enter_conversation(other: Node3D) -> void:
 		face_pip(other.global_position)
 
 func leave_conversation(scene: String) -> void:
-	campaign.award("knot" if scene == "match" else scene, 3)
+	campaign.award("knot" if scene == "match" else scene.get_slice("_", 0), 3)
 	encounters.refresh()
 	_save()
 	if state != "explore":

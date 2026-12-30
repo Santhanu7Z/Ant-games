@@ -8,7 +8,7 @@ const REPEAT_FIRST := 0.36
 const REPEAT := 0.13
 
 const BUTTONS := {
-	"explore": {JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_B: KEY_Q, JOY_BUTTON_X: KEY_F, JOY_BUTTON_Y: KEY_E, JOY_BUTTON_LEFT_SHOULDER: KEY_R, JOY_BUTTON_RIGHT_SHOULDER: KEY_G,
+	"explore": {JOY_BUTTON_RIGHT_STICK: KEY_B, JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_B: KEY_Q, JOY_BUTTON_X: KEY_F, JOY_BUTTON_Y: KEY_E, JOY_BUTTON_LEFT_SHOULDER: KEY_R, JOY_BUTTON_RIGHT_SHOULDER: KEY_G,
 		JOY_BUTTON_BACK: KEY_J, JOY_BUTTON_START: KEY_ESCAPE},
 	"race": {JOY_BUTTON_START: KEY_ESCAPE},
 	"menu": {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_ESCAPE, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_BACK: KEY_ESCAPE},
@@ -43,6 +43,10 @@ func setup(new_world: Node3D) -> void:
 
 ## Which set of rules is on the screen now.
 func place() -> String:
+	if world.state == "games":
+		return "menu"
+	if world.state == "event" and not world.hud.pause.visible and not world.hud.journal.visible:
+		return "race"
 	if world.state == "intro" or world.hud.pause.visible or world.hud.journal.visible or world.hud.result.visible:
 		return "menu"
 	if world.story.talking():

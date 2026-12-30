@@ -1,0 +1,193 @@
+extends CanvasLayer
+
+const Games = preload("res://src/mission/games.gd")
+const Contest = preload("res://src/mission/contest.gd")
+const Sheet = preload("res://src/ui/games_sheet.gd")
+const CHAPTERS := [
+	["Firefly lanterns", "At the Great Oak the Queen raises a cup to Pip.\nBefore he can ask Juniper to dance, smoke pours up the stairs.\nEmber breaks the truce. The Queen dies defending her people."],
+	["An open window", "Vesper catches Pip, Juniper and Moss on a burning branch.\nThe butterfly carries them into the house. Across the yard,\nEmber tells the other queens that a lantern fell."],
+	["Three witnesses", "The friends follow a trail of crumbs back out of the kitchen.\nThey recover the weavers’ supplies, help the carpenters\nand show the trap-jaws Ember’s orders. Three queens join Pip."],
+	["The stronghold", "The allies break through. Ember lays down her weapon.\nMoss looks at Pip. The decision is his."],
+	["Home again", "The survivors crown Pip. He and Juniper marry, and together\nthey rebuild the settlement. The Games are open to friends."],
+]
+var world
+var sheet := Sheet.new()
+var sport := 0
+var guest := 0
+var wing := 0
+var tail := 0
+var choice := 0
+var notice := ""
+var rival := ""
+var match_game: Contest
+var chapter := -1
+var friendly := false
+var guests := []
+
+func setup(owner_world) -> void:
+	world = owner_world
+	layer = 4
+	add_child(sheet)
+	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sheet.board = self
+	hide()
+
+func open(message := "") -> void:
+	if world.state != "explore" or not world.quest.started or world.campaign.land <= 0:
+		return
+	world.state = "games"
+	world.pip.can_move = false
+	world.encounters.set_paused(true)
+	world._refresh_hud()
+	world._capture_mouse(false)
+	guests = Games.FRIENDS.duplicate()
+	if world.story.flag("onyx_dead"):
+		guests.erase("onyx")
+	guest = mini(guest, guests.size() - 1)
+	sport = mini(3, Games.sport(world.campaign.land))
+	choice = 0
+	chapter = -1
+	notice = message
+	show()
+	sheet.queue_redraw()
+
+func close() -> void:
+	hide()
+	world.state = "explore"
+	world._resume()
+
+func rows() -> Array:
+	if chapter >= 0:
+		return ["Spare Ember", "Execute Ember"] if chapter == 3 else ["Continue"]
+	var c = world.campaign
+	var id: String = guests[guest]
+	var title: String = Games.SPORTS[Games.sport(c.land)]
+	var options := ["Compete   ·   " + title if c.land < 10 else "Read the ending" if c.flags.has("verdict") else "Join the celebration",
+		"Friendly   ‹   " + Games.SPORTS[sport] + "   ›",
+		"Invite   ‹   %s    ·    %d / 5 points   ›" % [id.capitalize(), Games.points(c, id)],
+		"Spend time with " + id.capitalize() + "    +1",
+		"Play friendly   ·   no land at stake"]
+	if sport == 2 or Games.sport(c.land) == 2:
+		options.append("Wing   ‹   " + Contest.WINGS[wing] + "   ›")
+		options.append("Tail   ‹   " + Contest.TAILS[tail] + "   ›")
+	options.append("Return to the yard")
+	return options
+
+func key(code: int) -> void:
+	if world.state == "event":
+		if code == KEY_ESCAPE:
+			world.menus.set_paused(true)
+		return
+	var count := rows().size()
+	var way := -1 if code in [KEY_LEFT, KEY_A] else 1
+	if code == KEY_ESCAPE:
+		close()
+	elif code in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]:
+		choice = posmod(choice + (-1 if code in [KEY_UP, KEY_W] else 1), count)
+	elif code in [KEY_ENTER, KEY_SPACE, KEY_E, KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D]:
+		var select := code in [KEY_ENTER, KEY_SPACE, KEY_E]
+		var c = world.campaign
+		if chapter >= 0:
+			if select:
+				_next_page()
+		elif choice == count - 1:
+			if select:
+				close()
+		elif choice == 1:
+			sport = posmod(sport + way, mini(3, Games.sport(c.peak)) + 1)
+		elif choice == 2:
+			guest = posmod(guest + way, guests.size())
+			notice = ""
+		elif choice == 5:
+			wing = posmod(wing + way, Contest.WINGS.size())
+		elif choice == 6:
+			tail = 1 - tail
+		elif select and choice == 3:
+			c.award(guests[guest], 1)
+			notice = "You shared a picnic with " + guests[guest].capitalize() + "."
+			world._save()
+		elif select:
+			start(choice == 4)
+	sheet.queue_redraw()
+
+func _next_page() -> void:
+	var c = world.campaign
+	if chapter == 3 and not c.flags.has("verdict"):
+		c.flags.verdict = "Spared" if choice == 0 else "Executed"
+		c.note(c.flags.verdict + " Ember. We began rebuilding together.")
+		world._save()
+	chapter += 1
+	if chapter == 3 and c.flags.has("verdict"):
+		chapter += 1
+	if chapter == CHAPTERS.size():
+		chapter = -1
+	choice = 0
+
+func start(practice: bool) -> void:
+	var c = world.campaign
+	var kind := sport if practice else Games.sport(c.land)
+	if kind == 4:
+		chapter = 0
+		return
+	if practice and not Games.accepts(c, guests[guest]):
+		notice = guests[guest].capitalize() + " declined. Spend time together to reach 5 points."
+		return
+	if kind == 0 and not world.quest.built:
+		notice = "Build your cart at Juniper’s bench first."
+		return
+	if kind == 0 and not world.quest.hitched and not world.trolley_in_reach():
+		notice = "Bring the cart back first."
+		return
+	if not practice:
+		world._checkpoint()
+	if not practice and kind == 0 and not world.story.flag("act_one_told"):
+		close()
+		world.story.begin(world.story.grid_scene())
+		return
+	friendly = practice
+	rival = guests[guest] if practice else "ember"
+	if kind == 0:
+		close()
+		world.race_day.start(rival if practice else "")
+		return
+	match_game = Contest.new(kind, wing if kind == 2 else 0, tail if kind == 2 else 0)
+	world.state = "event"
+	world._capture_mouse(true)
+	world._play(&"race")
+
+func _physics_process(delta: float) -> void:
+	if world.state != "event":
+		return
+	var steer := float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+	if absf(Input.get_joy_axis(0, JOY_AXIS_LEFT_X)) > 0.2:
+		steer = Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+	var power := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+	var guard := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or Input.is_joy_button_pressed(0, JOY_BUTTON_B)
+	match_game.step(delta, Games.FACTORS[world.campaign.difficulty], steer, power, guard)
+	sheet.queue_redraw()
+	if match_game.result != 0:
+		finish(match_game.result == 1, match_game.sport)
+
+func finish(won: bool, kind: int) -> void:
+	var c = world.campaign
+	var message := "%s  ·  %s won" % [Games.SPORTS[kind], "Pip" if won else rival.capitalize()]
+	if friendly:
+		c.award(rival, 1)
+		message += "  ·  " + rival.capitalize() + " +1 friendship"
+	else:
+		c.compete(won)
+		message += "  ·  " + c.journal.back().text
+		if c.land == 6 and not c.flags.has("vesper"):
+			c.flags.vesper = true
+			c.note("Juniper held a reed steady while I cut Vesper free of the spiderweb.")
+			message = "Vesper is free of the web! Launch from the oak with rubber-band lashings."
+		if c.land == 8:
+			message = "Moss: Guard when they strike, then release and counter."
+	c.note(message)
+	world._save()
+	match_game = null
+	world.state = "explore"
+	world._play(&"victory" if won else &"defeat")
+	open(message)
+	if c.land == 10 and not friendly:
+		chapter = 0

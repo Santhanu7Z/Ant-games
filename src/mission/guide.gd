@@ -71,7 +71,7 @@ func _objective() -> Array:
 	if not world.story.flag("first_race"):
 		return ["Go to the grid", GRID]
 	if not world.story.flag("carts_won"):
-		return ["Beat Ember at the grid", GRID]
-	if not world.quest.has("seed_propeller") and world.campaign.region_open(4) and world.quest.pickup("seed_propeller") != null:
-		return ["Bring back the winged seed", Places.part("seed_propeller").at]
-	return ["Race for fun at the grid", GRID]
+		return ["Beat Ember  ·  B for Games", GRID]
+	if world.campaign.land == 1:
+		return ["Defend the Great Oak  ·  B", GRID]
+	return ["B  ·  %s  %d/10" % [world.Games.SPORTS[world.Games.sport(world.campaign.land)], world.campaign.land], GRID]
