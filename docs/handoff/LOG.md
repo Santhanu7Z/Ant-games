@@ -77,3 +77,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 12:31 **claude** released lead: Careful loading for the owner's AMD laptop, version 9; next: does it open there
 - 2026-12-30 12:31 **astra** took lead
 - 2026-12-30 12:54 **astra** released lead: Merged dialogue fixes, roomier supply road, free driving, race-only items and filtered eye highlights. Owner approved yard. See lead for art follow-up and headless diagnostics.
+- 2026-12-30 12:58 **astra** released mission-designer: Ten plots, difficulty, guest matches, illustrated boat/gliding/boxing and story pages. 969 checks passed. Visual gate open before lead integration.
