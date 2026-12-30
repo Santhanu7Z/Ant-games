@@ -21,6 +21,7 @@ var mood: StringName = &"neutral"
 var talking := false
 var focused := false ## no blinking, during a strike or a dodge
 var target: Variant = null
+var airflow := 0.0
 var ground_speed := 0.0
 var step := 0.0 ## seconds to advance, fed by AntModel each frame
 var resting := 0.0 ## 1 closes the eyes (sleep, death)
@@ -206,7 +207,7 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 			var drift: Vector3 = (l.pos - l.old) * exp(-c.drag * delta)
 			l.old = l.pos
 			var speed := drift.length() / maxf(delta, 0.001)
-			var wind: float = c.flutter * (0.25 + minf(speed, 5.0) * 0.5)
+			var wind: float = c.flutter * (1.0 + airflow * 0.45) * (0.25 + minf(speed, 5.0) * 0.5)
 			var side := (xf.basis * joint.basis.x).normalized()
 			var up := (xf.basis * joint.basis.z).normalized()
 			var t: float = _clock * (4.0 + minf(speed, 6.0) * 2.2) - n * 1.4 + c.phase
@@ -240,7 +241,7 @@ func _swing(sk: Skeleton3D, delta: float) -> void:
 				# Lift the short end over the longer, heavier one. Both move
 				# across the cape while the travelling wave reaches the torn tips.
 				var rise := 0.05 + 0.17 * cos(u * PI) if long_end else 0.72 - 0.36 * u
-				var stream := Vector3(-0.12 if long_end else 0.12, rise + wave * 0.13, 1.0)
+				var stream := Vector3(-0.12 if long_end else 0.12, rise + wave * (0.13 + airflow * 0.08) + airflow * 0.11, 1.0)
 				trail = trail.lerp(hang.normalized().lerp(stream, pace), lerpf(0.76, 0.88, pace))
 				trail.z = maxf(trail.z, lerpf(0.02, 0.8, pace))
 				trail.y = minf(trail.y, 0.76 * trail.z)

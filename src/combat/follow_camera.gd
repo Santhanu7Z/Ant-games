@@ -20,6 +20,8 @@ var yaw: float = 0.0
 var pitch: float = -0.16
 var arm: SpringArm3D
 var camera: Camera3D
+var run_energy := 0.0
+var run_bank := 0.0
 var fighting: bool = false
 var sneaking: bool = false
 var _anchor := Vector3.INF
@@ -133,7 +135,7 @@ func follow(delta: float, speed: float, sprinting: bool) -> void:
 		_length = minf(_length, hit + 0.35)
 	_length = lerpf(_length, want, 1.0 - exp(-delta * 3.2))
 	arm.spring_length = _length
-	camera.fov = lerpf(camera.fov, 67.0 if sprinting else (58.0 if sneaking else 62.0), 1.0 - exp(-delta * 4.0))
+	camera.fov = lerpf(camera.fov, 67.0 + 3.0 * run_energy if sprinting else (58.0 if sneaking else 62.0), 1.0 - exp(-delta * 4.0))
 	_clock += delta
 	_trauma = maxf(0.0, _trauma - delta * 1.9)
 	var force := _trauma * _trauma
@@ -142,4 +144,4 @@ func follow(delta: float, speed: float, sprinting: bool) -> void:
 	camera.v_offset = force * 0.18 * sin(_clock * 83.0 + 1.3) - DIP * sin(PI * _dip)
 	_punch = maxf(0.0, _punch - delta * 7.0)
 	camera.position.z = -0.14 * _punch * _punch
-	camera.rotation.z = force * 0.05 * sin(_clock * 57.0 + 0.7)
+	camera.rotation.z = run_bank + force * 0.05 * sin(_clock * 57.0 + 0.7)

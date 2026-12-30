@@ -70,25 +70,35 @@ func emit_land(pos: Vector3, impact_speed: float) -> void:
 	if impact_speed >= (3.5 if kind == &"moss" else 1.5):
 		_emit(pos, kind, Vector3.ZERO, clampf(impact_speed * 0.2, 0.6, 1.3))
 
+func emit_skip(pos: Vector3, direction: Vector3, energy: float) -> void:
+	var kind := Ground.surface_at(pos.x, pos.z)
+	var side := direction.cross(Vector3.UP).normalized()
+	if side.is_zero_approx():
+		side = Vector3.RIGHT
+	for i in 5:
+		var fan := side * (i - 2) * 0.095
+		_emit(pos + fan, kind, fan * 18.0 - direction * 5.0, (1.25 + energy) * (0.8 + 0.2 * (i % 2)), true)
+
 func emit_wheel(pos: Vector3, velocity: Vector3) -> void:
 	var kind := Ground.surface_at(pos.x, pos.z)
 	if velocity.length_squared() > 0.25 and kind != &"moss":
 		_emit(pos, kind, -velocity, 0.5)
 
-func _emit(pos: Vector3, kind: StringName, drift: Vector3, power: float) -> void:
+func _emit(pos: Vector3, kind: StringName, drift: Vector3, power: float, skip := false) -> void:
 	var i := _next
 	_next = (i + 1) % LIMIT
 	if _ages[i] >= LIFE:
 		active += 1
 	_ages[i] = 0.0
-	pos.y = yard.ground_height(pos.x, pos.z)
+	if not skip:
+		pos.y = yard.ground_height(pos.x, pos.z)
 	var tint := Color(0.65, 0.36, 0.14, 0.13)
 	if kind == &"water":
 		pos.y = maxf(pos.y, Wake.WATER_Y)
 		tint = Color(0.45, 0.78, 0.93, 0.055)
 		power *= 1.25
 	elif kind == &"moss":
-		tint = Color(0.32, 0.39, 0.09, 0.065)
+		tint = Color(1.0, 0.69, 0.12, 0.075) if skip else Color(0.32, 0.39, 0.09, 0.065)
 	_origins[i] = pos
 	_tints[i] = tint # alpha stores diameter in centimetres
 	_kick[i] = Vector3(drift.x, 0, drift.z).limit_length(6.0) * 0.055 + Vector3.UP * power
@@ -142,10 +152,14 @@ func _watch(actor: Node3D, cart: bool) -> void:
 		var track := Track.new()
 		track.cart = cart
 		_tracks[actor] = track
+		if actor.has_signal("skipped") and not actor.is_connected("skipped", emit_skip):
+			actor.connect("skipped", emit_skip)
 		actor.tree_exiting.connect(_forget.bind(actor), CONNECT_ONE_SHOT)
 
 func _forget(actor: Node3D) -> void:
 	_tracks.erase(actor)
+	if actor.has_signal("skipped") and actor.is_connected("skipped", emit_skip):
+		actor.disconnect("skipped", emit_skip)
 
 func _sample(actor: Node3D, track: Track, dt: float) -> void:
 	if not actor.is_visible_in_tree() or (track.cart and (actor.racing or not (actor.follow_enabled or actor.driving))):

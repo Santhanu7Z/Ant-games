@@ -11,6 +11,8 @@ const Species = preload("res://src/combat/species.gd")
 const Staff = preload("res://src/combat/staff.gd")
 const Effects = preload("res://src/combat/effects.gd")
 
+signal skipped(at: Vector3, direction: Vector3, energy: float)
+
 signal health_changed(current: float, maximum: float)
 signal stamina_changed(current: float, maximum: float)
 signal defeated
@@ -58,6 +60,7 @@ const WINDED_GAP := 0.45      # mashing with no breath left cues no faster than 
 @export var mouse_sensitivity: float = 0.003
 @export var stick_sensitivity: float = 2.9
 
+var stride := preload("res://src/traversal.gd").new()
 var yaw: float = 0.0
 var pitch: float = -0.16
 var pivot: Node3D
@@ -237,6 +240,12 @@ func _flick() -> void:
 		switch_lock(int(signf(stick.x)))
 
 func _halt() -> void:
+	stride.clear()
+	if pivot:
+		pivot.run_energy = 0.0
+		pivot.run_bank = 0.0
+	if visual:
+		visual.set_airflow(0.0)
 	_buffered = 0.0
 	_coyote = 0.0
 	_jumping = false
@@ -324,6 +333,14 @@ func set_tow_drag(amount: float, direction: Vector3) -> void:
 	_to_cart = direction
 	_tow_drag = clampf(amount, 0.0, 1.0) if cart_attached else 0.0
 
+# Only a supported foot can load a leaf. A coyote jump beside it stays ordinary.
+func _on_lily() -> bool:
+	if not is_on_floor():
+		return false
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.1, global_position - Vector3.UP * 0.12, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	return not hit.is_empty() and hit.collider.is_in_group(&"spring_pad")
+
 func _move(delta: float) -> void:
 	var wish := wish_direction()
 	sneaking = can_move and has_ability(&"sneak") and Input.is_action_pressed(&"sneak") and not staff.busy()
@@ -335,6 +352,14 @@ func _move(delta: float) -> void:
 	else:
 		_tow_drag = 0.0
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var free := can_move and not cart_attached and not staff.busy() and not locked_on() and not sneaking and _push.is_zero_approx()
+	if free and (sprinting or stride.airborne or _buffered > 0.0):
+		free = _watching == null and focus_target() == null
+	if not free or is_on_wall():
+		stride.clear()
+	var running := free and sprinting and not is_on_wall() and flat.dot(wish.normalized()) >= 4.2
+	stride.tick(delta, running, is_on_floor(), get_floor_normal() if is_on_floor() else Vector3.UP, wish)
+	top += stride.bonus
 	if staff.act == Staff.Act.DODGE:
 		flat = staff.dodge_velocity()
 	else:
@@ -372,14 +397,27 @@ func _move(delta: float) -> void:
 	if _buffered > 0.0 and _coyote > 0.0 and can_move and not cart_attached and staff.mobility() >= 1.0:
 		_buffered = 0.0
 		_coyote = 0.0
-		velocity.y = jump_speed
+		stride.jump(running, free and _on_lily())
+		velocity.y = jump_speed + (0.85 if stride.spring else 0.0)
 		_jumping = true
-		Audio.sfx(&"jump", global_position)
+		if stride.airborne:
+			if running:
+				var carry := flat.normalized() * maxf(flat.length(), wish.length() * (sprint_speed + stride.bonus))
+				velocity.x = carry.x
+				velocity.z = carry.z
+			skipped.emit(global_position, wish, stride.energy())
+			_cue(&"jump", -1.0, 1.0 + 0.065 * stride.beat + (0.12 if stride.spring else 0.0))
+		else:
+			Audio.sfx(&"jump", global_position)
 	_buffered = maxf(0.0, _buffered - delta)
 	_fall_speed = -velocity.y
 	_step_up(delta)
 	move_and_slide()
 	if is_on_floor():
+		if not _grounded:
+			if stride.airborne:
+				skipped.emit(global_position, wish, stride.energy())
+			stride.land()
 		if not _grounded and _fall_speed > 2.5:
 			_land(_fall_speed)
 		if velocity.y <= 0.0:
@@ -388,7 +426,7 @@ func _move(delta: float) -> void:
 
 func _land(impact: float) -> void:
 	_squash = clampf(impact / 8.0, 0.0, 1.0)
-	if impact > DUST_FALL:
+	if impact > DUST_FALL and stride.grace <= 0.0 and not _on_lily():
 		Effects.dust(self, global_position, clampf(impact / 9.0, 0.4, 1.3))
 	if impact > THUMP_FALL:
 		pivot.land((impact - THUMP_FALL) / 6.0)
@@ -481,7 +519,12 @@ func _animate(delta: float) -> void:
 		visual.set_roll(-1.0)
 	_squash = move_toward(_squash, 0.0, delta * 6.0)
 	_lean.y = lerpf(_lean.y, -_crouch * 0.16 - (0.07 if sprinting else 0.0), 1.0 - exp(-delta * 10.0))
-	visual.rotation.x = _lean.y
+	var energy := stride.energy()
+	var lift := clampf(velocity.y / jump_speed, -1.0, 1.0) if stride.airborne else 0.0
+	visual.set_airflow(energy)
+	pivot.run_energy = energy
+	pivot.run_bank = lerpf(pivot.run_bank, _lean.x * 0.16 * energy, 1.0 - exp(-delta * 7.0))
+	visual.rotation.x = _lean.y + lift * energy * 0.19
 	visual.rotation.z = _lean.x
 	visual.scale = _base_scale() * Vector3(1.0, 1.0 - _squash * 0.10, 1.0)  # scale-ok: landing squash
 	visual.set_locomotion(pace, is_on_floor() or _coyote > 0.05)
@@ -622,6 +665,7 @@ func punch(amount: float) -> void:
 	pivot.punch(amount)
 
 func reset_vitals() -> void:
+	stride.clear()
 	health = max_health
 	stamina = max_stamina
 	_winded = false

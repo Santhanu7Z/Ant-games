@@ -110,7 +110,9 @@ func _firm(at: Transform3D, size: float) -> void:
 	var leaf := CylinderShape3D.new()
 	leaf.radius = 1.42 * size
 	leaf.height = 1.4
-	kit.solid(self, leaf, Transform3D(Basis.IDENTITY, Vector3(at.origin.x, at.origin.y + 0.05 * size - leaf.height * 0.5, at.origin.z))).name = "Pad"
+	var body: StaticBody3D = kit.solid(self, leaf, Transform3D(Basis.IDENTITY, Vector3(at.origin.x, at.origin.y + 0.05 * size - leaf.height * 0.5, at.origin.z)))
+	body.name = "Pad"
+	body.add_to_group(&"spring_pad")
 
 func _physics_process(dt: float) -> void:
 	if not is_instance_valid(_player):
