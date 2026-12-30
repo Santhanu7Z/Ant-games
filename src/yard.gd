@@ -36,7 +36,10 @@ func _ready() -> void:
 		Breath.reach(0.12 + 0.36 * parts.size() / PARTS.size())
 		if Breath.due():
 			await Breath.next(self)
-	add_child(surface_fx)
+	# The film hides whole scenery layers. The dust batch manages its own
+	# visibility as particles expire, so it belongs inside the ground layer.
+	surface_fx.yard = self
+	parts.ground.add_child(surface_fx)
 	Breath.end()
 
 func ground_height(x: float, z: float) -> float:

@@ -66,7 +66,7 @@ static func load_distance(p: Vector2) -> float:
 	return sqrt(d) - LOAD_RADIUS
 
 ## Fallen leaves that lead the eye along the first path: model, x, z, scale.
-const BIG_LEAVES = [["leaf_dry_a", -5.9, 3.0, 0.95], ["leaf_dry_b", 6.5, 5.7, 0.8], ["leaf_dry_b", -5.9, -2.6, 0.6], ["leaf_dry_a", 3.3, -7.6, 0.7], ["leaf_dry_a", -5.3, 9.0, 0.9]]
+const BIG_LEAVES = [["leaf_dry_a", -5.9, 5.2, 0.95], ["leaf_dry_b", 6.5, 5.7, 0.8], ["leaf_dry_b", -5.9, -2.6, 0.6], ["leaf_dry_a", 3.3, -7.6, 0.7], ["leaf_dry_a", -5.3, 9.0, 0.9]]
 const Course = preload("res://src/vehicles/race_course.gd")
 ## The cross-country course runs through the outer meadow. Plants there keep
 ## this far from its centre line.
@@ -110,7 +110,7 @@ const POND_CENTER := Vector2(-25,-17)
 const POND_RADII := Vector2(5.4,7.2)
 ## Models that plants must not grow through: x, z, radius.
 const SOLIDS = [
-	Vector3(-11.6,-3.4,4.3), Vector3(14,15,2.0), Vector3(-19,18,2.0), Vector3(-16,20,1.5), Vector3(11,18.5,1.5),
+	Vector3(-11.6,-3.4,4.3), Vector3(14,16.5,2.0), Vector3(-19,18,2.0), Vector3(-16,20,1.5), Vector3(11,18.5,1.5),
 	Vector3(-39,10,9.0), Vector3(-25,-34.5,7.5), Vector3(29,-37,7.0),
 	Vector3(62,-2,9.0), Vector3(58,-34,9.0), Vector3(-60,16,9.0), Vector3(-72,-6,6.5), Vector3(-52,38,6.0), Vector3(8,-64,7.0), Vector3(-6,-80,5.0),
 	Vector3(-52,-56,5.0)

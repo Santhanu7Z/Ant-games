@@ -7,7 +7,7 @@ const Atmosphere = preload("res://src/environment/atmosphere.gd")
 const PIECES = [
 	["nest", -11.6, -3.4, -0.08, 1.0],
 	["workshop", 8.0, -5.0, 0.0, 1.0],
-	["hut_a", 14.0, 15.0, -1.25, 1.0],
+	["hut_a", 14.0, 16.5, -1.25, 1.0],
 	["hut_b", -19.0, 18.0, 1.2, 1.0],
 	["rack", 11.0, 18.5, 1.45, 1.0],
 	["goods", -16.0, 20.0, 0.9, 1.0],
@@ -19,7 +19,7 @@ const PIECES = [
 	["lamp", -13.0, 18.0, -0.2, 1.0],
 	["fence", -12.0, 21.0, 1.35, 1.0],
 	["fence", 8.7, 16.5, 1.68, 1.0],
-	["fence", -13.0, 14.0, 1.5, 1.0],
+	["fence", -12.0, 16.5, 1.5, 1.0],
 	["fence", 16.0, 18.5, 0.25, 0.9],
 ]
 ## Bunting spans: ends in world space.
@@ -28,8 +28,8 @@ const LINES = [
 ]
 ## Canopy clover: model, x, z, yaw, scale
 const CANOPY = [
-	["clover_rim_a", -8.05, 4.24, 1.06, 0.89], ["clover_giant_c", -8.15, 5.15, -0.35, 0.80], ["clover_giant_b", -8.85, 6.25, -0.2, 0.95],
-	["clover_rim_a", 10.0, 7.6, 3.86, 1.04], ["clover_rim", 11.7, 5.3, 2.8, 0.85], ["clover_giant_c", 10.9, 6.3, 2.9, 0.9],
+	["clover_rim_a", -8.05, 7.24, 1.06, 0.89], ["clover_giant_c", -8.15, 8.15, -0.35, 0.80], ["clover_giant_b", -8.85, 7.25, -0.2, 0.95],
+	["clover_rim_a", 7.9, 7.6, 3.86, 1.04], ["clover_rim", 8.7, 6.3, 2.8, 0.85], ["clover_giant_c", 8.9, 7.3, 2.9, 0.9],
 	["clover_rim_c", -16.4, 0.6, 0.9, 0.95], ["clover_rim_c", -6.25, -7.35, 1.35, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
@@ -100,7 +100,7 @@ func _ready() -> void:
 	_nest_light()
 	_light(Vector3(6.3, 2.1, -5.4), Color("#ffa044"), 1.6, 5.0)
 	_light(Vector3(9.65, 2.3, -5.9), Color("#ffa044"), 1.4, 4.5)
-	_light(Vector3(12.9, 1.3, 15.3), Color("#ff9438"), 1.2, 4.0)
+	_light(Vector3(12.9, 1.3, 16.8), Color("#ff9438"), 1.2, 4.0)
 	if kit.quality == 2:
 		# Light leaking through the gap in the leaf canopy falls on the axle.
 		var pool := SpotLight3D.new()
@@ -224,7 +224,7 @@ func _collision() -> void:
 	kit.pillar(self, -12.3, -3.4, 3.3, 6.0)
 	kit.pillar(self, -8.9, -1.0, 0.9, 4.0)
 	kit.pillar(self, -8.7, -6.0, 0.9, 4.0)
-	kit.pillar(self, 14.0, 15.0, 1.45, 4.0)
+	kit.pillar(self, 14.0, 16.5, 1.45, 4.0)
 	kit.pillar(self, -19.0, 18.0, 1.2, 3.5)
 	# Workbench, corner posts and the woven back wall.
 	kit.block(self, Vector3(3.2, 0.68, 1.8), Transform3D(Basis.IDENTITY, Vector3(8, 0.34, -5)))

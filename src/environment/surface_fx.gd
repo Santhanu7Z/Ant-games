@@ -6,6 +6,7 @@ const LIMIT := 24
 const GRAINS := 4
 const LIFE := 0.38
 const FX_LAYER := 1 << 17
+var yard: Node3D
 var _origins := PackedVector3Array()
 var _kick := PackedVector3Array()
 var _ages := PackedFloat32Array()
@@ -80,7 +81,7 @@ func _emit(pos: Vector3, kind: StringName, drift: Vector3, power: float) -> void
 	if _ages[i] >= LIFE:
 		active += 1
 	_ages[i] = 0.0
-	pos.y = get_parent().ground_height(pos.x, pos.z)
+	pos.y = yard.ground_height(pos.x, pos.z)
 	var tint := Color(0.65, 0.36, 0.14, 0.13)
 	if kind == &"water":
 		pos.y = maxf(pos.y, Wake.WATER_Y)
@@ -129,7 +130,7 @@ func _physics_process(dt: float) -> void:
 			for actor in get_tree().get_nodes_in_group(group):
 				if actor is Node3D and actor.get_world_3d() == get_world_3d():
 					_watch(actor, false)
-		var world := get_parent().get_parent()
+		var world := yard.get_parent()
 		if "trolley" in world and is_instance_valid(world.trolley):
 			_watch(world.trolley, true)
 	for actor in _tracks:
@@ -147,7 +148,7 @@ func _forget(actor: Node3D) -> void:
 	_tracks.erase(actor)
 
 func _sample(actor: Node3D, track: Track, dt: float) -> void:
-	if not actor.is_visible_in_tree() or (track.cart and (actor.racing or not actor.follow_enabled)):
+	if not actor.is_visible_in_tree() or (track.cart and (actor.racing or not (actor.follow_enabled or actor.driving))):
 		track.last = Vector3.INF
 		return
 	var pos := actor.global_position
@@ -162,7 +163,7 @@ func _sample(actor: Node3D, track: Track, dt: float) -> void:
 	track.velocity = delta / dt
 	if delta == Vector3.ZERO and not track.airborne:
 		return
-	var gap: float = pos.y - get_parent().ground_height(pos.x, pos.z)
+	var gap: float = pos.y - yard.ground_height(pos.x, pos.z)
 	if gap > 0.08:
 		track.airborne = true
 		return
