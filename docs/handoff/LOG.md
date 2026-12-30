@@ -80,3 +80,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 12:58 **astra** released mission-designer: Ten plots, difficulty, guest matches, illustrated boat/gliding/boxing and story pages. 969 checks passed. Visual gate open before lead integration.
 - 2026-12-30 13:24 **claude** took lead
 - 2026-12-30 14:20 **claude** released lead: Version 10: crash cause fixed (too many graphics allocations). Next: read the speed lines in the owner's report.
+- 2026-12-30 14:26 **claude** took lead
