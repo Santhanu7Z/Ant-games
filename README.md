@@ -9,7 +9,7 @@ Use Godot 4.3 or newer, open `project.godot`, press F5. The introduction runs 2:
 1. Find Juniper, hear what is at stake and take the collection trolley.
 2. Search the garden for a frame, wheels and a drive. Each part has its own small situation: a patrol to talk round or slip past, a trade, a scorpion's lunch. The trolley holds four parts, so choose what to haul.
 3. At Juniper's bench, swap parts with 1, 2 and 3 and watch what each does to the seven measures of the cart. Enter builds it.
-4. Step up to the grid, face the four leaders and race two laps.
+4. Beside a built cart, use E or gamepad Y to drive. Steer with WASD, the arrow keys or the left stick. Hold back to brake and reverse. Use E or Y to get out. Approach the grid on foot with the cart hitched to enter a race.
 5. A win gains a plot; anything else costs one, though the nest is always safe. Leaders remember what you said and where you finished, and they quarrel among themselves. Four plots open the east trail and its winged seeds.
 
 WASD or arrows walk and steer, the mouse looks, Shift runs, Space jumps, E talks and picks up, C follows the scent to the next goal, J opens the journal and Escape pauses. The pause menu lists every control and the settings.

@@ -27,6 +27,12 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	# Keep the lanterns readable from the supply road. Preserve the authored
+	# bloom for the film, dialogue, race and all cameras outside the clearing.
+	var home := 0.0
+	if cam.is_in_group(&"yard_travel"):
+		home = 1.0 - smoothstep(17.0, 30.0, Vector2(cam.global_position.x, cam.global_position.z).length())
+	environment.glow_intensity = lerpf(0.38, 0.025, home)
 	# Above the clover the eye focuses at infinity. A camera with authored
 	# attributes (including the opening film) overrides this world default.
 	if focus:

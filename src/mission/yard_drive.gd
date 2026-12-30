@@ -12,6 +12,8 @@ func setup(owner_world) -> void:
 	world = owner_world
 	cart = world.trolley
 	pip = world.pip
+	pip.camera.add_to_group(&"yard_travel")
+	camera.add_to_group(&"yard_travel")
 	camera.near = 0.05
 	camera.fov = 60.0
 	add_child(camera)
@@ -34,6 +36,7 @@ func mount() -> bool:
 	rider.role = "pip"
 	cart.rider_mount().add_child(rider)
 	Seating.settle(cart, rider)
+	world.hud.trolley.hide()
 	world.hud.set_prompt("Get out of the cart")
 	_follow()
 	camera.make_current()
@@ -50,8 +53,8 @@ func _physics_process(delta: float) -> void:
 	_follow()
 
 func _follow() -> void:
-	var focus: Vector3 = cart.global_position + Vector3.UP * 1.45
-	var eye: Vector3 = focus + cart.global_basis.z * 7.0 + Vector3.UP * 3.0
+	var focus: Vector3 = cart.global_position + Vector3.UP * 2.05
+	var eye: Vector3 = focus + cart.global_basis.z * 6.25 + cart.global_basis.x * 1.45 + Vector3.UP * 2.55
 	var ray := PhysicsRayQueryParameters3D.create(focus, eye, 1, [pip.get_rid()])
 	var hit := camera.get_world_3d().direct_space_state.intersect_ray(ray)
 	if not hit.is_empty():

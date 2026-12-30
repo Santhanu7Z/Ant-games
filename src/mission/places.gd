@@ -2,7 +2,7 @@ extends RefCounted
 ## Where things and people are, as data. Positions are in units of 1 cm (docs/SCALE.md).
 
 ## Arrival from the oak along the supply road, outside the working apron.
-const HOME := Vector3(0, 0, 7.0)
+const HOME := Vector3(0.85, 0, 7.0)
 const BENCH := Vector3(8, 0, -5)
 const GRID := Vector3(20, 0, -9.5)
 ## An old soldier of Pip's father, on the path by the camp.

@@ -96,6 +96,10 @@ func _ready() -> void:
 			clover_shapes[c[0]] = shape
 		var body := kit.solid(self, clover_shapes[c[0]], pose) as StaticBody3D
 		body.add_to_group(&"canopy_clover")
+	# A break in the canopy over the supply road catches the driver and scarf.
+	var bounce := _light(Vector3(2.1, 3.7, 5.0), Color("#ffcf92"), 3.1, 6.5)
+	bounce.light_cull_mask = 2
+	bounce.light_specular = 0.0
 	_gobos()
 	_nest_light()
 	_light(Vector3(6.3, 2.1, -5.4), Color("#ffa044"), 1.6, 5.0)
