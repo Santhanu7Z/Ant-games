@@ -22,6 +22,8 @@ var _env: Environment
 var _holder: WorldEnvironment
 var _sun: DirectionalLight3D
 var _base: Dictionary = {}
+var _air: Node
+var _return_hour := 8.0
 ## Per-channel curve: its colour at black, middle grey and white.
 var _curve := Gradient.new()
 var _film := GradientTexture1D.new()
@@ -32,6 +34,12 @@ func _init() -> void:
 	_film.width = 256
 
 func capture(world: Node) -> void:
+	# A replay from moonlight needs the same base exposure as a new game.
+	if "yard" in world and "campaign" in world and "hour" in world.campaign:
+		_air = world.yard.parts.get("atmosphere")
+		if _air != null and _air.has_method("set_hour"):
+			_return_hour = world.campaign.hour
+			_air.set_hour(8.0)
 	for node in world.find_children("*", "WorldEnvironment", true, false):
 		_holder = node
 		_env = node.environment
@@ -104,3 +112,5 @@ func restore() -> void:
 	if is_instance_valid(_sun) and _base.has("sun"):
 		for p in _base.sun:
 			_sun.set(p, _base.sun[p])
+	if is_instance_valid(_air) and _air.has_method("set_hour") and _air.is_inside_tree():
+		_air.set_hour(_return_hour)
