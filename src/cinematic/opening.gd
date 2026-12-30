@@ -71,12 +71,12 @@ static func shots() -> Array:
 			stands.append(Places.gap(Places.road(d, 0, side), 6.5))
 	return [
 		# 0s · Juniper and home
-		{"id": "yard", "len": 9.0, "stage": Yard.Morning, "grade": &"dawn", "grade_to": &"morning", "sun": [-34, 13], "fade_in": [2.6, BLACK], "handheld": 0.10, "dof": 0.0,
-			"cam": [[0, v(0, 2.4, 6), v(0, 1.6, -10), 64.0], [9.0, v(0.7, 1.9, 2), v(1.6, 1.5, -5), 36.0]]},
+		{"id": "yard", "len": 9.0, "stage": Yard.Morning, "grade": &"dawn", "grade_to": &"morning", "sun": [-34, 13], "sun_end": [-31, 19], "fade_in": [2.6, BLACK], "handheld": 0.06, "dof": 0.025, "depth": 1.7,
+			"cam": [[0, v(-0.5, 2.3, 5.5), v(0.1, 1.7, -9.2), 55.0], [5.5, v(0.35, 1.72, 0.4), v(0.98, 1.14, -5.2), 34.0], [9.0, v(0.65, 1.62, -0.4), v(1.14, 1.14, -5), 31.0]]},
 		{"id": "five_colonies", "len": 2.4, "stage": Oak.Five, "grade": &"morning", "sun": [-60, 30], "clear": [[-4, -5, 5.0], [4, -5, 5.0], [0, 0, 4.0]], "handheld": 0.12, "dof": 0.03, "depth": 5.0,
 			"cam": [[0, v(-0.6, 1.9, 4.0), v(-0.2, 1.45, -3), 52.0], [2.4, v(0.6, 1.9, 3.6), v(0.2, 1.45, -3), 52.0]]},
 		{"id": "the_oak", "len": 4.6, "stage": Oak.Oak, "grade": &"morning", "sun": [62, 30], "clear": [gap(10, 176, 13), gap(8, 158, 12)], "handheld": 0.10, "dof": 0.0,
-			"cam": [[0, o(13, 3.2, 184), o(2, 40, 0), 60.0], [4.6, o(15, 9.0, 178), o(0, 100, 0), 72.0]]},
+			"cam": [[0, o(13, 3.2, 184), o(2, 46, 0), 57.0], [4.6, o(15, 9.0, 178), o(0, 99, 0), 59.0]]},
 		{"id": "oak_stair", "len": 7.0, "stage": Oak.Stair, "grade": &"morning", "sun": [70, 34], "dissolve": 0.8, "handheld": 0.14, "dof": 0.02, "depth": 12.0,
 			"cam": [[0, o(1.5, 99.2, 47.5), o(-6.5, 94.8, 36), 40.0], [7.0, o(-0.5, 99.0, 45.5), o(-4.0, 96.6, 36), 40.0]]},
 		{"id": "oak_bough", "len": 7.0, "stage": Oak.Bough, "grade": &"morning", "grade_to": &"warm", "sun": [48, 28], "dissolve": 0.8, "handheld": 0.14, "dof": 0.03, "depth": 6.0,
@@ -110,7 +110,7 @@ static func shots() -> Array:
 		{"id": "ember_leads", "len": 4.2, "stage": Bough.Leads, "grade": &"war", "sun": [48, 24], "handheld": 1.0, "dof": 0.02, "depth": 8.0,
 			"cam": [[0, b(25.0, 2.2, -5.4), b(32.6, 1.4, 0.4), 44.0], [1.1, b(23.4, 2.0, -5.4), b(29.6, 1.4, 0.4), 42.0], [2.4, b(18.8, 1.9, -5.4), b(24.6, 1.4, -0.4), 42.0], [4.2, b(15.6, 1.8, -5.0), b(20.8, 1.3, 0.3), 42.0]]},
 		{"id": "father_and_ember", "len": 2.0, "stage": Bough.Duel, "grade": &"war", "sun": [55, 24], "handheld": 1.1, "dof": 0.03, "depth": 5.0,
-			"cam": [[0, b(22.6, 2.2, -8.8), b(24.0, 1.4, 0), 40.0], [2.0, b(21.4, 1.9, -7.8), b(23.0, 1.4, 0), 38.0]]},
+			"cam": [[0, b(22.6, 2.2, -8.8), b(24.0, 1.4, 0), 36.0], [2.0, b(21.4, 1.9, -7.8), b(23.0, 1.4, 0), 35.0]]},
 		{"id": "the_blow", "len": 2.0, "stage": Bough.Blow, "grade": &"war", "sun": [55, 22], "handheld": 1.2, "dof": 0.05, "depth": 3.0, "flash": [1.42, 0.5],
 			"cam": [[0, b(20.6, 2.1, -7.6), b(24.4, 1.5, -0.2), 44.0], [1.4, b(20.6, 1.8, -6.8), b(24.0, 1.4, -0.3), 42.0], [2.0, b(20.6, 1.6, -6.6), b(23.4, 1.0, -0.4), 42.0]]},
 		{"id": "above_it_all", "len": 4.0, "stage": Bough.Above, "grade": &"war", "grade_to": &"rain", "sun": [-60, 34], "handheld": 0.3, "dof": 0.0,
