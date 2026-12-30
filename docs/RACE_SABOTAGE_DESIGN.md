@@ -35,3 +35,20 @@ Use **F / B**. Hold **Shift / LB** with Use to drop a burr behind. Space / X sti
 | Sweet sap, 0.80 across | A striped hoverfly and ring mark the leader’s projected position for 1.20 s. Brake short, drift more than 2 cm sideways or boost through. Gust once at that point even if the lead changes. |
 
 Pip stands 1.5 cm. Small cut pieces, seeds and scattered plumes are authored in centimetres. No runtime object scaling. A leaf parcel spans 2.4 cm and the hovering insect spans 1.8 cm including wings. Test a stock cart against a light sail build on grit and mud. Watch for unavoidable hits at low speed and verify that the unassisted straight driver still falls behind.
+
+### Model ledger
+
+Measured local bounding boxes in cm, X × Y × Z. All six new meshes use baked vertex pigments. The old stretched 2.57 cm wad remains on the permanent course gates.
+
+| Model | Envelope |
+|---|---|
+| Leaf parcel | 2.40 × 1.20 × 1.29 |
+| Fresh gum | 1.40 × 0.42 × 0.97 |
+| Burr | 1.16 × 1.16 × 1.14 |
+| Flint | 0.70 × 0.50 × 0.60 |
+| Seed silk | 2.37 × 2.20 × 2.50 |
+| Honeycomb | 1.73 × 0.66 × 2.12 |
+| Crushed berry | 0.80 × 0.14 × 0.65 |
+| Hoverfly | 1.80 × 0.47 × 1.20 |
+
+The amber crown on the green bundle is the pickup cue. A horn and text warn of incoming hazards. The warning ring covers 4 × 7 cm. Ember takes longer shots, Vale drops burrs, and Mint casts pollen across a wider gap. Rivals reassess spending every 0.30 s, using the same slot checks as Pip. Jumping the road edge still costs time even under nectar.

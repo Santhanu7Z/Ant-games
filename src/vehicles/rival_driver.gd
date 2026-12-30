@@ -21,6 +21,7 @@ var steering := 0.0
 var brake := 0.0
 var throttle := 1.0
 var _phase := 0.0
+var _decide_at := 0.0
 
 func _init(role: String) -> void:
 	style = STYLES[role]
@@ -31,7 +32,7 @@ static func hold(body, target: float) -> float:
 	return clampf(body.steer_for_bend() + (target - body.lane) * 0.25 - body.heading * 3.0 - body.slip * 0.25, -1.0, 1.0)
 
 ## others: every body in the race; me and player are indices into it.
-func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, assist: float) -> void:
+func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, assist: float, traps = null) -> void:
 	var body = bodies[me]
 	# The inside of the bend coming up: left of the road for a left turn.
 	var coming := clampf(Course.curvature(body.distance + 4.0 + body.speed * 0.8) * 40.0, -1.0, 1.0)
@@ -72,6 +73,18 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 				target = lerpf(target, 5.5 if other.lane < 0.6 else -5.0, 0.8 * style.block)
 		if absf(ahead) < 3.0 and style.lunge > 0.0 and absf(other.lane - body.lane) < 3.0:
 			target = lerpf(target, other.lane, 0.35 * style.lunge)
+	if traps != null:
+		var parcel: Vector2 = traps.caches[body.site]
+		var ahead := Course.separation(body.distance, parcel.x)
+		if body.item == 0 and ahead > 0 and ahead < 29 and absf(coming) < 0.88 and clock >= body.refills.get(body.site, 0.0):
+			target = lerpf(target, parcel.y, 0.88)
+		for h in traps.down:
+			if h.owner == me or h.age < 0.24:
+				continue
+			var gap := Course.separation(body.distance, h.distance)
+			if gap > (-19 if h.kind == traps.STONE else 0) and gap < (32 if h.kind == traps.SAP else 16) and absf(h.lane - body.lane) < 2.7:
+				target = h.lane + (-3.8 if h.lane > 0 else 3.8)
+				break
 	target = clampf(target, -7.4, 7.4)
 	# Ease into lane changes and unwind the steering before crossing the target.
 	steering = hold(body, target)
@@ -90,3 +103,39 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 	# Sail up while it helps, down when the wind is wrong or the bend is tight.
 	if not body.stats.sails.is_empty():
 		body.sail_up = Balance.sail_force(body.stats.sails[0], body.speed / body.PACE, body.wind, true).x > 0.1 and body.tilt < 0.4 and body.speed < wanted + 0.7
+
+## Personality changes when to spend, never the draw or impact.
+func play_item(sim, me: int) -> void:
+	if sim.elapsed < _decide_at:
+		return
+	_decide_at = sim.elapsed + 0.3
+	var b = sim.bodies[me]
+	var tools = sim.traps
+	if b.item == tools.SAP or (b.item == tools.NECTAR and absf(Course.curvature(b.distance + 9)) < 0.025):
+		tools.use(sim, me)
+		return
+	if b.item == tools.GUM and tools.warning(b, me).begins_with("Flint"):
+		tools.use(sim, me)
+		return
+	for other in sim.bodies:
+		if other == b or other.finished_at >= 0 or other.down():
+			continue
+		var gap: float = other.distance - b.distance
+		var lined := absf(other.lane - b.lane) < 2.0
+		var chasing := gap < -3.0 and gap > (-24 if b.rider == "vale" else -17)
+		match b.item:
+			tools.STONE:
+				if gap > 11 and gap < (36 if b.rider == "ember" else 26) and lined:
+					tools.use(sim, me)
+					return
+			tools.BURR:
+				if lined and ((chasing and b.rider != "ember") or (gap > 0 and gap < 6 and b.rider != "vale")):
+					tools.use(sim, me, chasing)
+					return
+			tools.GUM, tools.POLLEN:
+				if chasing and (lined or (b.item == tools.POLLEN and b.rider == "mint")):
+					tools.use(sim, me)
+					return
+	# Lay an apex trap if nobody followed closely enough.
+	if b.item in [tools.GUM, tools.BURR, tools.POLLEN] and absf(Course.curvature(b.distance)) > 0.019:
+		tools.use(sim, me, true)
