@@ -1,5 +1,22 @@
 # Lead
 
+## 30 December · Claude · Freezes at New Game and at the race, and lag on a strong laptop
+**CAUSE** — New Game built the garden in one block (14 to 25 s here, no pictures, so Windows said "Not Responding"), then the driver prepared every shader on the first drawn frame. The race has its own light and haze, and fading rivals are drawn another way: both were first prepared on the grid. Lag: many models had no useful detail levels (`tools/lods`), `lod_bias` overrides went up to 20, and Auto began High at four times the screen's pixels.
+**DONE**
+- `src/ui/loading.gd` loading screen; `src/breath.gd` lets building pause between steps (off in tests, where all is synchronous); `src/rehearsal.gd` draws home, course, rival carts and film shots once, unseen. A new building loop that takes long needs `if Breath.due(): await Breath.next(self)`. New effects or environments that first appear mid-game belong in the rehearsal.
+- `tools/lods/make.sh` measures detail levels for every model; `tools/import/levels.gd` puts them on at import. **Run it after changing any .glb.** `Scatter.FINE` caps the overrides; signs keep 4.0, their rope ties thinned at 2.0.
+- Auto on High starts at screen size and climbs if the card has room (`steady.gd`).
+- True triangles on High, view + shadow, before and after: home 45.5+17.7 M / 19.9+4.6 M; race 20.4+12.2 / 11.4+4.4; film 44.8+15.1 / 19.9+4.0. Measured on a software renderer; frame rate on a real card is not measured. Stills of 4 garden views and 6 film shots compared by eye, not scored by the judge.
+- Building the road on worker threads gave it random holes: do not.
+
+**NEXT STEP** — The owner's and their friend's frame rate and loading time with laptop version 7.
+
+## 30 December · Claude · Race sabotages and the finished nest view merged
+**DONE** — `astra/race-sabotages` 4032c30 (six forage finds, `docs/RACE_SABOTAGE_DESIGN.md`) and `agent/environment-artist` c92966c (nest arch and wide oak view, both judge PASS). The menus list the race controls beside the new fighting moves. Film frame times stayed at their improved level.
+- The sabotage models and effects were looked at on screen, not scored by the judge.
+
+**NEXT STEP** — The owner's feel for the warning times and item balance; frame rate on the laptop.
+
 ## 29 December · Claude · Why the opening ran at 2 to 3 frames a second, even on Low
 **CAUSE** — Godot counts a MultiMesh once whatever its number of copies, so every triangle count taken so far left out the plants. The oak drew up to 80 M leaf triangles (46,000 sprigs of 1,740, no detail levels); a hedge bush never fell below 165,000 or 376,000, because Godot's simplifier will not touch an open edge; the burrow shot drew the whole garden behind its walls.
 **DONE** — `tools/import/grid_leaves.gd` makes levels from the leaves' own grids with a measured error in cm; crown, moss and hedges are cut into small blocks; `indoors` on a shot hides scenery behind a closed set; Low now adapts its resolution as Auto does (`src/steady.gd`). Close up the models are unchanged.

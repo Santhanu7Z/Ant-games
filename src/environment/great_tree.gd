@@ -3,6 +3,7 @@ extends Node3D
 ## Exterior only. The model's +Z faces the Clover Commons.
 const Layout = preload("res://src/environment/layout.gd")
 const Scatter = preload("res://src/environment/scatter.gd")
+const Breath = preload("res://src/breath.gd")
 const LEAVES := "res://assets/models/environment/great_tree_leaves.json"
 ## Height of the first fork, and the broad level branch that reaches toward the yard:
 ## its two ends in the tree's own space. The film's fight is staged between them.
@@ -11,6 +12,7 @@ const BROAD := [Vector3(10, 172, 42), Vector3(26, 172, 108)]
 var kit
 
 func _ready() -> void:
+	Breath.begin()
 	name = "GreatTree"
 	var foot := Vector2(Layout.TREE.x, Layout.TREE.y)
 	position = Vector3(foot.x, 0, foot.y)
@@ -18,11 +20,13 @@ func _ready() -> void:
 	# Half a pixel is the most any block of bark may be simplified.
 	for wood: MeshInstance3D in kit.place_cells(self, &"great_tree", &"wood", Transform3D.IDENTITY, 4.0):
 		wood.create_trimesh_collision()
+		if Breath.due():
+			await Breath.next(self)
 	var homes: MeshInstance3D = kit.place(self, kit.mesh(&"great_tree", &"homes"), Transform3D.IDENTITY)
-	homes.lod_bias = 12.0
+	homes.lod_bias = Scatter.FINE
 	kit.cast_simply(homes, 2.0)
 	var grown: Dictionary = load(LEAVES).data
-	_leaves(grown.sprigs)
+	await _leaves(grown.sprigs)
 	_houses(grown.huts)
 	_solid(homes.mesh, grown.climb, grown.huts)
 	_moss(grown.moss)
@@ -44,11 +48,13 @@ func _ready() -> void:
 		lamp.omni_range = 21.0
 		lamp.omni_attenuation = 1.2
 		add_child(lamp)
+	Breath.end()
 
 ## Everything built on the oak can be walked on: decks, shelves and rope walks as they are
 ## modelled, and the stair as one ramp over its treads, with its rail to lean against.
 const TREAD := 0.24          # cm the ramp lies above the middle of a tread, over every corner
 const GUARD := 1.25
+
 func _solid(built: Mesh, climb: Array, huts: Array) -> void:
 	for i in built.get_surface_count():
 		if built.surface_get_name(i) in ["wood", "cap"] or built.surface_get_material(i).get_meta("label", "") in ["wood", "cap"]:
@@ -150,6 +156,8 @@ func _leaves(sprigs: Array) -> void:
 	forks.detail = CROWN_DETAIL
 	forks.storeys = true
 	for i in sprigs.size():
+		if Breath.due():
+			await Breath.next(self)
 		var row: Array = sprigs[i]
 		var ahead := Vector3(row[3], row[4], row[5])
 		var b := Basis.looking_at(-ahead, Vector3.UP if absf(ahead.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.BACK, rng.randf_range(-0.6, 0.6))
@@ -181,6 +189,7 @@ func _leaves(sprigs: Array) -> void:
 			var lateral := b * Basis(Vector3.UP, turn) * Basis(Vector3.BACK, 0.73)
 			var shape: Mesh = kit.mesh(&"great_tree", SPRIGS[(variant + 1) % SPRIGS.size()])
 			forks.add(shape, _seat(lateral, span * 0.90, point), tint.darkened(0.10))
-	forks.flush(self)
-	crown.flush(self)
-	quiet.flush(self)
+	for part in [forks, crown, quiet]:
+		part.flush(self)
+		if Breath.due():
+			await Breath.next(self)

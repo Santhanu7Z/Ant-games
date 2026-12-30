@@ -4,10 +4,12 @@ extends RefCounted
 const Kit = preload("res://src/environment/kit.gd")
 ## Detail of the shadows, whatever the plants themselves are drawn with.
 const CASTER := 2.0
+const FINE := 2.0
 var chunk: float
 var reach: float
 var shadow: bool
-## Above 1 keeps detail longer: small open shapes break when the engine simplifies them.
+## Above 1 keeps detail longer. Never past FINE: the levels are measured (tools/lods), and there
+## they are at most half a pixel off on High.
 var detail: float = 1.0
 ## Nearer than this a finer set stands in; give both sets the same chunk size.
 var begin: float = 0.0
@@ -46,7 +48,7 @@ func flush(parent: Node3D) -> int:
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = batch
 		node.position = centre
-		node.lod_bias = detail
+		node.lod_bias = minf(detail, FINE)
 		if reach > 0.0:
 			# Ranges are measured from the chunk centre.
 			node.visibility_range_end = reach + chunk * 0.7

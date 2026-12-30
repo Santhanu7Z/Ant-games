@@ -4,6 +4,7 @@ extends Node3D
 const Course = preload("res://src/vehicles/race_course.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Decor = preload("res://src/vehicles/track_decor.gd")
+const Breath = preload("res://src/breath.gd")
 const EDGE := Course.EDGE
 const LANES := 64
 const CHUNK := 60.0        # cm of road in one mesh, so what is out of sight is not drawn
@@ -15,7 +16,8 @@ var _decor: Decor
 var _clock := 0.0
 
 func _ready() -> void:
-	_lay_earth()
+	Breath.begin()
+	await _lay_earth()
 	_decor = Decor.new()
 	add_child(_decor)
 	for gate in range(1, Course.GATES + 1):
@@ -25,6 +27,7 @@ func _ready() -> void:
 		prize.position = Course.point(Course.gate_distance(gate), Course.gate_lane(gate))
 		prize.rotation.y = gate * 1.9
 		_prizes[gate] = prize
+	Breath.end()
 
 ## Meshes over the whole width, on a bank down to the yard's own ground.
 func _lay_earth() -> void:
@@ -39,16 +42,20 @@ func _lay_earth() -> void:
 		m.set_shader_parameter(id, load(Kit.DIR + id + ".png"))
 	var count := ceili(Course.LENGTH / CHUNK)
 	for c in range(count):
+		if Breath.due():      # not on other threads: tried, and the road came out with holes
+			await Breath.next(self)
 		var road := MeshInstance3D.new()
 		road.name = "Earth%d" % c
-		road.mesh = _chunk(Course.LENGTH * c / count, Course.LENGTH * (c + 1) / count)
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _chunk(Course.LENGTH * c / count, Course.LENGTH * (c + 1) / count), [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		road.mesh = mesh
 		road.material_override = m
 		road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(road)
 		# The same triangles support Pip during free exploration. Racing uses Course.height.
 		road.create_trimesh_collision()
 
-func _chunk(from: float, to: float) -> ArrayMesh:
+func _chunk(from: float, to: float) -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
@@ -94,7 +101,7 @@ func _chunk(from: float, to: float) -> ArrayMesh:
 				st.add_index(v)
 	st.generate_normals()
 	st.generate_tangents()
-	return st.commit()
+	return st.commit_to_arrays()
 
 static func _hump(x: float, width: float) -> float:
 	var t := clampf(1.0 - absf(x) / width, 0.0, 1.0)

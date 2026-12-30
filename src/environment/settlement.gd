@@ -66,7 +66,7 @@ func _ready() -> void:
 			kit.place(self, kit.mesh(&"commons", &"lintel"), piece.transform, 140.0)
 		if p[0] in ["workshop", "nest"]:
 			# Keep the thimble dimples and mushroom gills visible on approach.
-			piece.lod_bias = 8.0
+			piece.lod_bias = 2.0
 			kit.cast_simply(piece, CASTER)
 		if p[0] == "workshop" and kit.quality == 2:
 			_workshop_contacts(piece)
@@ -88,7 +88,7 @@ func _ready() -> void:
 		var mesh: Mesh = kit.mesh(&"commons" if c[0].begins_with("clover_rim") else &"foliage", c[0])
 		var pose: Transform3D = kit.at(c[1], c[2], c[3], c[4], kit.height(c[1], c[2]))
 		var clover: MeshInstance3D = kit.place(self, mesh, pose, 160.0)
-		clover.lod_bias = 8.0
+		clover.lod_bias = 2.0
 		kit.cast_simply(clover, CASTER)
 		if not clover_shapes.has(c[0]):
 			var shape := mesh.create_trimesh_shape()

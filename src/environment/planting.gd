@@ -13,6 +13,7 @@ class PlantScatter extends Scatter:
 			super.add(shape, at, tint)
 
 const SEED := 17345
+const Breath = preload("res://src/breath.gd")
 var kit
 var rng := RandomNumberGenerator.new()
 var patches := FastNoiseLite.new()
@@ -21,6 +22,7 @@ var instances: int = 0
 var _carts: Array[Node3D] = []
 
 func _ready() -> void:
+	Breath.begin()
 	name = "Planting"
 	get_tree().node_added.connect(_notice_cart)
 	for node in get_parent().get_parent().get_children():
@@ -29,21 +31,22 @@ func _ready() -> void:
 	patches.seed = SEED
 	patches.frequency = 0.075
 	density = [0.40, 0.75, 1.0][kit.quality]
-	_carpet()
-	_borders()
-	_specimens()
-	_stones()
+	await _carpet()
+	await _borders()
+	await _specimens()
+	await _stones()
 	if kit.quality > 0:
-		_crumbs()
-		_near_ground()
-	_lawn()
+		await _crumbs()
+		await _near_ground()
+	await _lawn()
 	var meadow := Meadow.new()
 	meadow.kit = kit
 	meadow.density = [0.40, 0.50, 1.0][kit.quality]
-	add_child(meadow)
+	await Breath.add(self, meadow)
 	instances += meadow.instances
 	if kit.quality > 0:
 		_drifting_seeds()
+	Breath.end()
 
 func _m(name: String) -> Mesh:
 	return kit.mesh(&"foliage", name)
@@ -85,6 +88,8 @@ func _carpet() -> void:
 	var low := PlantScatter.new(12.0, 16.0 if kit.quality > 0 else 13.0, false)
 	low.detail = 5.0
 	for i in int(11000 * density):
+		if Breath.due():
+			await Breath.next(self)
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
 		if d < -1.4 or Layout.pond_distance(p) < 0.3 or Layout.on_big_leaf(p) or Layout.overlook(p) or Layout.in_puddle(p):
@@ -118,6 +123,8 @@ func _borders() -> void:
 	var tall := PlantScatter.new(24.0, 130.0, true)
 	tall.detail = 7.0
 	for i in int(2600 * density):
+		if Breath.due():
+			await Breath.next(self)
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
 		if d < 0.35 or Layout.overlook(p):
@@ -192,6 +199,8 @@ func _stones() -> void:
 	rock.detail = 5.0
 	var names := ["stone_a", "stone_b", "stone_c", "stone_d"]
 	for i in int(2600 * density):
+		if Breath.due():
+			await Breath.next(self)
 		var p := _spot(Layout.HERO)
 		var d := Layout.planting_distance(p)
 		if Layout.pond_distance(p) < 0.1 or Layout.on_big_leaf(p) or Layout.in_puddle(p):
@@ -285,6 +294,8 @@ func _near_ground() -> void:
 	var gap := 0.44 / sqrt(density)
 	var cells := Vector2i(Layout.HERO.size / gap)
 	for j in cells.y:
+		if Breath.due():
+			await Breath.next(self)
 		for i in cells.x:
 			var p := Layout.HERO.position + Vector2(i + (j % 2) * 0.5 + rng.randf_range(-0.2, 0.2), j + rng.randf_range(-0.2, 0.2)) * gap
 			var bare := Layout.trail_distance(p)
@@ -373,6 +384,8 @@ func _lawn() -> void:
 	var accents := PlantScatter.new(60.0, 190.0, false)
 	var yard := Rect2(-110, -103, 220, 213)
 	for i in int(9000 * density):
+		if Breath.due():
+			await Breath.next(self)
 		var p := _spot(yard)
 		if Layout.HERO.grow(-2.0).has_point(p):
 			continue
@@ -386,6 +399,8 @@ func _lawn() -> void:
 		else:
 			far.add(_m("grass_far"), _pose(p, size, 0.3), _tint(1.0))
 	for i in int(420 * density):
+		if Breath.due():
+			await Breath.next(self)
 		var p := _spot(yard)
 		if Layout.HERO.has_point(p) or Layout.planting_distance(p) < 2.0:
 			continue

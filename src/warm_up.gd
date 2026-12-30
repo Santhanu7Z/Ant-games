@@ -11,6 +11,7 @@ static func show(host: Node, make: Callable) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var warm := new()
+	warm.process_mode = Node.PROCESS_MODE_ALWAYS
 	warm.size = Vector2i(64, 64)
 	warm.own_world_3d = true
 	warm.render_target_update_mode = SubViewport.UPDATE_ALWAYS

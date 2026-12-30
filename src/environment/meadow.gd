@@ -4,6 +4,7 @@ extends Node3D
 const Layout = preload("res://src/environment/layout.gd")
 const Scatter = preload("res://src/environment/scatter.gd")
 const Course = Layout.Course
+const Breath = preload("res://src/breath.gd")
 const INNER := Rect2(-116, -110, 232, 226)
 const AREA := Rect2(-372, -366, 744, 738)
 const CHUNK := 26.0
@@ -22,6 +23,7 @@ var tiny := Scatter.new(CHUNK, 48.0, true)
 var blooms := Scatter.new(CHUNK, 150.0, true)
 
 func _ready() -> void:
+	Breath.begin()
 	name = "Meadow"
 	rng.seed = 90210
 	drifts.seed = 71
@@ -39,9 +41,13 @@ func _ready() -> void:
 		near.reach = 44.0
 		far.begin = near.reach
 		blooms.reach = 110.0
-	_drifts()
-	_banks()
-	instances = near.flush(self) + far.flush(self) + tiny.flush(self) + blooms.flush(self)
+	await _drifts()
+	await _banks()
+	for part in [near, far, tiny, blooms]:
+		instances += part.flush(self)
+		if Breath.due():
+			await Breath.next(self)
+	Breath.end()
 
 func _m(name: String) -> Mesh:
 	return kit.mesh(&"foliage" if name.begins_with("clover") or name.begins_with("daisy") or name.begins_with("dandelion") or name.begins_with("broad") or name.begins_with("violet") or name.begins_with("shrooms") or name.begins_with("fern") or name.begins_with("moss") or name.begins_with("mound") else &"meadow", name)
@@ -64,6 +70,8 @@ func _tuft(names: Array, simple: String, p: Vector2, y: float, size: float) -> v
 
 func _drifts() -> void:
 	for i in int(52000 * density):
+		if Breath.due():
+			await Breath.next(self)
 		var p := Vector2(rng.randf_range(AREA.position.x, AREA.end.x), rng.randf_range(AREA.position.y, AREA.end.y))
 		if INNER.has_point(p) or p.distance_to(Vector2(Layout.TREE.x, Layout.TREE.y)) < Layout.TREE.z * rng.randf_range(0.72, 1.15):
 			continue
@@ -125,6 +133,8 @@ func _gap(p: Vector2, thick: float) -> void:
 func _banks() -> void:
 	var count := int(30000 * density)
 	for i in count:
+		if Breath.due():
+			await Breath.next(self)
 		var d := Course.LENGTH * (i + rng.randf()) / count
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var foot := Course.bank_foot(d, side)

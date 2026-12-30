@@ -5,6 +5,7 @@ extends Node
 ## there the player has chosen a look, and gets exactly that. Low is chosen for speed.
 const Settings = preload("res://src/ui/settings.gd")
 const WANTED := 14.5        # milliseconds of drawing a frame, a little inside 60 a second
+const START := 1.0          # Auto begins at the screen's own size and earns the finer picture of High
 const LEAST := 0.6          # of the screen's own height
 const STEP := 0.05
 const LOOK := 0.75          # seconds watched before each decision
@@ -20,6 +21,8 @@ func _ready() -> void:
 	name = "Steady"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	full = get_viewport().scaling_3d_scale
+	if settings.values.quality == Settings.AUTO and full > START:
+		set_scale(START)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 func _process(delta: float) -> void:
