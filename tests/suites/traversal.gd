@@ -45,7 +45,10 @@ func run(t, tree) -> void:
 			pip._buffered = Player.JUMP_BUFFER
 		else:
 			t.check(pip._buffered > 0.0, "a press just before touchdown survives contact")
+		var breath := pip.stamina
 		pip._physics_process(DT)
+		if beat == 2:
+			t.check(pip.stamina > breath + 2.5, "well-timed landing returns stamina")
 		t.check(pip.stride.beat == mini(beat, 3) and not pip.is_on_floor(), "running jump %d starts off a foot" % beat)
 		var start := pip.position
 		for i in 75:
@@ -60,6 +63,28 @@ func run(t, tree) -> void:
 	for i in 15:
 		pip._physics_process(DT)
 	t.check(pip.stride.beat == 0 and pip.is_on_floor(), "held jump cannot repeat")
+	Input.action_release("move_forward")
+	Input.action_press("move_right")
+	var minimum := pip.sprint_speed
+	for i in 13:
+		pip._physics_process(DT)
+		minimum = minf(minimum, pip.velocity.length())
+	t.check(pip.velocity.x > 5.4 and minimum > 5.4 and absf(pip.pivot.run_bank) > 0.001, "quarter turn banks without stalling")
+	Input.action_release("move_right")
+	Input.action_press("move_left")
+	for i in 6:
+		pip._physics_process(DT)
+	t.check(pip.stride.plant > 0.0 and pip.velocity.x < 2.0, "reversal plants one foot and brakes")
+	pip._buffered = Player.JUMP_BUFFER
+	pip._physics_process(DT)
+	t.check(pip.stride.turn_jump and pip.velocity.y > pip.jump_speed and pip.velocity.x < -5.4, "push off the skid in the new direction")
+	for i in 74:
+		pip._physics_process(DT)
+		if pip.is_on_floor():
+			break
+	t.check(not pip.stride.turn_jump and pip.is_on_floor(), "return leap ends on contact")
+	Input.action_release("move_left")
+	Input.action_press("move_forward")
 	t.check(pip.attack(), "sprint attack still starts")
 	pip._physics_process(DT)
 	t.check(pip.stride.bonus == 0 and pip.staff.busy(), "attack takes movement priority")
@@ -102,4 +127,18 @@ func run(t, tree) -> void:
 	t.check(fx.active == Surface.LIMIT and fx.multimesh.visible_instance_count == Surface.LIMIT * Surface.GRAINS, "skip bursts share the fixed surface pool")
 	fx._advance(1.0)
 	t.check(not fx.visible, "spray returns to idle")
+	var feet := Surface.Track.new()
+	fx.yard = FlatGround.new()
+	arena.add_child(fx.yard)
+	fx._footprint(feet, Vector3(1.55, 0, -1.1), 3.6)
+	t.check(feet.wet_steps == 2, "walking into a puddle wets both feet")
+	fx._footprint(feet, Vector3.ZERO, 3.6)
+	fx._footprint(feet, Vector3.ZERO, 3.6)
+	t.check(feet.wet_steps == 0 and fx.active == 3, "two damp steps trail the splash")
+	fx._footprint(feet, Vector3(100, 0, 110), 3.6)
+	t.check(fx.active == 4, "jogging through moss shakes off pollen")
 	arena.free()
+
+class FlatGround extends Node3D:
+	func ground_height(_x: float, _z: float) -> float:
+		return 0.0

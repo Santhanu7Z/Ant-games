@@ -30,6 +30,10 @@ func run() -> void:
 	lens.look_at_from_position(Vector3(5.1, 1.67, 3.55), Vector3(0.85, 1.47, 6.56))
 	for i in 30:
 		await physics_frame
+	if "turns" in OS.get_cmdline_user_args():
+		await turns()
+		quit()
+		return
 	Input.action_press("move_forward")
 	Input.action_press("sprint")
 	for i in 23:
@@ -74,3 +78,38 @@ func run() -> void:
 	RenderingServer.force_draw()
 	shot("spring")
 	quit()
+
+func turns() -> void:
+	pip.position = Vector3(1.55, 0.01, 1.25)
+	lens.look_at_from_position(Vector3(-2.1, 1.64, -3.42), Vector3(1.55, 1.06, -0.94))
+	for i in 10:
+		await physics_frame
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 31:
+		await physics_frame
+	Input.action_release("move_forward")
+	Input.action_press("move_back")
+	for i in 5:
+		await physics_frame
+	print("planted ", pip.stride.plant)
+	shot("skid")
+	pip._buffered = Player.JUMP_BUFFER
+	Input.action_press("jump")
+	for i in 8:
+		await physics_frame
+	print("return jump ", pip.stride.turn_jump)
+	shot("return")
+	Input.action_release("jump")
+	for i in 46:
+		await physics_frame
+	lens.look_at_from_position(pip.position + Vector3(3.6, 1.3, 4.6), pip.position + Vector3(0.56, 1.0, 1.25))
+	for i in 8:
+		await physics_frame
+	Input.action_release("move_back")
+	Input.action_press("move_right")
+	for i in 7:
+		await physics_frame
+	shot("corner")
+	Input.action_release("move_right")
+	Input.action_release("sprint")

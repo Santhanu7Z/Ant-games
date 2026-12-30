@@ -1,5 +1,6 @@
 extends MultiMeshInstance3D
 ## A single transparent batch. Each slot owns four motes for its entire lifetime.
+const Audio = preload("res://src/audio/audio.gd")
 const Ground = preload("res://src/environment/ground.gd")
 const Wake = preload("res://src/environment/wake.gd")
 const LIMIT := 24
@@ -17,6 +18,8 @@ var _tracks: Dictionary = {}
 var _scan := 0.0
 
 class Track:
+	var runner := false
+	var wet_steps := 0
 	var last := Vector3.INF
 	var velocity := Vector3.ZERO
 	var stride := 0.0
@@ -72,6 +75,8 @@ func emit_land(pos: Vector3, impact_speed: float) -> void:
 
 func emit_skip(pos: Vector3, direction: Vector3, energy: float) -> void:
 	var kind := Ground.surface_at(pos.x, pos.z)
+	if kind == &"water":
+		Audio.sfx(&"splash", pos, -10.0, 1.16 + energy * 0.16)
 	var side := direction.cross(Vector3.UP).normalized()
 	if side.is_zero_approx():
 		side = Vector3.RIGHT
@@ -151,8 +156,9 @@ func _watch(actor: Node3D, cart: bool) -> void:
 	if not _tracks.has(actor):
 		var track := Track.new()
 		track.cart = cart
+		track.runner = actor.has_signal("skipped")
 		_tracks[actor] = track
-		if actor.has_signal("skipped") and not actor.is_connected("skipped", emit_skip):
+		if track.runner and not actor.is_connected("skipped", emit_skip):
 			actor.connect("skipped", emit_skip)
 		actor.tree_exiting.connect(_forget.bind(actor), CONNECT_ONE_SHOT)
 
@@ -161,14 +167,30 @@ func _forget(actor: Node3D) -> void:
 	if actor.has_signal("skipped") and actor.is_connected("skipped", emit_skip):
 		actor.disconnect("skipped", emit_skip)
 
+# Two progressively smaller kicks of water after running out of a puddle.
+func _footprint(track: Track, contact: Vector3, speed: float) -> void:
+	var kind := Ground.surface_at(contact.x, contact.z)
+	if kind == &"water":
+		if track.wet_steps == 0:
+			Audio.sfx(&"splash", contact, -13.0, 1.28)
+		track.wet_steps = 2
+	elif track.wet_steps > 0:
+		_emit(contact, &"water", -track.velocity, 0.38 * track.wet_steps, true)
+		track.wet_steps -= 1
+	elif kind == &"moss" and speed > 3.0 and track.side > 0:
+		_emit(contact, kind, -track.velocity, 0.76, true)
+	emit_step(contact, speed, kind)
+
 func _sample(actor: Node3D, track: Track, dt: float) -> void:
 	if not actor.is_visible_in_tree() or (track.cart and (actor.racing or not (actor.follow_enabled or actor.driving))):
+		track.wet_steps = 0
 		track.last = Vector3.INF
 		return
 	var pos := actor.global_position
 	var delta := pos - track.last
 	track.last = pos
 	if delta.length_squared() > 1.0:
+		track.wet_steps = 0
 		track.velocity = Vector3.ZERO
 		track.stride = 0
 		track.airborne = false
@@ -196,7 +218,12 @@ func _sample(actor: Node3D, track: Track, dt: float) -> void:
 		return
 	track.stride = 0
 	track.side = -track.side
-	var contact := pos + actor.global_basis.x * track.side * (1.163 if track.cart else 0.12)
+	var runner: bool = track.runner and actor.can_move and not actor.cart_attached and not actor.sneaking and not actor.staff.busy()
+	var right := delta.normalized().cross(Vector3.UP) if runner else actor.global_basis.x
+	var contact := pos + right * track.side * (1.163 if track.cart else 0.12)
+	if runner:
+		_footprint(track, contact, speed)
+		return
 	if track.cart:
 		contact += actor.global_basis.z * 0.99
 	if turning and Ground.surface_at(contact.x, contact.z) == &"moss":

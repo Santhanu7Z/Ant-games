@@ -1,5 +1,11 @@
 # environment-artist
 
+## Traversal follow-up · astra/yard-traversal-fun
+
+Run through the supply-road puddle at (1.55, −1.1), reverse and press Jump within 170 ms. After landing, turn across the path at speed. See [the movement notes](../../TRAVERSAL_FUN.md) for carving, the early stamina refund, damp steps and moss pollen. Add `turns` after the user arguments in `tests/dev/traversal_shots.gd` to capture the skid, return jump and corner.
+
+Godot 4.3 passed 1,028 checks across the opening mission and 20 suites, including 35 traversal checks. Zero failures or script errors. Headless still reports 4,277 dummy mesh diagnostics and one outside-tree transform diagnostic. Scale passed all 301 models with zero omissions. Q2 Forward+ at 1440 × 810 reported 898 visible draws, 1,279 total calls and 252,003,502 buffer bytes for both puddle shots. The new effects reuse the 96-mote pool. No new mesh, shader or render target. The sprint shares the existing hunter query. The puddle radius rejection agreed with the old outline on 80,000 positions at each of three margins. The paired GDScript microbenchmark took 0.29–0.49 seconds per grid versus 0.82–1.09 seconds previously, with other jobs running. This measures the query alone. Physical controller feel still needs a human playtest.
+
 ## Yard traversal · astra/yard-traversal-fun from c2773a6
 
 **Done** — [Skipping trail design and controls](../../TRAVERSAL_FUN.md). Press Jump on successive sprint landings for three levels of carry. Run down a bank to build speed or jump from a solid lily for a higher arc. A planted foot is required for the lily bonus. Angled takeoff, cloth flutter, lens and bank, rising jump pitches, wider stem contacts and surface fans use existing assets. No changes to staff bindings, prop sizes, cart controls or film cameras.

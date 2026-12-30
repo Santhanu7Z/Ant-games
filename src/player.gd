@@ -306,7 +306,8 @@ func _physics_process(delta: float) -> void:
 		elif heavy_pressed:
 			staff.heavy()
 	staff.tick(delta, can_move and Input.is_action_pressed(&"attack"), can_move and Input.is_action_pressed(&"heavy"))
-	_move(delta)
+	var hunter := _hunter()
+	_move(delta, hunter != null)
 	_animate(delta)
 	_recover(delta)
 	if can_move and locked_on():
@@ -318,7 +319,6 @@ func _physics_process(delta: float) -> void:
 	pivot.yaw = yaw
 	pivot.pitch = pitch
 	pivot.sneaking = sneaking
-	var hunter := _hunter()
 	pivot.fighting = hunter != null
 	if hunter != _watching:
 		_watching = hunter
@@ -341,7 +341,7 @@ func _on_lily() -> bool:
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	return not hit.is_empty() and hit.collider.is_in_group(&"spring_pad")
 
-func _move(delta: float) -> void:
+func _move(delta: float, hunted := false) -> void:
 	var wish := wish_direction()
 	sneaking = can_move and has_ability(&"sneak") and Input.is_action_pressed(&"sneak") and not staff.busy()
 	sprinting = can_move and wish.length() > 0.5 and Input.is_action_pressed(&"sprint") and not sneaking \
@@ -353,11 +353,17 @@ func _move(delta: float) -> void:
 		_tow_drag = 0.0
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var free := can_move and not cart_attached and not staff.busy() and not locked_on() and not sneaking and _push.is_zero_approx()
-	if free and (sprinting or stride.airborne or _buffered > 0.0):
-		free = _watching == null and focus_target() == null
-	if not free or is_on_wall():
+	free = free and not hunted and not is_on_wall()
+	if not free:
 		stride.clear()
-	var running := free and sprinting and not is_on_wall() and flat.dot(wish.normalized()) >= 4.2
+	var incoming := flat
+	flat = stride.steer(delta, flat, wish, free and sprinting and is_on_floor())
+	if stride.plant == stride.PLANT_TIME:
+		skipped.emit(global_position, incoming.normalized(), 0.55)
+		_cue(&"footstep", -3.0, 0.72)
+		_squash = 0.65
+	var carving := flat != incoming
+	var running := free and sprinting and stride.plant <= 0.0 and (carving or flat.dot(wish.normalized()) >= 4.2)
 	stride.tick(delta, running, is_on_floor(), get_floor_normal() if is_on_floor() else Vector3.UP, wish)
 	top += stride.bonus
 	if staff.act == Staff.Act.DODGE:
@@ -374,6 +380,11 @@ func _move(delta: float) -> void:
 		var rate := (acceleration if goal.length() > flat.length() * 0.9 else friction) if is_on_floor() else air_control
 		if is_on_floor() and goal.length_squared() > 0.0:
 			rate *= (1.0 - 0.22 * _tow_drag) * (1.0 + 0.18 * _squash)
+		if stride.plant > 0.0:
+			rate *= 1.6
+		elif carving:
+			# Steering already rotated the velocity. Change only its magnitude.
+			goal = flat.normalized() * goal.length()
 		flat = flat.move_toward(goal, rate * delta)
 		if _push.length_squared() > 0.01:
 			flat = _push
@@ -397,16 +408,23 @@ func _move(delta: float) -> void:
 	if _buffered > 0.0 and _coyote > 0.0 and can_move and not cart_attached and staff.mobility() >= 1.0:
 		_buffered = 0.0
 		_coyote = 0.0
+		var on_beat := running and stride.grace >= stride.WINDOW - 0.085
 		stride.jump(running, free and _on_lily())
+		if on_beat:
+			restore_stamina(3.0)
 		velocity.y = jump_speed + (0.85 if stride.spring else 0.0)
 		_jumping = true
 		if stride.airborne:
-			if running:
+			if stride.turn_jump:
+				velocity.x = wish.x * sprint_speed
+				velocity.z = wish.z * sprint_speed
+				velocity.y = maxf(velocity.y, jump_speed + 0.55)
+			elif running:
 				var carry := flat.normalized() * maxf(flat.length(), wish.length() * (sprint_speed + stride.bonus))
 				velocity.x = carry.x
 				velocity.z = carry.z
 			skipped.emit(global_position, wish, stride.energy())
-			_cue(&"jump", -1.0, 1.0 + 0.065 * stride.beat + (0.12 if stride.spring else 0.0))
+			_cue(&"jump", -1.0, 1.0 + 0.065 * stride.beat + (0.12 if stride.spring else (-0.12 if stride.turn_jump else 0.0)))
 		else:
 			Audio.sfx(&"jump", global_position)
 	_buffered = maxf(0.0, _buffered - delta)
@@ -523,9 +541,9 @@ func _animate(delta: float) -> void:
 	var lift := clampf(velocity.y / jump_speed, -1.0, 1.0) if stride.airborne else 0.0
 	visual.set_airflow(energy)
 	pivot.run_energy = energy
-	pivot.run_bank = lerpf(pivot.run_bank, _lean.x * 0.16 * energy, 1.0 - exp(-delta * 7.0))
+	pivot.run_bank = lerpf(pivot.run_bank, _lean.x * 0.16 * energy + stride.bank * 0.018, 1.0 - exp(-delta * 7.0))
 	visual.rotation.x = _lean.y + lift * energy * 0.19
-	visual.rotation.z = _lean.x
+	visual.rotation.z = _lean.x + stride.bank * 0.07
 	visual.scale = _base_scale() * Vector3(1.0, 1.0 - _squash * 0.10, 1.0)  # scale-ok: landing squash
 	visual.set_locomotion(pace, is_on_floor() or _coyote > 0.05)
 	_step_ease = move_toward(_step_ease, 0.0, delta * 1.8)
