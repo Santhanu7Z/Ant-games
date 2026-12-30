@@ -14,6 +14,7 @@ const Games = preload("res://src/mission/games.gd")
 var land: int = 2
 var peak := 2
 var difficulty := 1
+var hour := 8.0
 var bonds := {}
 # Wing, tail and rubber-band tension. These are Games workshop supplies.
 var glider := [0, 0, 0]
@@ -65,7 +66,7 @@ func note(text: String, kind: String = "pip") -> void:
 
 func to_data() -> Dictionary:
 	return {
-		"glider": glider, "peak": peak, "difficulty": difficulty, "bonds": bonds,
+		"hour": hour, "glider": glider, "peak": peak, "difficulty": difficulty, "bonds": bonds,
 		"version": VERSION, "land": land, "races": races, "wins": wins, "xp": xp, "best_time": best_time,
 		"flags": flags, "colonies": colonies.to_data(), "journal": journal, "mission": mission
 	}
@@ -109,6 +110,7 @@ func load_campaign(path: String = SAVE_PATH) -> bool:
 	if races == 0 and not data.has("peak") and land > 0:
 		land = 2
 	peak = clampi(int(data.peak), land, 10) if _number(data.get("peak")) else maxi(2, land)
+	hour = fposmod(float(data.hour), 24.0) if _number(data.get("hour")) else 8.0
 	difficulty = clampi(int(data.difficulty), 0, 2) if _number(data.get("difficulty")) else 1
 	glider = [0, 0, 0]
 	if data.get("glider") is Array and data.glider.size() == glider.size():

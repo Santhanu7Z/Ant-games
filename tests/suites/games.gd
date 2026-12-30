@@ -20,11 +20,12 @@ func run(t, tree) -> void:
 	t.check(not Games.accepts(c, "onyx") and not Games.accepts(c, "dock"), "fallen friends and low bonds decline")
 	c.award("dock", 3)
 	c.land = 5
+	c.hour = 21.75
 	c.difficulty = 2
 	c.glider = [2,1,1]
 	var path := "user://games_%d.json" % Time.get_ticks_usec()
 	var loaded := Campaign.new()
-	t.check(c.save_campaign(path) and loaded.load_campaign(path) and loaded.difficulty == 2 and loaded.glider == [2,1,1] and loaded.peak == 10 and loaded.land == 5 and Games.accepts(loaded, "dock"), "unlocks, bonds and difficulty persist independently of current land")
+	t.check(c.save_campaign(path) and loaded.load_campaign(path) and loaded.hour == 21.75 and loaded.difficulty == 2 and loaded.glider == [2,1,1] and loaded.peak == 10 and loaded.land == 5 and Games.accepts(loaded, "dock"), "unlocks, bonds and difficulty persist independently of current land")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	for sport in [1,2,3]:
 		for factor in Games.FACTORS:
@@ -46,14 +47,21 @@ func _integration(t, tree) -> void:
 	await tree.process_frame
 	var c = world.campaign
 	world.start_mission()
+	var initial_hour: float = c.hour
+	world._daylight(60.0)
+	t.check(is_equal_approx(c.hour, initial_hour + 1.0), "one minute advances the yard one hour")
+	world.state = "games"
+	world._daylight(60.0)
+	t.check(is_equal_approx(c.hour, initial_hour + 1.0), "board holds time")
+	world.state = "explore"
 	world.quest.built = true
 	world.quest.design = Build.starter()
 	var h = world.encounters.hazards[0]
 	var pace: float = h.data.chase
 	world.hud.pause._level(1)
-	t.check(h.data.chase > pace and world.encounters.patrol_factor > 1, "Hard changes creature behaviour")
+	t.check(h.data.chase > pace and h.data.chase == h.Species.of(h.species).chase and world.encounters.patrol_factor == 1, "Hard retains original Normal behaviour")
 	world.hud.pause._level(-1)
-	t.check(is_equal_approx(h.data.chase, pace), "Normal restores the baseline")
+	t.check(is_equal_approx(h.data.chase, pace), "Medium restores its gentler pace")
 	world.menus.on_key(KEY_B)
 	var board = world.board
 	board.start(true)

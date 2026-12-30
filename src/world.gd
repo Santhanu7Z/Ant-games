@@ -308,7 +308,25 @@ func _checkpoint() -> void:
 		quest.store()
 		Saves.checkpoint(campaign)
 
+# A day takes 24 minutes of active play. Story shots borrow the light rig.
+var _sun_interval := 0.0
+
+func _daylight(delta: float) -> void:
+	if not prepared or cinematic.running or evening.on or story.talking() or hud.result.visible or state not in ["explore", "drive", "race"]:
+		return
+	campaign.hour = fposmod(campaign.hour + delta / 60.0, 24.0)
+	_sun_interval -= delta
+	if _sun_interval <= 0.0:
+		_sun_interval = 0.1
+		_set_hour()
+
+func _set_hour() -> void:
+	var sky = yard.parts.get("atmosphere")
+	if sky != null and sky.has_method("set_hour"):
+		sky.set_hour(campaign.hour)
+
 func _start_explore() -> void:
+	_set_hour()
 	state = "explore"
 	encounters.show_all(true)
 	encounters.gather(quest.built)
@@ -578,6 +596,7 @@ func _physics_process(delta: float) -> void:
 			hud.say("Pip", "That's the edge of the yard.")
 
 func _process(delta: float) -> void:
+	_daylight(delta)
 	if state == "explore" and not story.talking() and not hud.result.visible:
 		guide.point()
 		hud.set_prompt(str(guide.nearest().get("prompt", "")))

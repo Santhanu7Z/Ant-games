@@ -3,8 +3,8 @@ extends RefCounted
 const PLOTS := ["Great Oak", "Spawn settlement", "Pond bank", "Reed beds", "Lily pads",
 	"High boughs", "Dandelion hill", "Moss ring", "Stone steps", "Garden gate"]
 const SPORTS := ["Cart race", "Boat race", "Gliding race", "Boxing", "Celebration"]
-const LEVELS := ["Easy", "Normal", "Hard"]
-const FACTORS := [0.80, 1.0, 1.16]
+const LEVELS := ["Easy", "Medium", "Hard"]
+const FACTORS := [0.68, 0.84, 1.0]
 const FRIENDS := ["moss", "juniper", "dock", "rue", "tansy", "lisle", "knot", "thistle", "vale", "mint", "burl", "onyx", "vesper"]
 const ALLIES := {"lisle":"weaver", "vale":"weaver", "knot":"carpenter", "burl":"carpenter", "onyx":"carpenter", "mint":"trapjaw"}
 
