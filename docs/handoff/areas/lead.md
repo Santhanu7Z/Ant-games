@@ -1,5 +1,13 @@
 # Lead
 
+## 30 December · Claude · Version 11: DirectX 12 by itself where the Vulkan driver fails
+**KNOWN** — Version 10 got past the point where 9 closed (the allocation limit), built everything, and its report ends at "first drawing" on Vulkan 1.3.217. Why is not known: no engine log yet. Suspects: the first picture (the card held 62 MB until then, so everything went to it at once; Windows resets a card busy for two seconds) or that old AMD driver itself.
+**DONE**
+- `src/driver.gd`: the title screen opens the game again with `--rendering-driver d3d12` on built-in AMD graphics with Vulkan before 1.3.250, or after a failed start; the choice is in `user://graphics.txt`, and once a driver has reached playing it stays. Needs `dxil.dll` beside the exe. Seen working under Wine up to the second copy opening; Wine's DirectX 12 cannot run the game.
+- The loading screen is drawn while the garden is built, so it goes to the card bit by bit (377 MB by "colonies", 1,000 MB before the first view, here). The first view is drawn to 11 growing distances, each noted in the report.
+
+**NEXT STEP** — The owner's report from version 11: which step, which driver (third line: 12_0 is DirectX), and the "playing" lines for speed.
+
 ## 30 December · Claude · Version 10: why it closed on the owner's laptop, and its speed
 **CAUSE, reproduced** — The notes below on versions 7 to 9 guessed wrong. The garden's plants were some 14,000 to 18,000 MultiMeshes, each with its own graphics memory; the laptop's Vulkan driver allows 4096 allocations. Report: `vmaCreateImage failed with error -10` (too many objects). A Vulkan layer that enforces 4096 allocations and 512 MB made version 9 fail with that error at the same place, under Wine. Through DirectX 12 the game opened on the laptop, barely playable, with 1,955 MB on the card: a piece there takes at least 64 KB (an inference, not measured here).
 **DONE**

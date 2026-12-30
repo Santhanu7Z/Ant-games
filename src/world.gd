@@ -194,7 +194,6 @@ func _prepare(film: bool) -> void:
 			Report.note("film")
 			await cinematic.begin()
 		Report.note("first drawing")
-		RenderingServer.render_loop_enabled = true
 		rehearsal.open()
 		await rehearsal.next(cinematic if film else null)
 	else:

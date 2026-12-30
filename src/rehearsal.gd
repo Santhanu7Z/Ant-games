@@ -2,6 +2,7 @@ extends RefCounted
 ## Draws what is coming once, small and behind the loading screen. A graphics driver prepares a
 ## shader the first time something is drawn with it, and the game stands still meanwhile:
 ## without this, the first frames, many cuts of the film and the start of the race all stalled.
+const Report = preload("res://src/report.gd")
 const Breath = preload("res://src/breath.gd")
 const Cart = preload("res://src/cart.gd")
 const AntModel = preload("res://src/ant_model.gd")
@@ -10,6 +11,7 @@ const Course = preload("res://src/vehicles/race_course.gd")
 const Chase = preload("res://src/vehicles/race_camera.gd")
 const Seating = preload("res://src/vehicles/seating.gd")
 const SMALL := 0.25          # of the screen's height: shaders do not care about size
+const REACH := [0.2, 2.0, 5.0, 10.0, 20.0, 40.0, 80.0, 150.0, 300.0, 4000.0]      # cm
 const STOPS := 9             # looks along the race course
 ## What was prepared lasts only as long as something uses it: the carts' models and materials.
 static var _kept: Dictionary = {}
@@ -96,14 +98,32 @@ func _keep(grid: Node3D) -> void:
 			_kept[part.get_active_material(i)] = true
 
 ## Only what is on the screen next, for graphics that share the computer's memory: all of it at once
-## is more than an ordinary laptop can hold.
+## is more than an ordinary laptop can hold. A little further each time: the system takes a card
+## that is busy with one picture for two seconds to be hung, and closes the game.
 func next(show: Node = null) -> void:
 	if show != null:
 		show.seek(0.0)
-		await _drawn()
 	else:
 		_world.pip.camera.make_current()
+	var real := _view.get_camera_3d()
+	var eye := Camera3D.new()
+	_world.add_child(eye)
+	eye.fov = real.fov
+	eye.near = real.near
+	eye.cull_mask = real.cull_mask
+	eye.attributes = real.attributes
+	eye.environment = real.environment
+	eye.global_transform = real.get_camera_transform()
+	eye.make_current()
+	for i in REACH.size():
+		Report.note("first drawing, %d of %d" % [i + 1, REACH.size() + 1])
+		eye.far = maxf(REACH[i], eye.near * 2.0)
 		await _drawn()
+		Breath.reach(lerpf(0.86, 0.99, float(i + 1) / REACH.size()))
+	real.make_current()
+	eye.free()
+	Report.note("first drawing, whole")
+	await _drawn()
 
 ## Every shot of a film, half way through.
 func film(show: Node, from: float, to: float) -> void:

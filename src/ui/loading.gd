@@ -7,6 +7,7 @@ const Look = preload("res://src/ui/look.gd")
 const Yarn = preload("res://src/ui/yarn.gd")
 const Backdrop = preload("res://src/ui/backdrop.gd")
 const Settings = preload("res://src/ui/settings.gd")
+const Driver = preload("res://src/driver.gd")
 const Report = preload("res://src/report.gd")
 const Audio = preload("res://src/audio/audio.gd")
 ## Heavy files, read on another thread while the bar already moves.
@@ -49,12 +50,17 @@ func _process(delta: float) -> void:
 	_shown = lerpf(_shown, Breath.share, minf(1.0, delta * 5.0))
 	_yarn.size.x = LONG * clampf(_shown, 0.0, 1.0)
 
+## Closed by the player, who may not want to wait: not a start that failed.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		Report.note(Report.DONE + " was not reached: closed by the player")
+
 func go(scene: String) -> void:
 	var tree := get_tree()
 	Breath.start()
 	Report.start()
-	# Shared graphics, or a start that failed: build with nothing drawn in between, and
-	# prepare only the first picture, which asks for much less memory at once.
+	# Shared graphics, or a start that failed: prepare only the first picture, step by step,
+	# which asks for much less at once.
 	careful = Settings.resolved(Settings.AUTO) != 2 or Report.failed()
 	if "--rehearse" in OS.get_cmdline_user_args():
 		careful = false
@@ -65,8 +71,6 @@ func go(scene: String) -> void:
 	tree.paused = true
 	for i in 4:
 		await tree.process_frame
-	# The window still answers the system; only the picture stands still.
-	RenderingServer.render_loop_enabled = not careful
 	Report.note("files")
 	var paths := [scene] + AHEAD.map(func(id): return "res://assets/models/%s.glb" % id)
 	for i in paths.size():
@@ -80,13 +84,13 @@ func go(scene: String) -> void:
 			_held.append(ResourceLoader.load_threaded_get(paths[i]))
 		Breath.reach(FILES * (i + 1) / paths.size())
 	Report.note("garden")
-	# Nothing of the half-built world is drawn.
-	tree.root.disable_3d = not careful
+	# Nothing of the half-built world is drawn, but the screen is: with every picture what was built
+	# goes to the card, instead of all of it with the first view of the garden.
+	tree.root.disable_3d = true
 	tree.change_scene_to_packed(_held[0])
 	while tree.current_scene == null or not tree.current_scene.get("prepared"):
 		await tree.process_frame
 	Breath.on = false
-	RenderingServer.render_loop_enabled = true
 	tree.paused = false
 	Report.note("first picture")
 	tree.current_scene.open()
@@ -95,4 +99,5 @@ func go(scene: String) -> void:
 	fade.tween_property(get_child(0), "modulate:a", 0.0, 0.45)
 	await fade.finished
 	Report.note(Report.DONE)
+	Driver.worked()
 	queue_free()

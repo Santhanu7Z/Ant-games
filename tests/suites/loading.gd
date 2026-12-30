@@ -4,6 +4,7 @@ extends RefCounted
 const World = preload("res://src/world.gd")
 const Loading = preload("res://src/ui/loading.gd")
 const Report = preload("res://src/report.gd")
+const Driver = preload("res://src/driver.gd")
 const Breath = preload("res://src/breath.gd")
 
 func run(t, tree: SceneTree) -> void:
@@ -36,11 +37,21 @@ func run(t, tree: SceneTree) -> void:
 	t.check(Report.ended_in(Report.REHEARSAL), "a start that ended in the rehearsal is remembered")
 	t.check(Report.failed(), "and the next one is careful")
 	t.check(RenderingServer.render_loop_enabled, "drawing is on again after loading")
+	t.check(Report.last() == "vulkan" or Report.last() == "d3d12", "the driver of a failed start is known")
+	_drivers(t)
 	DirAccess.remove_absolute(Report.path())
 	Report.folder = ""
 	var stepped := _tally(world)
 	t.check(plain == stepped, "built in steps, the garden and course are the same (%s, %s)" % [plain, stepped])
 	world.free()
+
+func _drivers(t) -> void:
+	var amd := "Advanced Micro Devices, Inc."
+	t.check(Driver.choose("", "vulkan", "", true, amd, "1.3.217") == "d3d12", "an old driver of built-in AMD graphics gets DirectX")
+	t.check(Driver.choose("", "vulkan", "", true, amd, "1.3.280") == "vulkan" and Driver.choose("", "vulkan", "", false, amd, "1.3.217") == "vulkan", "newer drivers and separate cards keep Vulkan")
+	t.check(Driver.choose("", "vulkan", "vulkan", false, "NVIDIA", "1.3.280") == "d3d12", "a start that failed is tried the other way")
+	t.check(Driver.choose("d3d12", "vulkan", "d3d12", true, amd, "1.3.217") == "vulkan", "and back, if that fails too")
+	t.check(Driver.choose("d3d12 works", "vulkan", "d3d12", true, amd, "1.3.217") == "d3d12 works", "what has worked is kept")
 
 ## Kinds and numbers of everything that is drawn or stood on in the garden and on the course.
 func _tally(world: Node) -> Dictionary:

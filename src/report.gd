@@ -34,6 +34,15 @@ static func ended_in(step: String) -> bool:
 static func failed() -> bool:
 	return _before != "" and not ended_in(DONE)
 
+## The driver of the last start, if that start failed.
+static func last() -> String:
+	var text := _read(path()) if FileAccess.file_exists(path()) else _read("user://" + FILE)
+	var lines := text.strip_edges().split("\n")
+	if lines.size() < 4 or lines[-1].contains(": " + DONE):
+		return ""
+	var version := lines[2].get_slice(", ", 1)
+	return "d3d12" if version.contains("_") else "vulkan"
+
 ## What the engine itself wrote down last time, without the name of the person's folder.
 static func _complaints() -> String:
 	var logs := Array(DirAccess.get_files_at("user://logs"))
