@@ -22,7 +22,7 @@ var _frames := 0
 var _time := 0.0
 var _room := 0.0
 var _notes := 0
-var _since := 0.0
+var _since := 0.0           # seconds, on the computer's clock
 var _pictures := 0
 
 func _ready() -> void:
@@ -36,7 +36,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var view := get_viewport()
-	_note(delta)
+	_note()
 	if not watches(settings.values.quality):
 		if view.scaling_3d_scale != full:
 			set_scale(full)
@@ -70,19 +70,21 @@ func set_scale(value: float) -> void:
 	view.mesh_lod_threshold = error * maxf(1.0, minf(full, 1.0) / value)
 
 ## A line now and then on how fast the game runs here, for whoever reads the report.
-func _note(delta: float) -> void:
-	_since += delta
+func _note() -> void:
+	# Real time: the engine's own stretches when the game is very slow.
+	var now := Time.get_ticks_msec() / 1000.0
+	if _pictures == 0:
+		_since = now
 	_pictures += 1
-	if _since < NOTED or _notes >= NOTES:
+	if now - _since < NOTED or _notes >= NOTES:
 		return
 	var view := get_viewport()
 	var rid := view.get_viewport_rid()
 	Report.note("%s, %.0f pictures a second, card %.1f ms, processor %.1f + %.1f ms, scripts %.1f ms, %d draws, scale %.2f of %dx%d, quality %s" % [
-		Report.DONE, _pictures / _since, RenderingServer.viewport_get_measured_render_time_gpu(rid), RenderingServer.viewport_get_measured_render_time_cpu(rid),
+		Report.DONE, (_pictures - 1) / (now - _since), RenderingServer.viewport_get_measured_render_time_gpu(rid), RenderingServer.viewport_get_measured_render_time_cpu(rid),
 		RenderingServer.get_frame_setup_time_cpu(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		view.scaling_3d_scale, view.size.x, view.size.y, Settings.quality_name(settings.values.quality)])
 	_notes += 1
-	_since = 0.0
 	_pictures = 0
 
 ## The drawing time when the card does not say, from the time between pictures. That is held to the

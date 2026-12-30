@@ -1,5 +1,15 @@
 # Lead
 
+## 30 December · Claude · Version 10: why it closed on the owner's laptop, and its speed
+**CAUSE, reproduced** — The notes below on versions 7 to 9 guessed wrong. The garden's plants were some 14,000 to 18,000 MultiMeshes, each with its own graphics memory; the laptop's Vulkan driver allows 4096 allocations. Report: `vmaCreateImage failed with error -10` (too many objects). A Vulkan layer that enforces 4096 allocations and 512 MB made version 9 fail with that error at the same place, under Wine. Through DirectX 12 the game opened on the laptop, barely playable, with 1,955 MB on the card: a piece there takes at least 64 KB (an inference, not measured here).
+**DONE**
+- `src/environment/beds.gd`: plants with a visibility range are handed to the card only near the distance where they show, and distant stand-ins are joined in larger blocks. `Scatter.flush` uses it. Film openings go through `Beds.openings`, not the node list. In tests everything is made at once unless `--beds` is given; `tests/suites/beds.gd` checks it is the same garden (positions only when run with a screen).
+- With the same layer: peak about 3,000 allocations, none refused, loading and film. At Medium, draws home 1417 to 1044, film 1211 to 864, race 1261 to 714. Nine film shots on High against the old way: identical but for a few pixels. By eye and by difference, not scored by the judge.
+- `steady.gd`: judges by the time between pictures if the card gives no timing; shapes no finer than the pixels drawn; every 20 s a line in AntGames-report.txt with speed, card and processor time, draws and scale.
+- Below High, moss mats and earth crumbs beside the trails reach their next detail level sooner (up to about 1.5 pixels off).
+
+**NEXT STEP** — Frame rate on the laptop is not known: read the "playing" lines of its report. Card time high: pixels or triangles (about 12 M in view at home on Medium, a third of it `plates_a/b` and moss mats). Processor time high: draws. New things that repeat by the thousand must go through `Scatter` with a range, or share few MultiMeshes.
+
 ## 30 December · Astra · Dialogue, supply road, yard driving and eye glare
 
 **DONE** — NPCs turn and settle during dialogue. Patrol and camera stop drifting. Colony updates go to the journal. The oak remains home and the workshop is a supply stop. The wider approach and side routes use the existing yard boundary. Pip receives the trolley from Juniper. Use E or Y near a finished cart to drive, then again to get out. R or LB still toggles the hitch. Drive with WASD, arrows or the left stick. Enter the grid on foot. Race gates now create honey and gum only for races, and reset removes them and forage.
