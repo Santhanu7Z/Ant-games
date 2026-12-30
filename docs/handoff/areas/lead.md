@@ -1,5 +1,11 @@
 # Lead
 
+## 30 December · Claude · Race sabotages and the finished nest view merged
+**DONE** — `astra/race-sabotages` 4032c30 (six forage finds, `docs/RACE_SABOTAGE_DESIGN.md`) and `agent/environment-artist` c92966c (nest arch and wide oak view, both judge PASS). The menus list the race controls beside the new fighting moves. Film frame times stayed at their improved level.
+- The sabotage models and effects were looked at on screen, not scored by the judge.
+
+**NEXT STEP** — The owner's feel for the warning times and item balance; frame rate on the laptop.
+
 ## 29 December · Claude · Why the opening ran at 2 to 3 frames a second, even on Low
 **CAUSE** — Godot counts a MultiMesh once whatever its number of copies, so every triangle count taken so far left out the plants. The oak drew up to 80 M leaf triangles (46,000 sprigs of 1,740, no detail levels); a hedge bush never fell below 165,000 or 376,000, because Godot's simplifier will not touch an open edge; the burrow shot drew the whole garden behind its walls.
 **DONE** — `tools/import/grid_leaves.gd` makes levels from the leaves' own grids with a measured error in cm; crown, moss and hedges are cut into small blocks; `indoors` on a shot hides scenery behind a closed set; Low now adapts its resolution as Auto does (`src/steady.gd`). Close up the models are unchanged.
