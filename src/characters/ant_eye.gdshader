@@ -1,6 +1,6 @@
 shader_type spatial;
 // Eyes are drawn in the shader: UV is the arc distance from the gaze axis, COLOR the iris colour.
-render_mode diffuse_burley, specular_disabled;
+render_mode diffuse_lambert_wrap, specular_disabled;
 
 uniform vec4 white : source_color = vec4(0.86, 0.79, 0.67, 1.0);
 instance uniform float iris_size = 0.0405;
@@ -68,6 +68,10 @@ void fragment() {
 	float soft = smoothstep(-0.01, 0.20, gap_up) * 0.55 + 0.45;
 	soft *= smoothstep(-0.005, 0.055, gap_up) * smoothstep(-0.005, 0.060, gap_dn) * smoothstep(-0.02, 0.10, gap_side);
 	ALBEDO *= mix(vec3(0.05, 0.03, 0.035), vec3(1.0), soft);
+	// A pixel wider than the iris also covers shaded socket. Average that
+	// coverage rather than allowing an isolated sclera sample to turn white.
+	float distant = smoothstep(0.28, 1.0, footprint / iris_size);
+	ALBEDO *= 1.0 - 0.52 * distant;
 	EMISSION = vec3(1.0, 0.95, 0.85) * shine * 0.18 + iris * (1.0 - smoothstep(0.95, 1.05, t)) * 0.12;
 	EMISSION *= soft;
 	// The painted reflections replace the moving needle of sun on the old

@@ -1,5 +1,20 @@
 # Lead
 
+## 30 December · Astra · Dialogue, supply road, yard driving and eye glare
+
+**DONE** — NPCs turn and settle during dialogue. Patrol and camera stop drifting. Colony updates go to the journal. The oak remains home and the workshop is a supply stop. The wider approach and side routes use the existing yard boundary. Pip receives the trolley from Juniper. Use E or Y near a finished cart to drive, then again to get out. R or LB still toggles the hitch. Drive with WASD, arrows or the left stick. Enter the grid on foot. Race gates now create honey and gum only for races, and reset removes them and forage.
+
+**Verification** — Godot 4.3 at fixed 60 fps passed 955 checks, zero failures or script errors. Later edits were covered by the mission replay (60 checks), environment and character suites (159 checks) and a final character rerun (104 checks). Scale passed all 301 models. The headless log includes dummy renderer null mesh diagnostics and a get_global_transform outside-tree error at mission teardown. Investigate on a native build. An isolated 49-angle sun sweep over an eye sphere reduced peak frame-to-frame luminance change from 0.358 to 0.144 near and 0.165 to 0.138 far. Checked Pip, Juniper and Dock from the front.
+
+**IN PROGRESS** — Owner approved the yard for this merge despite the independent review. Scores for the last layout captures, before the final eye lighting refinement, follow.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Clean | Appeal | Wow | Identity | Craft |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Spawn | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 6 | 6 | 8 | 7 |
+| Drive | 7 | 7 | 6 | 7 | 8 | 8 | 7 | 6 | — | 8 | 7 |
+
+**NEXT STEP** — Keep the lane open. Separate Pip’s legs from the road and his head from the rail, reduce moss sparkle, frame the distant house and give the exit prompt more space below the wheel. Check eyes in motion on the laptop.
+
 ## 30 December · Claude · Version 8 still closed on the owner's laptop: the report, and version 9
 **KNOWN** — Report: Ryzen 5 5625U, Radeon, 7.5 GB, Vulkan 1.3.217 (an old driver). It ended during "garden", before any rehearsal, with only the loading picture on screen and 316 MB on the card. So the memory explanation below was wrong. The Windows file runs through to the film under Wine and the Vulkan validation layer reports nothing: it is particular to that driver, and not reproduced.
 **DONE** — On shared graphics, or after a failed start, `Loading.careful`: files read on the main thread, the garden built with the render loop off, only the first picture prepared. That is the order of the versions before 7. The report names each part of the garden and quotes the engine's log of the failed start.
