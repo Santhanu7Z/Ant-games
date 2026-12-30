@@ -23,8 +23,12 @@ var world
 var dialogue
 var camera
 var other: Node3D
+var _headings := {}
+var _speaker: Node3D
+var _speech_left := 0.0
 
 func setup(owner_world) -> void:
+	set_process(false)
 	world = owner_world
 	dialogue = Dialogue.new()
 	add_child(dialogue)
@@ -81,6 +85,7 @@ func begin(scene: String, with: String = "", values: Dictionary = {}) -> bool:
 	other = world.encounters.actor(with) if with != "" else null
 	world.enter_conversation(other)
 	if other != null:
+		_attend(other)
 		camera.open(world.pip, other)
 	return dialogue.start(scene, values)
 
@@ -141,18 +146,48 @@ func effect(kind: String, value: Variant) -> void:
 		"call":
 			world.story_call(str(value))
 
+# Turn after Pip has been moved clear of the speaker. Keep patrol headings
+# for the sight cones and formation when play resumes.
+func _attend(actor: Node3D) -> void:
+	if actor == world.pip:
+		return
+	if not _headings.has(actor):
+		_headings[actor] = actor.rotation.y
+	actor.set_locomotion(0.0, true)
+	var direction: Vector3 = actor.get_parent().to_local(world.pip.global_position) - actor.position
+	if Vector2(direction.x, direction.z).length_squared() > 0.0001:
+		actor.rotation.y = atan2(-direction.x, -direction.z)
+	actor.look_at_point(world.pip.global_position + Vector3.UP * 1.1)
+
+func _finish_line() -> void:
+	if is_instance_valid(_speaker):
+		_speaker.play_action(&"idle")
+	_speaker = null
+	set_process(false)
+
+# Holding a subtitle open shouldn't loop the speaking gesture forever.
+func _process(delta: float) -> void:
+	_speech_left -= delta
+	if _speech_left <= 0.0:
+		_finish_line()
+
 func _on_line(step: Dictionary, text: String, options: Array) -> void:
+	_finish_line()
 	world.hud.dialogue.show_line(step, text, options)
 	var who := str(step.get("who", "pip"))
 	var speaker: Node3D = world.encounters.actor(who)
 	if speaker == null:
 		return
 	var model = world.pip.visual if who == "pip" else speaker
-	model.play_action(StringName(step.get("act", "talk")))
+	if not text.is_empty() or step.has("act"):
+		_speaker = model
+		model.play_action(StringName(step.get("act", "talk")))
+		_speech_left = clampf(text.length() / 16.0, 1.0, 8.0)
+		set_process(true)
 	model.set_expression(StringName(step.get("mood", "neutral")))
 	if who != "pip":
 		other = speaker
-		speaker.look_at_point(world.pip.global_position + Vector3.UP * 1.1)
+		_attend(speaker)
 	if other != null:
 		world.face_pip(other.global_position)
 		world.pip.visual.look_at_point(other.global_position + Vector3.UP * 1.2)
@@ -162,9 +197,11 @@ func _on_closed(scene: String) -> void:
 	world.hud.dialogue.close()
 	camera.close()
 	world.pip.visual.look_at_point(null)
-	world.pip.visual.play_action(&"idle")
-	if is_instance_valid(other) and other != world.pip:
-		other.play_action(&"idle")
-		other.look_at_point(null)
+	_finish_line()
+	for actor in _headings:
+		if is_instance_valid(actor):
+			actor.rotation.y = _headings[actor]
+			actor.look_at_point(null)
+	_headings.clear()
 	other = null
 	world.leave_conversation(scene)

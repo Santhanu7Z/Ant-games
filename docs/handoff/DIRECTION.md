@@ -45,6 +45,8 @@ Decisions so far, newest last. Later ones win.
 40. What stops Pip must be visible, and what looks solid must be solid: lily pads, stairs, walls (29 December).
 41. The film shows the very thing being said: the tree when she says tree, the branches when they fight in the branches. War means blows that land, not ants standing about. Nobody clips through anything or floats (29 December).
 
+42. Leafcutters live in the oak. Keep the workshop a spacious supply stop, with clear room for towing and some distance between destinations. Allow assembled carts to drive in the yard. Race prizes and hazards belong only in races (30 December).
+
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.
 

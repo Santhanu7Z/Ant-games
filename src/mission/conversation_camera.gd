@@ -56,7 +56,10 @@ func close() -> void:
 	set_process(false)
 
 func _process(delta: float) -> void:
-	_goal.origin += _drift * delta
+	# Ease the push-in to a stop even if the player waits on a choice.
+	var fraction := 1.0 - exp(-0.5 * delta)
+	_goal.origin += _drift * (2.0 * fraction)
+	_drift *= 1.0 - fraction
 	global_transform = global_transform.interpolate_with(_goal, minf(1.0, delta * 4.0))
 
 func _reach(from: Vector3, to: Vector3) -> float:

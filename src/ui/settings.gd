@@ -13,10 +13,23 @@ var _mouse_base: float = 0.0
 var values: Dictionary = DEFAULTS.duplicate()
 signal changed
 
+## Graphics that share the computer's memory. High there is the same garden and light, at the screen's
+## own size: four times its pixels closed the game on the owner's laptop.
+static func shared() -> bool:
+	return RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU or built_in(RenderingServer.get_video_adapter_name())
+
+## By name, because through DirectX 12 the engine calls every chip a card of its own.
+static func built_in(name: String) -> bool:
+	var plain := name.replace("(TM)", "").replace("(R)", "")
+	var numbered := RegEx.create_from_string("Arc +(Pro +)?[AB]\\d")
+	if plain.contains("Intel"):
+		return numbered.search(plain) == null
+	return plain.contains("Radeon") and plain.strip_edges().ends_with("Graphics")
+
 static func resolved(quality: int) -> int:
 	if quality != AUTO:
 		return quality
-	return 1 if RenderingServer.get_video_adapter_type() in [RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU] else 2
+	return 1 if shared() or RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU else 2
 
 static func quality_name(quality: int) -> String:
 	return QUALITY_NAMES[quality] if quality != AUTO else "Auto: " + QUALITY_NAMES[resolved(quality)]
@@ -33,12 +46,15 @@ func load_settings(path: String = PATH) -> void:
 		# Before Auto existed, High was written for everybody, chosen or not.
 		if values.quality == 2 and not data.has("auto"):
 			values.quality = AUTO
+		# High from before it was made to fit shared graphics: such a game may not have opened again.
+		if values.quality == 2 and not data.has("fits") and shared():
+			values.quality = AUTO
 		values.subtitles = bool(data.get("subtitles", true))
 
 func save_settings(path: String = PATH) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify(values.merged({"auto": true})))
+		file.store_string(JSON.stringify(values.merged({"auto": true, "fits": true})))
 
 func put(name: String, value: Variant) -> void:
 	values[name] = value

@@ -74,3 +74,18 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 12:05 **claude** released lead: Loading memory cut for the owner's laptop, start report added; next: does version 8 open there
 - 2026-12-30 12:10 **claude** took lead
 - 2026-12-30 12:31 **astra** took mission-designer
+- 2026-12-30 12:31 **claude** released lead: Careful loading for the owner's AMD laptop, version 9; next: does it open there
+- 2026-12-30 12:31 **astra** took lead
+- 2026-12-30 12:54 **astra** released lead: Merged dialogue fixes, roomier supply road, free driving, race-only items and filtered eye highlights. Owner approved yard. See lead for art follow-up and headless diagnostics.
+- 2026-12-30 12:58 **astra** released mission-designer: Ten plots, difficulty, guest matches, illustrated boat/gliding/boxing and story pages. 969 checks passed. Visual gate open before lead integration.
+- 2026-12-30 13:24 **claude** took lead
+- 2026-12-30 14:20 **claude** released lead: Version 10: crash cause fixed (too many graphics allocations). Next: read the speed lines in the owner's report.
+- 2026-12-30 14:26 **claude** took lead
+- 2026-12-30 14:32 **claude** released lead: Version 11: DirectX 12 automatically on old AMD Vulkan drivers, first picture in steps. Next: read the owner's report.
+- 2026-12-30 15:37 **claude** took lead
+- 2026-12-30 16:08 **claude** released lead: Version 11 sent: saves on DirectX 12 and High on shared graphics. Next: the owner's report.
+- 2026-12-30 16:36 **claude** took lead
+- 2026-12-30 16:55 **claude** released lead: Version 12 sent: engine crash on DirectX 12 patched. Next: the ! lines of the owner's report.
+- 2026-12-30 17:46 **astra** took mission-designer
+- 2026-12-30 17:46 **astra** took environment-artist
+- 2026-12-30 17:46 **astra** took cinematic-director

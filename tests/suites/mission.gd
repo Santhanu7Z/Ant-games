@@ -18,6 +18,7 @@ func run(t, tree) -> void:
 	_save_safety(t)
 	await _defeat(t, tree)
 	await _homecoming(t, tree)
+	await _conversation(t, tree)
 	await _choices(t, tree)
 	await _playthroughs(t, tree)
 
@@ -252,6 +253,50 @@ func _through(world) -> void:
 		if not world.story.talking():
 			return
 		world.story.dialogue.choose(0)
+
+func _conversation(t, tree) -> void:
+	var world = await _world(tree)
+	var story = world.story
+	var patrol = world.encounters.patrol
+	var burl = patrol[0]
+	var heading: float = burl.rotation.y
+	var start: Vector3 = burl.global_position
+	world.pip.global_position = start + burl.global_basis.z.normalized() * 2.0
+	for soldier in patrol:
+		soldier.set_locomotion(1.5, true)
+	story.begin("patrol", "burl")
+	await tree.physics_frame
+	await tree.physics_frame
+	t.check(burl.global_position.is_equal_approx(start) and patrol.all(func(s): return s._blend.speed == 0.0), "both patrol members stop walking during the introduction")
+	t.check(-burl.global_basis.z.normalized().dot((world.pip.global_position - start).normalized()) > 0.99, "Burl turns to face Pip approaching from behind")
+	story.dialogue.advance()
+	t.check(burl.current_action() == &"idle", "Burl stops gesturing when Pip answers")
+	story.dialogue.advance()
+	story.dialogue.advance()
+	t.check(burl.current_action() == &"idle" and world.pip.visual.current_action() == &"idle", "neither ant loops speech over the choice menu")
+	story.dialogue.stop()
+	t.check(is_equal_approx(burl.rotation.y, heading) and not world.encounters.paused, "patrol resumes with original sight direction")
+	world.campaign.flags.patrol = "bluff"
+	story.begin("confront")
+	var onyx = world.encounters.actor("onyx")
+	for i in range(12):
+		if story.other == onyx or not story.dialogue.options.is_empty():
+			break
+		story.dialogue.advance()
+	t.check(story.other == onyx and onyx.current_action() == &"talk", "Onyx speaks on his turn at the grid")
+	var eye: Vector3 = story.camera.global_position
+	story._process(12.0)
+	story.camera._process(60.0)
+	t.check(onyx.current_action() == &"idle" and eye.distance_to(story.camera.global_position) < 0.15, "holding Onyx's line settles both speaker and camera")
+	story.dialogue.stop()
+	world.hud.hush()
+	world._record_news()
+	t.check(world.campaign.journal.back().kind == "world" and world.hud._bark_time == 0.0, "colony news reaches the journal without distant Moss dialogue")
+	story.begin(story.scene_for("moss"), "moss")
+	t.check(world.hud.dialogue.visible and story.other == world.encounters.actor("moss"), "Moss still talks in person")
+	story.dialogue.stop()
+	world.queue_free()
+	await tree.process_frame
 
 func _choices(t, tree) -> void:
 	var world = await _world(tree)

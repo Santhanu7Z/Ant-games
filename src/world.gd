@@ -41,6 +41,7 @@ const Evening = preload("res://src/mission/evening.gd")
 const Saves = preload("res://src/saves.gd")
 const GameOver = preload("res://src/ui/game_over.gd")
 const Breath = preload("res://src/breath.gd")
+const Loading = preload("res://src/ui/loading.gd")
 const Report = preload("res://src/report.gd")
 const Rehearsal = preload("res://src/rehearsal.gd")
 const WarmUp = preload("res://src/warm_up.gd")
@@ -76,6 +77,7 @@ var prepared: bool = false
 var last_legal_position: Vector3 = HOME
 
 var workshop := Workshop.new()
+var ride := preload("res://src/mission/yard_drive.gd").new()
 var race_day := RaceDay.new()
 var guide := Guide.new()
 var mishaps := Mishaps.new()
@@ -124,13 +126,15 @@ func _ready() -> void:
 		item.position.y = ground(item.position)
 	trolley = Cart.new()
 	trolley.follow_enabled = false
+	trolley.visible = quest.started
 	add_child(trolley)
-	trolley.position = Vector3(4.0, 0, -3.6)
+	trolley.position = _on_ground(HOME + Vector3.BACK * 7.0 if quest.started and quest.hitched else Vector3(8, 0, 1.5))
 	props = Props.new()
 	add_child(props)
 	props.setup(ground, yard.get("workshop") != true)
 	if Breath.due():
 		await Breath.next(self)
+	Report.note("race course")
 	race = Race.new()
 	await Breath.add(self, race)
 	Breath.reach(0.56)
@@ -142,6 +146,7 @@ func _ready() -> void:
 	cinematic.completed.connect(_start_explore)
 	if Breath.due():
 		await Breath.next(self)
+	Report.note("colony")
 	story = Story.new()
 	add_child(story)
 	encounters = Encounters.new()
@@ -149,11 +154,12 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	story.setup(self)
-	for part in [board, workshop, race_day, guide, mishaps, menus, gamepad, evening]:
+	for part in [board, ride, workshop, race_day, guide, mishaps, menus, gamepad, evening]:
 		add_child(part)
 		part.setup(self)
 	if Breath.due():
 		await Breath.next(self)
+	Report.note("creatures")
 	encounters.setup(pip, ground, story.dialogue.holds)
 	Games.tune(self)
 	Breath.reach(0.62)
@@ -188,21 +194,21 @@ func _ready() -> void:
 ## Behind the loading screen: everything built, and drawn once. open() then starts the game.
 func _prepare(film: bool) -> void:
 	var rehearsal := Rehearsal.new(self)
-	rehearsal.open()
-	# In full on a card with memory of its own, unless the last start ended in it.
-	var whole: bool = (settings.resolved(Settings.AUTO) == 2 or "--rehearse" in OS.get_cmdline_user_args()) and not Report.ended_in(Report.REHEARSAL)
-	if whole:
+	if Loading.careful:
+		# Only the first picture, for graphics that share the computer's memory.
+		if film:
+			Report.note("film")
+			await cinematic.begin()
+		Report.note("first drawing")
+		rehearsal.open()
+		await rehearsal.next(cinematic if film else null)
+	else:
+		rehearsal.open()
 		Report.note(Report.REHEARSAL)
 		await rehearsal.play(0.62, 0.80)
-	if film:
-		Report.note(Report.REHEARSAL + " of the film" if whole else "film")
-		await cinematic.begin()
-		if whole:
+		if film:
+			await cinematic.begin()
 			await rehearsal.film(cinematic, 0.86, 1.0)
-		else:
-			await rehearsal.next(cinematic)
-	elif not whole:
-		await rehearsal.next()
 	Breath.reach(1.0)
 	rehearsal.close()
 
@@ -269,7 +275,7 @@ func _set_hud_visible(value: bool) -> void:
 	hud.visible = value
 
 func _refresh_hud() -> void:
-	hud.explore.visible = state == "explore" and not get_tree().paused and not story.talking() and not hud.result.visible
+	hud.explore.visible = state in ["explore", "drive"] and not get_tree().paused and not story.talking() and not hud.result.visible
 	show_cargo()
 
 func show_cargo() -> void:
@@ -315,6 +321,7 @@ func _start_explore() -> void:
 	Audio.ambience(&"garden")
 
 func _hitch() -> void:
+	trolley.show()
 	quest.hitched = true
 	quest.parked = []
 	trolley.target = pip
@@ -399,6 +406,8 @@ func _interact() -> void:
 				board.open()
 			else:
 				story.begin(story.scene_for(entry.id), entry.id)
+		"drive":
+			ride.mount()
 		"trolley":
 			toggle_trolley()
 		"bench":
@@ -543,13 +552,11 @@ func end_race(place: int, seconds: float) -> void:
 	race_day.finish(place, seconds)
 
 ## The rivals quarrel or settle something among themselves.
-func _tell_news(aloud: bool = true) -> void:
+func _record_news() -> void:
 	var event: Dictionary = campaign.colonies.tick()
 	if event.is_empty():
 		return
 	campaign.note(event.text, "world")
-	if aloud:
-		hud.say("Moss", event.text)
 
 # --- Input, menus and the running of the day ------------------------------------------
 
@@ -578,7 +585,7 @@ func _process(delta: float) -> void:
 			_news -= delta
 			if _news <= 0.0:
 				_news = NEWS_EVERY
-				_tell_news()
+				_record_news()
 		var near: bool = encounters.hazards.any(func(h): return h.visible and (h.is_hunting() if h.has_method("is_hunting") else _flat(h.global_position, pip.position) < 9.0))
 		# The victory and defeat pieces lead back into `explore` by themselves.
 		if near:

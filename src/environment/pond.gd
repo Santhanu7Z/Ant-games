@@ -1,5 +1,6 @@
 extends Node3D
 ## Still water with a real bed, a stone shore, reeds and lily pads.
+const Beds = preload("res://src/environment/beds.gd")
 const Layout = preload("res://src/environment/layout.gd")
 ## Pad centres (x, z) and natural variation. Leave a channel from the landing.
 const PADS := [
@@ -40,6 +41,8 @@ func _ready() -> void:
 		probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 		probe.position = Vector3(c.x, 6.4, c.y)
 		add_child(probe)
+		# It looks round once, in the first pictures drawn, so the plants about it must be there.
+		Beds.also[probe.position] = Engine.get_frames_drawn() + 300
 	_shore(c)
 	_puddles()
 

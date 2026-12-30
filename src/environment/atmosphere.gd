@@ -1,6 +1,7 @@
 extends Node3D
 ## Golden-hour sun, sky, haze and tone. The sun hangs low beside the house, so the
 ## player looks into it along the main trail: leaves glow and characters get a rim.
+const Settings = preload("res://src/ui/settings.gd")
 const FOG := 0.0052
 const SUN_TOWARD := Vector3(0.52, 0.45, -0.79)
 ## How far shadows reach at Low, Medium and High.
@@ -27,6 +28,12 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	# Keep the lanterns readable from the supply road. Preserve the authored
+	# bloom for the film, dialogue, race and all cameras outside the clearing.
+	var home := 0.0
+	if cam.is_in_group(&"yard_travel"):
+		home = 1.0 - smoothstep(17.0, 30.0, Vector2(cam.global_position.x, cam.global_position.z).length())
+	environment.glow_intensity = lerpf(0.38, 0.025, home)
 	# Above the clover the eye focuses at infinity. A camera with authored
 	# attributes (including the opening film) overrides this world default.
 	if focus:
@@ -67,7 +74,7 @@ func _smooth_edges(q: int) -> void:
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	view.mesh_lod_threshold = [4.0, 3.0, 2.0][q]
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	view.scaling_3d_scale = [0.85, 1.0, 2.0][q]
+	view.scaling_3d_scale = [0.85, 1.0, 1.0 if Settings.shared() else 2.0][q]
 
 func _make_sun(q: int) -> void:
 	sun = DirectionalLight3D.new()
@@ -88,7 +95,8 @@ func _make_sun(q: int) -> void:
 	sun.light_volumetric_fog_energy = 1.0
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
 	add_child(sun)
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][q], q < 2)
+	var small := q < 2 or Settings.shared()
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096 if small else 8192][q], small)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
 
 func _make_backdrop_fill() -> void:

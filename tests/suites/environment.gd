@@ -4,7 +4,7 @@ const Yard = preload("res://src/yard.gd")
 const Layout = preload("res://src/environment/layout.gd")
 ## Gameplay spots as (x, z).
 const SPOTS = {
-	"home": Vector2(0, 1.5), "Juniper": Vector2(2, -5), "Moss": Vector2(-4, -10), "workshop approach": Vector2(8, -3), "race grid": Vector2(20, -9.5),
+	"home": Vector2(0.85, 7), "Juniper": Vector2(2, -5), "Moss": Vector2(-4, -10), "workshop approach": Vector2(8, -3), "race grid": Vector2(20, -9.5),
 	"twig": Vector2(-9, -14), "button": Vector2(11, -14), "thread": Vector2(-3, -26), "leaf": Vector2(-15, -26), "cap": Vector2(13, -26), "seed": Vector2(42, -15),
 	"caps": Vector2(4.2, -28), "Rue": Vector2(5.6, -28.6), "matchstick": Vector2(-1.2, -32.6), "washers": Vector2(18.5, -30.6), "spring": Vector2(35.4, -15.4),
 	"bridge peg": Vector2(-22.5, 9.5), "Tansy": Vector2(-10.5, -14.9), "Mint": Vector2(14, -17), "Lisle": Vector2(-4.4, -27.1), "nest mouth": Vector2(-6.4, -4),
@@ -28,7 +28,7 @@ const LOADS = {
 	"burr": Vector2(8.4, -31.6),
 	"toy_wheel": Vector2(30, 8),
 	"toy_brick": Vector2(28.4, 9.6),
-	"pencil": Vector2(-6.4, 2.6),
+	"pencil": Vector2(-16.6, 3.8),
 	"coin": Vector2(-13.4, 6.2),
 	"tin_lid": Vector2(-20.0, 6.6),
 	"honey": Vector2(25.4, -4.9),
@@ -368,6 +368,7 @@ void fragment() {
 class TowProbe extends Node3D:
 	var racing := false
 	var follow_enabled := true
+	var driving := false
 
 func _check_surface_fx(t, tree: SceneTree, yard: Yard) -> void:
 	var fx := yard.surface_fx

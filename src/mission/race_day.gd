@@ -146,7 +146,7 @@ func reckon() -> void:
 		world.campaign.flags.rebuild = "due"
 		world.quest.built = false
 	world.campaign.flags.first_race = true
-	world._tell_news(false)
+	world._record_news()
 	world.hud.explore.hide()
 	world.hud.result.open(last_place, last_time, _finish.best, world.campaign.land, _finish.change, world.campaign.colonies, _mood, _finish.news)
 	world.quest.restock()

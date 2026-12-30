@@ -252,7 +252,7 @@ func _journal() -> void:
 	if world.campaign.races == 0:
 		await _result()
 	for i in range(3):
-		world._tell_news(false)
+		world._record_news()
 	world.menus.open_journal()
 	await _shot("journal")
 	world.menus.set_paused(false)

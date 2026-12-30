@@ -1,5 +1,63 @@
 # Lead
 
+## 30 December · Claude · Version 12: the DirectX 12 crash is a fault in Godot 4.3
+**CAUSE** — Version 11 closed on the owner's laptop with "illegal instruction" at 0x7FF71044FDED. Only one fatal stop in the exe has that offset: the driver's `_bind_vertex_buffers`, in draw indexed, reading a stride the pipeline in use does not have. Likely because the right pipeline could not be made, so the previous one is still in use; which one, and why, is not known yet. It depends on the order of drawing, which fits New Game working once and a save not. Version 11's protections for built-in graphics were also all off: through DirectX 12 the chip was not recognised as one (the report shows the full rehearsal).
+**DONE**
+- `tools/patch_windows.py`: **run it on the exe after every Windows export.** Leaves out only the draw in question. Checked by calling both patched functions with made-up states, and by playing the patched file under Wine through Vulkan. An object may be missing where the game used to close.
+- `Settings.shared()` also goes by the chip's name.
+- The report quotes new engine errors as they happen (lines with `!`), and names each look of the rehearsal.
+- Wine 11.23 from the Nix cache starts Godot's DirectX 12, but cannot read its shaders: no use for testing the game.
+
+**NEXT STEP** — The `!` lines of the owner's next report name the pipeline that fails. Mend that shader or material.
+
+## 30 December · Claude · Version 11, second part: a saved game closed on DirectX 12
+**KNOWN** — Version 10 through DirectX 12: New Game ran smoothly on the owner's laptop, then loading a save closed it between "first picture" and "playing" with 2,300 MB on the card; the owner says also on Medium. Version 10 on Vulkan had failed on buffers ("Buffer argument is not a valid buffer"). Direct3D 12 cannot be run here, so the cause is inferred: a save shows the whole garden at full size at once (a card busy too long is reset by Windows), High drew at four times the screen, and memory is tight (about 1 GB of buffers at Medium once each is rounded to 64 KB, plus 1.1 GB for the game itself).
+**DONE** — On shared graphics only: High draws at the screen's own size with the Medium shadow map; every quality starts at 0.6 of the size after loading and rises (`steady.gd`); a start that failed on High goes back to Auto; High saved by older versions becomes Auto once. Loading a save also draws the view to three other sides beforehand. DirectX 12 descriptor room per frame raised in project.godot. The report names the first eight pictures and quotes each engine complaint once.
+**CHECKED** — All suites; the Windows file under Wine with a layer posing as built-in graphics: New Game, and a mid-game save on Medium and High, all reach play. Separate cards are untouched. No judge.
+
+**NEXT STEP** — The owner's report from version 11.
+
+## 30 December · Claude · Version 11: DirectX 12 by itself where the Vulkan driver fails
+**KNOWN** — Version 10 got past the point where 9 closed (the allocation limit), built everything, and its report ends at "first drawing" on Vulkan 1.3.217. Why is not known: no engine log yet. Suspects: the first picture (the card held 62 MB until then, so everything went to it at once; Windows resets a card busy for two seconds) or that old AMD driver itself.
+**DONE**
+- `src/driver.gd`: the title screen opens the game again with `--rendering-driver d3d12` on built-in AMD graphics with Vulkan before 1.3.250, or after a failed start; the choice is in `user://graphics.txt`, and once a driver has reached playing it stays. Needs `dxil.dll` beside the exe. Seen working under Wine up to the second copy opening; Wine's DirectX 12 cannot run the game.
+- The loading screen is drawn while the garden is built, so it goes to the card bit by bit (377 MB by "colonies", 1,000 MB before the first view, here). The first view is drawn to 11 growing distances, each noted in the report.
+
+**NEXT STEP** — The owner's report from version 11: which step, which driver (third line: 12_0 is DirectX), and the "playing" lines for speed.
+
+## 30 December · Claude · Version 10: why it closed on the owner's laptop, and its speed
+**CAUSE, reproduced** — The notes below on versions 7 to 9 guessed wrong. The garden's plants were some 14,000 to 18,000 MultiMeshes, each with its own graphics memory; the laptop's Vulkan driver allows 4096 allocations. Report: `vmaCreateImage failed with error -10` (too many objects). A Vulkan layer that enforces 4096 allocations and 512 MB made version 9 fail with that error at the same place, under Wine. Through DirectX 12 the game opened on the laptop, barely playable, with 1,955 MB on the card: a piece there takes at least 64 KB (an inference, not measured here).
+**DONE**
+- `src/environment/beds.gd`: plants with a visibility range are handed to the card only near the distance where they show, and distant stand-ins are joined in larger blocks. `Scatter.flush` uses it. Film openings go through `Beds.openings`, not the node list. In tests everything is made at once unless `--beds` is given; `tests/suites/beds.gd` checks it is the same garden (positions only when run with a screen).
+- With the same layer: peak about 3,000 allocations, none refused, loading and film. At Medium, draws home 1417 to 1044, film 1211 to 864, race 1261 to 714. Nine film shots on High against the old way: identical but for a few pixels. By eye and by difference, not scored by the judge.
+- `steady.gd`: judges by the time between pictures if the card gives no timing; shapes no finer than the pixels drawn; every 20 s a line in AntGames-report.txt with speed, card and processor time, draws and scale.
+- Below High, moss mats and earth crumbs beside the trails reach their next detail level sooner (up to about 1.5 pixels off).
+
+**NEXT STEP** — Frame rate on the laptop is not known: read the "playing" lines of its report. Card time high: pixels or triangles (about 12 M in view at home on Medium, a third of it `plates_a/b` and moss mats). Processor time high: draws. New things that repeat by the thousand must go through `Scatter` with a range, or share few MultiMeshes.
+
+## 30 December · Astra · Dialogue, supply road, yard driving and eye glare
+
+**DONE** — NPCs turn and settle during dialogue. Patrol and camera stop drifting. Colony updates go to the journal. The oak remains home and the workshop is a supply stop. The wider approach and side routes use the existing yard boundary. Pip receives the trolley from Juniper. Use E or Y near a finished cart to drive, then again to get out. R or LB still toggles the hitch. Drive with WASD, arrows or the left stick. Enter the grid on foot. Race gates now create honey and gum only for races, and reset removes them and forage.
+
+**Verification** — Godot 4.3 at fixed 60 fps passed 955 checks, zero failures or script errors. Later edits were covered by the mission replay (60 checks), environment and character suites (159 checks) and a final character rerun (104 checks). Scale passed all 301 models. The headless log includes dummy renderer null mesh diagnostics and a get_global_transform outside-tree error at mission teardown. Investigate on a native build. An isolated 49-angle sun sweep over an eye sphere reduced peak frame-to-frame luminance change from 0.358 to 0.144 near and 0.165 to 0.138 far. Checked Pip, Juniper and Dock from the front.
+
+**IN PROGRESS** — Owner approved the yard for this merge despite the independent review. Scores for the last layout captures, before the final eye lighting refinement, follow.
+
+| View | Light | Colour | Materials | Form | Depth | Density | Clean | Appeal | Wow | Identity | Craft |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Spawn | 7 | 7 | 6 | 7 | 7 | 8 | 7 | 6 | 6 | 8 | 7 |
+| Drive | 7 | 7 | 6 | 7 | 8 | 8 | 7 | 6 | — | 8 | 7 |
+
+**NEXT STEP** — Keep the lane open. Separate Pip’s legs from the road and his head from the rail, reduce moss sparkle, frame the distant house and give the exit prompt more space below the wheel. Check eyes in motion on the laptop.
+
+## 30 December · Claude · Version 8 still closed on the owner's laptop: the report, and version 9
+**KNOWN** — Report: Ryzen 5 5625U, Radeon, 7.5 GB, Vulkan 1.3.217 (an old driver). It ended during "garden", before any rehearsal, with only the loading picture on screen and 316 MB on the card. So the memory explanation below was wrong. The Windows file runs through to the film under Wine and the Vulkan validation layer reports nothing: it is particular to that driver, and not reproduced.
+**DONE** — On shared graphics, or after a failed start, `Loading.careful`: files read on the main thread, the garden built with the render loop off, only the first picture prepared. That is the order of the versions before 7. The report names each part of the garden and quotes the engine's log of the failed start.
+- `2 - ONLY IF IT CLOSES.bat` starts with `--rendering-driver d3d12` and Microsoft's `dxil.dll` (from the NuGet package Microsoft.Direct3D.DXC): not testable here, Wine's Direct3D 12 crashes before the menu.
+- To test the Windows file here: `apt-get install wine64`, run with `env -i HOME=… DISPLAY=… /usr/lib/wine/wine64 AntGames.exe` (it crashes with this shell's own environment).
+
+**NEXT STEP** — Does version 9 open on the owner's laptop? If not: a newer AMD driver, the second .bat, and the new report.
+
 ## 30 December · Claude · Version 7 closed by itself while loading on the owner's laptop
 **LIKELY CAUSE, not proven** — Ryzen 5 with 0.5 GB shared graphics. The rehearsal of the whole film and race at once took the game to 5.0 GB here, against 3.8 GB for version 6, which ran on that laptop. No log from the laptop yet.
 **DONE** — Peak with Auto on built-in graphics now 3.2 GB (software renderer, so only the comparison counts).

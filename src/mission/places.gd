@@ -1,7 +1,8 @@
 extends RefCounted
 ## Where things and people are, as data. Positions are in units of 1 cm (docs/SCALE.md).
 
-const HOME := Vector3(0, 0, 1.5)
+## Arrival from the oak along the supply road, outside the working apron.
+const HOME := Vector3(0.85, 0, 7.0)
 const BENCH := Vector3(8, 0, -5)
 const GRID := Vector3(20, 0, -9.5)
 ## An old soldier of Pip's father, on the path by the camp.
@@ -45,7 +46,7 @@ const PARTS := [
 	{"id": "toy_wheel", "count": 4, "at": Vector3(30, 0, 8), "find": "Real rubber. They don't slip at all."},
 	{"id": "toy_brick", "at": Vector3(28.4, 0, 9.6), "find": "It's hollow underneath."},
 	# By the pond and the flowerpot
-	{"id": "pencil", "at": Vector3(-6.4, 0, 2.6), "find": "That's tall. It'd hold something up."},
+	{"id": "pencil", "at": Vector3(-16.6, 0, 3.8), "find": "That's tall. It'd hold something up."},
 	{"id": "coin", "count": 2, "at": Vector3(-13.4, 0, 6.2), "find": "Two pennies. They're heavy, but they'll roll."},
 	{"id": "tin_lid", "at": Vector3(-20.0, 0, 6.6), "trouble": 12.0, "find": "It's flat. I'll have to drag it."},
 	# East, past the grid

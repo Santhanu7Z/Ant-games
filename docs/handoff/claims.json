@@ -1,15 +1,15 @@
 {
   "lead": {
-    "holder": "claude",
-    "since": 1798632636
+    "holder": null,
+    "since": 1798649704
   },
   "character-artist": {
     "holder": "claude",
     "since": 1798369111
   },
   "environment-artist": {
-    "holder": "claude",
-    "since": 1798369110
+    "holder": "astra",
+    "since": 1798652791
   },
   "vehicle-engineer": {
     "holder": "claude",
@@ -21,11 +21,11 @@
   },
   "mission-designer": {
     "holder": "astra",
-    "since": 1798633864
+    "since": 1798652787
   },
   "cinematic-director": {
-    "holder": null,
-    "since": 1798576657
+    "holder": "astra",
+    "since": 1798652796
   },
   "audio-composer": {
     "holder": "claude",

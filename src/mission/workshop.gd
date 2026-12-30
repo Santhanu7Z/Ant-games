@@ -111,6 +111,8 @@ func leave() -> void:
 		world.quest.built = false
 	world.trolley.set_design(world.quest.design if world.quest.built else Build.starter())
 	world.trolley.position = world._on_ground(world.pip.position + world.pip.global_basis.z * 7.0)
+	# The bench faces the builder. Turn the hitch back towards Pip on departure.
+	world.trolley.rotation = Vector3.ZERO
 	world._hitch()
 	world._resume()
 	world._play(&"explore")

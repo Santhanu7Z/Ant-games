@@ -1,5 +1,5 @@
 extends Node3D
-## The leafcutter settlement: nest, workshop, huts, lanterns, bunting and salvage,
+## The leafcutter settlement: stores, workshop, huts, lanterns and salvage,
 ## plus the clover canopy over the first steps and the branches that dapple the light.
 const Layout = preload("res://src/environment/layout.gd")
 const Atmosphere = preload("res://src/environment/atmosphere.gd")
@@ -7,29 +7,25 @@ const Atmosphere = preload("res://src/environment/atmosphere.gd")
 const PIECES = [
 	["nest", -11.6, -3.4, -0.08, 1.0],
 	["workshop", 8.0, -5.0, 0.0, 1.0],
-	["hut_a", 7.0, 4.6, -1.25, 1.0],
-	["hut_b", -7.4, 10.2, 1.2, 1.0],
-	["rack", 6.4, 10.2, 1.45, 1.0],
-	["goods", -6.0, 5.6, 0.9, 1.0],
-	["seat", -4.6, 7.4, 1.5, 1.0],
-	["lamp", -3.55, -1.95, 1.12, 1.0],
-	["lamp", 4.3, -1.2, 2.7, 1.05],
-	["lamp", 4.1, -11.6, 2.9, 0.95],
-	["lamp", -4.2, -11.4, 0.2, 0.9],
-	["lamp", -4.0, 13.0, -0.2, 1.0],
-	["fence", -5.4, 2.6, 1.35, 1.0],
-	["fence", 4.7, 7.6, 1.68, 1.0],
-	["fence", -4.7, 16.6, 1.5, 1.0],
-	["fence", 11.6, -1.9, 0.25, 0.9],
-]
-## Bunting spans: ends in world space.
-const LINES = [
-	[Vector3(-10.95, 3.74, -1.94), Vector3(4.85, 3.60, -3.05)],
+	["hut_a", 14.0, 16.5, -1.25, 1.0],
+	["hut_b", -19.0, 18.0, 1.2, 1.0],
+	["rack", 11.0, 18.5, 1.45, 1.0],
+	["goods", -16.0, 20.0, 0.9, 1.0],
+	["seat", -16.0, 16.0, 1.5, 1.0],
+	["lamp", -22.0, 12.8, 1.12, 1.0],
+	["lamp", 19.0, 16.0, 2.7, 1.05],
+	["lamp", 9.4, -19.0, 2.9, 0.95],
+	["lamp", -10.5, -18.0, 0.2, 0.9],
+	["lamp", -13.0, 18.0, -0.2, 1.0],
+	["fence", -12.0, 21.0, 1.35, 1.0],
+	["fence", 8.7, 16.5, 1.68, 1.0],
+	["fence", -12.0, 16.5, 1.5, 1.0],
+	["fence", 16.0, 18.5, 0.25, 0.9],
 ]
 ## Canopy clover: model, x, z, yaw, scale
 const CANOPY = [
-	["clover_rim_a", -4.05, 4.24, 1.06, 0.89], ["clover_giant_c", -4.15, 5.15, -0.35, 0.80], ["clover_giant_b", -4.85, 6.25, -0.2, 0.95],
-	["clover_rim_a", 5.0, 2.6, 3.86, 1.04], ["clover_rim", 4.7, 0.3, 2.8, 0.85], ["clover_giant_c", 5.9, 1.3, 2.9, 0.9],
+	["clover_rim_a", -8.05, 7.24, 1.06, 0.89], ["clover_giant_c", -8.15, 8.15, -0.35, 0.80], ["clover_giant_b", -8.85, 7.25, -0.2, 0.95],
+	["clover_rim_a", 7.9, 7.6, 3.86, 1.04], ["clover_rim", 8.7, 6.3, 2.8, 0.85], ["clover_giant_c", 8.9, 7.3, 2.9, 0.9],
 	["clover_rim_c", -16.4, 0.6, 0.9, 0.95], ["clover_rim_c", -6.25, -7.35, 1.35, 0.75], ["clover_giant_b", 5.6, -11.5, 2.6, 0.75],
 ]
 ## Off-screen branches: where their leaf shadow lands (x, z), height, yaw, scale.
@@ -50,10 +46,10 @@ func _process(delta: float) -> void:
 
 func _windmill() -> void:
 	# The thread spool stands on the verge, outside both crossing paths.
-	var base: Transform3D = kit.at(-4.55, -9.3, 0.38, 1.0, kit.height(-4.55, -9.3))
+	var base: Transform3D = kit.at(-15.8, -6.7, 0.38, 1.0, kit.height(-15.8, -6.7))
 	kit.place(self, kit.mesh(&"commons", &"tower"), base, 90.0)
-	kit.pillar(self, -4.55, -9.3, 0.59, 1.56)
-	kit.pillar(self, -4.55, -9.3, 0.14, 5.2)
+	kit.pillar(self, -15.8, -6.7, 0.59, 1.56)
+	kit.pillar(self, -15.8, -6.7, 0.14, 5.2)
 	sails = kit.place(self, kit.mesh(&"commons", &"sails"), base.translated_local(Vector3(0, 4.8, 0.6)), 90.0)
 
 
@@ -76,13 +72,6 @@ func _ready() -> void:
 		if p[0] == "lamp" and kit.quality > 0:
 			var b := Basis(Vector3.UP, p[3])
 			_light(Vector3(p[1], 0, p[2]) + b * Vector3(0.68, 1.5, 0.05) * p[4], Color("#ff9d3c"), 1.3, 4.0)
-	for l in LINES:
-		var along: Vector3 = l[1] - l[0]
-		# Keep gravity down even for spans strung from right to left.
-		var x := along.normalized()
-		var z := x.cross(Vector3.UP).normalized()
-		var b := Basis(x, z.cross(x), z)
-		kit.place(self, kit.mesh(&"commons", &"garland"), Transform3D(b * Basis.from_scale(Vector3(along.length() / 15.8, 1, 1)), (l[0] + l[1]) * 0.5), 90.0)  # scale-ok: thread stretched to its span
 	var clover_shapes := {}
 	for c in CANOPY:
 		var mesh: Mesh = kit.mesh(&"commons" if c[0].begins_with("clover_rim") else &"foliage", c[0])
@@ -96,11 +85,15 @@ func _ready() -> void:
 			clover_shapes[c[0]] = shape
 		var body := kit.solid(self, clover_shapes[c[0]], pose) as StaticBody3D
 		body.add_to_group(&"canopy_clover")
+	# A break in the canopy over the supply road catches the driver and scarf.
+	var bounce := _light(Vector3(2.1, 3.7, 5.0), Color("#ffcf92"), 3.1, 6.5)
+	bounce.light_cull_mask = 2
+	bounce.light_specular = 0.0
 	_gobos()
 	_nest_light()
 	_light(Vector3(6.3, 2.1, -5.4), Color("#ffa044"), 1.6, 5.0)
 	_light(Vector3(9.65, 2.3, -5.9), Color("#ffa044"), 1.4, 4.5)
-	_light(Vector3(5.9, 1.3, 4.9), Color("#ff9438"), 1.2, 4.0)
+	_light(Vector3(12.9, 1.3, 16.8), Color("#ff9438"), 1.2, 4.0)
 	if kit.quality == 2:
 		# Light leaking through the gap in the leaf canopy falls on the axle.
 		var pool := SpotLight3D.new()
@@ -224,12 +217,12 @@ func _collision() -> void:
 	kit.pillar(self, -12.3, -3.4, 3.3, 6.0)
 	kit.pillar(self, -8.9, -1.0, 0.9, 4.0)
 	kit.pillar(self, -8.7, -6.0, 0.9, 4.0)
-	kit.pillar(self, 7.0, 4.6, 1.45, 4.0)
-	kit.pillar(self, -7.4, 10.2, 1.2, 3.5)
+	kit.pillar(self, 14.0, 16.5, 1.45, 4.0)
+	kit.pillar(self, -19.0, 18.0, 1.2, 3.5)
 	# Workbench, corner posts and the woven back wall.
 	kit.block(self, Vector3(3.2, 0.68, 1.8), Transform3D(Basis.IDENTITY, Vector3(8, 0.34, -5)))
 	kit.block(self, Vector3(4.9, 2.6, 0.25), Transform3D(Basis.IDENTITY, Vector3(7.65, 1.3, -7.15)))
 	kit.pillar(self, 10.55, -6.2, 0.6, 1.7)
-	kit.pillar(self, -7.0, 8.2, 1.3, 0.6)
+	kit.pillar(self, -18.6, 16.0, 1.3, 0.6)
 	for p in [Vector2(5.1, -3.25), Vector2(11.86, -3.8)]:
 		kit.pillar(self, p.x, p.y, 0.18, 3.5)

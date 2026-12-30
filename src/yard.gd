@@ -4,6 +4,7 @@ extends Node3D
 const Kit = preload("res://src/environment/kit.gd")
 const Layout = preload("res://src/environment/layout.gd")
 const Settings = preload("res://src/ui/settings.gd")
+const Report = preload("res://src/report.gd")
 const Breath = preload("res://src/breath.gd")
 const PARTS = ["atmosphere", "ground", "planting", "settlement", "pond", "landmarks", "boundary", "great_tree", "colonies", "signs"]
 ## 0 low, 1 medium, 2 high. Set before adding to the tree; -1 chooses from the graphics card.
@@ -32,11 +33,15 @@ func _ready() -> void:
 		var node = load(path).new()
 		node.kit = kit
 		parts[part] = node
+		Report.note("garden, " + part)
 		await Breath.add(self, node)
 		Breath.reach(0.12 + 0.36 * parts.size() / PARTS.size())
 		if Breath.due():
 			await Breath.next(self)
-	add_child(surface_fx)
+	# The film hides whole scenery layers. The dust batch manages its own
+	# visibility as particles expire, so it belongs inside the ground layer.
+	surface_fx.yard = self
+	parts.ground.add_child(surface_fx)
 	Breath.end()
 
 func ground_height(x: float, z: float) -> float:

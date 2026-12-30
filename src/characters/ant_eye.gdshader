@@ -1,6 +1,6 @@
 shader_type spatial;
 // Eyes are drawn in the shader: UV is the arc distance from the gaze axis, COLOR the iris colour.
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode diffuse_lambert_wrap, specular_disabled;
 
 uniform vec4 white : source_color = vec4(0.86, 0.79, 0.67, 1.0);
 instance uniform float iris_size = 0.0405;
@@ -17,11 +17,11 @@ void fragment() {
 	vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
 	vec3 ca = cross(py, NORMAL), cb = cross(NORMAL, px);
 	float det = dot(px, ca);
-	det = sign(det) * max(abs(det), 1e-12);
+	det = (det < 0.0 ? -1.0 : 1.0) * max(abs(det), 1e-10);
 	vec2 slide = vec2(dot((ca * ux.x + cb * uy.x) / det, VIEW), dot((ca * ux.y + cb * uy.y) / det, VIEW));
 	vec2 p = UV - clamp(slide, vec2(-1.5), vec2(1.5)) * 0.006 * smoothstep(0.06, 0.03, length(UV));
 	float r = length(p);
-	float a = atan(p.y, p.x);
+	float a = r > 0.000001 ? atan(p.y, p.x) : 0.0;
 	float t = r / iris_size;
 	float w = fwidth(r) / iris_size + 0.03;
 	float ray = 0.5 + 0.5 * sin(a * 17.0 + sin(a * 5.0) * 2.0);
@@ -50,10 +50,14 @@ void fragment() {
 	// Two painted catch-lights keep the gaze alive in shade.
 	float h1 = length((UV - vec2(-0.013, 0.015)) * vec2(1.0, 0.85)) / 0.0085;
 	float h2 = length(UV - vec2(0.013, -0.015)) / 0.0042;
-	float shine = smoothstep(1.15, 0.8, h1) + 0.45 * smoothstep(1.2, 0.7, h2);
+	// Filter each painted reflection by its pixel footprint. A distant eye
+	// must not alternate between a whole white pixel and no highlight.
+	float footprint = max(length(ux), length(uy));
+	float shine = (1.0 - smoothstep(0.65, 1.25, h1)) * (1.0 - smoothstep(0.004, 0.018, footprint));
+	shine += 0.40 * (1.0 - smoothstep(0.6, 1.3, h2)) * (1.0 - smoothstep(0.002, 0.009, footprint));
 	// A wet line where the lower lid meets the ball.
 	float wet = smoothstep(-0.026, -0.034, UV.y - 0.24 * abs(UV.x)) * smoothstep(-0.046, -0.036, UV.y - 0.24 * abs(UV.x));
-	shine += wet * 0.30;
+	shine += wet * 0.16 * (1.0 - smoothstep(0.004, 0.016, footprint));
 	ALBEDO = mix(col, vec3(1.0, 0.97, 0.9), clamp(shine, 0.0, 1.0));
 	// Soft contact shadow where lids and socket touch the ball. It also stops bright white ending hard against a dark lid.
 	float side = COLOR.a > 0.5 ? 1.0 : -1.0;
@@ -64,17 +68,14 @@ void fragment() {
 	float soft = smoothstep(-0.01, 0.20, gap_up) * 0.55 + 0.45;
 	soft *= smoothstep(-0.005, 0.055, gap_up) * smoothstep(-0.005, 0.060, gap_dn) * smoothstep(-0.02, 0.10, gap_side);
 	ALBEDO *= mix(vec3(0.05, 0.03, 0.035), vec3(1.0), soft);
-	EMISSION = vec3(1.0, 0.95, 0.85) * shine * 0.45 + iris * (1.0 - smoothstep(0.95, 1.05, t)) * 0.12;
+	// A pixel wider than the iris also covers shaded socket. Average that
+	// coverage rather than allowing an isolated sclera sample to turn white.
+	float distant = smoothstep(0.28, 1.0, footprint / iris_size);
+	ALBEDO *= 1.0 - 0.52 * distant;
+	EMISSION = vec3(1.0, 0.95, 0.85) * shine * 0.18 + iris * (1.0 - smoothstep(0.95, 1.05, t)) * 0.12;
 	EMISSION *= soft;
-	ROUGHNESS = 0.16;
-	SPECULAR = 0.6;
-	CLEARCOAT = 1.0;
-	CLEARCOAT_ROUGHNESS = 0.03;
-	if (clouded || lower_arc != 0.24) {
-		// Keep the painted catchlights clear of broad sun reflections.
-		SPECULAR = 0.18;
-		ROUGHNESS = 0.31;
-		CLEARCOAT = 0.14;
-		CLEARCOAT_ROUGHNESS = 0.32;
-	}
+	// The painted reflections replace the moving needle of sun on the old
+	// clear coat. Keep ambient reflections broad even in extreme close-ups.
+	ROUGHNESS = mix(0.46, 0.82, smoothstep(0.002, 0.018, footprint));
+	SPECULAR = 0.06;
 }

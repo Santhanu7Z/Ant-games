@@ -41,6 +41,8 @@ func nearest() -> Dictionary:
 		best = {"type": "race", "prompt": "Step up to the grid"}
 	if not world.story.flag("peg") and world._flat(world.pip.position, Places.PEG) < REACH:
 		best = {"type": "peg", "prompt": "Pull it out of the moss"}
+	if best.is_empty() and world.quest.built and world.trolley_in_reach():
+		return {"type": "drive", "prompt": "Drive your cart"}
 	if best.is_empty() and world.quest.started and not world.quest.hitched and world.trolley_in_reach():
 		best = {"type": "trolley", "prompt": "Take the trolley (R)"}
 	return best

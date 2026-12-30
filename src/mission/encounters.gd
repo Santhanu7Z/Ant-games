@@ -119,6 +119,9 @@ func gather(value: bool, with_juniper: bool = false) -> void:
 
 func set_paused(value: bool) -> void:
 	paused = value
+	if paused:
+		for soldier in patrol:
+			soldier.set_locomotion(0.0, true)
 	for hazard in hazards:
 		hazard.set_physics_process(not value)
 

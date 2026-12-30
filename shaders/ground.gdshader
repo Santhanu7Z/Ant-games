@@ -87,6 +87,11 @@ void fragment() {
 	dirt_col *= mix(1.0, (0.22 + 0.98 * crumb.g) * (0.72 + 0.56 * crumb.r) * (1.0 + 0.5 * crumb.b), close * 0.85);
 	// Trodden centre is paler and warmer, edges are damp.
 	dirt_col *= mix(0.72, 1.08, smoothstep(0.6, -1.8, od.x));
+	// Compacted earth on the supply road has fewer loose grains.
+	float apron = 1.0 - smoothstep(9.0, 18.0, length(p - vec2(0.0, 3.0)));
+	float packed_earth = 1.0 - smoothstep(1.2, 3.9, abs(p.x) + near.r - 0.5);
+	float worn = apron * max(0.9 * packed_earth, smoothstep(0.28, 0.68, near.b * 0.42 + broad.r * 0.58)) * w.x;
+	dirt_col = mix(dirt_col, vec3(0.235, 0.126, 0.060) * (0.6 + 0.8 * broad.r), worn * 0.68);
 	// Feet and wheels press two soft hollows along every trail.
 	float rut = smoothstep(0.42, 0.05, od.z) * smoothstep(0.75, 0.35, broad.b);
 	dirt_col *= (1.0 - 0.42 * rut) * mix(0.72, 1.18, smoothstep(0.30, 0.70, near.b));
@@ -138,8 +143,9 @@ void fragment() {
 	damp = max(damp, soaked);
 	ALBEDO = mix(ALBEDO, a.rgb * vec3(0.30, 0.25, 0.21) * (0.6 + 0.6 * crumb.r), soaked * 0.85);
 	NORMAL_MAP = mix(bump, vec3(0.5, 0.5, 1.0), puddle);
-	NORMAL_MAP_DEPTH = 0.72 - away * 0.42;
+	NORMAL_MAP_DEPTH = (0.72 - away * 0.42) * (1.0 - 0.67 * worn - 0.62 * apron * w.y);
 	ALBEDO *= (1.0 - damp * 0.34) * (1.0 - puddle * 0.45);
 	ROUGHNESS = mix(mix(mix(0.93, 0.72, damp), 0.62, soaked), 0.35, wet * 0.8);
-	SPECULAR = mix(0.2, 0.5, max(wet, soaked * 0.3));
+	ROUGHNESS = mix(ROUGHNESS, 0.96, apron * w.y);
+	SPECULAR = mix(0.2 - 0.17 * apron, 0.5, max(wet, soaked * 0.3));
 }

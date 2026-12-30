@@ -1,5 +1,6 @@
 extends Control
 ## The main menu: New Game plays the opening, Load Game lists the saves.
+const Driver = preload("res://src/driver.gd")
 const World = preload("res://src/world.gd")
 const Saves = preload("res://src/saves.gd")
 const Look = preload("res://src/ui/look.gd")
@@ -37,6 +38,9 @@ func _ready() -> void:
 	if not staged:
 		if "--skip-intro" in args or "--ant-game-test" in args:
 			enter.call_deferred("")
+			return
+		if Driver.hand_over():
+			get_tree().quit()
 			return
 		if OS.has_feature("movie"):
 			enter.call_deferred("new")

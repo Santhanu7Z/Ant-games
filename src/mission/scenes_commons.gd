@@ -6,8 +6,8 @@ extends RefCounted
 
 const SCENES := {
 	"juniper_meet": [
-		{"who": "juniper", "say": "There you are, Pip. The first cart race is today, and you're driving for our colony.", "act": "wave", "mood": "happy"},
-		{"who": "juniper", "say": "If the fire ants win, they'll take land from us. We only have two plots left, our settlement and the Great Oak.", "mood": "neutral"},
+		{"who": "juniper", "say": "There you are, Pip! How was the climb down from the oak? We’ve turned the supply stop into a workshop for today’s race.", "act": "wave", "mood": "happy"},
+		{"who": "juniper", "say": "You're our driver. If the fire ants win, they'll take land from us. We only have two plots left, our settlement and the Great Oak.", "mood": "neutral"},
 		{"who": "pip", "say": "Then I need a good cart."},
 		{"who": "juniper", "say": "I can build you one, but I haven't got any parts. We used up everything in the war. I need you to go and find some."},
 		{"id": "ask", "who": "pip", "ask": [
