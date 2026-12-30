@@ -1,5 +1,13 @@
 # Lead
 
+## 30 December · Claude · Version 8 still closed on the owner's laptop: the report, and version 9
+**KNOWN** — Report: Ryzen 5 5625U, Radeon, 7.5 GB, Vulkan 1.3.217 (an old driver). It ended during "garden", before any rehearsal, with only the loading picture on screen and 316 MB on the card. So the memory explanation below was wrong. The Windows file runs through to the film under Wine and the Vulkan validation layer reports nothing: it is particular to that driver, and not reproduced.
+**DONE** — On shared graphics, or after a failed start, `Loading.careful`: files read on the main thread, the garden built with the render loop off, only the first picture prepared. That is the order of the versions before 7. The report names each part of the garden and quotes the engine's log of the failed start.
+- `2 - ONLY IF IT CLOSES.bat` starts with `--rendering-driver d3d12` and Microsoft's `dxil.dll` (from the NuGet package Microsoft.Direct3D.DXC): not testable here, Wine's Direct3D 12 crashes before the menu.
+- To test the Windows file here: `apt-get install wine64`, run with `env -i HOME=… DISPLAY=… /usr/lib/wine/wine64 AntGames.exe` (it crashes with this shell's own environment).
+
+**NEXT STEP** — Does version 9 open on the owner's laptop? If not: a newer AMD driver, the second .bat, and the new report.
+
 ## 30 December · Claude · Version 7 closed by itself while loading on the owner's laptop
 **LIKELY CAUSE, not proven** — Ryzen 5 with 0.5 GB shared graphics. The rehearsal of the whole film and race at once took the game to 5.0 GB here, against 3.8 GB for version 6, which ran on that laptop. No log from the laptop yet.
 **DONE** — Peak with Auto on built-in graphics now 3.2 GB (software renderer, so only the comparison counts).

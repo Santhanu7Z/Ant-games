@@ -1,9 +1,10 @@
 extends RefCounted
 ## A short text beside the game that says how far starting got, on what machine. If the game is
 ## closed by the system or the graphics driver, the last line shows where; the next start reads
-## it and leaves out the unseen rehearsal if that is where it ended. Nothing personal is in it.
+## it and, if that start failed, loads the careful way (src/ui/loading.gd). Nothing personal is in it.
 const FILE := "AntGames-report.txt"
 const DONE := "playing"
+const CAREFUL := "careful start"
 const REHEARSAL := "rehearsal"
 static var folder := ""          # tests write elsewhere
 static var _before := ""
@@ -20,13 +21,31 @@ static func start() -> void:
 	_text = "Ant Games. If the game closed by itself, please send this file.\n%s, %s\n%s, %s, driver %s\nMemory: %d MB, free %d MB\n" % [
 		OS.get_name(), OS.get_processor_name(), RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(),
 		" ".join(OS.get_video_adapter_driver_info()), memory.physical / 1048576, memory.available / 1048576]
-	if ended_in(REHEARSAL):
-		_text += "The last start ended in the rehearsal.\n"
+	if failed():
+		var last := _before.strip_edges().split("\n")
+		_text += "The start before this one ended at: %s\n%s" % [last[-1], _complaints()]
 
 ## Did the start before this one end at `step`?
 static func ended_in(step: String) -> bool:
 	var lines := _before.strip_edges().split("\n")
 	return lines[-1].contains(": " + step)
+
+## The start before this one never came to playing.
+static func failed() -> bool:
+	return _before != "" and not ended_in(DONE)
+
+## What the engine itself wrote down last time, without the name of the person's folder.
+static func _complaints() -> String:
+	var logs := Array(DirAccess.get_files_at("user://logs"))
+	logs = logs.filter(func(file): return file != "godot.log" and file.begins_with("godot"))
+	logs.sort()
+	if logs.is_empty():
+		return ""
+	var lines := Array(_read("user://logs/" + logs[-1]).strip_edges().split("\n"))
+	var out := ""
+	for line: String in lines.slice(-20):
+		out += "  | " + line.strip_edges().replace(OS.get_data_dir().get_base_dir().get_base_dir(), "~").left(200) + "\n"
+	return out
 
 static func note(step: String) -> void:
 	if _text == "":

@@ -6,6 +6,7 @@ const Breath = preload("res://src/breath.gd")
 const Look = preload("res://src/ui/look.gd")
 const Yarn = preload("res://src/ui/yarn.gd")
 const Backdrop = preload("res://src/ui/backdrop.gd")
+const Settings = preload("res://src/ui/settings.gd")
 const Report = preload("res://src/report.gd")
 const Audio = preload("res://src/audio/audio.gd")
 ## Heavy files, read on another thread while the bar already moves.
@@ -13,6 +14,8 @@ const AHEAD := ["environment/foliage", "environment/great_tree", "environment/se
 	"characters/pip", "characters/juniper", "characters/moss", "characters/elder", "characters/mint", "characters/ember", "characters/vale", "characters/onyx"]
 const FILES := 0.12          # share of the bar for them
 const LONG := 262.0
+static var careful := false
+var _line: Label
 var _yarn: Yarn
 var _shown := 0.0
 var _held: Array[Resource] = []
@@ -33,9 +36,9 @@ func _ready() -> void:
 	var corner := Control.new()
 	corner.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	all.add_child(corner)
-	var line := Look.label(corner, Look.serif(), 34, Look.CREAM, true)
-	line.text = "Getting the garden ready"
-	line.position = Vector2(84, -158)
+	_line = Look.label(corner, Look.serif(), 34, Look.CREAM, true)
+	_line.text = "Getting the garden ready"
+	_line.position = Vector2(84, -158)
 	var frame := Look.picture(corner, "bar_frame", 300)
 	frame.position = Vector2(80, -96)
 	_yarn = Yarn.make(frame, "stamina", 37.0)
@@ -50,25 +53,40 @@ func go(scene: String) -> void:
 	var tree := get_tree()
 	Breath.start()
 	Report.start()
-	Report.note("files")
+	# Shared graphics, or a start that failed: build with nothing drawn in between. The old AMD driver
+	# of the owner's laptop closed the game while the garden was loaded onto it between pictures.
+	careful = Settings.resolved(Settings.AUTO) != 2 or Report.failed()
+	if "--rehearse" in OS.get_cmdline_user_args():
+		careful = false
+	if careful:
+		Report.note(Report.CAREFUL)
+		_line.text = "Getting the garden ready. This takes a minute or two."
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	tree.paused = true
-	await tree.process_frame
-	await tree.process_frame
+	for i in 4:
+		await tree.process_frame
+	# The window still answers the system; only the picture stands still.
+	RenderingServer.render_loop_enabled = not careful
+	Report.note("files")
 	var paths := [scene] + AHEAD.map(func(id): return "res://assets/models/%s.glb" % id)
 	for i in paths.size():
-		ResourceLoader.load_threaded_request(paths[i])
-		while ResourceLoader.load_threaded_get_status(paths[i]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if careful:
+			_held.append(load(paths[i]))
 			await tree.process_frame
-		_held.append(ResourceLoader.load_threaded_get(paths[i]))
+		else:
+			ResourceLoader.load_threaded_request(paths[i])
+			while ResourceLoader.load_threaded_get_status(paths[i]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				await tree.process_frame
+			_held.append(ResourceLoader.load_threaded_get(paths[i]))
 		Breath.reach(FILES * (i + 1) / paths.size())
 	Report.note("garden")
 	# Nothing of the half-built world is drawn.
-	tree.root.disable_3d = true
+	tree.root.disable_3d = not careful
 	tree.change_scene_to_packed(_held[0])
 	while tree.current_scene == null or not tree.current_scene.get("prepared"):
 		await tree.process_frame
 	Breath.on = false
+	RenderingServer.render_loop_enabled = true
 	tree.paused = false
 	Report.note("first picture")
 	tree.current_scene.open()

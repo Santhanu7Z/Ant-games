@@ -34,6 +34,8 @@ func run(t, tree: SceneTree) -> void:
 	Report.note(Report.REHEARSAL + " of the film")
 	Report.start()
 	t.check(Report.ended_in(Report.REHEARSAL), "a start that ended in the rehearsal is remembered")
+	t.check(Report.failed(), "and the next one is careful")
+	t.check(RenderingServer.render_loop_enabled, "drawing is on again after loading")
 	DirAccess.remove_absolute(Report.path())
 	Report.folder = ""
 	var stepped := _tally(world)
