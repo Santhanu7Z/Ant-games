@@ -1,7 +1,7 @@
 {
   "lead": {
-    "holder": null,
-    "since": 1798632310
+    "holder": "claude",
+    "since": 1798632636
   },
   "character-artist": {
     "holder": "claude",
@@ -20,8 +20,8 @@
     "since": 1798296997
   },
   "mission-designer": {
-    "holder": "claude",
-    "since": 1798369108
+    "holder": "astra",
+    "since": 1798633864
   },
   "cinematic-director": {
     "holder": null,
