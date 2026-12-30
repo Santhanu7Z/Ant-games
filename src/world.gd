@@ -41,6 +41,7 @@ const Evening = preload("res://src/mission/evening.gd")
 const Saves = preload("res://src/saves.gd")
 const GameOver = preload("res://src/ui/game_over.gd")
 const Breath = preload("res://src/breath.gd")
+const Report = preload("res://src/report.gd")
 const Rehearsal = preload("res://src/rehearsal.gd")
 const WarmUp = preload("res://src/warm_up.gd")
 const Effects = preload("res://src/combat/effects.gd")
@@ -182,10 +183,21 @@ func _ready() -> void:
 func _prepare(film: bool) -> void:
 	var rehearsal := Rehearsal.new(self)
 	rehearsal.open()
-	await rehearsal.play(0.62, 0.80)
+	# In full on a card with memory of its own, unless the last start ended in it.
+	var whole: bool = (settings.resolved(Settings.AUTO) == 2 or "--rehearse" in OS.get_cmdline_user_args()) and not Report.ended_in(Report.REHEARSAL)
+	if whole:
+		Report.note(Report.REHEARSAL)
+		await rehearsal.play(0.62, 0.80)
 	if film:
+		Report.note(Report.REHEARSAL + " of the film" if whole else "film")
 		await cinematic.begin()
-		await rehearsal.film(cinematic, 0.86, 1.0)
+		if whole:
+			await rehearsal.film(cinematic, 0.86, 1.0)
+		else:
+			await rehearsal.next(cinematic)
+	elif not whole:
+		await rehearsal.next()
+	Breath.reach(1.0)
 	rehearsal.close()
 
 func open() -> void:

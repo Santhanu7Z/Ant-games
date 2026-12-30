@@ -6,6 +6,7 @@ const Breath = preload("res://src/breath.gd")
 const Look = preload("res://src/ui/look.gd")
 const Yarn = preload("res://src/ui/yarn.gd")
 const Backdrop = preload("res://src/ui/backdrop.gd")
+const Report = preload("res://src/report.gd")
 const Audio = preload("res://src/audio/audio.gd")
 ## Heavy files, read on another thread while the bar already moves.
 const AHEAD := ["environment/foliage", "environment/great_tree", "environment/settlement", "environment/commons", "environment/meadow", "environment/rocks",
@@ -48,6 +49,8 @@ func _process(delta: float) -> void:
 func go(scene: String) -> void:
 	var tree := get_tree()
 	Breath.start()
+	Report.start()
+	Report.note("files")
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	tree.paused = true
 	await tree.process_frame
@@ -59,6 +62,7 @@ func go(scene: String) -> void:
 			await tree.process_frame
 		_held.append(ResourceLoader.load_threaded_get(paths[i]))
 		Breath.reach(FILES * (i + 1) / paths.size())
+	Report.note("garden")
 	# Nothing of the half-built world is drawn.
 	tree.root.disable_3d = true
 	tree.change_scene_to_packed(_held[0])
@@ -66,9 +70,11 @@ func go(scene: String) -> void:
 		await tree.process_frame
 	Breath.on = false
 	tree.paused = false
+	Report.note("first picture")
 	tree.current_scene.open()
 	_held.clear()
 	var fade := create_tween()
 	fade.tween_property(get_child(0), "modulate:a", 0.0, 0.45)
 	await fade.finished
+	Report.note(Report.DONE)
 	queue_free()

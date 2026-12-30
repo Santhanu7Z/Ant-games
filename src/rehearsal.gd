@@ -95,6 +95,16 @@ func _keep(grid: Node3D) -> void:
 		for i in mesh.get_surface_count() if mesh else 0:
 			_kept[part.get_active_material(i)] = true
 
+## Only what is on the screen next, for graphics that share the computer's memory: all of it at once
+## is more than an ordinary laptop can hold.
+func next(show: Node = null) -> void:
+	if show != null:
+		show.seek(0.0)
+		await _drawn()
+	else:
+		_world.pip.camera.make_current()
+		await _drawn()
+
 ## Every shot of a film, half way through.
 func film(show: Node, from: float, to: float) -> void:
 	for i in show.shots.size():

@@ -7,6 +7,7 @@ const Decor = preload("res://src/vehicles/track_decor.gd")
 const Breath = preload("res://src/breath.gd")
 const EDGE := Course.EDGE
 const LANES := 64
+var _grid := PackedVector3Array()      # the points of the last piece, row by row; the mesh reorders its own
 const CHUNK := 60.0        # cm of road in one mesh, so what is out of sight is not drawn
 const ROW := 0.8           # cm between rows of vertices
 const TILE := 2.5
@@ -47,15 +48,44 @@ func _lay_earth() -> void:
 		var road := MeshInstance3D.new()
 		road.name = "Earth%d" % c
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _chunk(Course.LENGTH * c / count, Course.LENGTH * (c + 1) / count), [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var arrays := _chunk(Course.LENGTH * c / count, Course.LENGTH * (c + 1) / count)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		road.mesh = mesh
 		road.material_override = m
 		road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(road)
-		# The same triangles support Pip during free exploration. Racing uses Course.height.
-		road.create_trimesh_collision()
+		_solid(road, _grid)
+
+## What supports Pip during free exploration: every second point of the same surface, a quarter of
+## the triangles. Racing uses Course.height.
+func _solid(road: Node3D, points: PackedVector3Array) -> void:
+	var across := LANES + 3
+	var rows := points.size() / across - 1
+	var lanes: Array = [0]
+	lanes.append_array(range(1, across - 1, 2))
+	lanes.append(across - 1)
+	# Each piece reaches a hair under the one before, so there is no line between them to fall through.
+	for j in across:
+		points[j] += (points[j] - points[j + across]) * 0.05
+	var faces := PackedVector3Array()
+	for i in range(0, rows, 2):
+		var on := mini(i + 2, rows) * across
+		for j in lanes.size() - 1:
+			var a := points[i * across + lanes[j]]
+			var b := points[on + lanes[j]]
+			var c := points[on + lanes[j + 1]]
+			faces.append_array([a, c, points[i * across + lanes[j + 1]], a, b, c])
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	var body := StaticBody3D.new()
+	body.name = road.name + "_col"
+	var holder := CollisionShape3D.new()
+	holder.shape = shape
+	body.add_child(holder)
+	road.add_child(body)
 
 func _chunk(from: float, to: float) -> Array:
+	_grid.clear()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
@@ -93,6 +123,7 @@ func _chunk(from: float, to: float) -> Array:
 			st.set_uv2(Vector2(float(on == S.STONE), float(on == S.PLANK)))
 			st.set_custom(0, Color(float(on == S.GRAVEL), float(on == S.LEAVES), float(on == S.GRASS), float(on == S.ROOTS)))
 			st.add_vertex(p)
+			_grid.append(p)
 	for i in range(rows):
 		for j in range(across - 1):
 			var a := i * across + j

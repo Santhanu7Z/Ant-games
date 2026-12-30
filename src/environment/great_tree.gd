@@ -19,7 +19,7 @@ func _ready() -> void:
 	rotation.y = atan2(-foot.x, -foot.y)
 	# Half a pixel is the most any block of bark may be simplified.
 	for wood: MeshInstance3D in kit.place_cells(self, &"great_tree", &"wood", Transform3D.IDENTITY, 4.0):
-		wood.create_trimesh_collision()
+		_bark(wood.mesh)
 		if Breath.due():
 			await Breath.next(self)
 	var homes: MeshInstance3D = kit.place(self, kit.mesh(&"great_tree", &"homes"), Transform3D.IDENTITY)
@@ -92,6 +92,29 @@ func _solid(built: Mesh, climb: Array, huts: Array) -> void:
 	_faces(guard, "StairRail")
 	for h: Array in huts:
 		kit.pillar(self, h[0], h[2], 1.05, 2.0).position.y += h[1]
+
+## Bark is solid as far up as anyone or any camera can come. The crown above was solid too, and that
+## alone took hundreds of megabytes. The fight on the broad bough is at 174 cm.
+const SOLID_TO := 200.0
+
+func _bark(wood: Mesh) -> void:
+	if wood.get_aabb().position.y > SOLID_TO:
+		return
+	var corners := PackedVector3Array()
+	for i in wood.get_surface_count():
+		var arrays := wood.surface_get_arrays(i)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for t in range(0, index.size(), 3):
+			var a := points[index[t]]
+			var b := points[index[t + 1]]
+			var c := points[index[t + 2]]
+			if minf(a.y, minf(b.y, c.y)) < SOLID_TO:
+				corners.append(a)
+				corners.append(b)
+				corners.append(c)
+	if not corners.is_empty():
+		_faces(corners, "Bark", false)
 
 func _corners(arrays: Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
