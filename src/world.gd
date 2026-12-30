@@ -477,13 +477,11 @@ func end_race(place: int, seconds: float) -> void:
 	race_day.finish(place, seconds)
 
 ## The rivals quarrel or settle something among themselves.
-func _tell_news(aloud: bool = true) -> void:
+func _record_news() -> void:
 	var event: Dictionary = campaign.colonies.tick()
 	if event.is_empty():
 		return
 	campaign.note(event.text, "world")
-	if aloud:
-		hud.say("Moss", event.text)
 
 # --- Input, menus and the running of the day ------------------------------------------
 
@@ -512,7 +510,7 @@ func _process(delta: float) -> void:
 			_news -= delta
 			if _news <= 0.0:
 				_news = NEWS_EVERY
-				_tell_news()
+				_record_news()
 		var near: bool = encounters.hazards.any(func(h): return h.visible and (h.is_hunting() if h.has_method("is_hunting") else _flat(h.global_position, pip.position) < 9.0))
 		# The victory and defeat pieces lead back into `explore` by themselves.
 		if near:
