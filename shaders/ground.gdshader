@@ -77,7 +77,7 @@ void fragment() {
 	vec3 w = max(hgt - max(hgt.x, max(hgt.y, hgt.z)) + 0.48, 0.0);
 	w /= w.x + w.y + w.z;
 
-	vec3 dirt_col = mix(vec3(dot(a.rgb, vec3(0.3, 0.6, 0.1))), a.rgb, 0.62) * (0.46 + 0.40 * broad.r) * vec3(1.06, 0.93, 0.80);
+	vec3 dirt_col = mix(vec3(dot(a.rgb, vec3(0.3, 0.6, 0.1))), a.rgb, 0.48) * (0.50 + 0.40 * broad.r) * vec3(1.00, 0.99, 0.92);
 	// Crumb-sized detail for the first few centimetres in front of the lens.
 	float close = smoothstep(13.0, 3.0, dist);
 	vec3 crumb = textureGrad(pellets, p * 0.58, gx * 0.58, gy * 0.58).rgb;
@@ -96,7 +96,7 @@ void fragment() {
 	float rut = smoothstep(0.42, 0.05, od.z) * smoothstep(0.75, 0.35, broad.b);
 	dirt_col *= (1.0 - 0.42 * rut) * mix(0.72, 1.18, smoothstep(0.30, 0.70, near.b));
 	float neutral = smoothstep(0.6, -0.8, od.y);
-	dirt_col = mix(dirt_col, dot(dirt_col, vec3(0.35, 0.5, 0.15)) * vec3(1.30, 1.20, 1.02), neutral * 0.7);
+	dirt_col = mix(dirt_col, dot(dirt_col, vec3(0.35, 0.5, 0.15)) * vec3(1.23, 1.19, 1.08), neutral * 0.7);
 	vec3 moss_col = b.rgb * vec3(0.84, 0.93, 1.0) * mix(vec3(0.70, 0.82, 0.72), vec3(1.10, 1.0, 0.72), broad.r);
 	moss_col = mix(moss_col, moss_col * 0.55, smoothstep(1.5, 5.0, d) * (1.0 - away));
 	vec3 col = dirt_col * w.x + moss_col * w.y + c.rgb * w.z * 0.9;
@@ -106,9 +106,9 @@ void fragment() {
 		float k = smoothstep(0.0, 0.35, r + (near.g - 0.5) * 0.5);
 		if (k > 0.0) {
 			int kind = int(soils[i].w);
-			vec3 t = vec3(0.47, 0.30, 0.165);
-			if (kind == 1) t = vec3(0.42, 0.13, 0.055);
-			if (kind == 2) t = vec3(0.66, 0.44, 0.23);
+			vec3 t = vec3(0.415, 0.325, 0.225);
+			if (kind == 1) t = vec3(0.33, 0.195, 0.115);
+			if (kind == 2) t = vec3(0.59, 0.47, 0.31);
 			if (kind == 3) t = vec3(0.10, 0.07, 0.045);
 			vec3 s = (kind == 3) ? c.rgb * 0.8 : t * (0.35 + 1.5 * a.a);
 			col = mix(col, s, k);
@@ -119,7 +119,7 @@ void fragment() {
 	float meadow = smoothstep(82.0, 128.0, length(p));
 	vec3 field = texture(noise_tex, p * 0.0027).rgb;
 	float straw = smoothstep(0.38, 0.71, field.r * 0.75 + broad.b * 0.25);
-	col *= mix(vec3(1.0), mix(vec3(0.65, 0.82, 0.82), vec3(1.56, 1.14, 0.72), straw), meadow);
+	col *= mix(vec3(1.0), mix(vec3(0.65, 0.82, 0.82), vec3(1.32, 1.16, 0.86), straw), meadow);
 	float e = length((p - pond_center) / pond_radii) + (near.g - 0.5) * 0.12;
 	float wet = smoothstep(1.16, 0.98, e);
 	vec3 mud = a.rgb * mix(vec3(0.55, 0.50, 0.42), vec3(0.16, 0.20, 0.15), smoothstep(1.0, 0.7, e));
