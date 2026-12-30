@@ -56,6 +56,12 @@ func _lay_earth() -> void:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		road.mesh = mesh
 		road.material_override = m
+		# At most two existing road chunks per jump. No additional surfaces.
+		for k: Vector3 in Course.KICKS:
+			if Course.LENGTH * c / count < k.x + 21 and Course.LENGTH * (c + 1) / count > k.x - 14:
+				var painted := m.duplicate() as ShaderMaterial
+				painted.set_shader_parameter("kick", k)
+				road.material_override = painted
 		road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(road)
 		_solid(road, _grid)

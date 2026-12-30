@@ -116,7 +116,10 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	var ahead := Course.tangent(body.distance)
 	var out := Course.normal(body.distance)
 	var back := lerpf(4.4, 5.0, _pace) - 0.4 * minf(1.0, body.boost)
-	var lift := lerpf(3.8, 4.1, _pace)
+	var rush := minf(1.0, body.draft / 0.55)
+	var lift := lerpf(3.8, 3.65, _pace) - rush * 0.28
+	# See the landing and keep a little horizon through the arc.
+	lift += clampf(body.height - Course.height(body.distance, body.lane), 0, 3) * 0.22
 	# Follow the road, not the tail: inside the bunting and the kerbs.
 	var trail := Course.flat_point(body.distance - back, clampf(body.lane + ASIDE - _swing * 1.6, -7.6, 7.6))
 	trail.y = at.y
@@ -144,4 +147,4 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	look_at(at + _focus, Vector3.UP + out * clampf(body.roll * 0.5, -0.12, 0.12))
 	h_offset = sin(_clock * 53.0) * _shake * 0.12
 	v_offset = sin(_clock * 71.0) * _shake * 0.12
-	fov = lerpf(fov, 58.0 + 11.0 * _pace + (4.0 if body.armor > 0 else 0.0) + (7.0 if body.boost > 0.0 else 0.0), 1.0 - exp(-dt * 4.0))
+	fov = lerpf(fov, 58.0 + 13.0 * _pace + rush * 3.0 + (4.0 if body.armor > 0 else 0.0) + (7.0 if body.boost > 0.0 else 0.0), 1.0 - exp(-dt * 4.0))

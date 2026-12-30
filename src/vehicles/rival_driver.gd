@@ -16,6 +16,7 @@ const STYLES := {
 	# Reference driver for balance tests: competent, no quirks.
 	"steady": {"pace": 20.00, "nerve": 1.0, "line": 0.85, "nectar": 0.8, "avoid": 0.7, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
 }
+var _role: String
 var style: Dictionary
 var steering := 0.0
 var brake := 0.0
@@ -24,6 +25,7 @@ var _phase := 0.0
 var _decide_at := 0.0
 
 func _init(role: String) -> void:
+	_role = role
 	style = STYLES[role]
 	_phase = role.length() * 1.7
 
@@ -85,9 +87,15 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 			if gap > (-19 if h.kind == traps.STONE else 0) and gap < (32 if h.kind == traps.SAP else 16) and absf(h.lane - body.lane) < 2.7:
 				target = h.lane + (-3.8 if h.lane > 0 else 3.8)
 				break
+	target = route(body, bodies, into, target)
 	target = clampf(target, -7.4, 7.4)
 	# Ease into lane changes and unwind the steering before crossing the target.
 	steering = hold(body, target)
+	if _role == "steady" or Course.kicker(into).z > 0 or (into >= Course.CUT.x - 26 and into <= Course.CUT.y):
+		# A sudden lane change on the run-up can saturate grip. Limit yaw
+		# demand and damp the heading before the wheels leave the road.
+		var yaw := clampf((target - body.lane) * 0.14 - body.heading * 2.5, -0.55, 0.55)
+		steering = clampf(body.steer_for_bend() + yaw, -1, 1)
 	# Corner speed: what the wheels can hold, and what its width can bear.
 	var look: float = body.distance + 1.0 + body.speed * 0.45
 	var bending := Course.curvature(look)
@@ -103,6 +111,24 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 	# Sail up while it helps, down when the wind is wrong or the bend is tight.
 	if not body.stats.sails.is_empty():
 		body.sail_up = Balance.sail_force(body.stats.sails[0], body.speed / body.PACE, body.wind, true).x > 0.1 and body.tilt < 0.4 and body.speed < wanted + 0.7
+
+func route(body, bodies: Array, d: float, target: float) -> float:
+	var k := Course.kicker(d)
+	if k.z > 0:
+		var bold: bool = _role in ["ember", "steady"] or (_role == "mint" and k.z == Course.RESIN and body.speed > 15.0) or (_role == "vale" and k.z == Course.WATER)
+		if body.airborne or (bold and (body.speed >= 13.0 or _role == "steady")):
+			return k.y + (1.3 if _role == "ember" else -1.2 if _role != "steady" else 0.0)
+		return -k.y
+	if d >= Course.CUT.x - 26 and d <= Course.CUT.y and _role in ["vale", "steady", "ember"]:
+		return Course.CUT.z
+	if _role in ["ember", "mint"] and absf(Course.curvature(d)) < 0.012:
+		for lead in bodies:
+			var gap := Course.separation(d, lead.distance)
+			if gap > 5 and gap < 15 and lead.speed >= 10 and not lead.down() and lead.finished_at < 0:
+				if body.draft < 0.55 and body.boost <= 0:
+					return lead.lane
+				return lead.lane + (-3.5 if lead.lane >= 0 else 3.5)
+	return target
 
 ## Personality changes when to spend, never the draw or impact.
 func play_item(sim, me: int) -> void:

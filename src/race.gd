@@ -181,9 +181,25 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 		return
 	elapsed += dt
 	message_timer = maxf(0.0, message_timer - dt)
+	var pip := sim.bodies[0]
+	var jumps := pip.launches
+	var passes := pip.slingshots
+	var rewards := pip.slingshots + pip.clean_landings
 	sim.step(dt, steering, 1.0 if braking else 0.0, 1.0 if throttle else 0.0)
 	_read()
 	_show(dt)
+	var at := drivers[0].global_position
+	if pip.fouled:
+		var wet := pip.fouled == Course.WATER
+		_dust.burst(at, 0.95, Color("#9ce5f2") if wet else Color("#ec9327"))
+		Audio.sfx(&"sticky", at, -3, 1.5 if wet else 0.8)
+		_say("Splosh!" if wet else "Stuck in sap!")
+	elif jumps != pip.launches:
+		Audio.sfx(&"jump", at, -2, 0.85)
+	elif rewards != pip.slingshots + pip.clean_landings:
+		Audio.sfx(&"boost", at, -2, 1.14)
+		_dust.burst(at, 0.7, Color("#ffe981"))
+		_say("Slingshot!" if passes != pip.slingshots else "Stuck the landing!")
 	if finish_times[0] >= 0.0:
 		active = false
 		Audio.sfx(&"crowd")

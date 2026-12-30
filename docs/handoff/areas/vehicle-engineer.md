@@ -1,5 +1,10 @@
 # vehicle-engineer
 
+## Astra · astra/race-track-fun · based on 05e0fd8
+
+- [Spring bark grand prix](../../RACE_TRACK_FUN.md) adds four split-lane water and resin jumps, a narrow inside bark cut, draft passes, rival route choices, a moving chase lens and pooled landing feedback. All terrain uses the existing road chunks. No new assets or changes to ambush timing.
+- Guided starter won in 178.01 s with four clean landings and no falls. Throttle alone placed fifth. Godot 4.3 racing passed 46 checks. Scale passed all 301 models with zero unlisted. Full suite and Forward+ Q2 comparison in progress.
+
 ## Astra · race forage · astra/race-sabotages from 7b7afd5
 
 - **Done** — [Six finds, draw bands and controls](../../RACE_SABOTAGE_DESIGN.md). One slot per racer, 19 parcels with independent four-second refills. F or B spends the find. Shift or LB drops a burr behind. Shared physics, rival tactics, warning HUD and pigeon lockout. The permanent gum gates still use the approved stretched wad.

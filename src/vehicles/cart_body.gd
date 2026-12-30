@@ -85,6 +85,14 @@ var finished_at := -1.0
 var side_off := 1.0              # the side it fell off
 var drifting := false
 var drift_charge := 0.0
+var draft := 0.0
+var slingshots := 0
+var launches := 0
+var clean_landings := 0
+var fouled := 0
+var _jump_lane := INF
+var _in_patch := 0
+var _clear_at := 0.0
 var turbos := 0              # how many drift pushes have been earned
 var _loose := 0.0
 var compression := 0.0
@@ -185,6 +193,9 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	snagged = maxf(0.0, snagged - dt)
 	grace = maxf(0.0, grace - dt)
 	sail_set = move_toward(sail_set, 1.0 if sail_up else 0.0, dt * 2.2)
+	fouled = 0
+	if down():
+		_jump_lane = INF
 	if fallen > 0.0:
 		_tumble(dt)
 		return
@@ -267,6 +278,8 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		speed = maxf(0.0, speed - (absf(slip) - 0.6) * 1.5 * dt)
 	_topple(dt, clampf(sideways, -grip, grip) / (GRAVITY * CORNER) + over * 0.45 / (mass * GRAVITY * stats.balance.y))
 
+	var start := distance
+	var grounded := not airborne
 	distance += (speed * cos(heading) - slip * sin(heading)) / scale * dt
 	lane += (speed * sin(heading) + slip * cos(heading)) * dt
 	if absf(lane) > Course.WALL:
@@ -278,6 +291,35 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			_fall()
 			return
 	_suspend(dt, yaw)
+	_crossing(start, grounded, dt)
+
+func _crossing(start: float, grounded: bool, dt: float) -> void:
+	var d := fposmod(distance, Course.LENGTH)
+	var k := Course.kicker(d)
+	var crossed := k.z > 0 and d >= k.x and d - (distance - start) < k.x
+	# The front axle can lift a fraction of a centimetre before the lip.
+	if crossed and absf(lane - k.y) <= 2.3 and speed >= 7 and (grounded or height - Course.height(d, lane) < 0.4):
+		# Spring off the lip before the suspension tries to follow its back face.
+		rise = clampf(speed * 0.30, 2.0, 6.2)
+		airborne = true
+		_jump_lane = k.y
+		_clear_at = distance - d + k.x + 16.0
+		launches += 1
+	if airborne:
+		return
+	var hazard := Course.patch(d, lane)
+	if hazard:
+		if _in_patch == 0:
+			fouled = hazard
+			jolt = maxf(jolt, 3.0)
+			speed *= 0.68 if hazard == Course.WATER else 0.54
+		speed = maxf(0.0, speed - speed * dt * (0.6 if hazard == Course.WATER else 1.0))
+	_in_patch = hazard
+	if _jump_lane != INF:
+		if distance > _clear_at and hazard == 0 and absf(lane - _jump_lane) < 2.4 and absf(heading) < 0.35 and not down():
+			boost = maxf(boost, 1.05)
+			clean_landings += 1
+		_jump_lane = INF
 
 ## Radians a second the front wheels can turn it at full lock.
 func _swing(grip: float) -> float:

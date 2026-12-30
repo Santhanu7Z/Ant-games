@@ -161,10 +161,36 @@ static func land(distance: float) -> float:
 static func grade(distance: float) -> float:
 	return land(distance + 0.5) - land(distance - 0.5)
 
+# x = lip, y = centre lane, z = what lies behind the springy bark.
+const WATER := 1
+const RESIN := 2
+const KICKS := [Vector3(210, -3, WATER), Vector3(1080, 3, RESIN),
+	Vector3(1755, -3, WATER), Vector3(2455, 3, RESIN)]
+const CUT := Vector3(1640, 1695, -6.3)
+
+static func kicker(d: float) -> Vector3:
+	for k: Vector3 in KICKS:
+		if d >= k.x - 36.0 and d <= k.x + 20.0:
+			return k
+	return Vector3.ZERO
+
+static func patch(d: float, lane: float) -> int:
+	var k := kicker(d)
+	if k.z > 0 and d >= k.x + 3 and d <= k.x + 16 and absf(lane - k.y) <= 4.2:
+		return int(k.z)
+	return 0
+
+static func in_cut(d: float, lane: float) -> bool:
+	return d >= CUT.x and d <= CUT.y and absf(lane - CUT.z) <= 1.65
+
 static func height(distance: float, lane: float) -> float:
 	var d := fposmod(distance, LENGTH)
 	var slope := bank_slope(d)
 	var y := BASE + land(d) + slope * lane + absf(slope) * EDGE
+	var k := kicker(d)
+	if k.z > 0:
+		var ramp := clampf((d - k.x + 9.0) / 9.0, 0, 1)
+		y += 1.35 * ramp * ramp * (1.0 - smoothstep(k.x, k.x + 2.8, d)) * (1.0 - smoothstep(2.3, 4.0, absf(lane - k.y)))
 	var w := _window(d, ROOT_RUN + 20.0, GRAVEL_RUN - 30.0, 6.0)
 	if w > 0.0:
 		# Root ridges, lying a little askew.
@@ -218,6 +244,8 @@ static func surface(distance: float, lane: float) -> int:
 	if absf(lane) > HALF_WIDTH - 0.15:
 		return Surface.MOSS
 	var d := fposmod(distance, LENGTH)
+	if in_cut(d, lane):
+		return Surface.PLANK
 	var on := stretch(d)
 	# A firmer line wanders through the mire: worth finding on narrow wheels.
 	if on == Surface.MUD and absf(lane - 4.5 * sin(d * TAU / 190.0)) < 2.2:

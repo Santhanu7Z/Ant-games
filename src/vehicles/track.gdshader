@@ -14,6 +14,7 @@ uniform sampler2D stone_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D stone_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D moss : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 
+uniform vec3 kick;
 varying vec4 more;
 
 vec2 seed(vec2 p) {
@@ -230,4 +231,29 @@ void fragment() {
 	AO = 1.0 - stone * joint * 0.6;
 	ROUGHNESS = mix(mix(mix(0.92, 0.84, rut), 0.68, max(stone, plank)), mix(0.42, 0.10, puddle), mud);
 	SPECULAR = mix(mix(0.25, 0.10, rut), 0.6, mud);
+	// Scored bark, pairs of pollen chevrons and a shallow film on the road.
+	if (kick.z > 0.0) {
+		vec2 cm = UV * 2.5 - kick.yx;
+		float x = abs(cm.x);
+		float lip = smoothstep(-9.2, -8.8, cm.y) * (1.0 - smoothstep(1.8, 2.7, cm.y));
+		lip *= 1.0 - smoothstep(3.35, 3.85, x + fine * 0.2);
+		float trail = abs(fract((cm.y + x * 0.62) / 2.9) - 0.5);
+		float signpaint = (1.0 - smoothstep(0.10, 0.17, trail)) * (1.0 - smoothstep(2.2, 2.35, x));
+		float rail_mark = smoothstep(2.6, 2.75, x) * (1.0 - smoothstep(3.0, 3.1, x));
+		vec3 bark = vec3(0.23, 0.081, 0.027) * (0.38 + grain + fine);
+		vec3 paint = vec3(1.0, 0.68, 0.11) * (0.75 + fine * 0.55);
+		ALBEDO = mix(ALBEDO, mix(bark, paint, max(rail_mark, signpaint)), lip);
+		vec2 q = abs(cm - vec2(0.0, 9.5)) - vec2(3.2, 5.5);
+		float coast = length(max(q, vec2(0.0))) - 1.0 + (fine - 0.5) * 0.34;
+		float wet = 1.0 - smoothstep(-0.06, 0.06, coast);
+		float ring = smoothstep(0.75, 1.0, sin(length(cm - vec2(-1.0, 10.5)) * 6.0 - TIME * 4.0 + big.r));
+		vec3 pool = mix(vec3(0.016, 0.17, 0.24), vec3(0.15, 0.62, 0.67), big.g + ring * 0.22);
+		if (kick.z > 1.5) {
+			pool = vec3(0.77, 0.19, 0.012) * (0.3 + big.g + fine * 0.7);
+		}
+		ALBEDO = mix(ALBEDO, pool + vec3(0.38) * smoothstep(-0.3, 0.0, coast), wet);
+		NORMAL_MAP = mix(n, vec3(0.5 + (big - vec2(0.5)) * 0.16, 1.0), wet);
+		ROUGHNESS = mix(ROUGHNESS, 0.16, wet);
+		SPECULAR = mix(SPECULAR, 0.7, wet);
+	}
 }

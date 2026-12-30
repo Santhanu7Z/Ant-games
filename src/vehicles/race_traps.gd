@@ -115,6 +115,8 @@ func _advance(h: Dictionary, dt: float, sim) -> bool:
 		var b = sim.bodies[i]
 		if i == h.owner or b.down() or b.finished_at >= 0 or b.grace > 0 or h.hit & (1 << i):
 			continue
+		if h.kind in [GUM, BURR] and b.height > Course.height(b.distance, b.lane) + 1.0:
+			continue
 		var along := absf(Course.separation(b.distance, h.distance))
 		var side := float(b.lane) - float(h.lane)
 		var radius: float = [0,0.7,0.58,0.35,1.25,0,2.0][h.kind]
