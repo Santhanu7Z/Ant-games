@@ -80,12 +80,14 @@ func frame(shot: Dictionary, stage, t: float, clock: float, dt: float, snap: boo
 	for hit in stage.shakes:
 		if t >= hit[0]:
 			shudder += hit[1] * exp(-(t - hit[0]) / hit[2])
-	var hand: float = shot.get("handheld", 0.25) * calm
+	# Retain the impact beats but limit high frequency kicks and horizon roll.
+	shudder = 0.56 * minf(shudder, 1.25)
+	var hand: float = shot.get("handheld", 0.25) * calm * 0.52
 	var lens := camera.fov / 50.0
 	var c := clock * 100.0
 	camera.rotate_object_local(Vector3.RIGHT, deg_to_rad(_sway.get_noise_2d(c * 0.02, 0.0) * hand * 2.6 * lens + _sway.get_noise_2d(c * 0.22, 9.0) * shudder * 3.0))
 	camera.rotate_object_local(Vector3.UP, deg_to_rad(_sway.get_noise_2d(c * 0.017, 40.0) * hand * 2.6 * lens + _sway.get_noise_2d(c * 0.2, 60.0) * shudder * 3.0))
-	camera.rotate_object_local(Vector3.BACK, deg_to_rad(_sway.get_noise_2d(c * 0.013, 80.0) * hand * 1.6 + _sway.get_noise_2d(c * 0.18, 99.0) * shudder * 2.5) + float(shot.get("roll", 0.0)))
+	camera.rotate_object_local(Vector3.BACK, deg_to_rad(_sway.get_noise_2d(c * 0.013, 80.0) * hand * 0.75 + _sway.get_noise_2d(c * 0.18, 99.0) * shudder * 2.5) + 0.65 * float(shot.get("roll", 0.0)))
 	camera.translate_object_local(Vector3(_sway.get_noise_2d(c * 0.25, 120.0), _sway.get_noise_2d(c * 0.24, 140.0), 0.0) * shudder * 0.12)
 	# Shake can translate the eye downhill after the path was sampled.
 	var actual := camera.global_position
