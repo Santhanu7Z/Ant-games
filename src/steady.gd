@@ -2,7 +2,7 @@ extends Node
 ## Keeps the picture moving when the quality setting is Auto or Low. It watches how long the graphics
 ## card takes over a frame and draws at fewer pixels while that is too long, sharpening the
 ## result, then goes back up as soon as there is room. Medium and High are left alone:
-## there the player has chosen a look, and gets exactly that. Low is chosen for speed.
+## there the player has chosen a look, and gets exactly that, except High on shared graphics. Low is chosen for speed.
 const Settings = preload("res://src/ui/settings.gd")
 const Report = preload("res://src/report.gd")
 const WANTED := 14.5        # milliseconds of drawing a frame, a little inside 60 a second
@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 		set_scale(next)
 
 static func watches(quality: int) -> bool:
-	return quality in [Settings.AUTO, 0]
+	return quality in [Settings.AUTO, 0] or (quality == 2 and Settings.shared())
 
 func set_scale(value: float) -> void:
 	var view := get_viewport()

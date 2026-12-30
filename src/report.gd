@@ -34,6 +34,12 @@ static func ended_in(step: String) -> bool:
 static func failed() -> bool:
 	return _before != "" and not ended_in(DONE)
 
+const HIGH := "picture High"
+
+## Did the last start fail on High?
+static func last_high() -> bool:
+	return last() != "" and _read(path() if FileAccess.file_exists(path()) else "user://" + FILE).contains(HIGH)
+
 ## The driver of the last start, if that start failed.
 static func last() -> String:
 	var text := _read(path()) if FileAccess.file_exists(path()) else _read("user://" + FILE)

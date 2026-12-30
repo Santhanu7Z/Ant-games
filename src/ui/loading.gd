@@ -58,7 +58,13 @@ func _notification(what: int) -> void:
 func go(scene: String) -> void:
 	var tree := get_tree()
 	Breath.start()
+	var settings := Settings.new()
+	settings.load_settings()
+	if settings.values.quality == 2 and Settings.shared() and Report.last_high():
+		settings.values.quality = Settings.AUTO
+		settings.save_settings()
 	Report.start()
+	Report.note("picture " + Settings.quality_name(settings.values.quality))
 	# Shared graphics, or a start that failed: prepare only the first picture, step by step,
 	# which asks for much less at once.
 	careful = Settings.resolved(Settings.AUTO) != 2 or Report.failed()

@@ -3,6 +3,7 @@ extends RefCounted
 ## game opens itself again with the other one. The owner's laptop closed four versions through
 ## its old AMD Vulkan driver and opened through DirectX 12.
 const Report = preload("res://src/report.gd")
+const Settings = preload("res://src/ui/settings.gd")
 const CHOICE := "user://graphics.txt"      # what to start with, and whether it has worked
 const WORKS := " works"
 const LIBRARY := "dxil.dll"                # DirectX 12 needs it beside the game
@@ -16,7 +17,9 @@ static func hand_over() -> bool:
 		return false
 	var saved := FileAccess.get_file_as_string(CHOICE).strip_edges() if FileAccess.file_exists(CHOICE) else ""
 	var now := name_of(RenderingServer.get_video_adapter_api_version())
-	var next := choose(saved, now, Report.last(), RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU,
+	# High on shared graphics is lowered first (src/ui/loading.gd); the driver may be fine.
+	var last := "" if Report.last_high() and Settings.shared() else Report.last()
+	var next := choose(saved, now, last, Settings.shared(),
 		RenderingServer.get_video_adapter_vendor(), RenderingServer.get_video_adapter_api_version())
 	if next != saved:
 		_save(next)

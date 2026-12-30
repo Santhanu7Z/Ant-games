@@ -38,6 +38,9 @@ func run(t, tree: SceneTree) -> void:
 	t.check(Report.failed(), "and the next one is careful")
 	t.check(RenderingServer.render_loop_enabled, "drawing is on again after loading")
 	t.check(Report.last() == "vulkan" or Report.last() == "d3d12", "the driver of a failed start is known")
+	t.check(not Report.last_high(), "and that it was not on High")
+	Report.note(Report.HIGH)
+	t.check(Report.last_high(), "a start that failed on High is known")
 	_drivers(t)
 	DirAccess.remove_absolute(Report.path())
 	Report.folder = ""

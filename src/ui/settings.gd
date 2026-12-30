@@ -13,6 +13,11 @@ var _mouse_base: float = 0.0
 var values: Dictionary = DEFAULTS.duplicate()
 signal changed
 
+## Graphics that share the computer's memory. High there is the same garden and light, at the screen's
+## own size: four times its pixels closed the game on the owner's laptop.
+static func shared() -> bool:
+	return RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+
 static func resolved(quality: int) -> int:
 	if quality != AUTO:
 		return quality
@@ -33,12 +38,15 @@ func load_settings(path: String = PATH) -> void:
 		# Before Auto existed, High was written for everybody, chosen or not.
 		if values.quality == 2 and not data.has("auto"):
 			values.quality = AUTO
+		# High from before it was made to fit shared graphics: such a game may not have opened again.
+		if values.quality == 2 and not data.has("fits") and shared():
+			values.quality = AUTO
 		values.subtitles = bool(data.get("subtitles", true))
 
 func save_settings(path: String = PATH) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify(values.merged({"auto": true})))
+		file.store_string(JSON.stringify(values.merged({"auto": true, "fits": true})))
 
 func put(name: String, value: Variant) -> void:
 	values[name] = value
