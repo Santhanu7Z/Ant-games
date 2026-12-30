@@ -3,7 +3,10 @@
 ## Astra · astra/race-track-fun · based on 05e0fd8
 
 - [Spring bark grand prix](../../RACE_TRACK_FUN.md) adds four split-lane water and resin jumps, a narrow inside bark cut, draft passes, rival route choices, a moving chase lens and pooled landing feedback. All terrain uses the existing road chunks. No new assets or changes to ambush timing.
-- Guided starter won in 178.01 s with four clean landings and no falls. Throttle alone placed fifth. Godot 4.3 racing passed 46 checks. Scale passed all 301 models with zero unlisted. Full suite and Forward+ Q2 comparison in progress.
+- Guided starter won in 178.01 s with four clean landings and no falls. Throttle alone placed fifth. Godot 4.3 racing passed 46 checks. Scale passed all 301 models with zero unlisted. Full Godot 4.3 suite passed 1,012 checks across 19 suites with zero failures and zero script errors. Headless output included 4,263 dummy null-mesh diagnostics and one previously observed off-tree transform error.
+- Forward+ Q2 on llvmpipe at 960 × 540. Matched grid before and after 1,701 → 1,701 draws. Paused ramp at 205 cm with shared material vs striped material 1,442 → 1,442 (+0). Counts exclude any guarantee about transient particle bursts or GPU frame time.
+- Staged approaches using race_shots and live simulation. At 218 and 1,085 cm Pip was airborne over water and resin. At 1,645 cm the bark line was visible beside two rivals. No obvious road clipping in the chosen frames. Water glare and a foreground sail in the resin angle limit visibility. The 50 cm side angle was obstructed by a bottle cap. No hardware motion review.
+- The claim tool wrote c2773a6 on integration before its push target was discovered. Leave that claim to go stale under the no-push instruction. All game work is on the feature branch.
 
 ## Astra · race forage · astra/race-sabotages from 7b7afd5
 
