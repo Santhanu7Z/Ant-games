@@ -122,10 +122,10 @@ func _save_row(parent: Node, text: String, held: int) -> Button:
 	Look.put(title, 28, 16, 170, 30)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.text = text
-	for i in 9:
+	for i in 10:
 		# A felt clover for a plot held; its stitched outline for one lost.
 		var clover := Look.picture(row, "plot_felt" if i < held else "plot_gone", 27.0)
-		clover.position = Vector2(WIDTH - 20.0 - (9 - i) * 25.0, 18)
+		clover.position = Vector2(WIDTH - 20.0 - (10 - i) * 25.0, 18)
 	row.tooltip_text = ""
 	return row
 
@@ -133,7 +133,7 @@ func _close_saves() -> void:
 	save_column.queue_free()
 	save_column = null
 	main_column.show()
-	load_button.grab_focus()
+	new_button.grab_focus()
 
 func _show_settings() -> void:
 	main_column.hide()
@@ -230,6 +230,17 @@ func _new_game() -> void:
 		new_button.queue_redraw()
 		warning.show()
 		return
+	_unconfirm()
+	main_column.hide()
+	save_column = _column("sign_title")
+	for level in World.Games.LEVELS.size():
+		var choice := button(save_column, "Difficulty   ·   " + World.Games.LEVELS[level], _choose.bind(level), 60.0, WIDTH)
+		if level == 1:
+			choice.grab_focus()
+	button(save_column, "Back", _close_saves, 56.0, 220.0, "back_strip")
+
+func _choose(level: int) -> void:
+	World.initial_difficulty = level
 	enter("new")
 
 func _unconfirm() -> void:

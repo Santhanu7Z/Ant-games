@@ -25,7 +25,7 @@ func open(place: int, seconds: float, best: bool, land: int, change: int, coloni
 	var time := Look.label(body, Look.sans(), 23, Look.INK_DIM)
 	time.text = Look.clock(seconds) + (", your best yet" if best else "")
 	time.position = Vector2(53, 98)
-	for i in range(9):
+	for i in range(10):
 		var leaf := Look.picture(body, "plot", 50)
 		leaf.position = Vector2(46 + i * 46, 134)
 		var held := i < land
@@ -37,7 +37,7 @@ func open(place: int, seconds: float, best: bool, land: int, change: int, coloni
 			tween.tween_property(leaf, "modulate", Color.WHITE if change > 0 else Color(0.62, 0.2, 0.1, 0.35), 0.5).set_delay(0.5)
 			tween.tween_property(leaf, "scale", Vector2.ONE, 0.5).from(Vector2.ONE * (1.5 if change > 0 else 1.0)).set_delay(0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var ground := Look.label(body, Look.sans(), 20, Look.INK)
-	ground.text = "We hold %d of the nine plots.%s" % [land, " Our tree stands on it." if land == 1 else ""]
+	ground.text = "We hold %d of the ten plots.%s" % [land, " Our tree stands on it." if land == 1 else ""]
 	ground.position = Vector2(53, 186)
 	for i in range(Colonies.RIVALS.size()):
 		var id: String = Colonies.RIVALS[i]
@@ -65,13 +65,13 @@ func close_act(land: int) -> void:
 	var title := Look.label(body, Look.serif(800), 50, Look.INK)
 	title.text = "The end of Act I"
 	title.position = Vector2(50, 38)
-	for i in range(9):
+	for i in range(10):
 		var leaf := Look.picture(body, "plot", 50)
 		leaf.position = Vector2(46 + i * 46, 116)
 		leaf.modulate = Color.WHITE if i < land else Color(0.3, 0.2, 0.1, 0.2)
 	var words := Look.label(body, Look.sans(), 23, Look.INK)
 	Look.put(words, 53, 186, 514, 160)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.text = "Pip has beaten Ember, and the leafcutters hold three plots again. The next races will be in boats, on the pond.\n\nThat part of the story isn't built yet. Until then you can explore the garden, change your cart and race for fun."
+	words.text = "Pip has beaten Ember, and the leafcutters now hold three plots. The next races will be in boats, on the pond.\n\nPress B to compete for land or invite a friend. Glide from the Great Oak at six plots and box at eight."
 	Look.key_row(body, [["E", "Carry on"]], 446, 364)
 	Look.enter(self)

@@ -7,7 +7,7 @@
 - Godot 4.3 at 60 Hz, mission suite 98 checks, 0 failures, no script errors. The default play_mission.gd run exited 0 after 555 simulated seconds with no stalls or script errors. It reached Game Over after two fifth places. The driver accepts either ending. Only the suite verified the winning homecoming and closing card. Both runs logged dummy renderer mesh_get_surface_count errors.
 Act I plays start to finish as in `docs/STORY.md`: find parts, build, lose the first race, rebuild in the evening, beat Ember, closing scene and card. Dialogue follows the clarity-first rules in `docs/LORE.md` (DIRECTION 31).
 
-- **Land:** `src/rules.gd`. First race 3 to 1, a win after that back to 3 (`carts_won`), then races move nothing. Losing at 1 ends the game. Saves are version 3; `progress.gd` brings older ones in.
+- **Land (owner update)** Great Oak and settlement start at 2 of 10. The opening loss costs the settlement, then two wins reach boats. Current holdings select carts, boats (3), gliding (6), boxing (8) and story (10). Peak unlocks, individual bonds and Easy/Normal/Hard persist in v3. Normal retains base creature and rival values. Integration lead to carry these decisions into shared story notes.
 - **First race:** `src/vehicles/race_ambush.gd`. Ember always wins. She and Onyx are pushed up behind the leader in the second half; if Pip leads in the last 45 cm the pigeon takes Onyx and everyone but Ember stops. Nobody may cross before her.
 - **Act flags:** `rebuild` (due, done), `evening_told`, `carts_won`, `act_one_told`, `onyx_dead`. Scenes at the bench are in `scenes_home.gd`; `evening.gd` borrows the yard's sun and sky and restores them.
 - **After Onyx dies** Burl stands in his place at the grid and the west patrol is gone.

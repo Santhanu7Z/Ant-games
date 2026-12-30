@@ -77,15 +77,15 @@ func _saves(t) -> void:
 	campaign.mission = {"started": true, "built": true, "inventory": {"Twig": 1}, "cargo": [], "design": {}}
 	t.check(campaign.save_campaign(path), "version 3 writes")
 	var again = Campaign.new()
-	t.check(again.load_campaign(path) and again.land == 3 and again.wins == 1 and again.xp == 45, "version 3 keeps results")
-	t.check(again.flags.rue == "home" and again.journal.size() == 1 and again.colonies.relation("fire", "weaver") == -14 and again.mission.started, "version 3 keeps choices, journal, relations and mission")
+	t.check(again.load_campaign(path) and again.land == 2 and again.wins == 1 and again.xp == 45, "version 3 keeps results")
+	t.check(again.flags.rue == "home" and again.journal.size() == 3 and again.journal.back().text == "A note." and again.colonies.relation("fire", "weaver") == -14 and again.mission.started, "version 3 keeps choices, journal, relations and mission")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string('{"version":1,"land":5,"races":4,"wins":3,"xp":115}')
 	file.close()
 	var old = Campaign.new()
 	t.check(old.load_campaign(path) and old.land == 3 and old.races == 4 and old.wins == 3 and old.xp == 115 and old.flags.carts_won and old.flags.act_one_told, "version 1 still loads, past Act I")
 	t.check(old.flags.get("first_race", false) and old.colonies.relation("fire", "trapjaw") == -70, "version 1 gains the new fields")
-	for entry in [['{"version":2,"land":2,"races":1,"wins":0,"flags":{"first_race":true,"confronted":true}}', 1, false], ['{"version":2,"land":4,"races":1,"wins":1}', 3, true], ['{"version":2,"land":3,"races":0}', 3, false], ['{"version":3,"land":1,"races":1}', 1, false]]:
+	for entry in [['{"version":2,"land":2,"races":1,"wins":0,"flags":{"first_race":true,"confronted":true}}', 1, false], ['{"version":2,"land":4,"races":1,"wins":1}', 3, true], ['{"version":2,"land":3,"races":0}', 2, false], ['{"version":3,"land":1,"races":1}', 1, false]]:
 		file = FileAccess.open(path, FileAccess.WRITE)
 		file.store_string(entry[0])
 		file.close()
@@ -135,7 +135,7 @@ func _save_safety(t) -> void:
 	file.store_string(JSON.stringify({"version": 3, "extra": 1, "flags": {"remarks": 7}, "colonies": {"holdings": {"fire": []}}, "journal": [null, {"text": "OK", "race": {}}],
 		"mission": {"inventory": {"button": 2, "removed": 1}, "cargo": ["button", "removed", null], "parked": [[], 0], "design": {"base": "twig_frame", "lashing": "thread", "parts": [{"id": "gone", "mount": "tail"}]}}}))
 	file.close()
-	t.check(loaded.load_campaign(path) and loaded.land == 3 and loaded.xp == 0 and loaded.journal[0].race == 0 and not loaded.flags.has("remarks"), "missing fields default and malformed optional data is isolated")
+	t.check(loaded.load_campaign(path) and loaded.land == 2 and loaded.xp == 0 and loaded.journal[0].race == 0 and not loaded.flags.has("remarks"), "missing fields default and malformed optional data is isolated")
 	var state := Quest.modernise(loaded.mission)
 	t.check(state.inventory == {"button": 2} and state.cargo == ["button"] and state.design.is_empty() and state.parked.is_empty(), "retired parts and unsafe designs drop without losing good inventory")
 	for version in [1, 2]:
@@ -177,6 +177,10 @@ func _homecoming(t, tree) -> void:
 	world.menus.on_key(KEY_E)
 	t.check(campaign.land == 1 and not campaign.flags.has("stake") and not campaign.flags.has("captives_home"), "the first loss clears the wager and frees nobody")
 	campaign.flags.rebuild = "done"
+	world.end_race(1, 44.1)
+	_through(world)
+	t.check(campaign.land == 2 and not campaign.flags.has("captives_home"), "first win restores the settlement")
+	world.menus.on_key(KEY_E)
 	world.end_race(1, 43.1)
 	_through(world)
 	var saved := Campaign.new()

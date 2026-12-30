@@ -49,6 +49,8 @@ const Dust = preload("res://src/vehicles/race_dust.gd")
 const Creature = preload("res://src/combat/creature_model.gd")
 ## Set by the main menu before the world loads: "new", "load", or "" when the
 ## world scene is run directly.
+const Games = preload("res://src/mission/games.gd")
+static var initial_difficulty := 1
 static var boot: String = ""
 ## The save Load Game chose. Play from it writes to the usual save.
 static var load_path: String = ""
@@ -99,7 +101,9 @@ var _border: float = 0.0
 func _ready() -> void:
 	test_mode = "--ant-game-test" in OS.get_cmdline_user_args()
 	if not test_mode:
-		if boot != "new":
+		if boot == "new":
+			campaign.difficulty = initial_difficulty
+		else:
 			campaign.load_campaign(load_path if boot == "load" and load_path != "" else Campaign.SAVE_PATH)
 		settings.load_settings()
 	yard = Yard.new()
@@ -150,6 +154,7 @@ func _ready() -> void:
 	if Breath.due():
 		await Breath.next(self)
 	encounters.setup(pip, ground, story.dialogue.holds)
+	Games.tune(self)
 	Breath.reach(0.62)
 	if Breath.due():
 		await Breath.next(self)
@@ -236,6 +241,10 @@ func _connect_parts() -> void:
 	hud.dialogue.chosen.connect(story.dialogue.choose)
 	hud.pause.settings = settings
 	hud.pause.show_quality = "quality" in yard
+	hud.pause.campaign = campaign
+	hud.pause.difficulty_changed.connect(func():
+		Games.tune(self)
+		_save())
 	hud.pause.build()
 	hud.pause.resumed.connect(menus.set_paused.bind(false))
 	hud.pause.journal_wanted.connect(menus.open_journal)
@@ -437,6 +446,7 @@ func enter_conversation(other: Node3D) -> void:
 		face_pip(other.global_position)
 
 func leave_conversation(scene: String) -> void:
+	campaign.award("knot" if scene == "match" else scene, 3)
 	encounters.refresh()
 	_save()
 	if state != "explore":

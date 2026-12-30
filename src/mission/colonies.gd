@@ -106,7 +106,7 @@ func after_race(order: Array, change: int = 0) -> String:
 	if change > 0:
 		# What we get back is what the fire ants took.
 		holdings.fire = maxi(1, int(holdings.fire) - change)
-		return "The fire ants have moved off our land. We've got three plots again."
+		return "The fire ants have moved off our land. We've gained a plot."
 	if change < 0 and winner in RIVALS:
 		holdings[winner] = int(holdings[winner]) - change
 		return "The %s have moved on to the land we lost." % str(INFO[winner].name).to_lower()

@@ -8,7 +8,7 @@ const SCENES := {
 		{"who": "juniper", "say": "Dad's gone to bed. He left some food for you, and he said you shouldn't blame yourself.", "mood": "neutral"},
 		{"who": "pip", "say": "He's always been kind to me. He took me in when my dad died, and he didn't have to."},
 		{"who": "juniper", "say": "Of course he did. You're part of our family.", "mood": "happy"},
-		{"who": "pip", "say": "I lost two of our three plots today, Juniper. If I lose the next race, we lose the tree.", "mood": "sad"},
+		{"who": "pip", "say": "I lost the settlement today, Juniper. If I lose the next race, we lose the tree.", "mood": "sad"},
 		{"if": ["onyx_dead"], "who": "juniper", "say": "You were winning until that pigeon blew you off the track. You can beat Ember. You nearly did it today."},
 		{"if": ["!onyx_dead"], "who": "juniper", "say": "You drove well. The cart was too slow, and that's something we can fix. You can beat Ember."},
 		{"id": "menu", "who": "pip", "ask": [
@@ -43,7 +43,7 @@ const SCENES := {
 		{"id": "bed", "who": "juniper", "say": "Get some sleep, Pip. You have to win our land back in the morning.", "mood": "happy", "to": "end"},
 	],
 	"act_one": [
-		{"who": "moss", "say": "You did it, Pip! You beat Ember, and we've got all three of our plots back!", "act": "cheer", "mood": "happy"},
+		{"who": "moss", "say": "You did it, Pip! You beat Ember, and we hold three plots now!", "act": "cheer", "mood": "happy"},
 		{"who": "juniper", "say": "The seven workers are home too. Their families are up in the tree with them now.", "mood": "happy"},
 		{"who": "dock", "say": "Pip, I owe you an apology. I said you were a coward because you wouldn't fight.", "mood": "sad"},
 		{"who": "dock", "say": "I was wrong. You saved our home, and nobody had to die for it.", "mood": "happy"},

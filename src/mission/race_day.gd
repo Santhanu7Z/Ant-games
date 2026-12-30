@@ -40,6 +40,7 @@ func start() -> bool:
 	world.campaign.flags.erase("pigeon_now")
 	world.race.absent = ["onyx"] if world.story.flag("onyx_dead") else []
 	world.race.start(world.quest.design)
+	world.Games.tune(world)
 	world.hud.race.start()
 	world._refresh_hud()
 	world._capture_mouse(true)
@@ -55,7 +56,11 @@ func finish(place: int, seconds: float) -> void:
 		world.campaign.colonies.fall("Onyx")
 		world.campaign.note("I was winning the race when a pigeon landed on the track. Its wings blew me off the course, and it ate Onyx, the carpenter driver. He's dead.", "world")
 	var land_before: int = world.campaign.land
+	if world.campaign.races == 0:
+		place = maxi(2, place)
 	world.campaign.apply_result(place)
+	world.campaign.flags.two_held = world.campaign.land == 2
+	world.campaign.flags.oak_only = world.campaign.land == 1
 	world._share_experience()
 	last_place = place
 	last_time = seconds

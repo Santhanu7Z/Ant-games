@@ -12,6 +12,8 @@ signal resumed
 signal journal_wanted
 signal quit_wanted
 
+signal difficulty_changed
+var campaign
 var settings
 var show_quality: bool = false
 ## On the main menu there is no game to carry on, only the settings and the way back.
@@ -60,18 +62,20 @@ func build() -> void:
 		paper.size = paper.custom_minimum_size
 		paper.position.y = (720.0 - paper.size.y) * 0.5
 	var y := 104.0
-	for row in [["Continue", ""], ["Journal", ""], ["", ""], ["Volume", "Master"], ["Music", "Music"], ["Garden", "Ambience"], ["Effects", "SFX"], ["Voices", "Voice"],
+	for row in [["Continue", ""], ["Journal", ""], ["", ""], ["Difficulty", "difficulty"], ["Volume", "Master"], ["Music", "Music"], ["Garden", "Ambience"], ["Effects", "SFX"], ["Voices", "Voice"],
 			["Mouse speed", "sensitivity"], ["Picture quality", "quality"], ["Story subtitles", "subtitles"], ["", ""], ["Save and quit", ""]]:
 		if on_menu:
 			if row[0] in ["Continue", "Journal"]:
 				continue
 			if row[0] == "Save and quit":
 				row = ["Back", ""]
+		if row[1] == "difficulty" and campaign == null:
+			continue
 		if row[0] == "":
 			y += 14.0
 		elif row[1] != "quality" or show_quality:
 			_item(row[0], row[1], y)
-			y += 41.0 if show_quality else 45.0
+			y += (41.0 if show_quality else 45.0) - (3 if campaign != null else 0)
 	var side := Look.label(paper, Look.serif(), 24, Look.INK)
 	side.text = "Controls"
 	side.position = Vector2(536, 45)
@@ -149,6 +153,8 @@ func _share(setting: String) -> float:
 func _activate(index: int) -> void:
 	Audio.sfx(&"ui_accept")
 	match items[index].setting:
+		"difficulty":
+			_level(1)
 		"subtitles":
 			settings.put("subtitles", not settings.values.subtitles)
 		"quality":
@@ -178,6 +184,8 @@ func _refresh() -> void:
 			item.name_label.add_theme_color_override("font_color", Look.INK if i == selected else Look.CREAM)
 		if item.has("knob"):
 			item.knob.position = Vector2(189 + 178.0 * _share(item.setting), 3)
+		elif item.setting == "difficulty":
+			item.value.text = campaign.Games.LEVELS[campaign.difficulty]
 		elif item.setting == "subtitles":
 			item.value.text = "Shown" if settings.values.subtitles else "Hidden"
 		elif item.setting == "quality":
@@ -193,6 +201,8 @@ func handle_key(key: int) -> bool:
 		var item: Dictionary = items[selected]
 		if item.has("knob"):
 			_set_share(item.setting, clampf(_share(item.setting) + 0.1 * way, 0.0, 1.0))
+		elif item.setting == "difficulty":
+			_level(way)
 		elif item.setting == "quality":
 			settings.put("quality", clampi(int(settings.values.quality) + way, Settings.AUTO, 2))
 		elif item.setting == "subtitles":
@@ -209,3 +219,8 @@ func handle_key(key: int) -> bool:
 	Audio.sfx(&"ui_move")
 	_refresh()
 	return true
+
+func _level(way: int) -> void:
+	campaign.difficulty = posmod(campaign.difficulty + way, campaign.Games.LEVELS.size())
+	difficulty_changed.emit()
+	_refresh()
