@@ -83,3 +83,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 14:26 **claude** took lead
 - 2026-12-30 14:32 **claude** released lead: Version 11: DirectX 12 automatically on old AMD Vulkan drivers, first picture in steps. Next: read the owner's report.
 - 2026-12-30 15:37 **claude** took lead
+- 2026-12-30 16:08 **claude** released lead: Version 11 sent: saves on DirectX 12 and High on shared graphics. Next: the owner's report.
