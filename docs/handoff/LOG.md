@@ -85,3 +85,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 15:37 **claude** took lead
 - 2026-12-30 16:08 **claude** released lead: Version 11 sent: saves on DirectX 12 and High on shared graphics. Next: the owner's report.
 - 2026-12-30 16:36 **claude** took lead
+- 2026-12-30 16:55 **claude** released lead: Version 12 sent: engine crash on DirectX 12 patched. Next: the ! lines of the owner's report.
