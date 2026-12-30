@@ -17,6 +17,7 @@ const Pigeon = preload("res://src/vehicles/race_pigeon.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Build = preload("res://src/build_design.gd")
 const Audio = preload("res://src/audio/audio.gd")
+const Breath = preload("res://src/breath.gd")
 const LAPS: int = Sim.LAPS
 const LENGTH: float = Course.LENGTH
 const RACER_ROLES = ["pip", "onyx", "ember", "mint", "vale"]
@@ -63,12 +64,14 @@ static func tangent(distance: float) -> Vector3:
 	return Course.tangent(distance)
 
 func _ready() -> void:
+	Breath.begin()
 	_track = Track.new()
-	add_child(_track)
+	await Breath.add(self, _track)
 	_dust = Dust.new()
 	add_child(_dust)
 	_litter = Litter.new()
 	add_child(_litter)
+	Breath.end()
 
 func start(design: Dictionary) -> void:
 	if active:

@@ -4,6 +4,7 @@ extends Node3D
 const Kit = preload("res://src/environment/kit.gd")
 const Layout = preload("res://src/environment/layout.gd")
 const Settings = preload("res://src/ui/settings.gd")
+const Breath = preload("res://src/breath.gd")
 const PARTS = ["atmosphere", "ground", "planting", "settlement", "pond", "landmarks", "boundary", "great_tree", "colonies", "signs"]
 ## 0 low, 1 medium, 2 high. Set before adding to the tree; -1 chooses from the graphics card.
 @export_range(-1, 2) var quality: int = -1
@@ -14,6 +15,7 @@ var parts: Dictionary = {}
 var surface_fx := preload("res://src/environment/surface_fx.gd").new()
 
 func _ready() -> void:
+	Breath.begin()
 	name = "Yard"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--yard-quality="):
@@ -30,8 +32,12 @@ func _ready() -> void:
 		var node = load(path).new()
 		node.kit = kit
 		parts[part] = node
-		add_child(node)
+		await Breath.add(self, node)
+		Breath.reach(0.12 + 0.36 * parts.size() / PARTS.size())
+		if Breath.due():
+			await Breath.next(self)
 	add_child(surface_fx)
+	Breath.end()
 
 func ground_height(x: float, z: float) -> float:
 	## Visible and walkable height of the terrain. Settlement trails and clearings are at 0.

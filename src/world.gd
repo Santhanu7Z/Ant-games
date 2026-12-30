@@ -40,6 +40,8 @@ const MENU := "res://menu.tscn"
 const Evening = preload("res://src/mission/evening.gd")
 const Saves = preload("res://src/saves.gd")
 const GameOver = preload("res://src/ui/game_over.gd")
+const Breath = preload("res://src/breath.gd")
+const Rehearsal = preload("res://src/rehearsal.gd")
 const WarmUp = preload("res://src/warm_up.gd")
 const Effects = preload("res://src/combat/effects.gd")
 const Dust = preload("res://src/vehicles/race_dust.gd")
@@ -65,6 +67,8 @@ var settings := Settings.new()
 var campaign = Campaign.new()
 var state: String = "intro"
 var test_mode: bool = false
+## All built; behind a loading screen, open() is then waited for.
+var prepared: bool = false
 var last_legal_position: Vector3 = HOME
 
 var workshop := Workshop.new()
@@ -100,11 +104,9 @@ func _ready() -> void:
 	yard = Yard.new()
 	if "quality" in yard and not test_mode:
 		yard.quality = settings.resolved(settings.values.quality)
-	add_child(yard)
-	if not test_mode:
-		var steady := preload("res://src/steady.gd").new()
-		steady.settings = settings
-		add_child(steady)
+	await Breath.add(self, yard)
+	if Breath.due():
+		await Breath.next(self)
 	pip = Player.new()
 	pip.can_move = false
 	add_child(pip)
@@ -121,14 +123,19 @@ func _ready() -> void:
 	props = Props.new()
 	add_child(props)
 	props.setup(ground, yard.get("workshop") != true)
+	if Breath.due():
+		await Breath.next(self)
 	race = Race.new()
-	add_child(race)
+	await Breath.add(self, race)
+	Breath.reach(0.56)
 	race.finished.connect(end_race)
 	scent = ScentTrail.new()
 	add_child(scent)
 	cinematic = Cinematic.new()
 	add_child(cinematic)
 	cinematic.completed.connect(_start_explore)
+	if Breath.due():
+		await Breath.next(self)
 	story = Story.new()
 	add_child(story)
 	encounters = Encounters.new()
@@ -139,7 +146,12 @@ func _ready() -> void:
 	for part in [workshop, race_day, guide, mishaps, menus, gamepad, evening]:
 		add_child(part)
 		part.setup(self)
+	if Breath.due():
+		await Breath.next(self)
 	encounters.setup(pip, ground, story.dialogue.holds)
+	Breath.reach(0.62)
+	if Breath.due():
+		await Breath.next(self)
 	_connect_parts()
 	if not test_mode:
 		WarmUp.show(self, _warm_up)
@@ -149,13 +161,38 @@ func _ready() -> void:
 			_hitch()
 		else:
 			_park()
-	if test_mode or boot == "load" or "--skip-intro" in OS.get_cmdline_user_args():
-		_start_explore()
-	else:
+	var film: bool = not (test_mode or boot == "load" or "--skip-intro" in OS.get_cmdline_user_args())
+	if film:
 		_set_hud_visible(false)
 		encounters.show_all(false)
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	if Breath.on:
+		await _prepare(film)
+	elif film:
 		cinematic.begin()
+	if not test_mode:
+		var steady := preload("res://src/steady.gd").new()
+		steady.settings = settings
+		add_child(steady)
+	prepared = true
+	if not film and not Breath.on:
+		_start_explore()
+
+## Behind the loading screen: everything built, and drawn once. open() then starts the game.
+func _prepare(film: bool) -> void:
+	var rehearsal := Rehearsal.new(self)
+	rehearsal.open()
+	await rehearsal.play(0.62, 0.80)
+	if film:
+		await cinematic.begin()
+		await rehearsal.film(cinematic, 0.86, 1.0)
+	rehearsal.close()
+
+func open() -> void:
+	if cinematic.running:
+		cinematic.roll()
+	else:
+		_start_explore()
 
 ## Fight and race effects, and the creatures, before they are first needed.
 func _warm_up(stage: Node3D) -> void:

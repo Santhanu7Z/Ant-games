@@ -62,7 +62,7 @@ func _shape(t) -> void:
 	t.check(Course.HALF_WIDTH * 2.0 >= 5.0 * 3.3, "five carts fit side by side")
 
 	var track := Track.new()
-	var arrays: Array = track._chunk(0.0, 60.0).surface_get_arrays(0)
+	var arrays: Array = track._chunk(0.0, 60.0)
 	var middle: int = (Track.LANES + 3) * 10 + Track.LANES / 2 + 1
 	t.check(arrays[Mesh.ARRAY_NORMAL][middle].y > 0.9, "the road faces up, so it is drawn from above")
 	track.free()

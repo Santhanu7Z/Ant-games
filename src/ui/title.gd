@@ -8,6 +8,7 @@ const Audio = preload("res://src/audio/audio.gd")
 const GAME := "res://world.tscn"
 const PauseMenu = preload("res://src/ui/pause_menu.gd")
 const Settings = preload("res://src/ui/settings.gd")
+const Loading = preload("res://src/ui/loading.gd")
 const WIDTH := 440.0
 const LEFT := 0.065
 const WARNING := "Your saved colony and its race saves will be lost."
@@ -242,4 +243,7 @@ func _unconfirm() -> void:
 
 func enter(mode: String) -> void:
 	World.boot = mode
-	get_tree().change_scene_to_file(GAME)
+	if mode == "" or OS.has_feature("movie") or DisplayServer.get_name() == "headless":
+		get_tree().change_scene_to_file(GAME)
+	else:
+		Loading.enter(get_tree(), GAME)

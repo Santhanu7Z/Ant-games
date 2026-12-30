@@ -2,6 +2,7 @@
 extends EditorScenePostImport
 ## Makes heavy models cheaper to draw without changing how they look. Runs when a .glb that
 ## names this file under import_script/path is imported; the .glb itself is untouched.
+## levels.gd then puts closer detail levels on every other model.
 ##
 ## CELLS: one huge piece is cut into blocks "<name>__0", "<name>__1"… in the same space, so a
 ## camera or a lamp draws only the blocks it can see. Place them with kit.place_cells().
@@ -10,6 +11,7 @@ extends EditorScenePostImport
 ## level only where that error is a fraction of a pixel.
 const CELLS := {"great_tree/wood": 80.0}
 const GridLeaves = preload("res://tools/import/grid_leaves.gd")
+const Levels = preload("res://tools/import/levels.gd")
 const OAK := {"rows": 29, "columns": 3, "leaves": 15, "levels": [
 	{"strips": 14, "columns": [0, 1, 2]}, {"strips": 9, "columns": [0, 1, 2]}, {"strips": 6, "columns": [0, 1, 2]},
 	{"strips": 4, "columns": [0, 1, 2]}, {"strips": 3, "columns": [0, 2]}, {"strips": 2, "columns": [0, 2], "rest": 0.6}]}
@@ -27,6 +29,8 @@ func _post_import(scene: Node) -> Object:
 			_cut(scene, node, CELLS[key])
 		elif LEAVES.has(key):
 			node.mesh = GridLeaves.lean(node.mesh, LEAVES[key])
+	# Blocks keep their shared edges locked, and leaves have their own levels already.
+	Levels.apply(scene, get_source_file(), ["wood__", "sprig_"] if file == "great_tree" else ["bush_"] if file == "meadow" else [])
 	return scene
 
 func _cut(scene: Node, node: MeshInstance3D, size: float) -> void:

@@ -12,6 +12,8 @@ const Guard = preload("res://src/cinematic/scene_guard.gd")
 const Terrain = preload("res://src/cinematic/terrain.gd")
 const Audio = preload("res://src/audio/audio.gd")
 
+const Breath = preload("res://src/breath.gd")
+
 signal completed
 
 ## Shot: {id, len, stage, cam, [grade, grade_to, sun, clear, cut, handheld, dof, depth, reveal, handover, indoors]}
@@ -90,13 +92,27 @@ func begin() -> void:
 		stage.enter()
 		stages.append(stage)
 		release_cast()
-	silent = false
+		Breath.reach(0.80 + 0.06 * stages.size() / shots.size())
+		if Breath.due():
+			await Breath.next(self)
+	silent = Breath.on
 	camera.make_current()
 	# Godot 4.3 blurs the whole picture when depth of field meets MSAA.
 	_msaa = get_viewport().msaa_3d
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	overlay.start()
 	_build_gobo()
+	if Breath.on:
+		_evaluate(0.0, true)
+	else:
+		roll()
+
+## From the first moment, with sound. After begin() behind a loading screen, call it when that goes.
+func roll() -> void:
+	seek(0.0)
+	index = -1
+	_line = -1
+	_settle = 3
 	if music != &"":
 		Audio.music(music, 0.0)
 	_evaluate(0.0, true)

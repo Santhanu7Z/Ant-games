@@ -1,5 +1,16 @@
 # Lead
 
+## 30 December · Claude · Freezes at New Game and at the race, and lag on a strong laptop
+**CAUSE** — New Game built the garden in one block (14 to 25 s here, no pictures, so Windows said "Not Responding"), then the driver prepared every shader on the first drawn frame. The race has its own light and haze, and fading rivals are drawn another way: both were first prepared on the grid. Lag: many models had no useful detail levels (`tools/lods`), `lod_bias` overrides went up to 20, and Auto began High at four times the screen's pixels.
+**DONE**
+- `src/ui/loading.gd` loading screen; `src/breath.gd` lets building pause between steps (off in tests, where all is synchronous); `src/rehearsal.gd` draws home, course, rival carts and film shots once, unseen. A new building loop that takes long needs `if Breath.due(): await Breath.next(self)`. New effects or environments that first appear mid-game belong in the rehearsal.
+- `tools/lods/make.sh` measures detail levels for every model; `tools/import/levels.gd` puts them on at import. **Run it after changing any .glb.** `Scatter.FINE` caps the overrides; signs keep 4.0, their rope ties thinned at 2.0.
+- Auto on High starts at screen size and climbs if the card has room (`steady.gd`).
+- True triangles on High, view + shadow, before and after: home 45.5+17.7 M / 19.9+4.6 M; race 20.4+12.2 / 11.4+4.4; film 44.8+15.1 / 19.9+4.0. Measured on a software renderer; frame rate on a real card is not measured. Stills of 4 garden views and 6 film shots compared by eye, not scored by the judge.
+- Building the road on worker threads gave it random holes: do not.
+
+**NEXT STEP** — The owner's and their friend's frame rate and loading time with laptop version 7.
+
 ## 30 December · Claude · Race sabotages and the finished nest view merged
 **DONE** — `astra/race-sabotages` 4032c30 (six forage finds, `docs/RACE_SABOTAGE_DESIGN.md`) and `agent/environment-artist` c92966c (nest arch and wide oak view, both judge PASS). The menus list the race controls beside the new fighting moves. Film frame times stayed at their improved level.
 - The sabotage models and effects were looked at on screen, not scored by the judge.

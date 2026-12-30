@@ -1,0 +1,74 @@
+extends CanvasLayer
+## The screen between the menu and the game. It stands over the game while the world is built in
+## steps (src/breath.gd) and while everything is drawn once unseen (src/rehearsal.gd), so
+## neither the start of the film nor the first race stops for it.
+const Breath = preload("res://src/breath.gd")
+const Look = preload("res://src/ui/look.gd")
+const Yarn = preload("res://src/ui/yarn.gd")
+const Backdrop = preload("res://src/ui/backdrop.gd")
+const Audio = preload("res://src/audio/audio.gd")
+## Heavy files, read on another thread while the bar already moves.
+const AHEAD := ["environment/foliage", "environment/great_tree", "environment/settlement", "environment/commons", "environment/meadow", "environment/rocks",
+	"characters/pip", "characters/juniper", "characters/moss", "characters/elder", "characters/mint", "characters/ember", "characters/vale", "characters/onyx"]
+const FILES := 0.12          # share of the bar for them
+const LONG := 262.0
+var _yarn: Yarn
+var _shown := 0.0
+var _held: Array[Resource] = []
+
+static func enter(tree: SceneTree, scene: String) -> void:
+	var screen := new()
+	tree.root.add_child(screen)
+	screen.go(scene)
+
+func _ready() -> void:
+	name = "Loading"
+	layer = 100
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var all := Control.new()
+	all.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(all)
+	all.add_child(Backdrop.new())
+	var corner := Control.new()
+	corner.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	all.add_child(corner)
+	var line := Look.label(corner, Look.serif(), 34, Look.CREAM, true)
+	line.text = "Getting the garden ready"
+	line.position = Vector2(84, -158)
+	var frame := Look.picture(corner, "bar_frame", 300)
+	frame.position = Vector2(80, -96)
+	_yarn = Yarn.make(frame, "stamina", 37.0)
+	_yarn.position = Vector2(25, 3)
+	_yarn.size.x = 0.0
+
+func _process(delta: float) -> void:
+	_shown = lerpf(_shown, Breath.share, minf(1.0, delta * 5.0))
+	_yarn.size.x = LONG * clampf(_shown, 0.0, 1.0)
+
+func go(scene: String) -> void:
+	var tree := get_tree()
+	Breath.start()
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	tree.paused = true
+	await tree.process_frame
+	await tree.process_frame
+	var paths := [scene] + AHEAD.map(func(id): return "res://assets/models/%s.glb" % id)
+	for i in paths.size():
+		ResourceLoader.load_threaded_request(paths[i])
+		while ResourceLoader.load_threaded_get_status(paths[i]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await tree.process_frame
+		_held.append(ResourceLoader.load_threaded_get(paths[i]))
+		Breath.reach(FILES * (i + 1) / paths.size())
+	# Nothing of the half-built world is drawn.
+	tree.root.disable_3d = true
+	tree.change_scene_to_packed(_held[0])
+	while tree.current_scene == null or not tree.current_scene.get("prepared"):
+		await tree.process_frame
+	Breath.on = false
+	tree.paused = false
+	tree.current_scene.open()
+	_held.clear()
+	var fade := create_tween()
+	fade.tween_property(get_child(0), "modulate:a", 0.0, 0.45)
+	await fade.finished
+	queue_free()

@@ -220,15 +220,21 @@ static func _copy(from: ArrayMesh, to: ArrayMesh, mat: Material) -> void:
 		var flags := from.surface_get_format(i) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
 		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
-		# The stored detail levels cannot be read back in Godot 4.3, so make them again.
-		var maker := ImporterMesh.new()
-		maker.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, mat, "", flags)
-		maker.generate_lods(25.0, 60.0, [])
 		var lods := {}
-		for k in maker.get_surface_lod_count(0):
-			lods[maker.get_surface_lod_size(0, k)] = maker.get_surface_lod_indices(0, k)
+		var stored: Array = from.get("_surfaces")[i].get("lods", [])
+		for k in range(0, stored.size(), 2):
+			lods[stored[k]] = _corners(stored[k + 1], points > 65536)
 		to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, flags)
 		to.surface_set_material(to.get_surface_count() - 1, mat)
+
+static func _corners(bytes: PackedByteArray, wide: bool) -> PackedInt32Array:
+	if wide:
+		return bytes.to_int32_array()
+	var out := PackedInt32Array()
+	out.resize(bytes.size() / 2)
+	for k in out.size():
+		out[k] = bytes.decode_u16(k * 2)
+	return out
 
 ## A block of columns x ranks. `loose` scatters them; `lying` drops that fraction.
 func form(colony: String, columns: int, ranks: int, spacing: float = 0.85, loose: float = 0.12, chaos: float = 0.06, seed_: int = 1, lying: float = 0.0) -> MultiMeshInstance3D:
