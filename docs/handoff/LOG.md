@@ -73,3 +73,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 11:34 **claude** took lead
 - 2026-12-30 12:05 **claude** released lead: Loading memory cut for the owner's laptop, start report added; next: does version 8 open there
 - 2026-12-30 12:10 **claude** took lead
+- 2026-12-30 12:31 **astra** took mission-designer
