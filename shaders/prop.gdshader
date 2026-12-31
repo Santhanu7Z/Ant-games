@@ -23,9 +23,45 @@ varying vec3 local;
 varying vec3 ln;
 uniform float scratched = 0.0; // fine handling marks on metal and plastic
 uniform float sculpt = 0.0; // 1 when the grain also carries cavity (G) and worn edges (B)
+// Only loose gravel and meadow fungi opt into the yard's contact buffer.
+uniform int brush_kind = 0;
+uniform float model_height = 1.0;
+uniform vec4 brushes[8];
+uniform float brush_y[8];
+uniform vec4 brush_bounds;
+uniform int brush_count = 0;
+
+vec3 displace_prop(vec3 root, float height, float scale_y) {
+	vec2 bend = vec2(0.0);
+	for (int i = 0; i < brush_count; i++) {
+		vec4 hit = brushes[i];
+		vec2 delta = root.xz - hit.xy;
+		float d2 = dot(delta, delta);
+		float reach = 1.0 - smoothstep(0.35, 1.15, abs(root.y - brush_y[i]));
+		float weight = reach * hit.w * (1.0 - smoothstep(0.0, hit.z * hit.z, d2));
+		bend += weight * delta * inversesqrt(d2 + 0.012);
+	}
+	bend *= inversesqrt(0.45 + dot(bend, bend));
+	if (brush_kind == 2) {
+		// Translate gravel as a unit. Stones big enough to block a wheel stay put.
+		float travel = min(0.23, scale_y * 1.4) * (1.0 - smoothstep(0.32, 0.48, scale_y));
+		return vec3(bend.x, 0.35 * dot(bend, bend), bend.y) * travel;
+	}
+	// Bend from the foot of the stalk, keeping the cap together.
+	float arm = clamp(height, 0.0, scale_y * 0.68);
+	return vec3(bend.x, -0.32 * dot(bend, bend), bend.y) * (arm * 0.74);
+}
+
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	local = VERTEX;
+	if (brush_kind != 0 && brush_count > 0) {
+		vec3 root = MODEL_MATRIX[3].xyz;
+		if (all(greaterThanEqual(root.xz, brush_bounds.xy)) && all(lessThanEqual(root.xz, brush_bounds.zw))) {
+			world += displace_prop(root, world.y - root.y, model_height * length(MODEL_MATRIX[1].xyz));
+			VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
+		}
+	}
 	// Broken import normals would turn into white blooms after glow.
 	if (!(dot(NORMAL, NORMAL) > 0.1)) NORMAL = vec3(0.0, 1.0, 0.0);
 	ln = NORMAL;

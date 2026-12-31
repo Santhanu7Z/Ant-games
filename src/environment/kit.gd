@@ -6,6 +6,8 @@ var quality: int = 2
 var _meshes: Dictionary = {}
 var _materials: Dictionary = {}
 var _loaded: Dictionary = {}
+const Contacts = preload("res://src/environment/yard_contacts.gd")
+var contacts := Contacts.new()
 var brush := preload("res://src/environment/foliage_brush.gd").new()
 # The backdrop has its own distance fog. Keep per-yard uniforms local so
 # a preview or a second viewport cannot relight another scene.
@@ -57,10 +59,13 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 		var scene: Node = load(MODELS % file).instantiate()
 		for node in scene.find_children("*", "MeshInstance3D", true, false):
 			var m: Mesh = node.mesh
+			var contact := Contacts.kind(file, node.name)
+			if contact:
+				m.set_meta(&"yard_contact", contact)
 			for i in m.get_surface_count():
 				var source := m.surface_get_material(i)
 				if source is ShaderMaterial:
-					if source.shader == preload("res://shaders/foliage.gdshader") and not source in _leaves:
+					if (source.shader == preload("res://shaders/foliage.gdshader") or source.has_meta(&"brush_prop")) and not source in _leaves:
 						_leaves.append(source)
 					continue  # cached meshes are shared: another kit has dressed this one already
 				var label := source.resource_name if source else "plant"
@@ -74,7 +79,18 @@ func mesh(file: StringName, name: StringName) -> Mesh:
 					label = "soil_plain"
 				if file == &"backdrop":
 					label = "far_lit" if label in ["window", "glow"] else ("far_leaf" if label == "plant" else "far")
-				m.surface_set_material(i, material(label))
+				if contact in [Contacts.PEBBLE, Contacts.FUNGUS]:
+					var key_name := "brush_" + str(node.name)
+					if not _materials.has(key_name):
+						var moving := material(label).duplicate() as ShaderMaterial
+						moving.set_meta(&"brush_prop", true)
+						moving.set_shader_parameter("brush_kind", contact)
+						moving.set_shader_parameter("model_height", m.get_aabb().end.y)
+						_materials[key_name] = moving
+						_leaves.append(moving)
+					m.surface_set_material(i, _materials[key_name])
+				else:
+					m.surface_set_material(i, material(label))
 			_meshes["%s/%s" % [file, node.name]] = m
 		scene.free()
 	var key := "%s/%s" % [file, name]

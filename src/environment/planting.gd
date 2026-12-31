@@ -431,7 +431,16 @@ func _physics_process(dt: float) -> void:
 		if not is_instance_valid(cart) or not cart.is_inside_tree():
 			_carts.remove_at(i)
 		elif cart.is_visible_in_tree():
-			nearby.append(cart)
+			if "driving" in cart and cart.driving:
+				# Reserve two of the live slots before creatures. Pip is hidden
+				# while driving. Negative ids distinguish the rear contact.
+				focus = cart.global_position
+				var axle: Vector3 = cart.global_basis.z * (cart.WHEELBASE * 0.5)
+				var id := cart.get_instance_id()
+				kit.brush.update_actor(id, focus - axle, 2.0)
+				kit.brush.update_actor(-id, focus + axle, 2.0)
+			else:
+				nearby.append(cart)
 	for creature in get_tree().get_nodes_in_group(&"creatures"):
 		if creature is Node3D and creature.is_visible_in_tree():
 			nearby.append(creature)

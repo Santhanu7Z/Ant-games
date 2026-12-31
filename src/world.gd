@@ -125,6 +125,8 @@ func _ready() -> void:
 	for item in quest.pickups:
 		item.position.y = ground(item.position)
 	trolley = Cart.new()
+	if "kit" in yard:
+		trolley.contacts = yard.kit.contacts
 	trolley.follow_enabled = false
 	trolley.visible = quest.started
 	add_child(trolley)
