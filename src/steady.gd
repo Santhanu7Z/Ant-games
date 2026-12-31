@@ -17,6 +17,7 @@ const HASTE := 1.0          # the same, while the picture is still rising after 
 const FIRST := 8            # pictures after loading that the report names one by one
 const NOTED := 20.0         # seconds between lines in the report beside the game
 const NOTES := 45
+const WORTH := 0.35         # share of the rest of the picture's time that its pixels may always take
 var settings
 var full := 1.0             # what the quality level asks for
 var error := 2.0            # pixels a simpler shape may be off, at the screen's own size
@@ -26,6 +27,8 @@ var _time := 0.0
 var _room := 0.0
 var _notes := 0
 var _rising := false
+var _least := LEAST         # as small as is of any use here, learnt from what each change gained
+var _was := Vector2.ZERO    # scale and milliseconds before the last change
 var _named := 0
 var _since := 0.0           # seconds, on the computer's clock
 var _pictures := 0
@@ -62,8 +65,11 @@ func _process(delta: float) -> void:
 	var took := _sum / _frames
 	if took <= 0.0:
 		took = guess(_time / _frames * 1000.0)
+	if _was != Vector2.ZERO:
+		_least = lerpf(_least, useful(_was, Vector2(view.scaling_3d_scale, took)), 0.5)
+		_was = Vector2.ZERO
 	_room = _room + _time if took < WANTED * 0.8 else 0.0
-	var next := choose(view.scaling_3d_scale, took, full, _room + (PATIENCE - HASTE if _rising else 0.0))
+	var next := choose(view.scaling_3d_scale, took, full, _room + (PATIENCE - HASTE if _rising else 0.0), minf(_least, full))
 	if next < view.scaling_3d_scale or next >= full:
 		_rising = false
 	_sum = 0.0
@@ -71,6 +77,7 @@ func _process(delta: float) -> void:
 	_time = 0.0
 	if not is_equal_approx(next, view.scaling_3d_scale):
 		_room = 0.0
+		_was = Vector2(view.scaling_3d_scale, took)
 		set_scale(next)
 
 static func watches(quality: int) -> bool:
@@ -107,13 +114,27 @@ func _note() -> void:
 static func guess(between: float) -> float:
 	return WANTED if between <= SMOOTH else between
 
+## Part of a picture's time goes to its shapes and shadows, whatever its size. From two scales and
+## their milliseconds: the smallest scale that still buys time worth having. Below it the picture
+## only gets blurred for nothing.
+static func useful(a: Vector2, b: Vector2) -> float:
+	var step := a.x * a.x - b.x * b.x
+	if absf(step) < 0.02:
+		return LEAST
+	var most := minf(a.y / (a.x * a.x), b.y / (b.x * b.x))
+	var per := clampf((a.y - b.y) / step, 0.01, most)      # for all the pixels of a whole picture
+	var fixed := maxf(0.0, b.y - per * b.x * b.x)
+	return clampf(sqrt(fixed * WORTH / per), LEAST, 0.9)
+
 ## The scale to draw at next, from the present one and the milliseconds it took.
-static func choose(now: float, took: float, most: float, room: float) -> float:
+static func choose(now: float, took: float, most: float, room: float, least: float = LEAST) -> float:
 	if took <= 0.0:              # the card does not say
 		return now
 	var fits := now * sqrt(WANTED / took)      # cost follows the number of pixels
+	if now < minf(least, most) - STEP * 0.5:
+		return minf(now + STEP, most)
 	if took > WANTED * 1.1:
-		return clampf(floorf(fits / STEP) * STEP, minf(LEAST, most), now)
+		return clampf(floorf(fits / STEP) * STEP, minf(least, now), now)
 	if room >= PATIENCE and now < most:
 		# Half of the way, so that it settles instead of swinging.
 		return clampf(floorf(lerpf(now, fits * 0.95, 0.5) / STEP + 0.001) * STEP, now, most)

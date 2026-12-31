@@ -9,6 +9,8 @@ const LEAD := 12.0          # cm before a block is needed that it is made, a few
 const FEW := 6
 const KEEP := 24.0          # cm further than that before it is dropped again
 const MOVED := 3.0          # cm the camera goes between looks
+const TURNS := 4            # the beds look in different pictures: together it was a hitch in a race,
+const LATE := 7.0           # unless the camera is this far on already
 const BUCKET := 64.0
 const GROUP := 4            # far blocks of this many squares a side, where all of them are far
 const STRIDE := 16
@@ -25,6 +27,8 @@ const ALSO := 300
 const ALSO_DONE := 20       # pictures in which a reflection in view is certainly finished
 const ALSO_FAR := 100.0     # cm
 var parent: Node3D
+var slack := SLACK                        # for small squares the plants' middle cannot lie so far off
+var keep := KEEP                          # short for what is only seen from close by
 var dress: Callable                       # finishes a new MultiMeshInstance3D: ranges, shadow, detail
 var _shapes: Array[Mesh] = []
 var _data: Array[PackedFloat32Array] = []
@@ -41,10 +45,14 @@ var _seen := Vector3.INF
 var _waiting := false
 var _widest := 0.0
 var _openings: Array = []
+var _turn_of := 0
+static var _count := 0
 
 func _ready() -> void:
 	name = "Beds"
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_count += 1
+	_turn_of = _count % TURNS
 	process_priority = 90          # after every camera, before the pond's mirror
 
 static func buffer(poses: Array, tints: Array, centre: Vector3) -> PackedFloat32Array:
@@ -112,7 +120,8 @@ func _process(_delta: float) -> void:
 			if _near(i, before) or _near(i, _openings):
 				_fill(_live[i], i)
 	var at := parent.global_transform.affine_inverse() * eye.global_position
-	if not _waiting and at.distance_squared_to(_seen) < MOVED * MOVED:
+	var gone := at.distance_squared_to(_seen)
+	if not _waiting and (gone < MOVED * MOVED or (gone < LATE * LATE and Engine.get_process_frames() % TURNS != _turn_of)):
 		return
 	_seen = at
 	var eyes: Array[Vector3] = [at]
@@ -127,13 +136,19 @@ func _process(_delta: float) -> void:
 ## shown goes by the first, the camera.
 func look(eyes: Array[Vector3]) -> void:
 	for i: int in _live.keys():
-		if not eyes.any(func(eye): return _wants(i, eye, LEAD + KEEP)):
+		var wanted := false
+		for eye in eyes:
+			var d := _middle[i].distance_to(eye)
+			if d < _to[i] + slack + LATE + LEAD + keep and d > _from[i] - slack - LATE - LEAD - keep:
+				wanted = true
+				break
+		if not wanted:
 			_spare.append([_live[i], _ranged[i]])
 			_live.erase(i)
 	var few := FEW
 	_waiting = false
 	for eye in eyes:
-		var span := _widest + SLACK + LEAD + MOVED
+		var span := _widest + slack + LEAD + LATE
 		for key: Vector2i in _around(eye, span):
 			for i in _buckets[key]:
 				if _live.has(i) or not _wants(i, eye, LEAD):
@@ -164,7 +179,7 @@ func _around(eye: Vector3, span: float) -> Array:
 
 func _wants(i: int, eye: Vector3, early: float) -> bool:
 	var d := _middle[i].distance_to(eye)
-	return d < _to[i] + SLACK + MOVED + early and d > _from[i] - SLACK - MOVED - early
+	return d < _to[i] + slack + LATE + early and d > _from[i] - slack - LATE - early
 
 func _turn(i: int, eye: Vector3) -> bool:
 	var d := _middle[i].distance_to(eye)

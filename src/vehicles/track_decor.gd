@@ -271,10 +271,21 @@ func _string(a: Vector3, b: Vector3, index: int, pennant: Mesh, slack: float = 0
 	_strings.append(mi)
 	_hung.append(spots)
 
-## Pennants lift and flutter with the wind over the course.
+## Pennants lift and flutter with the wind over the course. Strings far from the camera, where
+## the flutter is a pixel or so, take turns: all of them each time was a tenth of a race's work.
+const CLOSE := 110.0        # cm
+const TURNS := 4
+var _turn := 0
+
 func breathe(clock: float) -> void:
 	var wind := Course.wind(0.0, clock)
+	_turn = (_turn + 1) % TURNS
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	for s in range(_strings.size()):
+		if camera and s % TURNS != _turn:
+			var middle: Transform3D = _hung[s][_hung[s].size() / 2][0]
+			if camera.global_position.distance_squared_to(_strings[s].global_transform * middle.origin) > CLOSE * CLOSE:
+				continue
 		var mm := _strings[s].multimesh
 		for i in range(_hung[s].size()):
 			var spot: Transform3D = _hung[s][i][0]

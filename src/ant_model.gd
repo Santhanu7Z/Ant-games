@@ -113,27 +113,47 @@ func _ready() -> void:
 
 ## For bystanders: no face, springs or foot shading while no camera is near seeing them.
 ## Never for Pip, drivers or film actors. The clip itself goes on, so shadows that reach
-## into the picture keep moving.
+## into the picture keep moving, unless he is further off than any shadow reaches.
+const OUT_OF_MIND := 90.0   # cm
+const SPECK := 300.0        # cm; in the picture or not, an ant is five dots tall here and stands still
+var _bystander := false
+var _unseen := false
 func rest_unseen() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	_bystander = true
 	var seen := VisibleOnScreenNotifier3D.new()
 	# Much larger than the ant, so it is awake before it comes into the picture.
 	seen.aabb = AABB(Vector3(-6, -3, -6), Vector3(12, 12, 12))
-	seen.screen_entered.connect(_doze.bind(false))
-	seen.screen_exited.connect(_doze.bind(true))
+	seen.screen_entered.connect(func() -> void: _unseen = false)
+	seen.screen_exited.connect(func() -> void: _unseen = true)
 	add_child(seen)
+	# The notifier only reports changes: whoever has never been in the picture is not in it.
+	_unseen = true
 
 func _doze(asleep: bool) -> void:
 	_dozing = asleep
 	_life.active = not asleep
 	if not asleep:
+		_blend.tree.active = animate
 		_life.settle()
 
-func _process(delta: float) -> void:
+func _rest() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var away := camera.global_position.distance_to(global_position) if camera else 0.0
+	var gone := away > SPECK or not is_visible_in_tree()
+	if (_unseen or gone) != _dozing:
+		_doze(not _dozing)
 	if _dozing:
-		if _blend:
-			_blend.update(delta)
+		var moves := animate and not gone and away < OUT_OF_MIND
+		if _blend.tree.active != moves:
+			_blend.tree.active = moves
+
+func _process(delta: float) -> void:
+	if _bystander:
+		_rest()
+	if _dozing:
+		_blend.update(delta)
 		return
 	if animate and _blend:
 		_blend.update(delta)

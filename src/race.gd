@@ -2,6 +2,7 @@ extends Node3D
 ## Runs a race: input, the simulation (src/vehicles/race_sim.gd), and the
 ## carts, riders, dust, sound and camera that show it. Interface code reads
 ## `get_telemetry()`; nothing here draws text.
+const Glide = preload("res://src/glide.gd")
 const Cart = preload("res://src/cart.gd")
 const Seating = preload("res://src/vehicles/seating.gd")
 const AntModel = preload("res://src/ant_model.gd")
@@ -123,6 +124,7 @@ func start(design: Dictionary) -> void:
 	camera = Chase.new()
 	add_child(camera)
 	camera.current = true
+	Glide.over(camera, [camera] as Array[Node3D])
 	_read()
 	_show(1.0 / 60.0, true)
 

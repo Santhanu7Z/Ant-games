@@ -4,14 +4,16 @@ extends RefCounted
 const Beds = preload("res://src/environment/beds.gd")
 const Kit = preload("res://src/environment/kit.gd")
 ## Detail of the shadows, whatever the plants themselves are drawn with.
-const CASTER := 2.0
-const FINE := 2.0
+const CASTER := 1.0
+const FINE := 1.0
 var chunk: float
 var reach: float
 var shadow: bool
 ## Above 1 keeps detail longer. Never past FINE: the levels are measured (tools/lods), and there
-## they are at most half a pixel off on High.
+## they are at most one pixel off on High, and the measure is twice the true distance.
 var detail: float = 1.0
+## What `detail` may reach. Leaves made by tools/import/grid_leaves.gd carry their true distance: 2 there.
+var most: float = FINE
 ## Nearer than this a finer set stands in; give both sets the same chunk size.
 var begin: float = 0.0
 ## Also cut the squares by height: for a tree crown, not for a lawn.
@@ -36,7 +38,10 @@ func flush(parent: Node3D) -> int:
 	if not Beds.whole and (reach > 0.0 or begin > 0.0):
 		beds = Beds.new()
 		beds.parent = parent
-		beds.dress = _dress.bind([reach, begin, chunk, detail, shadow])
+		beds.slack = minf(Beds.SLACK, chunk)
+		if reach > 0.0:
+			beds.keep = minf(Beds.KEEP, reach)
+		beds.dress = _dress.bind([reach, begin, chunk, detail, shadow, most])
 	var groups := {}
 	for key in _cells:
 		var list: Array = _cells[key][0]
@@ -47,7 +52,7 @@ func flush(parent: Node3D) -> int:
 			var node := MultiMeshInstance3D.new()
 			node.multimesh = Beds.multimesh(key[0], Beds.buffer(list, tints, centre))
 			node.position = centre
-			_dress(node, true, [reach, begin, chunk, detail, shadow])
+			_dress(node, true, [reach, begin, chunk, detail, shadow, most])
 			parent.add_child(node)
 		elif begin <= 0.0:
 			beds.add(key[0], Beds.buffer(list, tints, centre), centre, -INF, reach + chunk * 0.7 + 2.0, true)
@@ -68,7 +73,7 @@ func _far(beds: Beds, group: Array, squares: Array) -> void:
 	var side := chunk * Beds.GROUP
 	var middle := Vector3((group[1] + 0.5) * side, 0.0, (group[2] + 0.5) * side)
 	# Past this every square of the group is beyond its own nearest distance.
-	var together := begin + chunk * 0.7 + 2.0 + side * 0.71 + Beds.SLACK
+	var together := begin + chunk * 0.7 + 2.0 + side * 0.71 + beds.slack
 	var poses: Array = []
 	var tints: Array = []
 	for square in squares:
@@ -78,7 +83,7 @@ func _far(beds: Beds, group: Array, squares: Array) -> void:
 	beds.add(group[0], Beds.buffer(poses, tints, middle), middle, together, INF, false, middle)
 
 static func _dress(node: MultiMeshInstance3D, ranged: bool, with: Array) -> void:
-	node.lod_bias = minf(with[3], FINE)
+	node.lod_bias = minf(with[3], with[5])
 	if with[0] > 0.0:
 		# Ranges are measured from the chunk centre.
 		node.visibility_range_end = with[0] + with[2] * 0.7

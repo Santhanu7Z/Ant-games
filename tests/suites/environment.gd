@@ -549,7 +549,7 @@ func _owner_finds(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
 
 ## The oak wears tens of thousands of sprigs: far off, each has to be nearly free.
 func _far_leaves(t, yard: Node3D) -> void:
-	var levels: Dictionary = GridLeaves.levels(yard.kit.mesh(&"great_tree", &"sprig_a"), LeanMesh.OAK)
+	var levels: Dictionary = GridLeaves.levels(yard.kit.mesh(&"great_tree", &"sprig_a"), LeanMesh.OAK, yard.kit.mesh(&"great_tree", &"sprig_a").surface_get_arrays(0))
 	var errors: Array = levels.keys()
 	var sizes: Array = levels.values().map(func(corners): return corners.size() / 3)
 	var falling := true

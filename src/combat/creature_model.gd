@@ -4,6 +4,7 @@ extends Node3D
 const Species = preload("res://src/combat/species.gd")
 const FUR_LAYERS := 14
 const FUR_RANGE := 13.0  ## beyond this the painted skin alone is enough
+const ASLEEP := 260.0  ## cm from the camera
 const LOOPS := [&"idle", &"walk", &"run", &"threat"]
 
 @export var species: StringName = &"scorpion"
@@ -117,10 +118,14 @@ func hold(seconds: float) -> void:
 		player.speed_scale = 0.0
 
 func _process(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	var away := camera.global_position.distance_to(global_position) if camera else 0.0
 	if _fur:
-		var camera := get_viewport().get_camera_3d()
-		var near := camera != null and camera.global_position.distance_to(global_position) < FUR_RANGE
-		_skin.next_pass = _fur if near else null
+		var near := camera != null and away < FUR_RANGE
+		if near != (_skin.next_pass != null):
+			_skin.next_pass = _fur if near else null
+	# Nobody sees a leg move from across the lawn.
+	player.active = away < ASLEEP or current not in LOOPS
 	if _hold > 0.0:
 		_hold -= delta
 		if _hold <= 0.0:

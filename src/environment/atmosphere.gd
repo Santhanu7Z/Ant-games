@@ -46,7 +46,6 @@ func _process(_delta: float) -> void:
 		var low := 1.0 - smoothstep(2.4, 6.5, cam.global_position.y)
 		# Lift focus toward the horizon above the roofline.
 		low *= 1.0 - 0.80 * smoothstep(2.25, 2.66, cam.global_position.y) * smoothstep(0.17, 0.30, -cam.global_basis.z.y)
-		focus.dof_blur_far_enabled = low > 0.01
 		# Pull focus toward the axle when the viewer leans into the bench.
 		# Keep the tabletop and adjacent tools in the sharp band.
 		var to_bench := Vector3(7.8, 1.02, -5.0) - cam.global_position
@@ -62,9 +61,12 @@ func _process(_delta: float) -> void:
 		focus.dof_blur_near_enabled = maxf(macro, maxf(close, flowers)) > 0.01
 		focus.dof_blur_near_distance = maxf(maxf(0.1, distance - 1.75) * close, maxf(flowers * 3.35, macro * 1.35))
 		focus.dof_blur_near_transition = lerpf(1.45, 2.6, flowers)
+		# The garden stays sharp to the far fence. Blurred, on a picture already drawn small for a
+		# weak card, the trees and the house turned to smears. Only the bench is seen as through a lens.
+		focus.dof_blur_far_enabled = low * close > 0.01
 		focus.dof_blur_far_distance = lerpf(19.0, distance + lerpf(0.32, 1.04, smoothstep(3.5, 5.3, distance)), close)
 		focus.dof_blur_far_transition = lerpf(36.0, 2.9, close)
-		focus.dof_blur_amount = lerpf(0.085, 0.14, close) * low
+		focus.dof_blur_amount = lerpf(0.085, 0.14, close) * low * maxf(close, maxf(macro, flowers))
 		# Compensate for open sky above the canopy. Authored camera attributes
 		# still take precedence over the world camera.
 		focus.exposure_multiplier = lerpf(0.64, 1.0, low)

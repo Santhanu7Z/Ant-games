@@ -155,8 +155,8 @@ func _moss(spots: Array) -> void:
 const SPRIG_BASE := Vector3(0, 0, -2)
 ## Every block has one level of detail, set by its nearest corner, so blocks are kept small.
 const CROWN_BLOCK := 60.0
-## A leaf's outline moves by at most 0.8 of a pixel on High when it gets simpler with distance.
-const CROWN_DETAIL := 2.5
+## A leaf's outline moves by at most a pixel on High when it gets simpler with distance.
+const CROWN_DETAIL := 2.0
 const SPRIGS := [&"sprig_a", &"sprig_b", &"sprig_c"]
 
 static func _seat(b: Basis, span: float, at: Vector3) -> Transform3D:
@@ -168,15 +168,18 @@ static func _seat(b: Basis, span: float, at: Vector3) -> Transform3D:
 func _leaves(sprigs: Array) -> void:
 	var crown := Scatter.new(CROWN_BLOCK, 0.0, true)
 	crown.detail = CROWN_DETAIL
+	crown.most = CROWN_DETAIL
 	crown.storeys = true
 	# A third of the sprigs throw shadows, so the ground and the branches below get dapples, not dusk.
 	var quiet := Scatter.new(CROWN_BLOCK, 0.0, false)
 	quiet.detail = CROWN_DETAIL
+	quiet.most = CROWN_DETAIL
 	quiet.storeys = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1204
 	var forks := Scatter.new(CROWN_BLOCK, 0.0, false)
 	forks.detail = CROWN_DETAIL
+	forks.most = CROWN_DETAIL
 	forks.storeys = true
 	for i in sprigs.size():
 		if Breath.due():

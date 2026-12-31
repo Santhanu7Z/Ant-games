@@ -126,7 +126,7 @@ func _house_and_trees(far: Node3D) -> void:
 	for s in [["bush_green", -410, -520, 1.0], ["bush_mauve", -405, -400, 1.1], ["bush_green", -412, -190, 0.9], ["bush_mauve", -410, 190, 1.1], ["bush_green", -405, -20, 1.0],
 			["bush_green", 410, -60, 0.9], ["bush_mauve", 408, 90, 1.0], ["bush_green", 405, 270, 1.1], ["bush_mauve", 240, 410, 1.1], ["bush_green", 40, 412, 1.0], ["bush_green", -230, 408, 1.2],
 			["bush_green", -330, -800, 1.0], ["bush_mauve", -250, -860, 0.9]]:
-		kit.place(far, kit.mesh(&"meadow", s[0]), kit.at(s[1], s[2], rng.randf() * TAU, s[3]), 0.0, false).lod_bias = 4.0 if kit.quality == 2 else 1.0  # High: leaves simplified by half a pixel at most
+		kit.place(far, kit.mesh(&"meadow", s[0]), kit.at(s[1], s[2], rng.randf() * TAU, s[3]), 0.0, false).lod_bias = 2.0 if kit.quality == 2 else 1.0  # High: leaves simplified by one pixel at most
 	_neighbours(far)
 
 ## Seen from high in the oak: the lawns, hedges and trees of the gardens next door.
@@ -136,7 +136,8 @@ func _neighbours(far: Node3D) -> void:
 	lawn.material = kit.shader("backdrop", {"plain": Color("#7f9a4a"), "lawn": 1.0, "leaves": kit.texture("litter"), "noise_tex": kit.texture("noise")})
 	kit.place(far, lawn, Transform3D(Basis.IDENTITY, Vector3(0, -1.5, 0)), 0.0, false)
 	var hedge := Scatter.new(300.0, 0.0, false)
-	hedge.detail = 4.0 if kit.quality == 2 else 1.0
+	hedge.detail = 1.5 if kit.quality == 2 else 1.0
+	hedge.most = 2.0
 	for run: Array in [[Vector2(-880, -900), Vector2(-880, 900)], [Vector2(880, -500), Vector2(880, 900)], [Vector2(-880, 930), Vector2(880, 930)]]:
 		var count := int(run[0].distance_to(run[1]) / 74.0)
 		for i in count:

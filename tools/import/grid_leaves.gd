@@ -16,14 +16,15 @@ static func lean(source: Mesh, plan: Dictionary) -> Mesh:
 	assert(source.get_surface_count() == 1)
 	var out := ArrayMesh.new()
 	out.resource_name = source.resource_name
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, source.surface_get_arrays(0), [], levels(source, plan), source.surface_get_format(0) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	var arrays := source.surface_get_arrays(0)
+	var lods := levels(source, plan, arrays)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, source.surface_get_format(0) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 	out.surface_set_material(0, source.surface_get_material(0))
 	out.surface_set_name(0, source.surface_get_name(0))
 	return out
 
-## The levels themselves: error in cm -> corners.
-static func levels(source: Mesh, plan: Dictionary) -> Dictionary:
-	var arrays := source.surface_get_arrays(0)
+## The levels themselves: error in cm -> corners. Points that only a level uses are added to `arrays`.
+static func levels(source: Mesh, plan: Dictionary, arrays: Array) -> Dictionary:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
@@ -48,8 +49,11 @@ static func levels(source: Mesh, plan: Dictionary) -> Dictionary:
 				var fit := _rows(points, grid, plan, level)
 				_strip(list, points, normals, grid, plan, fit[0], level.columns)
 				error = maxf(error, fit[1])
-		for fan: PackedInt32Array in parts.petals:
-			error = maxf(error, _petal(list, points, fan, level.petals))
+		if level.has("one_in"):
+			error = maxf(error, _fewer(list, arrays, parts.petals, level.one_in))
+		else:
+			for fan: PackedInt32Array in parts.petals:
+				error = maxf(error, _petal(list, points, fan, level.petals))
 		if level.has("rest"):
 			error = maxf(error, level.rest)
 			list.append_array(spare.generate_lod(level.rest / source.get_aabb().get_longest_axis_size(), 3))
@@ -207,6 +211,37 @@ static func _diamond(out: PackedInt32Array, points: PackedVector3Array, normals:
 	_face(out, points, normals, foot, left, right)
 	_face(out, points, normals, tip, left, right)
 	return _off(points, grid, [[foot, left, right], [tip, left, right]])
+
+## One petal in n, as a triangle covering what the n did, for a flower head whose petals are
+## smaller than a pixel. The head's own coloured core shows wherever none is left.
+static func _fewer(out: PackedInt32Array, arrays: Array, fans: Array, n: int) -> float:
+	var worst := 0.0
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var total := points.size()
+	var from := PackedInt32Array()
+	var at := PackedVector3Array()
+	for k in range(0, fans.size(), n):
+		var one := PackedInt32Array()
+		_petal(one, points, fans[k], 1)
+		var middle := (points[one[0]] + points[one[1]] + points[one[2]]) / 3.0
+		for v in one:
+			out.append(total + from.size())
+			from.append(v)
+			at.append(middle + (points[v] - middle) * sqrt(n))
+			worst = maxf(worst, (points[v] - middle).length() * (sqrt(n) - 1.0))
+	for slot in Mesh.ARRAY_INDEX:
+		if arrays[slot] == null:
+			continue
+		var list = arrays[slot]
+		var each: int = list.size() / total
+		for v in from:
+			for w in each:
+				list.append(list[v * each + w])
+		if slot == Mesh.ARRAY_VERTEX:
+			for k in at.size():
+				list[total + k] = at[k]
+		arrays[slot] = list
+	return worst
 
 ## Fans of p, 1, 2, 3, 4, 5: whole, as a kite, or as one triangle.
 static func _petal(out: PackedInt32Array, points: PackedVector3Array, fan: PackedInt32Array, triangles: int) -> float:

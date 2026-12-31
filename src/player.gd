@@ -1,6 +1,7 @@
 extends CharacterBody3D
 ## Pip: traversal, vitals and progression. The root is the foot position.
 ## Fighting lives in src/combat/staff.gd, the camera in src/combat/follow_camera.gd.
+const Glide = preload("res://src/glide.gd")
 const AntModel = preload("res://src/ant_model.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Controls = preload("res://src/combat/controls.gd")
@@ -136,6 +137,7 @@ func _ready() -> void:
 	pitch_pivot = pivot.arm
 	camera = pivot.camera
 	camera.current = true
+	Glide.over(self, [visual, pivot, pivot.arm, camera] as Array[Node3D])
 	abilities = Progression.abilities_at(level)
 	if can_move and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

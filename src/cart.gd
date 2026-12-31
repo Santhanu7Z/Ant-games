@@ -6,6 +6,7 @@ const Build = preload("res://src/build_design.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Visual = preload("res://src/vehicles/cart_visual.gd")
 const Audio = preload("res://src/audio/audio.gd")
+const Glide = preload("res://src/glide.gd")
 ## Slack length. Long enough for the follow camera to stand between Pip and
 ## the cart, because a loaded cart would hide him.
 const ROPE := 5.0
@@ -49,6 +50,7 @@ func _ready() -> void:
 	_visual.livery = livery
 	add_child(_visual)
 	_visual.build(design)
+	Glide.over(self, [self] as Array[Node3D])
 	_hitch = -_visual.hitch().z
 	_cargo = Node3D.new()
 	_cargo.name = "Cargo"

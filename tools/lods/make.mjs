@@ -11,7 +11,7 @@ const ERRORS = [.0015, .003, .006, .0125, .025, .05, .1, .2, .4, .8, 1.6];
 const SAFE = 2;
 const KEEP = .88;        // a level may not lose more of the surface than this leaves: lawns would thin
 const LEAST = 400;       // triangles: lighter pieces keep Godot's levels
-const BASE = {environment__foliage: .001, environment__rocks: .003};   // laid by the thousand, right under the camera
+const BASE = {environment__foliage: .001, environment__rocks: .006};   // laid by the thousand, right under the camera
 // Fur and grass: how many blades each kept one stands for (strands.mjs). One is a pixel wide where its level begins.
 const FUR = [2, 3, 5, 8], GRASS = [2, 3, 4];
 const STRANDS = {'environment__foliage/moss_mat_a.1': FUR, 'environment__foliage/moss_mat_b.1': FUR, 'environment__foliage/dandelion_puff.0': FUR,

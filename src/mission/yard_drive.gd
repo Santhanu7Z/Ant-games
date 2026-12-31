@@ -1,6 +1,7 @@
 extends Node
 ## Use the actual assembled trolley, without starting a race or touching its lap state.
 const Ant = preload("res://src/ant_model.gd")
+const Glide = preload("res://src/glide.gd")
 const Seating = preload("res://src/vehicles/seating.gd")
 var world
 var camera := Camera3D.new()
@@ -17,6 +18,7 @@ func setup(owner_world) -> void:
 	camera.near = 0.05
 	camera.fov = 60.0
 	add_child(camera)
+	Glide.over(camera, [camera] as Array[Node3D])
 	set_physics_process(false)
 
 func mount() -> bool:

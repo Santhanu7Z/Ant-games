@@ -17,7 +17,7 @@ const OAK := {"rows": 29, "columns": 3, "leaves": 15, "levels": [
 	{"strips": 4, "columns": [0, 1, 2]}, {"strips": 3, "columns": [0, 2]}, {"strips": 2, "columns": [0, 2], "rest": 0.6}]}
 const SHRUB := {"rows": 6, "columns": 5, "levels": [
 	{"strips": 5, "columns": [0, 2, 4], "petals": 4, "rest": 0.1}, {"strips": 3, "columns": [0, 2, 4], "petals": 2, "rest": 0.3},
-	{"strips": 2, "columns": [0, 2, 4], "petals": 2, "rest": 0.4}, {"diamond": true, "petals": 1, "rest": 0.8}]}
+	{"strips": 2, "columns": [0, 2, 4], "petals": 2, "rest": 0.4}, {"diamond": true, "one_in": 3, "rest": 0.8}]}
 var LEAVES := {"great_tree/sprig_a": OAK, "great_tree/sprig_b": OAK, "great_tree/sprig_c": OAK,
 	"meadow/bush_green": SHRUB.merged({"leaves": 10200}), "meadow/bush_mauve": SHRUB.merged({"leaves": 6000})}
 

@@ -25,6 +25,12 @@ var speed_frame: Control
 var message: Label
 var countdown: Label
 var patch: TextureRect
+var badge: Control
+var ribbon: TextureRect
+var guest: Label             # the friend in a race for two, named beside their mark
+var guest_tag: TextureRect
+var _numbers: Array[Label] = []
+var _full := Vector2.ZERO
 var _count: int = -1
 var _go: float = 0.0
 var _place: int = 0
@@ -33,8 +39,16 @@ func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	Look.picture(self, "tag_s", 330).position = Vector2(-40, 12)
+	# The find in hand hangs on leather like the place, from the other edge.
+	var tag := Look.picture(self, "tag_s", 330)
+	tag.position = Vector2(990, 6)
+	tag.flip_h = true
+	badge = Control.new()
+	badge.mouse_filter = MOUSE_FILTER_IGNORE
+	badge.draw.connect(_draw_find)
+	add_child(badge)
 	held = Look.label(self, Look.sans(true), 20, Look.CREAM, true)
-	held.position = Vector2(1048, 43)
+	held.position = Vector2(1092, 45)
 	warning = Look.label(self, Look.serif(800), 30, Look.GOLD, true)
 	Look.put(warning, 320, 68, 640, 48)
 	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -53,15 +67,22 @@ func _ready() -> void:
 	add_child(order)
 	order.position = Vector2(34, 160)
 	# The running order is sewn down a ribbon, first at the top, and Pip is named.
-	Look.picture(order, "ribbon").position = Vector2(-30, -17)
+	ribbon = Look.picture(order, "ribbon")
+	ribbon.position = Vector2(-30, -17)
+	_full = ribbon.size
+	ribbon.custom_minimum_size = Vector2.ZERO
 	for i in range(5):
 		var number := Look.label(order, Look.sans(true), 17, Look.CREAM)
 		number.text = str(i + 1)
 		number.position = Vector2(-13, i * 46.0 + 8)
+		_numbers.append(number)
 	you_tag = Look.picture(order, "tab", 58)
 	you_tag.size.y = 30
 	you = Look.label(order, Look.serif(800), 21, Look.INK)
 	you.text = "You"
+	guest_tag = Look.picture(order, "tab", 58)
+	guest_tag.size.y = 30
+	guest = Look.label(order, Look.serif(800), 21, Look.INK)
 	speed_frame = Look.picture(self, "bar_frame", 300)
 	speed_frame.position = Vector2(490, 660)
 	# The sign for speed, on a bone button like every other mark.
@@ -95,6 +116,7 @@ func update(race: Node, delta: float) -> void:
 	var prompt := "F / B" if data.get("ready", 0) <= 0 else "%.1fs" % data.ready
 	held.text = Tools.NAMES[icon] + "   " + prompt if icon else ("Armored" if data.get("armor", 0) > 0 else "Find a parcel")
 	queue_redraw()
+	badge.queue_redraw()
 	var position: int = int(data.get("place", 0))
 	place.visible = position > 0
 	suffix.visible = position > 0
@@ -108,7 +130,6 @@ func update(race: Node, delta: float) -> void:
 	detail.text = "Lap %d of %d" % [int(data.lap), int(data.laps)] if data.has("lap") and data.has("laps") else ""
 	clock.text = Look.clock(float(data.time)) if data.has("time") else ""
 	if invited != "":
-		detail.text += "   ·   " + invited.capitalize()
 		data.order = data.order.map(func(id): return id if id == "pip" else invited)
 	_show_order(data.get("order", []), delta)
 	speed_frame.visible = data.has("speed") and data.has("top_speed")
@@ -135,6 +156,15 @@ func _own_reading(race: Node) -> Dictionary:
 	}
 
 func _show_order(roles: Array, delta: float) -> void:
+	# Only as many places as there are carts.
+	for i in _numbers.size():
+		_numbers[i].visible = i < roles.size()
+	ribbon.size = Vector2(_full.x, _full.y - 46.0 * maxi(0, _numbers.size() - roles.size()))
+	guest.visible = invited != "" and invited in roles
+	guest_tag.visible = guest.visible
+	if guest.visible:
+		guest.text = invited.capitalize()
+		guest_tag.size.x = Look.serif(800).get_string_size(guest.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 20.0
 	while order_marks.size() < roles.size():
 		order_marks.append({"role": "", "mark": Look.picture(order, "crest_leafcutter", 40)})
 	for i in range(order_marks.size()):
@@ -151,6 +181,9 @@ func _show_order(roles: Array, delta: float) -> void:
 		if entry.role == "pip":
 			you.position = Vector2(56, entry.mark.position.y + 7)
 			you_tag.position = you.position + Vector2(-9, -1)
+		elif entry.role == invited:
+			guest.position = Vector2(56, entry.mark.position.y + 7)
+			guest_tag.position = guest.position + Vector2(-9, -1)
 
 func _show_countdown(left: float, delta: float) -> void:
 	var count := ceili(left)
@@ -185,30 +218,31 @@ func _draw() -> void:
 			var color := Color(1.0, 0.73, 0.18, haze * 0.38 * (1.0 - i / 16.0))
 			for x in [i*w, size.x-(i+1)*w]:
 				draw_rect(Rect2(x, 0, w, size.y), color)
-	var at := Vector2(1015, 57)
-	draw_rect(Rect2(1015, 29, 224, 56), Color("#392418e6"))
-	draw_circle(at, 28, Color("#392418"))
-	draw_arc(at, 23, 0, TAU, 36, Look.GOLD, 2, true)
+
+func _draw_find() -> void:
+	var at := Vector2(1060, 59)
+	badge.draw_circle(at, 28, Color("#392418"))
+	badge.draw_arc(at, 23, 0, TAU, 36, Look.GOLD, 2, true)
 	var ink: Color = [Color("#89b847"), Color("#ff87ad"), Color("#db9a46"), Color("#98bbcf"), Look.CREAM, Look.GOLD, Color("#f94542")][icon]
 	match icon:
 		Tools.POLLEN, Tools.BURR:
 			for n in 10:
 				var ray := Vector2.RIGHT.rotated(n * TAU / 10)
-				draw_line(at, at + ray * 17, ink, 2, true)
+				badge.draw_line(at, at + ray * 17, ink, 2, true)
 				if icon == Tools.POLLEN:
-					draw_circle(at + ray * 14, 3, ink)
-			draw_circle(at, 10 if icon == Tools.BURR else 5, ink)
+					badge.draw_circle(at + ray * 14, 3, ink)
+			badge.draw_circle(at, 10 if icon == Tools.BURR else 5, ink)
 		Tools.NECTAR, Tools.STONE:
 			var points := PackedVector2Array()
 			for n in 6:
 				points.append(at + Vector2.UP.rotated(n * TAU / 6) * (15 if icon == Tools.NECTAR or n%2 else 10))
-			draw_colored_polygon(points, ink)
+			badge.draw_colored_polygon(points, ink)
 			if icon == Tools.NECTAR:
-				draw_circle(at, 7, Color("#95441f"))
+				badge.draw_circle(at, 7, Color("#95441f"))
 		_:
-			draw_circle(at, 13, ink)
-			draw_circle(at - Vector2(4,4), 4, Look.CREAM)
+			badge.draw_circle(at, 13, ink)
+			badge.draw_circle(at - Vector2(4,4), 4, Look.CREAM)
 			if icon == Tools.GUM:
-				draw_circle(at + Vector2(10,6), 7, ink)
+				badge.draw_circle(at + Vector2(10,6), 7, ink)
 			else:
-				draw_line(at + Vector2(0,-9), at + Vector2(9,-17), Color("#b9ed65"), 4, true)
+				badge.draw_line(at + Vector2(0,-9), at + Vector2(9,-17), Color("#b9ed65"), 4, true)
