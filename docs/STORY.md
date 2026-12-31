@@ -4,7 +4,7 @@
 
 ## What the Games decide
 
-The five colonies contest **10 territories**. Pip starts with **2**, the Great Oak and the ground settlement at its foot. The next territory bout depends on what the Leaf Cutters hold now. At 3 the contest moves to water, at 6 to the air and at 8 to the triathlon. Holding all 10 ends the Games and begins the story's final conflict.
+The five colonies contest **10 territories**. Pip starts with **2**, the Great Oak and the ground settlement at Clover Commons. The next territory bout depends on what the Leaf Cutters hold now. At 3 the contest moves to water, at 6 to the air and at 8 to the triathlon. Holding all 10 ends the Games and begins the story's final conflict.
 
 ## The World & The Five Colonies
 
@@ -12,7 +12,7 @@ The backyard is a sprawling, perilous continent divided among five rival ant col
 
 * The Leaf Cutters (Player Colony): Noble, resourceful tree-dwellers living in the high branches at the edge of the backyard.
 * The Fire Ants (Antagonists): Ruthless, hardened survivors from the low-lying soil beds, led by their fierce champion, Ember.
-* The Three Neutral Colonies (factions for the Act 5 alliance):
+* The Three Neutral Colonies (factions for the Act V alliance):
    * The Carpenter Ants: Stoic, heavy-set builders residing in the rotting wooden deck (led by Onyx, and later Sergeant Burl).
    * The Weaver Ants: Clever, diplomatic strategists inhabiting the stitched leaves of the High Hem (led by Vale).
    * The Trap-Jaw Ants: Proud, territorial raiders and duellists living in the Gravel Run (led by Mint).
@@ -47,7 +47,7 @@ Between races, Pip and Juniper find a Monarch butterfly caught in a web among th
 
 When the races move above the garden, Vesper returns to carry Pip. Ember rides a wasp. The other colonies race on backyard flyers such as dragonflies, bumblebees and moths.
 
-At Juniper's bench, Pip can tailor a spider-silk harness and reins, thin bark chest and wing guards, a leaf wind visor and pollen pouches for Vesper. The guards sit on the harness, clear of her delicate wings. Pip learns to follow her movements as they race for the eighth territory.
+At Juniper's bench, Pip can tailor a spider-silk harness and reins, thin bark chest and wing guards, a leaf wind visor and pollen pouches for Vesper. The guards sit on the harness, clear of her delicate wings. Before each flight Juniper checks that Vesper can breathe, turn and beat her wings freely. Pip learns to follow her movements as they race for the eighth territory.
 
 For riders, flyers and equipment, follow [the scale guide](SCALE.md). One unit is 1 cm. Fit the gear to each creature at its real size and keep Pip 1.5 cm tall.
 
