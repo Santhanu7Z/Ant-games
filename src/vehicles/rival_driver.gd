@@ -91,7 +91,7 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 	target = clampf(target, -7.4, 7.4)
 	# Ease into lane changes and unwind the steering before crossing the target.
 	steering = hold(body, target)
-	if _role == "steady" or Course.kicker(into).z > 0 or (into >= Course.CUT.x - 26 and into <= Course.CUT.y):
+	if _role == "steady" or Course.curl(into) != 0 or Course.fork(into) > 0 or Course.kicker(into).z > 0 or (into >= Course.CUT.x - 26 and into <= Course.CUT.y):
 		# A sudden lane change on the run-up can saturate grip. Limit yaw
 		# demand and damp the heading before the wheels leave the road.
 		var yaw := clampf((target - body.lane) * 0.14 - body.heading * 2.5, -0.55, 0.55)
@@ -108,6 +108,8 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 	var wanted: float = minf(safe, style.pace * body.PACE * assist * (style.last if last_lap else 1.0) * (1.12 if body.boost > 0.0 else 1.0))
 	throttle = clampf((wanted - body.speed) * 2.0 + 0.6, 0.0, 1.0)
 	brake = 1.0 if body.speed > safe + 0.7 else 0.0
+	if _role == "ember" and body.can_roll() and body.rise < 3.8:
+		brake = 1.0
 	# Sail up while it helps, down when the wind is wrong or the bend is tight.
 	if not body.stats.sails.is_empty():
 		body.sail_up = Balance.sail_force(body.stats.sails[0], body.speed / body.PACE, body.wind, true).x > 0.1 and body.tilt < 0.4 and body.speed < wanted + 0.7
@@ -121,6 +123,11 @@ func route(body, bodies: Array, d: float, target: float) -> float:
 		return -k.y
 	if d >= Course.CUT.x - 26 and d <= Course.CUT.y and _role in ["vale", "steady", "ember"]:
 		return Course.CUT.z
+	if Course.fork(d) > 0 and _role in ["steady", "vale"]:
+		return 6.85
+	var c := Course.curl(d)
+	if c != 0 and _role in ["ember", "mint"] and body.speed >= 13:
+		return signf(c) * (6.45 if _role == "ember" else 5.25)
 	if _role in ["ember", "mint"] and absf(Course.curvature(d)) < 0.012:
 		for lead in bodies:
 			var gap := Course.separation(d, lead.distance)

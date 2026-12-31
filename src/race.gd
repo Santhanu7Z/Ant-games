@@ -182,6 +182,9 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 	elapsed += dt
 	message_timer = maxf(0.0, message_timer - dt)
 	var pip := sim.bodies[0]
+	var exits := pip.wall_exits
+	var cuts := pip.cuts
+	var flips := pip.tricks
 	var jumps := pip.launches
 	var passes := pip.slingshots
 	var rewards := pip.slingshots + pip.clean_landings
@@ -189,17 +192,26 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 	_read()
 	_show(dt)
 	var at := drivers[0].global_position
-	if pip.fouled:
+	if exits != pip.wall_exits or cuts != pip.cuts:
+		Audio.sfx(&"boost", at, -2, 1.3)
+		_dust.burst(at, 0.85, Color("#ffbe46"))
+		_say("Wall launch!" if exits != pip.wall_exits else "Hairpin cut!")
+	elif pip.fouled:
 		var wet := pip.fouled == Course.WATER
 		_dust.burst(at, 0.95, Color("#9ce5f2") if wet else Color("#ec9327"))
 		Audio.sfx(&"sticky", at, -3, 1.5 if wet else 0.8)
 		_say("Splosh!" if wet else "Stuck in sap!")
 	elif jumps != pip.launches:
 		Audio.sfx(&"jump", at, -2, 0.85)
+		if pip.can_roll():
+			_say("Tap brake to roll!")
 	elif rewards != pip.slingshots + pip.clean_landings:
 		Audio.sfx(&"boost", at, -2, 1.14)
 		_dust.burst(at, 0.7, Color("#ffe981"))
-		_say("Slingshot!" if passes != pip.slingshots else "Stuck the landing!")
+		if flips != pip.tricks:
+			_say("Barrel roll! Double boost!")
+		else:
+			_say("Slingshot!" if passes != pip.slingshots else "Stuck the landing!")
 	if finish_times[0] >= 0.0:
 		active = false
 		Audio.sfx(&"crowd")
@@ -225,7 +237,13 @@ func _show(dt: float, snap: bool = false) -> void:
 		var turned := Basis(Vector3.UP, atan2(-ahead.x, -ahead.z) + body.yaw_offset())
 		var way := -turned.z
 		# Sit on the ground's own slope; the body moves on top of it.
-		turned = turned * Basis(Vector3.RIGHT, body.pitch) * Basis(Vector3.BACK, Course.bank_slope(body.distance) * 0.8)
+		turned = turned * Basis(Vector3.RIGHT, body.pitch) * Basis(Vector3.BACK, Course.bank_slope(body.distance) * 0.8 + atan(Course.wall_slope(body.distance, body.lane)))
+		if body.trick > 0 and body.trick < body.ROLL_TIME:
+			# Rotate about the cockpit. A wheel-level pivot buries the sail.
+			var pivot := turned.y * 1.55
+			var angle := TAU * smoothstep(0, body.ROLL_TIME, body.trick)
+			turned *= Basis(Vector3.BACK, body.trick_side * angle)
+			at += pivot - turned.y * 1.55
 		var over: float = body.tilt * body.tilt * (1.35 if body.down() else 0.35)
 		if over > 0.001:
 			turned = turned * Basis(Vector3.BACK, -over * (body.side_off if body.fallen > 0.0 else 1.0))

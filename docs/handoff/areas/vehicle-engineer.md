@@ -1,5 +1,10 @@
 # vehicle-engineer
 
+## Astra · wall rides and hairpin cuts · astra/race-track-fun
+
+- [Driving guide and measured section times](../../RACE_TRACK_FUN.md). Four 60° curled walls, two raised inside routes and a rising brake-tap roll. Shared physics for rivals, player control remains manual. Rain pools use a lobed contact mask, level bed, wet edges and moving highlights. Same road mesh and material passes.
+- Starter comparison with no traffic or pickups saved 3.20 s east and 2.98 s west. The bank collision probe caught a steep outer approach by the east cut. Tapered it to meet the existing walking limit. Maximum 48.11°, all 432 samples match. Scale clean on 301 models. Full rerun and Q2 inspection in progress.
+
 ## Astra · astra/race-track-fun · based on 05e0fd8
 
 - [Spring bark grand prix](../../RACE_TRACK_FUN.md) adds four split-lane water and resin jumps, a narrow inside bark cut, draft passes, rival route choices, a moving chase lens and pooled landing feedback. All terrain uses the existing road chunks. No new assets or changes to ambush timing.

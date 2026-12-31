@@ -130,7 +130,14 @@ func _chunk(from: float, to: float) -> Array:
 			var S := Course.Surface
 			st.set_color(Color(float(on == S.MUD), float(on == S.DUST), rut, 1.0 if outer else smoothstep(Course.HALF_WIDTH - 1.0, Course.HALF_WIDTH + 0.4, absf(lane))))
 			st.set_uv(Vector2(tex_lane / TILE, d / TILE))
-			st.set_uv2(Vector2(float(on == S.STONE), float(on == S.PLANK)))
+			# Encode the two route markings above the ordinary stone range.
+			var flag := float(on == S.STONE)
+			if not outer and on == S.PLANK:
+				if Course.fork(d) > 0.05:
+					flag = 2.0
+				elif Course.curl(d) * lane > 3.8:
+					flag = 3.0
+			st.set_uv2(Vector2(flag, float(on == S.PLANK)))
 			st.set_custom(0, Color(float(on == S.GRAVEL), float(on == S.LEAVES), float(on == S.GRASS), float(on == S.ROOTS)))
 			st.add_vertex(p)
 			_grid.append(p)

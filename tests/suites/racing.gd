@@ -8,6 +8,8 @@ const DT := 1.0 / 60.0
 
 func run(t, _tree) -> void:
 	_stunts(t)
+	_routes(t)
+	_roll(t)
 	_wake(t)
 	_gate_crossings(t)
 	_traffic(t)
@@ -221,7 +223,7 @@ func _stunts(t) -> void:
 				break
 		t.check(b.launches == 1 and peak > 1.5 and hits == 0 and b.clean_landings == 1 and b.boost > 0, "full speed clears %s and earns one landing kick (%.2f cm)" % [k, peak])
 		var slow := Sim.new(Build.starter(), false).bodies[0]
-		slow.distance = k.x + 2.98
+		slow.distance = k.x + 6.0
 		slow.lane = k.y
 		slow.height = Course.height(slow.distance, k.y)
 		slow.speed = 8
@@ -277,3 +279,51 @@ func _wake(t) -> void:
 	pip.airborne = false
 	pair.traps.step(DT, pair)
 	t.check(pip.gum > 0, "the same gum still catches wheels on the ground")
+
+func _section(start: float, finish: float, line: float) -> Vector3:
+	var b := Sim.new(Build.starter(), false).bodies[0]
+	b.distance = start
+	b.lane = line
+	b.height = Course.height(start, line)
+	b.speed = 18
+	for tick in 1200:
+		var turn := b.steer_for_bend() + clampf((line - b.lane) * 0.14 - b.heading * 2.5, -0.55, 0.55)
+		b.step(DT, turn, 0, 1)
+		if b.distance >= finish:
+			return Vector3((tick + 1) * DT, b.cuts, b.wall_exits)
+	return Vector3.ZERO
+
+func _routes(t) -> void:
+	for span in [Vector2(860, 1070), Vector2(2800, 3040)]:
+		var main := _section(span.x, span.y, 0)
+		var inside := _section(span.x, span.y, 6.8)
+		t.check(inside.x > 0 and inside.y == 1 and main.y == 0 and main.x - inside.x > 2.0, "hairpin at %d saves %.2f s" % [span.x, main.x - inside.x])
+	for start in [308, 1190, 1980, 2630]:
+		var side := -1 if start == 1980 else 1
+		var ride := _section(start, start + (260 if start == 1190 else 210), side * 6.8)
+		t.check(ride.z >= 1 and absf(Course.wall_slope(start + 75, side * 6.0)) > 1.6, "ride and release the bank at %d" % start)
+	var b := Sim.new(Build.starter(), false).bodies[0]
+	b.distance = 390
+	b.lane = 6
+	b.height = Course.height(390, 6)
+	b.speed = 7
+	for tick in 60:
+		b.step(DT, 0, 0, 0)
+	t.check(b.wall_charge == 0 and b.wall_exits == 0 and b.speed < 7, "coasting cannot farm wall boosts")
+	t.check(Course.patch(219, -3) == Course.WATER and Course.patch(214, 1) == 0, "a rounded dry shoulder beside the rain pool")
+
+func _roll(t) -> void:
+	for early in [true, false]:
+		var b := Sim.new(Build.starter(), false).bodies[0]
+		b.distance = 200
+		b.lane = -3
+		b.height = Course.height(200, -3)
+		b.speed = 18
+		var used := false
+		for tick in 150:
+			var tap := b.airborne and not used and (b.can_roll() if early else b.rise < -1.0)
+			b.step(DT, Driver.hold(b, -3), float(tap), 1)
+			used = used or tap
+			if b.clean_landings == 1:
+				break
+		t.check(used and b.trick == 0 and b.tricks == int(early) and (b.boost > 2 if early else b.boost < 1.1), "only a rising brake tap earns a roll bonus (early %s)" % early)

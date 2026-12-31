@@ -85,6 +85,15 @@ var finished_at := -1.0
 var side_off := 1.0              # the side it fell off
 var drifting := false
 var drift_charge := 0.0
+const ROLL_TIME := 0.54
+var trick := 0.0
+var trick_side := 1.0
+var tricks := 0
+var _braking := false
+var wall_charge := 0.0
+var wall_exits := 0
+var cut_charge := 0.0
+var cuts := 0
 var draft := 0.0
 var slingshots := 0
 var launches := 0
@@ -167,6 +176,8 @@ func cruise(on: int) -> float:
 func grip_limit() -> float:
 	var g: float = GRAVITY * CORNER * traction * surface_grip(surface) * load
 	g *= 1.0 - 0.45 * tilt
+	if lane > 5.0 and Course.fork(fposmod(distance, Course.LENGTH)) > 0.1:
+		g *= 1.65
 	return maxf(0.4, g * (1.0 - 0.30 * _loose))
 
 func sliding() -> bool:
@@ -193,9 +204,14 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	snagged = maxf(0.0, snagged - dt)
 	grace = maxf(0.0, grace - dt)
 	sail_set = move_toward(sail_set, 1.0 if sail_up else 0.0, dt * 2.2)
+	var tapped := brake > 0 and not _braking
+	_braking = brake > 0
 	fouled = 0
 	if down():
+		trick = 0
 		_jump_lane = INF
+		wall_charge = 0
+		cut_charge = 0
 	if fallen > 0.0:
 		_tumble(dt)
 		return
@@ -204,6 +220,13 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		drift_charge = 0.0
 		_get_up(dt)
 		return
+	if tapped and can_roll():
+		trick = dt
+		trick_side = -1.0 if steering > 0 else 1.0
+	elif trick > 0:
+		trick = minf(ROLL_TIME, trick + dt)
+	if trick > 0:
+		brake = 0
 	_drift(dt, steering, brake, throttle)
 	var u := speed / PACE
 	var grip := grip_limit()
@@ -270,6 +293,10 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	# -- Sideways. Wheels resist slip up to the grip limit; the bank helps.
 	var yaw := -turn
 	var bank := GRAVITY * Course.bank_slope(distance)
+	var wall := Course.wall_slope(distance, lane)
+	if wall != 0 and not airborne:
+		# A slow cart slides down. At speed it can hold the face and pump out.
+		slip -= wall * maxf(0, 14.0 - speed) * dt
 	var sideways := speed * yaw - bank
 	slip += (sideways + side_wind / mass * 0.6) * dt
 	var hold := minf(absf(slip) * (1.0 - exp(-24.0 * dt)), grip * dt)
@@ -292,6 +319,40 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			return
 	_suspend(dt, yaw)
 	_crossing(start, grounded, dt)
+	_stunt(dt, wall, throttle)
+
+func can_roll() -> bool:
+	return _jump_lane != INF and airborne and trick == 0 and rise > 1.2 and speed >= 15
+
+func _stunt(dt: float, wall: float, throttle: float) -> void:
+	var d := fposmod(distance, Course.LENGTH)
+	if down() or absf(lane) > Course.WALL:
+		wall_charge = 0
+		cut_charge = 0
+		return
+	if absf(wall) > 0.85 and speed >= 13 and not airborne:
+		wall_charge = minf(1.2, wall_charge + dt)
+		speed += maxf(0, top * 1.27 - speed) * dt * 2.8 * throttle
+	elif absf(wall) < 0.45:
+		if wall_charge >= 0.6 and speed >= 12:
+			boost = maxf(boost, 1.45)
+			wall_exits += 1
+		wall_charge = 0
+	elif speed < 12:
+		wall_charge = 0
+	var split := Course.fork(d)
+	if split > 0.1 and lane >= 5.1 and lane <= 8.65:
+		if not airborne:
+			cut_charge += speed * dt
+		if cut_charge >= 8 and not airborne:
+			speed += maxf(0, top * 1.16 - speed) * dt * 3.0 * throttle
+	elif split > 0.1:
+		cut_charge = maxf(0, cut_charge - dt * 32.0)
+	elif cut_charge > 0:
+		if cut_charge > 45 and lane > 4.5:
+			cuts += 1
+			boost = maxf(boost, 1.2)
+		cut_charge = 0
 
 func _crossing(start: float, grounded: bool, dt: float) -> void:
 	var d := fposmod(distance, Course.LENGTH)
@@ -317,8 +378,13 @@ func _crossing(start: float, grounded: bool, dt: float) -> void:
 	_in_patch = hazard
 	if _jump_lane != INF:
 		if distance > _clear_at and hazard == 0 and absf(lane - _jump_lane) < 2.4 and absf(heading) < 0.35 and not down():
-			boost = maxf(boost, 1.05)
+			if trick >= ROLL_TIME:
+				tricks += 1
+				boost = maxf(boost, 2.1)
+			else:
+				boost = maxf(boost, 1.05)
 			clean_landings += 1
+		trick = 0
 		_jump_lane = INF
 
 ## Radians a second the front wheels can turn it at full lock.

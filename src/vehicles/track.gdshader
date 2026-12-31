@@ -130,7 +130,7 @@ void fragment() {
 	lean_a = mix(lean_a, lean_c, more_ones.a);
 	stones = mix(stones, large_ones.rgb * 1.1, large_ones.a);
 	vec3 mean = mix(c, vec3(0.265, 0.235, 0.205) * (0.8 + 0.4 * big.r), loose_here);
-	float bare = (1.0 - verge) * (1.0 - UV2.x) * (1.0 - UV2.y) * (1.0 - dust * 0.8);
+	float bare = (1.0 - verge) * (1.0 - min(UV2.x, 1.0) * (1.0 - UV2.y)) * (1.0 - UV2.y) * (1.0 - dust * 0.8);
 	c = mix(c, mix(stones, mean, far), bare);
 	vec2 bumps = mix(lean_a * (1.0 - large_ones.a) + lean_b, vec2(0.0), far) * bare;
 	// Fallen leaves: broad patches of tan and rust.
@@ -152,7 +152,7 @@ void fragment() {
 	c = mix(c, root_c * (1.15 - 0.55 * abs(across_root) / girth), root);
 	// Broken paving laid by hand: every piece its own colour and lean, chipped
 	// round the edge, with moss and earth sunk in the joints.
-	float stone = UV2.x;
+	float stone = min(UV2.x, 1.0) * (1.0 - UV2.y);
 	float joint = 0.0;
 	float rim = 0.0;
 	vec2 fall = vec2(0.0);
@@ -243,17 +243,39 @@ void fragment() {
 		vec3 bark = vec3(0.23, 0.081, 0.027) * (0.38 + grain + fine);
 		vec3 paint = vec3(1.0, 0.68, 0.11) * (0.75 + fine * 0.55);
 		ALBEDO = mix(ALBEDO, mix(bark, paint, max(rail_mark, signpaint)), lip);
-		vec2 q = abs(cm - vec2(0.0, 9.5)) - vec2(3.2, 5.5);
-		float coast = length(max(q, vec2(0.0))) - 1.0 + (fine - 0.5) * 0.34;
-		float wet = 1.0 - smoothstep(-0.06, 0.06, coast);
-		float ring = smoothstep(0.75, 1.0, sin(length(cm - vec2(-1.0, 10.5)) * 6.0 - TIME * 4.0 + big.r));
-		vec3 pool = mix(vec3(0.016, 0.17, 0.24), vec3(0.15, 0.62, 0.67), big.g + ring * 0.22);
+		// Keep the road visible through the shallows. Breaking up the
+		// reflection with two moving wave trains prevents a solid white glare.
+		float a = cm.x + 0.67*sin(cm.y*0.87) + 0.28*sin(cm.y*2.2);
+		float b = cm.y - 9.5 + 0.58*sin(cm.x*1.65);
+		float r = length(vec2(a/4.55, b/6.6)) + 0.055*sin(cm.x*2.5 + cm.y*1.5);
+		r += 0.035 * (fine - 0.5);
+		float wet = 1.0 - smoothstep(0.975, 1.02, r);
+		float depth = 1.0 - smoothstep(0.22, 1.0, r);
+		float shore = 1.0 - smoothstep(0.0, 0.19, abs(r-1.0));
+		float wave = sin(cm.x*3.6 + cm.y*2.4 + TIME*2.2 + 3.0*big.g);
+		float wave2 = sin(cm.y*4.7 - TIME*2.7 + 1.3*wave);
+		float ripple = sin(9.0*length(cm-vec2(-1.5,10.0)) - TIME*4.0);
+		vec2 swell = vec2(wave + ripple*0.45, wave2) * 0.058;
+		vec3 bed = ALBEDO * vec3(0.36,0.52,0.53);
+		vec3 pool = mix(bed, vec3(0.028,0.13,0.135), depth*0.8);
+		pool += vec3(0.12,0.22,0.29) * pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),2.0);
+		pool += vec3(0.16,0.22,0.24)*smoothstep(1.65,2.0,wave+wave2);
 		if (kick.z > 1.5) {
-			pool = vec3(0.77, 0.19, 0.012) * (0.3 + big.g + fine * 0.7);
+			pool = mix(bed,vec3(0.59,0.115,0.008),0.47 + depth*0.43);
+			swell = (big-0.5)*0.14;
 		}
-		ALBEDO = mix(ALBEDO, pool + vec3(0.38) * smoothstep(-0.3, 0.0, coast), wet);
-		NORMAL_MAP = mix(n, vec3(0.5 + (big - vec2(0.5)) * 0.16, 1.0), wet);
-		ROUGHNESS = mix(ROUGHNESS, 0.16, wet);
-		SPECULAR = mix(SPECULAR, 0.7, wet);
+		ALBEDO = mix(ALBEDO*(1.0-shore*0.45), pool, wet);
+		ALBEDO += vec3(0.24) * wet * smoothstep(0.936,1.0,r) * smoothstep(0.35,0.61,big.r);
+		NORMAL_MAP = mix(n, vec3(vec2(0.5) + swell, 1.0), wet);
+		ROUGHNESS = mix(ROUGHNESS, 0.28, wet);
+		SPECULAR = mix(SPECULAR, 0.39, wet);
+	}
+	if (UV2.x > 1.5) {
+		float lateral = abs(UV.x)*2.5;
+		float tips = abs(fract((UV.y*2.5 + abs(lateral-6.6)*0.75)/6.0)-0.5);
+		float arrows = (1.0-smoothstep(0.04,0.08,tips)) * (1.0-smoothstep(1.15,1.45,abs(lateral-6.6)));
+		float rail = 1.0-smoothstep(0.06,0.14,abs(abs(lateral-6.6)-1.53));
+		vec3 stripe = UV2.x > 2.55 ? vec3(0.04,0.75,0.68) : vec3(1.0,0.56,0.036);
+		ALBEDO = mix(wood, stripe*(0.74+0.5*fine), max(rail, arrows));
 	}
 }

@@ -117,6 +117,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	var out := Course.normal(body.distance)
 	var back := lerpf(4.4, 5.0, _pace) - 0.4 * minf(1.0, body.boost)
 	var rush := minf(1.0, body.draft / 0.55)
+	var bank_angle := atan(Course.wall_slope(body.distance, body.lane))
 	var lift := lerpf(3.8, 3.65, _pace) - rush * 0.28
 	# See the landing and keep a little horizon through the arc.
 	lift += clampf(body.height - Course.height(body.distance, body.lane), 0, 3) * 0.22
@@ -125,6 +126,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	trail.y = at.y
 	var want := trail.lerp(at - ahead * back + Course.normal(body.distance) * ASIDE, 0.5) + Vector3.UP * lift
 	want.y = maxf(want.y, Course.height(body.distance - back, body.lane) + 1.4)
+	want -= out * bank_angle * 2.2
 	var turn := Course.flat_point(body.distance + 9.0 + 6.0 * _pace, body.lane * 0.6)
 	turn.y = Course.height(body.distance + 4.0, 0.0) + 0.55
 	var look := at.lerp(turn, 0.24) + Vector3.UP * 1.2 + out * 0.45      # the cart left of the middle, the road open on the right
@@ -144,7 +146,7 @@ func chase(dt: float, body, countdown: float, snap: bool) -> void:
 	_offset = _offset.lerp(want - at, blend)
 	global_position = at + _offset
 	_focus = look - at if snap or countdown > 0.0 else _focus.lerp(look - at, 1.0 - exp(-dt * 10.0))
-	look_at(at + _focus, Vector3.UP + out * clampf(body.roll * 0.5, -0.12, 0.12))
+	look_at(at + _focus, Vector3.UP + out * (-bank_angle * 0.48 + clampf(body.roll * 0.5, -0.12, 0.12)))
 	h_offset = sin(_clock * 53.0) * _shake * 0.12
 	v_offset = sin(_clock * 71.0) * _shake * 0.12
-	fov = lerpf(fov, 58.0 + 13.0 * _pace + rush * 3.0 + (4.0 if body.armor > 0 else 0.0) + (7.0 if body.boost > 0.0 else 0.0), 1.0 - exp(-dt * 4.0))
+	fov = lerpf(fov, 58.0 + 13.0 * _pace + absf(bank_angle) * 6.0 + rush * 3.0 + (4.0 if body.armor > 0 else 0.0) + (7.0 if body.boost > 0.0 else 0.0), 1.0 - exp(-dt * 4.0))
