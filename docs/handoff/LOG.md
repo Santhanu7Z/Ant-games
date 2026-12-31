@@ -98,3 +98,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-31 05:27 **claude** took lead
 - 2026-12-31 06:53 **claude** released lead: Astra's four branches merged; version 13 sent. Next: the ! lines of the owner's report, judge the merged visuals.
 - 2026-12-31 18:34 **claude** took lead
+- 2026-12-31 21:28 **claude** released lead: Version 14: solid patio wall, sharp distance, faster race and yard, Astra's five branches merged. Next: owner's report from the laptop, judge pass.
