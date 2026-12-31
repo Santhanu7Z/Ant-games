@@ -38,6 +38,7 @@ func start(friend := "") -> bool:
 		return false
 	if not world.quest.built or world.state != "explore":
 		return false
+	var staged: bool = world.story.talking() and world.story.dialogue.scene_id in ["confront", "rematch"]
 	invited = friend
 	world.state = "race"
 	if world.story.talking():
@@ -83,6 +84,8 @@ func start(friend := "") -> bool:
 	world._refresh_hud()
 	world._capture_mouse(true)
 	world._play(&"race")
+	if staged and first:
+		world.story.camera.grid(world)
 	return true
 
 func _guest_rider() -> Node3D:
@@ -96,6 +99,8 @@ func _guest_rider() -> Node3D:
 	return rider
 
 func finish(place: int, seconds: float) -> void:
+	if world.story.camera.grid_index >= 0:
+		world.story.camera.finish_grid(true)
 	if invited != "":
 		invited = ""
 		world.race.reset()

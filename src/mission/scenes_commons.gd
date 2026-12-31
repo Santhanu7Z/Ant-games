@@ -6,10 +6,10 @@ extends RefCounted
 
 const SCENES := {
 	"juniper_meet": [
-		{"who": "juniper", "say": "There you are, Pip! How was the climb down from the oak? We’ve turned the supply stop into a workshop for today’s race.", "act": "wave", "mood": "happy"},
-		{"who": "juniper", "say": "You're our driver. If the fire ants win, they'll take land from us. We only have two plots left, our settlement and the Great Oak.", "mood": "neutral"},
+		{"who": "juniper", "shot": "apron", "say": "There you are, Pip! How was the climb down from the oak? We’ve turned the supply stop into a workshop for today’s race.", "act": "wave", "mood": "happy"},
+		{"who": "juniper", "shot": "bench", "say": "You're our driver. If the fire ants win, they'll take land from us. We only have two plots left, our settlement and the Great Oak.", "mood": "neutral"},
 		{"who": "pip", "say": "Then I need a good cart."},
-		{"who": "juniper", "say": "I can build you one, but I haven't got any parts. We used up everything in the war. I need you to go and find some."},
+		{"who": "juniper", "shot": "reaction", "say": "I can build you one, but I haven't got any parts. We used up everything in the war. I need you to go and find some."},
 		{"id": "ask", "who": "pip", "ask": [
 			{"say": "What parts do you need?", "to": "need"},
 			{"say": "Why are we racing for land?", "to": "why", "if": ["!asked_why"]},
@@ -20,7 +20,7 @@ const SCENES := {
 		{"who": "pip", "say": "The war killed my dad. I'm not going to kill anybody."},
 		{"who": "juniper", "say": "I know. The Queen understands as well. She told me she's glad that you're the one driving for us.", "mood": "happy", "to": "ask"},
 		{"id": "need", "who": "juniper", "say": "I need something to build the cart on, at least three things we can use as wheels, and something to make it move.", "act": "point"},
-		{"who": "juniper", "say": "Take my trolley. It carries six loads. Bring everything back to my bench, and we'll build the cart together.", "set": {"met_juniper": true}, "call": "start_mission", "to": "end"},
+		{"who": "juniper", "shot": "close", "say": "Take my trolley. It carries six loads. Bring everything back to my bench, and we'll build the cart together.", "set": {"met_juniper": true}, "call": "start_mission", "to": "end"},
 	],
 	"juniper_parts": [
 		{"if": ["can_build", "!built", "!first_race"], "who": "juniper", "say": "That's enough parts to build a cart. Bring them to the bench and we'll put it together.", "mood": "happy", "act": "cheer", "to": "end"},

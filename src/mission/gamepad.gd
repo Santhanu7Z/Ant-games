@@ -12,7 +12,7 @@ const BUTTONS := {
 		JOY_BUTTON_BACK: KEY_J, JOY_BUTTON_START: KEY_ESCAPE},
 	"race": {JOY_BUTTON_START: KEY_ESCAPE},
 	"menu": {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_ESCAPE, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_BACK: KEY_ESCAPE},
-	"talk": {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_START: KEY_ESCAPE},
+	"talk": {JOY_BUTTON_B: KEY_BACKSPACE, JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_START: KEY_ESCAPE},
 	"bench": {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_ESCAPE, JOY_BUTTON_X: KEY_T, JOY_BUTTON_Y: KEY_B, JOY_BUTTON_LEFT_STICK: KEY_H,
 		JOY_BUTTON_LEFT_SHOULDER: KEY_PAGEUP, JOY_BUTTON_RIGHT_SHOULDER: KEY_PAGEDOWN, JOY_BUTTON_START: KEY_ESCAPE},
 	"bench_part": {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_X, JOY_BUTTON_X: KEY_T, JOY_BUTTON_Y: KEY_B, JOY_BUTTON_LEFT_STICK: KEY_H,
@@ -49,7 +49,7 @@ func place() -> String:
 		return "race"
 	if world.state == "intro" or world.hud.pause.visible or world.hud.journal.visible or world.hud.result.visible:
 		return "menu"
-	if world.story.talking():
+	if world.story.talking() or world.story.camera.grid_index >= 0:
 		return "talk"
 	if world.state == "build":
 		return "bench" if world.workshop.held.is_empty() and world.workshop.chosen == "" else "bench_part"

@@ -25,6 +25,13 @@ var camera
 var other: Node3D
 var _headings := {}
 var _speaker: Node3D
+var _mark: Node3D
+var _home: Transform3D
+var _parked_offstage := false
+var _listener: Node3D
+var _gaze: Vector3
+var _nod := 0.0
+var _skipping := false
 var _speech_left := 0.0
 
 func setup(owner_world) -> void:
@@ -40,7 +47,6 @@ func setup(owner_world) -> void:
 	dialogue.closed.connect(_on_closed)
 	camera = ConversationCamera.new()
 	add_child(camera)
-	camera.ignore(world.pip)
 
 func talking() -> bool:
 	return dialogue.active
@@ -71,8 +77,13 @@ func grid_scene() -> String:
 	return "rematch" if flag("confronted") else "confront"
 
 func begin(scene: String, with: String = "", values: Dictionary = {}) -> bool:
+	if camera.grid_index >= 0:
+		camera.finish_grid(true)
+	if not dialogue.scenes.has(scene):
+		return false
 	if dialogue.active:
 		dialogue.stop()
+	camera.open(world)
 	if scene in PUBLIC:
 		world.encounters.gather(true, true)
 		world.pip.position = Places.GRID_SIDE
@@ -82,11 +93,21 @@ func begin(scene: String, with: String = "", values: Dictionary = {}) -> bool:
 		world.encounters.sit(["juniper", "moss", "dock"] if scene == "act_one" else ["juniper"])
 		world._put_pip(Places.EVENING.pip)
 		with = "juniper"
+	if scene == "juniper_meet" or (scene == "result" and flag("pigeon_now")):
+		# The towed cart normally occupies the scout's mark after the crash.
+		_parked_offstage = scene == "result" and world.trolley.visible
+		if _parked_offstage:
+			world.trolley.hide()
+		_mark = world.encounters.actor("moss")
+		_home = _mark.global_transform
+		_mark.global_position = world._on_ground(Vector3(3.7, 0, -3.05) if scene == "juniper_meet" else Vector3(14.2, 0, -7.4))
+		_attend(_mark)
+	if scene == "juniper_meet" and not world.quest.started:
+		world.trolley.show()
 	other = world.encounters.actor(with) if with != "" else null
 	world.enter_conversation(other)
 	if other != null:
 		_attend(other)
-		camera.open(world.pip, other)
 	return dialogue.start(scene, values)
 
 func flag(name: String) -> bool:
@@ -159,7 +180,21 @@ func _attend(actor: Node3D) -> void:
 		actor.rotation.y = atan2(-direction.x, -direction.z)
 	actor.look_at_point(world.pip.global_position + Vector3.UP * 1.1)
 
+func skip() -> void:
+	if not dialogue.active:
+		return
+	var here: String = dialogue.scene_id
+	_skipping = true
+	for i in dialogue.scenes[here].size():
+		if not dialogue.active or dialogue.scene_id != here or not dialogue.options.is_empty():
+			break
+		dialogue.advance()
+	_skipping = false
+
 func _finish_line() -> void:
+	if is_instance_valid(_listener):
+		_listener.look_at_point(_gaze)
+	_listener = null
 	if is_instance_valid(_speaker):
 		_speaker.play_action(&"idle")
 	_speaker = null
@@ -167,12 +202,17 @@ func _finish_line() -> void:
 
 # Holding a subtitle open shouldn't loop the speaking gesture forever.
 func _process(delta: float) -> void:
+	if is_instance_valid(_listener) and _nod < 0.68:
+		_nod = minf(_nod + delta, 0.68)
+		_listener.look_at_point(_gaze - Vector3.UP * sin(_nod * PI / 0.68) * 0.38)
 	_speech_left -= delta
 	if _speech_left <= 0.0:
 		_finish_line()
 
 func _on_line(step: Dictionary, text: String, options: Array) -> void:
 	_finish_line()
+	if _skipping and options.is_empty():
+		return
 	world.hud.dialogue.show_line(step, text, options)
 	var who := str(step.get("who", "pip"))
 	var speaker: Node3D = world.encounters.actor(who)
@@ -191,13 +231,29 @@ func _on_line(step: Dictionary, text: String, options: Array) -> void:
 	if other != null:
 		world.face_pip(other.global_position)
 		world.pip.visual.look_at_point(other.global_position + Vector3.UP * 1.2)
-		camera.frame(world.pip, other, speaker)
+		_listener = other if who == "pip" else world.pip.visual
+		_gaze = speaker.global_position + Vector3.UP * 1.16
+		_nod = 0.0
+	if step.get("shot") == "reaction" and _mark != null:
+		_mark.set_expression(&"sad" if dialogue.scene_id == "result" else &"happy")
+		_mark.look_at_point(_gaze)
+		camera.frame(world.pip, _mark, _mark, {"shot": "close"})
+	else:
+		camera.frame(world.pip, other, speaker, step)
 
 func _on_closed(scene: String) -> void:
 	world.hud.dialogue.close()
-	camera.close()
-	world.pip.visual.look_at_point(null)
+	if _mark != null:
+		_mark.global_transform = _home
+		_mark.set_expression(&"neutral")
+		_mark = null
+		if _parked_offstage:
+			world.trolley.show()
+			_parked_offstage = false
+	if scene == "juniper_meet" and not world.quest.started:
+		world.trolley.hide()
 	_finish_line()
+	world.pip.visual.look_at_point(null)
 	for actor in _headings:
 		if is_instance_valid(actor):
 			actor.rotation.y = _headings[actor]
@@ -205,3 +261,4 @@ func _on_closed(scene: String) -> void:
 	_headings.clear()
 	other = null
 	world.leave_conversation(scene)
+	camera.close(world.pip.camera if world.pip.camera.current else null, _skipping)

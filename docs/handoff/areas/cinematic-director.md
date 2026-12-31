@@ -1,3 +1,30 @@
+# Live mission direction · astra/gta-cutscenes
+
+**DONE** — Live yard conversations and the four Act I sequences below. The opening film, dialogue effects, cart layouts, saved campaign and asset catalogue are unchanged.
+
+**IN PROGRESS** — Physical laptop profiling remains unverified. Cloud captures use software Vulkan. No new meshes, lights, viewports or post-processing passes on Low. The camera sleeps outside transitions and dialogue. It scouts sightlines on cuts, reuses the yard's Beds openings for vegetation and enables far blur only at Q2. The existing pond reflection can still run on High.
+
+**NEXT STEP** — Play the first race on a laptop at Low and High, watching frame time at the oak and pond cuts. Check the opposite approach to Juniper and a custom high-mast cart. A few sampled frames cannot guarantee clearance for every approach or assembly.
+
+## Calling shots
+
+Story captures the current lens before moving actors. Dialogue step metadata selects a preset without relying on line numbers. Ordinary exchanges open on a two-shot and cut between shoulder and reverse, with tighter framing for emotional lines. Ember, Onyx and Commander get a lower lens. The camera checks terrain and props with a fan of rays, tests the sightline against nearby ants, and cuts on one side of the line. A small push settles on a held line. The listener dips their gaze while the speaker's existing action plays. Temporary marks, gaze and foliage are released at close. The return samples the moving follow or chase camera.
+
+- **Workshop** — `juniper_meet` uses `apron`, `bench`, Pip reverse, Moss reaction and a close handover. The trolley preview never starts the quest.
+- **First grid** — After accepting the start, hold the actual five carts (Pip and four rivals) before countdown. Restore opaque riders, track across the grid, pick out Ember, Onyx and Mint by role, then look down the straight and return to chase. Missing riders are skipped.
+- **Fall** — `result` uses a low aftermath with Mint, an upward oak reveal on the settlement loss, then Juniper, Pip and Moss reactions. The returned cart is out of sight while Moss occupies its mark.
+- **Victory** — `act_one` opens on the friends by lantern light. Moss's boat announcement sweeps across the lily pads. Local lens exposure preserves the evening clock.
+
+E, Enter, Space or controller A complete text then advance. Backspace or controller B runs effects up to the next unanswered choice or scene end. Either advance or skip dismisses the grid. Escape or Start pauses. Dialogue choices keep their existing keyboard, mouse and pad handling.
+
+## Verification
+
+Godot 4.3 stable, headless, fixed 60 fps, `tests/run_tests.gd -- --ant-game-test` ran 22 suites and passed 1,220 checks with zero failures and zero script errors. After the final framing and opacity adjustments, the focused director rerun passed 24/24 including the new opacity assertion. The headless engine still reports dummy-renderer null mesh messages and a transform diagnostic during teardown, also present in older yard logs. Scale checked 307 models with zero problems and zero unlisted.
+
+For captures use `godot --fixed-fps 60 --resolution 1440x810 --script tests/dev/mission_shots.gd -- --ant-game-test --beds --yard-quality=2`. Optional `only=grid,ember` after the separator. Files go to `user://cut-*.png`. Forward+ Q2 review covered the workshop trio, bench and trolley, Pip reverse, Moss side chat, live grid, three riders and straight, low aftermath, oak, celebration and pond. The workshop mark now separates Moss from Juniper. The grid clears the chase lens's initial rider fade. The revised low angle clears Mint, and the pond sweep reads lily pads instead of reflected glare. Pip is in shadow at the lantern and his staff crosses his profile in the aftermath wide. These are sampled stills, not an exhaustive clipping or frame-time test.
+
+---
+
 # Cinematic director · Bella v6
 
 Softer light and camera pass. Dawn tracks absolute shot time for reproducible seeks. Reframed Juniper, the oak and the duel. Lifted shadow detail and neutralized scene-wide amber in favor of local fire and rim lights. Reduced sway, horizon roll and flash peaks. Score and timing unchanged.

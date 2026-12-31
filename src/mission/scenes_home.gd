@@ -43,7 +43,7 @@ const SCENES := {
 		{"id": "bed", "who": "juniper", "say": "Get some sleep, Pip. You have to win our land back in the morning.", "mood": "happy", "to": "end"},
 	],
 	"act_one": [
-		{"who": "moss", "say": "You did it, Pip! You beat Ember, and we hold three plots now!", "act": "cheer", "mood": "happy"},
+		{"who": "moss", "shot": "party", "say": "You did it, Pip! You beat Ember, and we hold three plots now!", "act": "cheer", "mood": "happy"},
 		{"who": "juniper", "say": "The seven workers are home too. Their families are up in the tree with them now.", "mood": "happy"},
 		{"who": "dock", "say": "Pip, I owe you an apology. I said you were a coward because you wouldn't fight.", "mood": "sad"},
 		{"who": "dock", "say": "I was wrong. You saved our home, and nobody had to die for it.", "mood": "happy"},
@@ -52,7 +52,7 @@ const SCENES := {
 			{"say": "Juniper did as much as I did.", "to": "credit"}]},
 		{"id": "credit", "who": "dock", "say": "Then I thank you both.", "mood": "happy"},
 		{"id": "queen", "who": "moss", "say": "The Queen wants to thank you herself. She's holding a dinner for you up in the tree tonight.", "mood": "happy"},
-		{"who": "moss", "say": "The Games aren't over, though. Thistle says the cart races are finished, and the next races will be in boats, on the pond.", "mood": "neutral"},
+		{"who": "moss", "shot": "pond", "say": "The Games aren't over, though. Thistle says the cart races are finished, and the next races will be in boats, on the pond.", "mood": "neutral"},
 		{"who": "pip", "say": "We haven't got a boat."},
 		{"who": "juniper", "say": "I'll build one. We can start on it tomorrow. Tonight we're going to celebrate.", "mood": "happy"},
 		{"who": "moss", "say": "I'll go up and tell the Queen that you're coming.", "act": "wave", "mood": "happy"},

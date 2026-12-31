@@ -75,15 +75,15 @@ const SCENES := {
 	# Follows every finish. Place, choices and stakes decide who speaks.
 	"result": [
 		{"if": ["first_race"], "to": "later"},
-		{"if": ["pigeon_now"], "who": "mint", "say": "The pigeon ate Onyx! It landed on the track, and it picked him up and ate him!", "mood": "sad"},
+		{"if": ["pigeon_now"], "who": "mint", "shot": "fall", "say": "The pigeon ate Onyx! It landed on the track, and it picked him up and ate him!", "mood": "sad"},
 		{"if": ["pigeon_now"], "who": "thistle", "say": "Onyx is dead. I'll have to go and tell the carpenters.", "mood": "sad"},
 		{"if": ["pigeon_now"], "who": "ember", "say": "I'm sorry for the carpenters. But I crossed the finish line first, so the fire ants win."},
 		{"if": ["pigeon_now"], "who": "thistle", "say": "Yes. Ember kept driving when everyone else stopped. The fire ants win the race."},
 		{"if": ["!pigeon_now"], "who": "thistle", "say": "Ember is first, so the fire ants win the race. Pip is {nth}."},
-		{"who": "thistle", "say": "The fire ants take the settlement from the leafcutters. That leaves the leafcutters with one plot, and it's the one their home tree stands on.", "mood": "sad"},
+		{"who": "thistle", "shot": "oak", "say": "The fire ants take the settlement from the leafcutters. That leaves the leafcutters with one plot, and it's the one their home tree stands on.", "mood": "sad"},
 		{"if": ["pigeon_now"], "who": "juniper", "say": "Pip! Are you hurt? The wind from its wings blew you right off the track.", "mood": "sad"},
 		{"if": ["pigeon_now"], "who": "pip", "say": "I'm not hurt. I was winning, Juniper. I was nearly at the finish line.", "mood": "sad"},
-		{"if": ["pigeon_now"], "who": "juniper", "say": "I know, I saw it. It wasn't your fault."},
+		{"if": ["pigeon_now"], "who": "juniper", "shot": "reaction", "say": "I know, I saw it. It wasn't your fault."},
 		{"if": ["!pigeon_now"], "who": "juniper", "say": "Are you hurt? The cart was too slow. That's my fault, and I'm going to fix it.", "mood": "sad"},
 		{"if": ["juniper_knows"], "who": "juniper", "say": "Next time you want to tell the weavers something about our cart, please ask me first. The others knew exactly what we had."},
 		{"if": ["stake=captives"], "who": "ember", "say": "You lost our bet. I'll take your spare parts, and I'll keep the seven workers.", "call": "lose_spares", "rel": [["leafcutter", "fire", -4]], "note": "I lost the bet. Ember took our spare parts, and she's still holding the seven workers."},
@@ -113,7 +113,7 @@ const SCENES := {
 		{"id": "quiet", "who": "vale", "say": "You've opened my letter. But you didn't tell Mint what's in it, so I won't be angry. I'll remember that you kept quiet for me.", "mood": "happy", "note": "I read Vale's letter to Mint. I think he told Ember where Mint's nest was, on the night Ember killed Mint's sisters. I haven't told Mint."},
 		{"id": "close", "who": "thistle", "say": "There will be another cart race, tomorrow. The leafcutters can win back what they lost today."},
 		{"who": "ember", "say": "Or I take their last plot, and their tree with it."},
-		{"who": "juniper", "say": "Come on, Pip. Let's go back to my bench. We're going to rebuild the cart tonight.", "to": "end"},
+		{"who": "juniper", "shot": "close", "say": "Come on, Pip. Let's go back to my bench. We're going to rebuild the cart tonight.", "to": "end"},
 		# Every race after the first.
 		{"id": "later", "if": ["act_one_told", "land=3", "place=1"], "who": "thistle", "say": "Pip wins the pond bank. Back to the boats!", "to": "end"},
 		{"if": ["land=2", "place=1", "act_one_told"], "who": "thistle", "say": "The settlement belongs to the leafcutters again!", "to": "end"},

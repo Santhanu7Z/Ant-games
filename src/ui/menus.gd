@@ -35,9 +35,13 @@ func on_key(key: int) -> void:
 	elif world.hud.journal.visible:
 		if not world.hud.journal.handle_key(key):
 			set_paused(false)
+	elif world.story.camera.grid_index >= 0 and key in [KEY_ENTER, KEY_E, KEY_SPACE, KEY_BACKSPACE, KEY_KP_ENTER]:
+		world.story.camera.finish_grid(true)
 	elif world.story.talking():
 		if key == KEY_ESCAPE:
 			set_paused(true)
+		elif key == KEY_BACKSPACE:
+			world.story.skip()
 		elif not world.hud.dialogue.handle_key(key):
 			return
 	elif world.hud.result.visible:
