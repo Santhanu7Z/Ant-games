@@ -1,87 +1,272 @@
 extends Camera3D
-## Over-the-shoulder framing for conversations. It stays on one side of the
-## line between the speakers and pulls in when something is in the way.
-const HEAD_SHARE: float = 0.78
-var _goal := Transform3D.IDENTITY
-var _drift := Vector3.ZERO
-var _side: float = 1.0
-var _heights: Dictionary = {}
+## One live lens. Cuts are authored per dialogue beat, glides sample the moving
+## gameplay lens each frame. Only scout locations when the mark changes.
+const Beds = preload("res://src/environment/beds.gd")
+const Layout = preload("res://src/environment/layout.gd")
+const Places = preload("res://src/mission/places.gd")
+const GRID := ["grid", "ember", "onyx", "mint", "straight"]
+const TIMES := [1.9, 0.96, 0.96, 0.96, 1.5]
+var world
+var shot := ""
+var grid_index := -1
 var _ignored: Array[RID] = []
+var _side := -1.0
+var _start: Transform3D
+var _from_fov: float
+var _goal: Transform3D
+var _end: Transform3D
+var _clock := 0.0
+var _duration := 0.0
+var _opening := false
+var _return: Camera3D
+var _lens := CameraAttributesPractical.new()
+var _saved: Array = []
+var _owns := false
 
 func _ready() -> void:
-	fov = 36.0
 	near = 0.05
-	far = 400.0
+	far = 500.0
 	set_process(false)
 
-func ignore(body: CollisionObject3D) -> void:
-	_ignored.append(body.get_rid())
+func open(owner_world) -> void:
+	world = owner_world
+	_ignored = [world.pip.get_rid()]
+	_return = null
+	var source := get_viewport().get_camera_3d()
+	if source == null:
+		source = world.pip.camera
+	_start = source.global_transform
+	_from_fov = source.fov
+	if not _owns:
+		_saved = Beds.openings
+		_owns = true
+	_opening = true
+	shot = ""
 
-func open(pip: Node3D, other: Node3D) -> void:
-	var line := _flat(other.global_position - pip.global_position)
-	var across := line.cross(Vector3.UP)
-	# Pip carries his staff on the right, so look over the left shoulder
-	# unless that side is blocked, and then keep to the side chosen.
-	var middle := (pip.global_position + other.global_position) * 0.5 + Vector3.UP * 1.2
-	_side = -1.0 if _reach(middle, middle - across * 3.0) > 0.7 or _reach(middle, middle + across * 3.0) < 0.7 else 1.0
-
-func frame(pip: Node3D, other: Node3D, speaker: Node3D) -> void:
-	var line := _flat(other.global_position - pip.global_position)
-	var across := line.cross(Vector3.UP) * _side
-	var gap := pip.global_position.distance_to(other.global_position)
-	var head := _head(speaker)
-	var eye: Vector3
-	if speaker == pip:
-		eye = pip.global_position + line * minf(2.7, gap * 0.82) + across * lerpf(1.7, 1.15, clampf(gap - 1.5, 0.0, 1.0)) + Vector3.UP * (head * 0.95)
-	else:
-		var back := minf(1.5, 0.4 + gap * 0.4)
-		eye = pip.global_position - line * back + across * 1.2 + Vector3.UP * 1.66
-		if eye.distance_to(speaker.global_position) > 4.6:
-			eye = speaker.global_position + (eye - speaker.global_position).normalized() * 4.6
-			eye.y = speaker.global_position.y + maxf(1.3, head)
-	var focus := speaker.global_position + Vector3.UP * head
-	var clear := _reach(focus, eye)
-	if clear < 1.0:
-		eye = focus.lerp(eye, maxf(0.35, clear - 0.08))
-	# Aim below the face, so that it sits above the dialogue box.
-	# Leave room on the side the speaker faces, without crossing the axis.
-	var distance := focus.distance_to(eye)
+func frame(pip: Node3D, other: Node3D, speaker: Node3D, step: Dictionary) -> void:
+	var first := shot.is_empty()
+	var a := pip.global_position + Vector3.UP * 1.16
+	var b: Vector3 = other.global_position + Vector3.UP * other.height * 0.77 if other != null else a
+	var line := (b - a) * Vector3(1, 0, 1)
+	var gap := line.length()
+	line = line.normalized() if gap > 0.01 else -pip.visual.global_basis.z.normalized()
+	var across := line.cross(Vector3.UP).normalized()
+	var mid := (a + b) * 0.5
+	if first:
+		_side = -1.0 if _reach(mid, mid - across * 4.0) >= _reach(mid, mid + across * 4.0) else 1.0
+	across *= _side
+	var preset := str(step.get("shot", ""))
+	if preset in ["fall", "party"]:
+		_side = 1.0
+		across = line.cross(Vector3.UP).normalized()
+	var focus := a if speaker == pip else b
 	var toward := line if speaker == pip else -line
-	var screen_right := (focus - eye).cross(Vector3.UP).normalized()
-	var lead := screen_right * screen_right.dot(toward) * 0.19
-	var aim := focus + (lead - Vector3.UP * 0.105) * distance
-	_goal = Transform3D(Basis.IDENTITY, eye).looking_at(aim, Vector3.UP)
-	_drift = (focus - eye).normalized() * 0.035
-	if not current or eye.distance_to(global_position) > 1.2:
-		global_transform = _goal
+	var low := str(step.get("who")) in ["ember", "onyx", "commander"]
+	match preset:
+		"bench":
+			var centre: Vector3 = (Places.BENCH + world.trolley.position) * 0.5 + Vector3.UP
+			_take(preset, centre + Vector3(-8, 4, 2), centre + Vector3.FORWARD, Vector3.BACK * 1.8, Vector3.BACK * 2)
+		"oak":
+			var trunk := Vector3(Layout.TREE.x, 0, Layout.TREE.y)
+			_take(preset, trunk + Vector3(22, 5, 103), trunk + Vector3.UP * 21, Vector3.UP * 4, Vector3.UP * 34)
+		"pond":
+			var water := Vector3(Layout.POND_CENTER.x, 0, Layout.POND_CENTER.y)
+			_take(preset, water + Vector3(-11, 10, 4), water, Vector3.FORWARD * 5, Vector3.RIGHT * 2)
+		_:
+			if first and gap > 0.1 and gap < 7.0:
+				var wide := maxf(4.95 if preset in ["apron", "party"] else 4.2, gap * 1.35)
+				var eye := mid + across * wide + Vector3.UP * (0.85 if preset == "party" else 0.25)
+				if preset == "fall":
+					eye = mid + Vector3(-2.42, -0.32, 2.55)
+				if _visible_from(a, eye) and _visible_from(b, eye):
+					_take(preset if preset != "" else "two", eye, mid - Vector3.UP * (0.02 if preset == "fall" else 0.18))
+					return
+			var tight: bool = preset == "close" or step.get("mood", "") in ["sad", "angry", "surprised"]
+			var depth := 2.1 if tight else clampf(gap + 0.95, 2.75, 4.2)
+			var eye := focus + toward * depth + across * (0.93 if tight else 1.35)
+			eye.y = focus.y + (-0.39 if low else 0.12)
+			if not _visible_from(focus, eye):
+				for angle in [0.68, 1.05, 0.22, 1.38]:
+					var trial: Vector3 = focus + (toward * cos(angle) + across * sin(angle)) * 2.36
+					trial.y = eye.y
+					if _visible_from(focus, trial):
+						eye = trial
+						break
+			_take("close" if tight else ("reverse" if speaker == pip else "shoulder"), eye, focus - Vector3.UP * depth * 0.052 + toward * 0.23)
+
+# Ant models have no physics body. Check their silhouette in plan as well
+# as terrain, including the seated group and the gathered rival leaders.
+func _visible_from(face: Vector3, eye: Vector3) -> bool:
+	if _reach(face, eye) < 1.0:
+		return false
+	var from := Vector2(face.x, face.z)
+	var to := Vector2(eye.x, eye.z)
+	var actors: Array = world.encounters.people.values()
+	if world.encounters.gathered:
+		actors.append_array(world.encounters.leaders.values())
+	actors.append(world.pip)
+	for actor in actors:
+		if not actor.visible:
+			continue
+		var at := Vector2(actor.global_position.x, actor.global_position.z)
+		if at.distance_squared_to(from) < 0.01:
+			continue
+		var nearest := Geometry2D.get_closest_point_to_segment(at, from, to)
+		if nearest.distance_squared_to(at) < 0.42:
+			return false
+	return true
+
+func _take(label: String, eye: Vector3, aim: Vector3, slide := Vector3.ZERO, pan := Vector3.ZERO) -> void:
+	shot = label
+	_clock = 0.0
+	_duration = 0.52 if _opening else 0.0
+	_opening = false
+	var portrait := label in ["close", "shoulder", "reverse", "two", "fall", "party", "apron", "ember", "onyx", "mint"]
+	if portrait:
+		eye = cleared(aim, eye)
+		slide = (aim - eye).normalized() * 0.085
+	_goal = Transform3D(Basis.IDENTITY, eye).looking_at(aim)
+	_end = Transform3D(Basis.IDENTITY, eye + slide).looking_at(aim + pan)
+	Beds.openings = [[eye.x, eye.z, 0.85]]
+	if portrait:
+		var centre := eye.lerp(aim, 0.5)
+		Beds.openings.append([centre.x, centre.z, 0.6 + eye.distance_to(aim) * 0.25])
+	attributes = null
+	_lens.dof_blur_far_enabled = false
+	_lens.exposure_multiplier = 1.0
+	# Leave the yard clock and its lantern alone. Meter for the unlit
+	# water and for Pip on the shadow side of the celebration.
+	if label in ["pond", "party"]:
+		_lens.exposure_multiplier = 18.0 if label == "pond" else 2.1
+		attributes = _lens
+	if portrait and "quality" in world.yard and world.yard.quality == 2:
+		_lens.dof_blur_far_enabled = true
+		_lens.dof_blur_far_distance = eye.distance_to(aim) + 1.3
+		_lens.dof_blur_far_transition = 6.0
+		_lens.dof_blur_amount = 0.055
+		attributes = _lens
 	make_current()
 	set_process(true)
+	_sample()
 
-func close() -> void:
-	set_process(false)
+func cleared(aim: Vector3, eye: Vector3) -> Vector3:
+	var side := (eye - aim).cross(Vector3.UP).normalized() * 0.19
+	var limit := 1.0
+	for offset in [Vector3.ZERO, side, -side, Vector3.UP * 0.23, Vector3.DOWN * 0.18]:
+		limit = minf(limit, _reach(aim + offset, eye + offset))
+	if limit < 1.0:
+		var fraction := maxf(0.01, limit - 0.16 / maxf(0.01, aim.distance_to(eye)))
+		return aim.lerp(eye, fraction)
+	return eye
+
+func grid(owner_world) -> void:
+	open(owner_world)
+	# The physical grid is across the yard from the conversation. Cut on
+	# the driver's choice instead of flying through the entire course.
+	_opening = false
+	var race = world.race
+	# Race.start already faded foreground rivals for the chase lens.
+	# Restore their opaque materials while the grid is held.
+	for cart in race.drivers:
+		race.camera._fade(cart, 0.0)
+	race.set_physics_process(false)
+	race.set_process_unhandled_input(false)
+	world.hud.race.hide()
+	world.hud.dialogue.curtain(true)
+	grid_index = -1
+	_next_grid()
+
+func _next_grid() -> void:
+	grid_index += 1
+	var race = world.race
+	if grid_index == GRID.size():
+		finish_grid()
+		return
+	var label: String = GRID[grid_index]
+	var forward: Vector3 = race.tangent(0)
+	var side := forward.cross(Vector3.UP)
+	var mid := Vector3.ZERO
+	for cart in race.drivers:
+		mid += cart.global_position / race.drivers.size()
+	match label:
+		"grid":
+			_take(label, mid + forward * 19 - side * 14 + Vector3.UP * 4.1, mid + Vector3.UP, side * 16 + Vector3.DOWN * 2.1)
+		"straight":
+			_take(label, race.point(4) + Vector3.UP * 2, race.point(35) + Vector3.UP, forward * 6)
+		_:
+			for i in race.drivers.size():
+				if race.sim.bodies[i].rider == label:
+					var rider = race.drivers[i].rider_mount().get_node("Rider")
+					var face: Vector3 = rider.global_position + Vector3.UP * rider.height * 0.57
+					_take(label, face + forward * 2.8 + side * 1.2 - Vector3.UP * 0.14, face)
+					return
+			_next_grid()
+
+func finish_grid(skip := false) -> void:
+	grid_index = -1
+	world.race.set_physics_process(true)
+	world.race.set_process_unhandled_input(true)
+	world.hud.race.visible = world.race.active
+	world.hud.dialogue.curtain(false, skip)
+	close(world.race.camera if world.race.active else null, skip)
+
+func close(target: Camera3D, skip := false) -> void:
+	attributes = null
+	_release()
+	if target == null or skip or _clock == 0 or not (current or target.current):
+		if target != null and current:
+			target.make_current()
+		_return = null
+		set_process(false)
+		return
+	_return = target
+	_start = global_transform
+	_from_fov = fov
+	_clock = 0.0
+	_duration = 0.43
+	make_current()
+
+func _release() -> void:
+	if _owns:
+		Beds.openings = _saved
+		_owns = false
+
+func _exit_tree() -> void:
+	_release()
 
 func _process(delta: float) -> void:
-	# Ease the push-in to a stop even if the player waits on a choice.
-	var fraction := 1.0 - exp(-0.5 * delta)
-	_goal.origin += _drift * (2.0 * fraction)
-	_drift *= 1.0 - fraction
-	global_transform = global_transform.interpolate_with(_goal, minf(1.0, delta * 4.0))
+	if grid_index >= 0 and (not world.race.active or not current):
+		finish_grid(true)
+		return
+	if not current:
+		_release()
+		set_process(false)
+		return
+	_clock += delta
+	if grid_index >= 0 and _clock >= TIMES[grid_index]:
+		_next_grid()
+		return
+	_sample()
+
+func _sample() -> void:
+	var blend := smoothstep(0.0, _duration, _clock) if _duration > 0 else 1.0
+	if is_instance_valid(_return):
+		global_transform = _start.interpolate_with(_return.global_transform, blend)
+		fov = lerpf(_from_fov, _return.fov, blend)
+		if blend >= 1.0:
+			_return.make_current()
+			_return = null
+			set_process(false)
+		return
+	var t: float = _clock / TIMES[grid_index] if grid_index >= 0 else 1.0 - exp(-0.62 * _clock)
+	var pose := _goal.interpolate_with(_end, t)
+	pose.origin.y += sin(_clock * 1.6) * 0.009
+	global_transform = _start.interpolate_with(pose, blend)
+	fov = lerpf(_from_fov, 36.0, blend)
 
 func _reach(from: Vector3, to: Vector3) -> float:
 	var ray := PhysicsRayQueryParameters3D.create(from, to, 1)
 	ray.exclude = _ignored
+	ray.hit_from_inside = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	return 1.0 if hit.is_empty() else from.distance_to(hit.position) / maxf(0.01, from.distance_to(to))
-
-func _head(actor: Node3D) -> float:
-	if not _heights.has(actor):
-		var top := 0.0
-		for mesh in actor.find_children("*", "MeshInstance3D", true, false):
-			var box: AABB = actor.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
-			top = maxf(top, box.end.y)
-		_heights[actor] = clampf(top * HEAD_SHARE * actor.global_basis.get_scale().y, 0.9, 2.3)
-	return _heights[actor]
-
-static func _flat(v: Vector3) -> Vector3:
-	v.y = 0.0
-	return v.normalized() if v.length() > 0.01 else Vector3.FORWARD

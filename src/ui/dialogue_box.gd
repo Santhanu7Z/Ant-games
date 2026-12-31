@@ -14,6 +14,10 @@ const CHOICE_X := 815.0
 signal advanced
 signal chosen(index: int)
 
+var bars: Control
+var caption: Label
+var hint: Label
+var _tween: Tween
 var panel: TextureRect
 var words: Label
 var speaker_name: Label
@@ -29,6 +33,27 @@ var _shown: float = 0.0
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+	bars = Control.new()
+	bars.mouse_filter = MOUSE_FILTER_IGNORE
+	bars.hide()
+	add_sibling(bars)
+	get_parent().move_child(bars, get_index())
+	for y in [0.0, 360.0 + 640.0 / 2.39]:
+		var bar := ColorRect.new()
+		bar.color = Color.BLACK
+		bar.mouse_filter = MOUSE_FILTER_IGNORE
+		bars.add_child(bar)
+		bar.position.y = y
+		bar.size = Vector2(1280, 360.0 - 640.0 / 2.39)
+		bar.pivot_offset.y = bar.size.y if y > 0 else 0.0
+		bar.scale.y = 0.0
+	caption = Look.label(self, Look.serif(), 21, Color("#ffdc89"))
+	Look.put(caption, 120, 574, 1040, 32)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint = Look.label(self, Look.sans(), 15, Look.CREAM)
+	Look.put(hint, 880, 692, 372, 24)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.text = "E / A   Next      Backspace / B   Skip"
 	panel = Look.picture(self, "panel_dialogue")
 	words = Look.label(panel, Look.sans(), TEXT, Look.CREAM)
 	Look.put(words, 58, 30, 640, 110)
@@ -82,8 +107,38 @@ func show_line(step: Dictionary, text: String, options: Array) -> void:
 	nameplate.position = panel.position + Vector2(26, -30) if text != "" else Vector2(CHOICE_X + 6.0, base - ROW * options.size() - 58)
 	selected = 0
 	_highlight()
+	var plain := options.is_empty()
+	nameplate.visible = not plain
+	panel.self_modulate.a = 0.0 if plain else 1.0
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if plain else HORIZONTAL_ALIGNMENT_LEFT
+	words.add_theme_constant_override("outline_size", 5 if plain else 0)
+	words.add_theme_color_override("font_outline_color", Color("#18120f"))
+	caption.visible = plain
+	hint.visible = plain
+	more.hide()
+	if plain:
+		caption.text = speaker_name.text
+		caption.add_theme_constant_override("outline_size", 5)
+		panel.position = Vector2(120, 600)
+		Look.put(words, 0, 0, 1040, 92)
+		words.add_theme_font_size_override("font_size", 22 if text.length() < 220 else 19)
+	else:
+		words.add_theme_font_size_override("font_size", TEXT)
 	if fresh:
-		Look.enter(self)
+		curtain(true)
+
+func curtain(opened: bool, instant := false) -> void:
+	if _tween:
+		_tween.kill()
+	if instant and not opened:
+		bars.hide()
+		return
+	bars.show()
+	_tween = create_tween().set_parallel()
+	for bar in bars.get_children():
+		_tween.tween_property(bar, "scale:y", 1.0 if opened else 0.0, 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not opened:
+		_tween.chain().tween_callback(bars.hide)
 
 ## Cut the hide to the line: a short remark gets a small panel.
 func _fit(text: String) -> void:
@@ -140,6 +195,7 @@ func _clear() -> void:
 	rows.clear()
 
 func close() -> void:
+	curtain(false)
 	_clear()
 	hide()
 
