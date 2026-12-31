@@ -126,7 +126,7 @@ const SCENES := {
 		{"if": ["place>1"], "who": "juniper", "say": "I'll go and tell everyone that we have to leave.", "mood": "sad", "to": "end"},
 		{"who": "thistle", "say": "Pip wins the race! The leafcutters take the pond bank!", "act": "cheer", "mood": "happy", "sfx": "crowd"},
 		{"who": "juniper", "say": "You won! Pip, you won! We're keeping our home!", "act": "celebrate", "mood": "happy"},
-		{"who": "pip", "say": "Ember, you said I could take the seven workers home."},
+		{"who": "pip", "to_actor": "ember", "shot": "appeal", "say": "Ember, you said I could take the seven workers home."},
 		{"who": "ember", "say": "I did. Take them. I keep my word, but you won't beat me again.", "mood": "angry", "set": {"captives_home": true}, "rel": [["leafcutter", "fire", -10]], "note": "I beat Ember. We hold three plots, and she let the seven workers come home."},
 		{"if": ["onyx_dead"], "who": "burl", "say": "The carpenters have got eight of your workers too. Onyx wanted to send them home, so I'll do it today.", "rel": [["leafcutter", "carpenter", 10]], "note": "Sergeant Burl is sending home the eight workers that the carpenters captured in the war.", "to": "mint"},
 		{"who": "onyx", "say": "The carpenters have got eight of your workers too. I should have sent them home after the truce. I'll do it today.", "rel": [["leafcutter", "carpenter", 10]], "note": "Onyx is sending home the eight workers that the carpenters captured in the war."},
