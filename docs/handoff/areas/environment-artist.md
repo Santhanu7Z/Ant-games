@@ -3,6 +3,22 @@
 ## Light and soil
 The atmosphere accepts set_hour(decimal_hours). A tilted solar arc drives the key, sky, fog and beams. One shadow map switches to moonlight at zero intensity. Reduced orange fill and red bias in soil while retaining ACES. Standalone yard opens at 08:00.
 Night review caught separate daytime haze on the house. Kit now synchronizes backdrop, tree and shrub haze at creation and on clock changes. Keep firefly lanterns independent of solar bounce.
+## Traversal follow-up · astra/yard-traversal-fun
+
+Run through the supply-road puddle at (1.55, −1.1), reverse and press Jump within 170 ms. After landing, turn across the path at speed. See [the movement notes](../../TRAVERSAL_FUN.md) for carving, the early stamina refund, damp steps and moss pollen. Add `turns` after the user arguments in `tests/dev/traversal_shots.gd` to capture the skid, return jump and corner.
+
+Godot 4.3 passed 1,028 checks across the opening mission and 20 suites, including 35 traversal checks. Zero failures or script errors. Headless still reports 4,277 dummy mesh diagnostics and one outside-tree transform diagnostic. Scale passed all 301 models with zero omissions. Q2 Forward+ at 1440 × 810 reported 898 visible draws, 1,279 total calls and 252,003,502 buffer bytes for both puddle shots. The new effects reuse the 96-mote pool. No new mesh, shader or render target. The sprint shares the existing hunter query. The puddle radius rejection agreed with the old outline on 80,000 positions at each of three margins. The paired GDScript microbenchmark took 0.29–0.49 seconds per grid versus 0.82–1.09 seconds previously, with other jobs running. This measures the query alone. Physical controller feel still needs a human playtest.
+
+## Yard traversal · astra/yard-traversal-fun from c2773a6
+
+**Done** — [Skipping trail design and controls](../../TRAVERSAL_FUN.md). Press Jump on successive sprint landings for three levels of carry. Run down a bank to build speed or jump from a solid lily for a higher arc. A planted foot is required for the lily bonus. Angled takeoff, cloth flutter, lens and bank, rising jump pitches, wider stem contacts and surface fans use existing assets. No changes to staff bindings, prop sizes, cart controls or film cameras.
+
+**Verification** — Godot 4.3 passed 1,020 checks including the mission and 20 suites. Zero failures and zero script errors. Headless also printed 4,277 null mesh diagnostics from dummy rendering and one outside-tree transform diagnostic. All 301 models passed scale with zero omissions. Cloth probe run with airflow forced to maximum measured 0.00% penetration on idle, walk, run, stop and turn.
+
+**Visuals and cost** — Run tests/dev/traversal_shots.gd with the flags in its header for 1440 × 810 Forward+ Q2 captures. Checked takeoff, third-beat follow and lily lift. Matched lily frames on software Vulkan with the surface batch hidden and visible both reported 750 visible draws, 2,417 total calls and 261,424,926 rendering buffer bytes. This is a paired frame sample, not an allocation trace or laptop benchmark. Each burst recycles five slots in the existing 24-slot MultiMesh, which can require a draw when previously idle. No additional GLBs, shaders or GPU pools. One motion state per Pip, a floor ray on eligible jumps and some hard landings.
+
+**Next playtest** — Try the 180 ms touchdown window on a physical controller and check readability against bright dew in the afternoon sun.
+
 ## Surface particles
 
 `yard.surface_fx.emit_step(pos, speed)`, `emit_land(pos, impact_speed)` and `emit_wheel(pos, velocity)` take world positions and cm/s. Steps accept an optional third argument of `&"dirt"`, `&"moss"` or `&"water"`. Visible player and creature groups and the world's towed trolley are sampled automatically. Avoid double-triggering tracked actors.

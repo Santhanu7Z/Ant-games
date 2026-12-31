@@ -422,7 +422,8 @@ func _physics_process(dt: float) -> void:
 	for player in get_tree().get_nodes_in_group(&"player"):
 		if player is Node3D and player.is_visible_in_tree():
 			focus = player.global_position
-			kit.brush.update_actor(player.get_instance_id(), focus, 1.05)
+			var extra: float = player.stride.energy() if "stride" in player and player.has_signal("skipped") else 0.0
+			kit.brush.update_actor(player.get_instance_id(), focus, 1.05 + extra * 0.32)
 			break
 	var nearby: Array[Node3D] = []
 	for i in range(_carts.size() - 1, -1, -1):

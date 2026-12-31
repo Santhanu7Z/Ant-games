@@ -147,6 +147,10 @@ func _process(delta: float) -> void:
 		_press[i].visible = _press[i].albedo_mix > 0.02
 
 ## Ground speed in units per second; the gait matches it so feet do not slide.
+func set_airflow(amount: float) -> void:
+	if _life:
+		_life.airflow = amount
+
 func set_locomotion(speed_value: float, grounded: bool = true) -> void:
 	if _blend:
 		_blend.speed = speed_value

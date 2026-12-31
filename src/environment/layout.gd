@@ -269,7 +269,9 @@ static func puddle_edge(q: Vector4, a: float) -> float:
 static func in_puddle(p: Vector2, margin: float = 0.12) -> bool:
 	for q: Vector4 in PUDDLES:
 		var v := p - Vector2(q.x, q.y)
-		if v.length() < puddle_edge(q, v.angle()) + margin:
+		# Bound the three sine terms before computing angles on dry ground.
+		var reach := q.z * 1.34 + margin
+		if v.length_squared() <= reach * reach and v.length() < puddle_edge(q, v.angle()) + margin:
 			return true
 	return false
 

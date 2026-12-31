@@ -358,6 +358,15 @@ func _contacts(t, tree: SceneTree, yard: Yard) -> void:
 	pip.queue_free()
 	creature.queue_free()
 	await tree.process_frame
+	var runner := preload("res://src/player.gd").new()
+	yard.add_child(runner)
+	runner.set_physics_process(false)
+	runner.stride.bonus = runner.stride.MAX_BONUS
+	await tree.physics_frame
+	await tree.physics_frame
+	t.check(brush.slots[0].z > 1.3, "a fast skip parts a wider strip of clover")
+	runner.queue_free()
+	await tree.process_frame
 
 ## Probe the production shader function on Forward+ in a tiny test-only target.
 ## Encode signed offsets as colour so a failed compile cannot pass as zero.
@@ -519,7 +528,7 @@ func _owner_finds(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
 	var firm := true
 	for pad: Vector3 in yard.parts.pond.PADS:
 		var hit := _drop(space, Vector2(pad.x, pad.y))
-		firm = firm and not hit.is_empty() and absf(hit.position.y - (-0.05)) < 0.12
+		firm = firm and not hit.is_empty() and hit.collider.is_in_group(&"spring_pad") and absf(hit.position.y - (-0.05)) < 0.12
 	t.check(firm, "every lily pad bears an ant at the water's face")
 	var oak: Node3D = yard.parts.great_tree
 	var climb: Array = load(oak.LEAVES).data.climb
