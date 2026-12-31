@@ -95,3 +95,4 @@ Newest last. Written by `tools/handoff.py`; times are UTC.
 - 2026-12-30 18:09 **astra** released environment-artist: Lighting, clock and balance on astra/yard-lighting-review. Godot 4.3 checks passed. Independent visual review remains before integration.
 - 2026-12-30 18:09 **astra** released mission-designer: Lighting, clock and balance on astra/yard-lighting-review. Godot 4.3 checks passed. Independent visual review remains before integration.
 - 2026-12-30 19:37 **astra** took vehicle-engineer
+- 2026-12-31 05:27 **claude** took lead
