@@ -66,6 +66,7 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 	elapsed += dt
 	for i in range(refill.size()):
 		refill[i] = maxf(0.0, refill[i] - dt)
+	_draft(dt)
 	var open := open_gates()
 	var crossings: Array[Dictionary] = []
 	var pre_contact: Array[float] = []
@@ -131,6 +132,31 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		if body.finished_at < 0.0 and body.distance >= goal:
 			body.finished_at = elapsed
 
+# Read all positions before anyone moves. Charge behind one cart, cash out
+# on the pass. No stacking from multiple noses in the same wake.
+func _draft(dt: float) -> void:
+	for b in bodies:
+		if b.down() or b.finished_at >= 0 or b.boost > 0 or b.airborne or b.speed < 10 or ambush.at >= 0 or (ambush.armed and goal - b.distance <= ambush.RUN_IN):
+			b.draft = 0
+			continue
+		var tucked := false
+		var alongside := false
+		for lead in bodies:
+			if lead == b or lead.down() or lead.finished_at >= 0 or lead.airborne or lead.speed < 10:
+				continue
+			var gap := Course.separation(b.distance, lead.distance)
+			var side := absf(lead.lane - b.lane)
+			tucked = tucked or (gap >= 3 and gap <= 15 and side <= 1.65)
+			alongside = alongside or (gap >= -2 and gap < 12 and side > 1.65 and side < 5)
+		if b.draft >= 0.55 and alongside and not tucked:
+			b.boost = maxf(b.boost, 0.75)
+			b.slingshots += 1
+			b.draft = 0
+		elif tucked:
+			b.draft = minf(0.8, b.draft + dt)
+		else:
+			b.draft = maxf(0, b.draft - dt * 0.65)
+
 func _roll_out(body: Body, dt: float) -> void:
 	body.step(dt, Driver.hold(body, clampf(body.lane, -6.0, 6.0)), 0.0, 0.0)
 
@@ -168,6 +194,8 @@ func _contacts(dt: float) -> void:
 			if a.finished_at >= 0.0 or b.finished_at >= 0.0 or ambush.removes(i) or ambush.removes(j):
 				continue
 			if a.fallen > 0.0 or b.fallen > 0.0 or a.grace > 0.0 or b.grace > 0.0:
+				continue
+			if absf(a.height - b.height) > 2.8 and (a.airborne or b.airborne):
 				continue
 			var along := Course.separation(a.distance, b.distance)
 			var across := b.lane - a.lane

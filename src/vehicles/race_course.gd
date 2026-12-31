@@ -161,10 +161,82 @@ static func land(distance: float) -> float:
 static func grade(distance: float) -> float:
 	return land(distance + 0.5) - land(distance - 0.5)
 
+# x = lip, y = centre lane, z = what lies behind the springy bark.
+const WATER := 1
+const RESIN := 2
+const KICKS := [Vector3(210, -3, WATER), Vector3(1080, 3, RESIN),
+	Vector3(1755, -3, WATER), Vector3(2455, 3, RESIN)]
+const CUT := Vector3(1640, 1695, -6.3)
+
+# Rolled bark lifts the outside of alternating turns. Signed side, soft ends.
+static func curl(d: float) -> float:
+	if d > 320 and d < 484:
+		return _window(d, 347, 457, 26)
+	if d > 1190 and d < 1440:
+		return _window(d, 1220, 1410, 29)
+	if d > 1980 and d < 2170:
+		return -_window(d, 2010, 2140, 29)
+	if d > 2630 and d < 2810:
+		return _window(d, 2660, 2780, 29)
+	return 0.0
+
+static func wall_slope(distance: float, lane: float) -> float:
+	var c := curl(fposmod(distance, LENGTH))
+	return (1.0 - smoothstep(8.1, 9.5, absf(lane))) * c * smoothstep(3.4, 5.6, lane * signf(c)) * (1.75 - 0.8 * smoothstep(6.6, 8.0, absf(lane)))
+
+static func fork(d: float) -> float:
+	if d > 880 and d < 1060:
+		return _window(d, 902, 1038, 21)
+	if d > 2820 and d < 3030:
+		return _window(d, 2845, 3005, 24)
+	return 0.0
+
+static func shoreline(x: float, z: float) -> float:
+	# The shader uses the same lobes, in cm relative to each takeoff.
+	var a := x + 0.67 * sin(z * 0.87) + 0.28 * sin(z * 2.2)
+	var b := z - 9.5 + 0.58 * sin(x * 1.65)
+	return Vector2(a / 4.55, b / 6.6).length() + 0.055 * sin(x * 2.5 + z * 1.5)
+
+static func kicker(d: float) -> Vector3:
+	for k: Vector3 in KICKS:
+		if d >= k.x - 36.0 and d <= k.x + 20.0:
+			return k
+	return Vector3.ZERO
+
+static func patch(d: float, lane: float) -> int:
+	var k := kicker(d)
+	if k.z > 0 and shoreline(lane - k.y, d - k.x) <= 1.0:
+		return int(k.z)
+	return 0
+
+static func in_cut(d: float, lane: float) -> bool:
+	return d >= CUT.x and d <= CUT.y and absf(lane - CUT.z) <= 1.65
+
 static func height(distance: float, lane: float) -> float:
 	var d := fposmod(distance, LENGTH)
 	var slope := bank_slope(d)
 	var y := BASE + land(d) + slope * lane + absf(slope) * EDGE
+	var c := curl(d)
+	if c * lane > 0:
+		var x := absf(lane)
+		var cap := clampf((x - 8.1) / 1.4, 0, 1)
+		x -= 1.4 * cap*cap*cap * (1.0 - 0.5*cap) + maxf(x - 9.5, 0)
+		# Integral of smoothstep gives a continuous tyre contact tangent.
+		var u := clampf((x - 3.4) / 2.2, 0, 1)
+		var v := clampf((x - 6.6) / 1.4, 0, 1)
+		y += absf(c) * (1.75 * (2.2 * u*u*u * (1.0 - 0.5*u) + maxf(x - 5.6, 0)) - 0.8 * (1.4 * v*v*v * (1.0 - 0.5*v) + maxf(x - 8, 0)))
+	var split := fork(d)
+	if split > 0:
+		y += split * (1.2 * smoothstep(4.0, 5.8, lane) * (1.0 - smoothstep(8.7, EDGE, lane)) + 0.85 * (1.0 - smoothstep(0, 1.6, absf(lane - 3.6))))
+	var k := kicker(d)
+	if k.z > 0:
+		if k.z == WATER and d >= k.x + 1.0:
+			var radius := shoreline(lane - k.y, d - k.x)
+			var pool := 0.16 if k.x < 300 else 0.51
+			y = lerpf(pool, y, smoothstep(0.96, 1.58, radius))
+			y += 0.11 * (1.0 - smoothstep(0.0, 0.34, absf(radius - 1.18)))
+		var ramp := clampf((d - k.x + 9.0) / 9.0, 0, 1)
+		y += 1.35 * ramp * ramp * (1.0 - smoothstep(k.x, k.x + 2.8, d)) * (1.0 - smoothstep(2.3, 4.0, absf(lane - k.y)))
 	var w := _window(d, ROOT_RUN + 20.0, GRAVEL_RUN - 30.0, 6.0)
 	if w > 0.0:
 		# Root ridges, lying a little askew.
@@ -218,6 +290,8 @@ static func surface(distance: float, lane: float) -> int:
 	if absf(lane) > HALF_WIDTH - 0.15:
 		return Surface.MOSS
 	var d := fposmod(distance, LENGTH)
+	if in_cut(d, lane) or (fork(d) > 0.05 and lane > 5.0) or curl(d) * lane > 3.8:
+		return Surface.PLANK
 	var on := stretch(d)
 	# A firmer line wanders through the mire: worth finding on narrow wheels.
 	if on == Surface.MUD and absf(lane - 4.5 * sin(d * TAU / 190.0)) < 2.2:

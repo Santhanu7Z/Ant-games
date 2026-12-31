@@ -27,6 +27,19 @@ Coordinates are x, z in cm. The exact pickup list lives in `src/mission/places.g
 **Verification** — Godot 4.3 vehicle and environment suites passed 179 checks. Each site has a flat clearing and at least one 6 cm approach tested with a 2.8 cm wide sweep and ground rays. This checks local access, not automated driving all the way from the bench. Scale passed on 307 models with zero problems or omissions.
 
 **Full run** — Godot 4.3 passed 1,092 checks across 19 suites and the opening mission with zero failures and zero script errors. The headless engine also logged 4,263 null mesh diagnostics from dummy rendering and one outside-tree transform diagnostic. Both messages appeared in the earlier run as well.
+## Astra · wall rides and hairpin cuts · astra/race-track-fun
+
+- [Driving guide and measured section times](../../RACE_TRACK_FUN.md). Four 60° curled walls, two raised inside routes and a rising brake-tap roll. Shared physics for rivals, player control remains manual. Rain pools use a lobed contact mask, level bed, wet edges and moving highlights. Same road mesh and material passes.
+- Starter comparison with no traffic or pickups saved 3.20 s east and 2.93 s west. The bank collision probe caught a steep outer approach by the east cut. Tapered it to meet the existing walking limit. Maximum 48.11°, all 432 samples match. Scale clean on 301 models. Godot 4.3 passed 1,022 checks in 19 suites with zero failures or script errors. Guided starter won in 174.04 s, throttle-only came last, campaign pigeon checks passed. Headless logs retained the previous 4,263 dummy mesh errors and one off-tree transform diagnostic.
+- Q2 Forward+ 768×432 staged race captures, before the final outer edge taper and trick addition. Water frames at 216 and 218 cm, right wall at 387 cm and inside route at 952 cm. 1,546 / 1,441 / 920 / 1,865 draws respectively, distinct cameras and no matched delta this revision. No new surfaces. Reduced quality silent side capture at 20 fps shows the roll and one landing award. Foreground flowers briefly obscure the approach. Hardware feel and clip comparison remain unverified because the reference host denied access.
+
+## Astra · astra/race-track-fun · based on 05e0fd8
+
+- [Spring bark grand prix](../../RACE_TRACK_FUN.md) adds four split-lane water and resin jumps, a narrow inside bark cut, draft passes, rival route choices, a moving chase lens and pooled landing feedback. All terrain uses the existing road chunks. No new assets or changes to ambush timing.
+- Guided starter won in 178.01 s with four clean landings and no falls. Throttle alone placed fifth. Godot 4.3 racing passed 46 checks. Scale passed all 301 models with zero unlisted. Full Godot 4.3 suite passed 1,012 checks across 19 suites with zero failures and zero script errors. Headless output included 4,263 dummy null-mesh diagnostics and one previously observed off-tree transform error.
+- Forward+ Q2 on llvmpipe at 960 × 540. Matched grid before and after 1,701 → 1,701 draws. Paused ramp at 205 cm with shared material vs striped material 1,442 → 1,442 (+0). Counts exclude any guarantee about transient particle bursts or GPU frame time.
+- Staged approaches using race_shots and live simulation. At 218 and 1,085 cm Pip was airborne over water and resin. At 1,645 cm the bark line was visible beside two rivals. No obvious road clipping in the chosen frames. Water glare and a foreground sail in the resin angle limit visibility. The 50 cm side angle was obstructed by a bottle cap. No hardware motion review.
+- The claim tool wrote c2773a6 on integration before its push target was discovered. Leave that claim to go stale under the no-push instruction. All game work is on the feature branch.
 
 ## Astra · race forage · astra/race-sabotages from 7b7afd5
 

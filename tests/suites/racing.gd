@@ -7,6 +7,10 @@ const Driver = preload("res://src/vehicles/rival_driver.gd")
 const DT := 1.0 / 60.0
 
 func run(t, _tree) -> void:
+	_stunts(t)
+	_routes(t)
+	_roll(t)
+	_wake(t)
 	_gate_crossings(t)
 	_traffic(t)
 	_damage(t)
@@ -200,3 +204,126 @@ func _kerb(t) -> void:
 		body.step(DT, 0, 0, 1)
 		clear.step(DT, 0, 0, 1)
 	t.check(body.speed < clear.speed - 2.0 and body.jolt > 0 and body.lane > Course.WALL and absf(body.heading) < 0.001, "kerb shakes and scrubs speed but does not steer")
+
+func _stunts(t) -> void:
+	for k: Vector3 in Course.KICKS:
+		var b := Sim.new(Build.starter(), false).bodies[0]
+		b.distance = k.x - 10
+		b.speed = 18
+		b.lane = k.y
+		b.height = Course.height(b.distance, b.lane)
+		var peak := 0.0
+		var hits := 0
+		for frame in 200:
+			b.step(DT, Driver.hold(b, k.y), 0, 1)
+			if Course.patch(b.distance, b.lane):
+				peak = maxf(peak, b.height - Course.height(b.distance, b.lane))
+			hits += b.fouled
+			if b.clean_landings:
+				break
+		t.check(b.launches == 1 and peak > 1.5 and hits == 0 and b.clean_landings == 1 and b.boost > 0, "full speed clears %s and earns one landing kick (%.2f cm)" % [k, peak])
+		var slow := Sim.new(Build.starter(), false).bodies[0]
+		slow.distance = k.x + 6.0
+		slow.lane = k.y
+		slow.height = Course.height(slow.distance, k.y)
+		slow.speed = 8
+		slow.step(DT, 0, 0, 0)
+		t.check(slow.fouled == k.z and slow.speed < 6 and Course.patch(slow.distance, -k.y) == 0, "short landing slows the cart once, bypass stays dry at %s" % k)
+		slow.step(DT, 0, 0, 0)
+		t.check(slow.fouled == 0 and slow.speed > 3, "no repeated entry penalty")
+	var sim := Sim.new(Build.starter())
+	var cut := Course.CUT
+	var saved := 0.0
+	for d in range(int(cut.x), int(cut.y)):
+		saved -= Course.curvature(d) * cut.z
+	t.check(saved > 3 and Course.surface(cut.x, cut.z) == Course.Surface.PLANK and Course.surface(cut.x, cut.z - 2) == Course.Surface.MUD, "inside bark saves %.1f cm with mud outside" % saved)
+	var pip := sim.bodies[0]
+	pip.speed = 18
+	var lip: Vector3 = Course.KICKS[0]
+	t.check(sim.drivers[2].route(pip, [], lip.x, 0) < 0 and sim.drivers[1].route(pip, [], lip.x, 0) > 0, "Ember attacks, Onyx takes the dry route")
+	t.check(sim.drivers[4].route(pip, [], cut.x, 0) == cut.z, "Vale threads the inside line")
+
+func _wake(t) -> void:
+	var sim := Sim.new(Build.starter(), true, ["ember", "mint", "vale"])
+	var pip := sim.bodies[0]
+	var lead := sim.bodies[1]
+	lead.speed = 18
+	pip.speed = 18
+	lead.lane = pip.lane
+	for tick in 40:
+		sim._draft(DT)
+	t.check(pip.draft >= 0.55 and pip.boost == 0 and lead.draft == 0, "only the follower charges, no automatic pass")
+	pip.lane += 3
+	sim._draft(DT)
+	t.check(pip.slingshots == 1 and pip.boost > 0 and pip.draft == 0, "pulling out spends the draft")
+	sim.ambush.armed = true
+	pip.distance = sim.goal - 74
+	lead.distance = pip.distance - 7
+	lead.draft = 0.8
+	sim.step(DT, 0, 0, 1)
+	t.check(sim.ambush.victim == 1 and lead.draft == 0 and lead.slingshots == 0, "draft cannot interrupt the first race shadow")
+	var pair := Sim.new(Build.starter(), true, ["ember", "mint", "vale"])
+	pip = pair.bodies[0]
+	lead = pair.bodies[1]
+	lead.lane = pip.lane
+	lead.distance = pip.distance + 2.5
+	pair.traps.use(pair, 1)
+	pair.traps.down[0].age = 1.0
+	pip.airborne = true
+	pip.height = lead.height + 3.1
+	var start := pip.distance
+	pair._contacts(DT)
+	pair.traps.step(DT, pair)
+	t.check(pip.distance == start and pip.gum == 0, "clear the other cart and its gum in midair")
+	pip.height = lead.height
+	pip.airborne = false
+	pair.traps.step(DT, pair)
+	t.check(pip.gum > 0, "the same gum still catches wheels on the ground")
+
+func _section(start: float, finish: float, line: float) -> Vector3:
+	var b := Sim.new(Build.starter(), false).bodies[0]
+	b.distance = start
+	b.lane = line
+	b.height = Course.height(start, line)
+	b.speed = 18
+	for tick in 1200:
+		var turn := b.steer_for_bend() + clampf((line - b.lane) * 0.14 - b.heading * 2.5, -0.55, 0.55)
+		b.step(DT, turn, 0, 1)
+		if b.distance >= finish:
+			return Vector3((tick + 1) * DT, b.cuts, b.wall_exits)
+	return Vector3.ZERO
+
+func _routes(t) -> void:
+	for span in [Vector2(860, 1070), Vector2(2800, 3040)]:
+		var main := _section(span.x, span.y, 0)
+		var inside := _section(span.x, span.y, 6.8)
+		t.check(inside.x > 0 and inside.y == 1 and main.y == 0 and main.x - inside.x > 2.0, "hairpin at %d saves %.2f s" % [span.x, main.x - inside.x])
+	for start in [308, 1190, 1980, 2630]:
+		var side := -1 if start == 1980 else 1
+		var ride := _section(start, start + (260 if start == 1190 else 210), side * 6.8)
+		t.check(ride.z >= 1 and absf(Course.wall_slope(start + 75, side * 6.0)) > 1.6, "ride and release the bank at %d" % start)
+	var b := Sim.new(Build.starter(), false).bodies[0]
+	b.distance = 390
+	b.lane = 6
+	b.height = Course.height(390, 6)
+	b.speed = 7
+	for tick in 60:
+		b.step(DT, 0, 0, 0)
+	t.check(b.wall_charge == 0 and b.wall_exits == 0 and b.speed < 7, "coasting cannot farm wall boosts")
+	t.check(Course.patch(219, -3) == Course.WATER and Course.patch(214, 1) == 0, "a rounded dry shoulder beside the rain pool")
+
+func _roll(t) -> void:
+	for early in [true, false]:
+		var b := Sim.new(Build.starter(), false).bodies[0]
+		b.distance = 200
+		b.lane = -3
+		b.height = Course.height(200, -3)
+		b.speed = 18
+		var used := false
+		for tick in 150:
+			var tap := b.airborne and not used and (b.can_roll() if early else b.rise < -1.0)
+			b.step(DT, Driver.hold(b, -3), float(tap), 1)
+			used = used or tap
+			if b.clean_landings == 1:
+				break
+		t.check(used and b.trick == 0 and b.tricks == int(early) and (b.boost > 2 if early else b.boost < 1.1), "only a rising brake tap earns a roll bonus (early %s)" % early)
