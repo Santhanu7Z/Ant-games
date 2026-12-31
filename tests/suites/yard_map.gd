@@ -1,0 +1,66 @@
+extends RefCounted
+
+const Assembly = preload("res://src/vehicles/assembly.gd")
+const Campaign = preload("res://src/progress.gd")
+const Quest = preload("res://src/mission/quest.gd")
+const Places = preload("res://src/mission/places.gd")
+
+func run(t, tree) -> void:
+	var world = load("res://world.tscn").instantiate()
+	tree.root.add_child(world)
+	await tree.process_frame
+	var guide = world.guide
+	var menus = world.menus
+	menus.on_key(KEY_M)
+	t.check(tree.paused and menus.atlas.visible and menus.atlas.rows.size() == 1 and menus.atlas.rows[0].mark == "J", "Juniper opens the story on a paused map")
+	menus.on_key(KEY_SPACE)
+	t.check(menus.atlas.overview, "zoom out to the whole yard")
+	menus.on_key(KEY_ESCAPE)
+	t.check(not tree.paused and menus.mini.is_visible_in_tree(), "return to the minimap")
+	world.quest.started = true
+	menus.set_paused(true)
+	world.hud.pause.map_wanted.emit()
+	menus.on_key(KEY_ESCAPE)
+	t.check(world.hud.pause.visible and tree.paused, "map remembers pause menu")
+	menus.set_paused(false)
+	t.check(guide.missions().size() == 3 and guide.missions()[0].title.begins_with("01"), "gathering opens two optional jobs")
+	for i in [1, 2]:
+		menus.on_key(KEY_M)
+		for n in i:
+			menus.on_key(KEY_DOWN)
+		menus.on_key(KEY_ENTER)
+		var row: Dictionary = guide.missions()[i]
+		var reward: String = guide.JOBS[row.id].reward
+		t.check(guide.tracked() == row.id and not world.quest.has(reward) and Places.part(reward).is_empty(), "choose %s for a unique reward" % row.id)
+		for n in guide.JOBS[row.id].stops.size() + 2:
+			guide.point()
+			world.pip.position = guide.goal_at
+			t.check(guide.nearest().type == "job" and not world.quest.has(reward), "visit each stop before claiming " + reward)
+			world._interact()
+			if n == 0:
+				var next: Vector3 = guide.missions()[i].at
+				guide.track("story")
+				guide.track(row.id)
+				t.check(guide.missions()[i].at == next and next != row.at, "switching missions keeps the next stop")
+		t.check(guide.completed(row.id) and guide.tracked() == "story" and world.quest.has(reward), "turn in once and resume story")
+		t.check(guide.nearest().type != "job" and reward not in world.quest.spares(), "regular dialogue restored and prize protected")
+	var path := "user://map_test_%d.json" % Time.get_ticks_usec()
+	var loaded := Campaign.new()
+	t.check(world.campaign.save_campaign(path) and loaded.load_campaign(path), "save and reload side jobs")
+	var bag: Dictionary = Quest.modernise(loaded.mission).inventory
+	t.check(loaded.flags.get("errand_moss") == 4 and bag.has("scout_braid") and bag.has("dock_wrap"), "both workshop rewards persist")
+	DirAccess.remove_absolute(path)
+	world.quest.lose_spares()
+	t.check(world.quest.has("scout_braid") and world.quest.has("dock_wrap"), "losing loose parts keeps earned lashings")
+	world.quest.inventory.merge({"twig_frame": 1, "button": 4, "band_drive": 1})
+	t.check(guide.missions()[0].title.begins_with("02") and guide.missions()[0].at == Places.BENCH, "ready to assemble at Juniper's bench")
+	var build: Dictionary = world.quest.suggestion()
+	build.lashing = "scout_braid"
+	var silk := Assembly.stats(build)
+	build.lashing = "dock_wrap"
+	var wrap := Assembly.stats(build)
+	t.check(silk.spring > wrap.spring and wrap.durability > silk.durability, "earned ties trade suspension for durability")
+	world.quest.built = true
+	t.check(guide.missions()[0].at == Places.GRID, "assembly leads to race")
+	world.queue_free()
+	await tree.process_frame

@@ -43,7 +43,7 @@ func setup(new_world: Node3D) -> void:
 
 ## Which set of rules is on the screen now.
 func place() -> String:
-	if world.state == "games":
+	if world.state == "games" or world.menus.atlas.visible:
 		return "menu"
 	if world.state == "event" and not world.hud.pause.visible and not world.hud.journal.visible:
 		return "race"

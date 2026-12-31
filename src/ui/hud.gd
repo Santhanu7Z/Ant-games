@@ -70,7 +70,10 @@ func _ready() -> void:
 			child.add_theme_constant_override("shadow_outline_size", 6)
 	var across := row.get_combined_minimum_size().x
 	Look.cut(band, Rect2(-28, -15, across + 46, 60))
-	hints.position = Vector2(maxf(640 - across * 0.5, 414), 668)
+	# Fit between the vitals and all six cargo slots during the gathering mission.
+	var hint_scale := minf(1.0, 540.0 / (across + 46.0))
+	hints.scale = Vector2.ONE * hint_scale
+	hints.position = Vector2(611 - across * hint_scale * 0.5, 668)
 	race = RaceReadout.new()
 	add_child(race)
 	workshop = BenchPanel.new()

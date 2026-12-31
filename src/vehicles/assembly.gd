@@ -241,6 +241,8 @@ static func random(seed_value: int, up_to_set: int = 9, owned: Variant = null) -
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var ties := Catalogue.LASHINGS.keys().filter(func(id):
+		if owned == null and Catalogue.LASHINGS[id].get("reward", false):
+			return false
 		return Catalogue.LASHINGS[id].set <= up_to_set and (owned == null or id == "thread" or int(owned.get(id, 0)) > 0))
 	if ties.is_empty():
 		return {}

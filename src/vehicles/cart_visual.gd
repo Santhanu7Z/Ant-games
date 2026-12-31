@@ -254,6 +254,7 @@ func hitch() -> Vector3:
 
 ## A find lying on the ground, by catalogue or lashing id.
 static func lying(id: String) -> Node3D:
+	id = Build.Catalogue.LASHINGS.get(id, {}).get("model", id)
 	return Kit.pickup(id, _model(id, ""), is_wheel(id))
 
 # -- movement ---------------------------------------------------------------

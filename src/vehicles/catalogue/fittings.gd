@@ -42,6 +42,8 @@ const PARTS := {
 }
 ## firm: how well parts hold on. spring: how much of a bump it swallows.
 const LASHINGS := {
+	"scout_braid": {"name": "Scout braid", "reward": true, "model": "spider_silk", "set": 2, "place": "Moss", "firm": 1.06, "spring": 0.58, "mass": -0.01, "note": "Moss's silk braid softens rough landings."},
+	"dock_wrap": {"name": "Dock wrap", "reward": true, "model": "twist_tie", "set": 2, "place": "Dock", "firm": 1.22, "spring": 0.08, "mass": 0.05, "note": "Dock's double wrap holds tight under impact."},
 	"thread": {"name": "Thread", "set": 1, "place": "patio", "firm": 1.00, "spring": 0.10, "mass": 0.0, "note": "Tight and exact."},
 	"rubber_band": {"name": "Rubber band", "set": 1, "place": "patio", "firm": 0.86, "spring": 0.62, "mass": 0.01, "note": "Bounces over roots and wanders in the corners."},
 	"gum": {"name": "Chewing gum", "set": 2, "place": "picnic", "firm": 1.25, "spring": 0.32, "mass": 0.07, "note": "Nothing falls off. It weighs what gum weighs."},

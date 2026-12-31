@@ -116,6 +116,8 @@ func lose_spares() -> void:
 	var used := Assembly.bill(design)
 	used[str(design.get("lashing", "thread"))] = 1
 	for id in inventory.keys():
+		if Finds.Catalogue.LASHINGS.get(id, {}).get("reward", false):
+			continue
 		inventory[id] = mini(int(inventory[id]), int(used.get(id, 0)))
 		if inventory[id] == 0:
 			inventory.erase(id)
@@ -168,6 +170,8 @@ func spares() -> Array:
 	var out: Array = []
 	var used := Assembly.bill(design) if built else {}
 	for id in inventory:
+		if Finds.Catalogue.LASHINGS.get(id, {}).get("reward", false):
+			continue
 		if used.has(id) or (built and design.get("lashing", "") == id):
 			continue
 		var others := inventory.keys().filter(func(other): return other != id)
