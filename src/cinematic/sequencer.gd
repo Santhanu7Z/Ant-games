@@ -11,6 +11,7 @@ const Grade = preload("res://src/cinematic/grade.gd")
 const Guard = preload("res://src/cinematic/scene_guard.gd")
 const Terrain = preload("res://src/cinematic/terrain.gd")
 const Audio = preload("res://src/audio/audio.gd")
+const Beds = preload("res://src/environment/beds.gd")
 
 const Breath = preload("res://src/breath.gd")
 
@@ -60,6 +61,7 @@ func begin() -> void:
 	if running:
 		return
 	running = true
+	Beds.film = true
 	elapsed = 0.0
 	index = -1
 	_line = -1
@@ -136,6 +138,7 @@ func skip() -> void:
 	if not running:
 		return
 	running = false
+	Beds.film = false
 	if index >= 0:
 		stages[index].leave()
 	index = -1
@@ -167,6 +170,7 @@ func shot_start(i: int) -> float:
 	return _starts[i]
 
 func _exit_tree() -> void:
+	Beds.film = false
 	# The environment resource may outlive this scene; never leave it graded.
 	if running and grade != null:
 		grade.restore()

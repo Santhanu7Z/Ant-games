@@ -267,6 +267,7 @@ Measured with `tests/dev/profile_view.gd` (same script on both builds; millions 
 - Speed: about 35-40% fewer triangles in walking views (`scatter.gd` CASTER/FINE/most, `great_tree.gd`, `boundary.gd`). Bystander ants start asleep and stand still beyond 300 cm (`ant_model.gd` `_rest`): race work per picture about 18 ms to 10 ms in the cloud machine.
 - `glide.gd` shows Pip, cart and cameras between the 60 steps. `steady.gd` learns when a smaller picture gains nothing and stays sharp.
 - Race signs list only the racers; thread has a picture on the bench (`thread_hank.gd`).
+- `Beds.film`: while the opening plays, plant blocks do not linger behind the camera and old ones are reused freely at cuts; the shipped build had reached 4096 pieces at the oak. Always run New Game under Wine with the small-chip layer before sending a build.
 - Trap: `beds` suite limits blocks of graphics memory (chip cap 4096). Smaller Scatter chunks break it.
 - Not done: judge pass on these looks; real frame rates from the owner's laptop.
 - Merged from Astra: race-sabotages, yard-missions, gta-cutscenes, story-triathlon-update, github-readme. The two yard charts are stored compressed and loaded with the first map shown: uncompressed they took 43 MB and pushed the opening film past the 4096 pieces a small chip allows.

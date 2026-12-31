@@ -19,6 +19,9 @@ const GONE_Y := -50.0
 static var whole: bool = "--ant-game-test" in OS.get_cmdline_user_args() and not "--beds" in OS.get_cmdline_user_args()
 ## Openings in the plants for the shot being shown: [[x, z, radius], ...].
 static var openings: Array = []
+## While the opening film plays nobody turns back, so no block waits behind the camera for that.
+## The film holds more characters and places than the game ever does, and a small chip counts pieces.
+static var film := false
 ## Places seen from by something other than the camera (the pond's one reflection), and since which
 ## drawn frame. Given up after ALSO pictures, or once the camera has gone far off: on a slow machine
 ## the opening was at the oak long before that, holding the pond's plants besides its own.
@@ -135,11 +138,12 @@ func _process(_delta: float) -> void:
 ## Makes and drops blocks for these points of view. Which of two that draw the same plants is
 ## shown goes by the first, the camera.
 func look(eyes: Array[Vector3]) -> void:
+	var hold := slack + LATE + (0.0 if film else LEAD + keep)
 	for i: int in _live.keys():
 		var wanted := false
 		for eye in eyes:
 			var d := _middle[i].distance_to(eye)
-			if d < _to[i] + slack + LATE + LEAD + keep and d > _from[i] - slack - LATE - LEAD - keep:
+			if d < _to[i] + hold and d > _from[i] - hold:
 				wanted = true
 				break
 		if not wanted:
@@ -155,6 +159,8 @@ func look(eyes: Array[Vector3]) -> void:
 					continue
 				if _wants(i, eye, 0.0):
 					_make(i)
+				elif film:
+					continue
 				elif few > 0:
 					few -= 1
 					_make(i)
@@ -207,7 +213,7 @@ func _reused(count: int, ranged: bool) -> MultiMeshInstance3D:
 	var best := -1
 	for k in _spare.size():
 		var room: int = _spare[k][0].multimesh.instance_count
-		if _spare[k][1] == ranged and room >= count and room <= count * 3 + 4 and (best < 0 or room < _spare[best][0].multimesh.instance_count):
+		if _spare[k][1] == ranged and room >= count and room <= (count * 16 + 64 if film else count * 3 + 4) and (best < 0 or room < _spare[best][0].multimesh.instance_count):
 			best = k
 			if room == count:
 				break
