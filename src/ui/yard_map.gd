@@ -1,38 +1,63 @@
 extends Control
-## North up. Both maps project the same world positions and mission records.
+## A heading-up pocket compass and a north-up planning chart, in yard cm.
 signal closed
 const Look = preload("res://src/ui/look.gd")
-const Layout = preload("res://src/environment/layout.gd")
-const Course = preload("res://src/vehicles/race_course.gd")
-const INK := Color("#142921")
-const MINT := Color("#80e0c0")
-const PAPER := Look.CREAM
-const GOLD := Look.GOLD
+const INK := Color("#14221e")
+const SIDE := Color("#85e7e3")
+const PAPER := Color("#fff5d9")
+const GOLD := Color("#ffca47")
+const DIM := Color("#b1c4b6")
+const PANEL := 326
+const RADIUS := 84
+const LOCAL := 10.5
+const WIDE := 0.82
 var world: Node3D
 var full := false
 var overview := false
 var selected := 0
 var rows: Array
-var sheet := Control.new()
+var chart := ColorRect.new()
+var overlay := Control.new()
+var ink := ShaderMaterial.new()
 var center: Vector2
-var zoom: float
-var elapsed := 0.0
+var zoom := LOCAL
+var yaw := 0.0
+var elapsed := 1.0
+var pins := {}
+var dragging := false
+var reserved: Array[Rect2] = []
 
 func setup(owner_world: Node3D, expanded: bool) -> void:
 	world = owner_world
 	full = expanded
-	size = Vector2(1280, 720) if full else Vector2(208, 249)
+	size = Vector2(1280, 720) if full else Vector2.ONE * RADIUS * 2
 	if not full:
-		position = Vector2(1046, 24)
+		position = Vector2(31, 427)
+		world.settings.changed.connect(_visibility)
 	mouse_filter = MOUSE_FILTER_STOP if full else MOUSE_FILTER_IGNORE
-	sheet.mouse_filter = MOUSE_FILTER_IGNORE
-	sheet.clip_contents = true
-	sheet.position = Vector2(48, 102) if full else Vector2(5, 5)
-	sheet.size = Vector2(744, 552) if full else Vector2(198, 174)
-	add_child(sheet)
-	sheet.draw.connect(_terrain)
-	visible = not full
+	ink.shader = preload("res://shaders/yard_chart.gdshader")
+	ink.set_shader_parameter("local_chart", preload("res://assets/ui/settlement_chart.webp"))
+	ink.set_shader_parameter("meadow", preload("res://assets/ui/meadow_chart.webp"))
+	ink.set_shader_parameter("radar", not full)
+	chart.material = ink
+	chart.position.x = PANEL if full else 0
+	chart.size = size - chart.position
+	chart.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(chart)
+	overlay.mouse_filter = MOUSE_FILTER_IGNORE
+	overlay.size = size
+	add_child(overlay)
+	overlay.draw.connect(_paint)
+	visible = not full and world.settings.values.minimap
+
+func _ready() -> void:
 	set_process(not full)
+
+func _visibility() -> void:
+	visible = world.settings.values.minimap
+
+func _player() -> Vector2:
+	return _xz(world.trolley.position if world.state == "drive" else world.pip.position)
 
 func open() -> void:
 	rows = world.guide.missions()
@@ -40,193 +65,250 @@ func open() -> void:
 	for i in rows.size():
 		if rows[i].id == world.guide.tracked():
 			selected = i
-	overview = false
+	dragging = false
 	show()
+	_view(false)
+
+func _view(wide: bool) -> void:
+	overview = wide
+	zoom = WIDE if wide else LOCAL
+	center = Vector2.ZERO if wide else Vector2(4, -8)
+	if not wide and _player().distance_to(center) > 36:
+		center = _player()
 	_refresh()
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	if elapsed >= 0.1 and is_visible_in_tree() and world.state in ["explore", "drive"]:
-		elapsed = 0
-		rows = world.guide.missions()
-		_refresh()
+	if elapsed < 0.05 or not is_visible_in_tree() or world.state not in ["explore", "drive"]:
+		return
+	elapsed = 0
+	center = _player()
+	yaw = world.trolley.rotation.y if world.state == "drive" else world.pip.yaw
+	zoom = 2.6 if world.state == "drive" else 3.9
+	rows = world.guide.missions()
+	_refresh()
 
 func _refresh() -> void:
-	queue_redraw()
-	sheet.queue_redraw()
+	ink.set_shader_parameter("origin", center)
+	ink.set_shader_parameter("span", chart.size / zoom)
+	ink.set_shader_parameter("yaw", yaw)
+	overlay.queue_redraw()
 
 func handle_key(key: int) -> void:
 	match key:
 		KEY_ESCAPE, KEY_M: closed.emit()
 		KEY_UP, KEY_W: selected = posmod(selected - 1, rows.size())
 		KEY_DOWN, KEY_S: selected = (selected + 1) % rows.size()
-		KEY_SPACE, KEY_LEFT, KEY_RIGHT: overview = not overview
+		KEY_SPACE, KEY_LEFT, KEY_RIGHT: _view(not overview)
+		KEY_H: world.settings.put("minimap", not world.settings.values.minimap)
 		KEY_ENTER, KEY_E:
 			if not rows[selected].done:
 				world.guide.track(rows[selected].id)
 				closed.emit()
+	if key in [KEY_UP, KEY_W, KEY_DOWN, KEY_S] and not rows[selected].done:
+		var target := _xz(rows[selected].at)
+		if not Rect2(chart.position, chart.size).grow(-48).has_point(_project(target)):
+			center = target
 	_refresh()
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var p: Vector2 = event.position
-		if p.y < 95 and p.x > 1080:
+	if event is InputEventMouseMotion and dragging:
+		center = (center - event.relative / zoom).clamp(-Vector2.ONE * 380, Vector2.ONE * 380)
+		_refresh()
+	if not event is InputEventMouseButton:
+		return
+	accept_event()
+	var p: Vector2 = event.position
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		dragging = false
+		if not event.pressed:
+			return
+		if p.x < PANEL:
+			if p.y > 658:
+				handle_key(KEY_H)
+			elif p.y > 602:
+				handle_key(KEY_SPACE)
+			else:
+				for i in rows.size():
+					if Rect2(0, 146 + i * 139, PANEL, 139).has_point(p):
+						selected = i
+						handle_key(KEY_ENTER)
+		elif p.y < 64 and p.x > 1140:
 			handle_key(KEY_ESCAPE)
-		elif p.x < 800:
-			handle_key(KEY_SPACE)
 		else:
-			for i in rows.size():
-				if Rect2(822, 141 + i * 142, 416, 130).has_point(p):
+			for i in pins:
+				if p.distance_to(pins[i]) < 22:
 					selected = i
 					handle_key(KEY_ENTER)
-		accept_event()
-
-func _text(canvas: Control, p: Vector2, label: String, height: int, tint := PAPER, title := false, width := -1) -> void:
-	canvas.draw_string(Look.serif() if title else Look.sans(true), p, label, HORIZONTAL_ALIGNMENT_LEFT, width, height, tint)
-
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), INK)
-	draw_rect(Rect2(sheet.position - Vector2.ONE, sheet.size + Vector2.ONE * 2), GOLD, false, 1)
-	if not full:
-		for row in rows:
-			if row.id == world.guide.tracked():
-				_text(self, Vector2(12, 204), row.title, 17, GOLD if row.id == "story" else MINT, true, 186)
-		_text(self, Vector2(12, 231), "M   Yard map", 16)
-		_text(self, Vector2(152, 231), "N ↑", 17, GOLD)
-		return
-	_text(self, Vector2(47, 69), "The backyard" if overview else "Settlement trails", 44, PAPER, true)
-	_text(self, Vector2(532, 64), "SPACE   " + ("Local trails" if overview else "Whole yard"), 18, MINT)
-	_text(self, Vector2(1116, 63), "ESC   Close", 19)
-	_text(self, Vector2(830, 116), "Missions", 34, PAPER, true)
-	for i in rows.size():
-		var row: Dictionary = rows[i]
-		var y := 141 + i * 142
-		var ink := GOLD if i == 0 else MINT
-		var box := Rect2(822, y, 416, 130)
-		draw_rect(box, Color("#254438"))
-		if selected == i:
-			draw_rect(box, ink, false, 2)
-		_pin(self, Vector2(854, y + 32), row.mark, ink, false)
-		var status := "STORY" if i == 0 else "SIDE   /   " + str(row.id).to_upper()
-		if world.guide.tracked() == row.id:
-			status += "     •     TRACKED"
-		_text(self, Vector2(884, y + 26), status, 15, ink)
-		_text(self, Vector2(884, y + 55), row.title, 25, PAPER, true)
-		_text(self, Vector2(843, y + 85), row.task, 18, PAPER, false, 382)
-		var detail := "Follow the gold marker"
-		if i > 0:
-			detail = ("Earned" if row.done else "Reward") + "   /   " + row.reward
-		_text(self, Vector2(843, y + 112), detail, 16, ink)
-	if rows.size() == 1:
-		_text(self, Vector2(835, 326), "Meet Juniper to open side missions.", 19, MINT)
-	_text(self, Vector2(829, 613), "↑ ↓   Choose       Enter   Track", 20)
-	_text(self, Vector2(829, 648), "Press E at the tracked marker.", 18, MINT)
-	_text(self, Vector2(48, 691), "▲   Pip          ◎   Tracked          Gold   Story          Mint   Side mission", 17)
-
-func _pin(canvas: Control, p: Vector2, mark: String, tint: Color, active: bool) -> void:
-	var radius := 16 if full else 11
-	if active:
-		canvas.draw_arc(p, radius + 4, 0, TAU, 36, PAPER, 2, true)
-	canvas.draw_circle(p, radius + 1, INK, true, -1, true)
-	canvas.draw_circle(p, radius, tint, true, -1, true)
-	var font := Look.sans(true)
-	var h := 20 if full else 14
-	var w := font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, h).x
-	canvas.draw_string(font, p + Vector2(-w * 0.5, h * 0.36), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, h, INK)
+					return
+			dragging = true
+	elif event.pressed and p.x > PANEL and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var before := zoom
+		zoom = clampf(zoom * (1.3 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.3), WIDE, 16)
+		center += (p - _middle()) * (1 / before - 1 / zoom)
+		center = center.clamp(-Vector2.ONE * 380, Vector2.ONE * 380)
+		overview = zoom < 3
+		_refresh()
 
 func _xz(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
+func _middle() -> Vector2:
+	return chart.position + chart.size / 2
+
 func _project(v: Vector2) -> Vector2:
-	return sheet.size * 0.5 + (v - center) * zoom
+	return _middle() + (v - center).rotated(yaw) * zoom
 
 func _edge(p: Vector2) -> Vector2:
-	var half := sheet.size * 0.5
-	var scale_xy := (p - half).abs() / (half - Vector2.ONE * (24 if full else 16))
-	return half + (p - half) / maxf(1, maxf(scale_xy.x, scale_xy.y))
+	var delta := p - _middle()
+	if not full:
+		return _middle() + delta.limit_length(RADIUS - 17)
+	var ratio := delta.abs() / (chart.size / 2 - Vector2(29, 66))
+	return _middle() + delta / maxf(1, maxf(ratio.x, ratio.y))
 
-func _terrain() -> void:
+func _text(p: Vector2, label: String, h: int, tint := PAPER, title := false) -> void:
+	overlay.draw_string(Look.serif() if title else Look.sans(true), p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, h, tint)
+
+func _disc(p: Vector2, r: float, tone: Color) -> void:
+	overlay.draw_circle(p, r, tone, true, -1, true)
+
+func _pin(p: Vector2, row: Dictionary, focus: bool) -> void:
+	var story: bool = row.id == "story"
+	var r := 16 if full else 11
+	var tone := GOLD if story else SIDE
+	if row.done:
+		tone = DIM
+	if focus:
+		_disc(p, r + 6, INK)
+		_disc(p, r + 4, Color.WHITE)
+	for j in [2, 0]:
+		var color := INK if j else tone
+		if story:
+			_disc(p, r + j, color)
+		else:
+			var side: float = (r + j) * 1.54
+			overlay.draw_rect(Rect2(p - Vector2.ONE * side / 2, Vector2.ONE * side), color)
+	var h := 19 if full else 14
+	var w := Look.sans(true).get_string_size(row.mark, HORIZONTAL_ALIGNMENT_LEFT, -1, h).x
+	_text(p + Vector2(-w/2, h*0.36), row.mark, h, INK)
+
+func _panel() -> void:
+	overlay.draw_rect(Rect2(0, 0, PANEL, 720), INK)
+	_text(Vector2(26, 43), "P I P ’ S    F I E L D    G U I D E", 14, GOLD)
+	_text(Vector2(24, 95), "Backyard", 48, PAPER, true)
+	_text(Vector2(26, 127), "MISSIONS", 15, DIM)
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		var y := 146 + i * 139
+		var tint := GOLD if i == 0 else SIDE
+		if selected == i:
+			overlay.draw_rect(Rect2(0, y, PANEL, 139), Color("#2b4035"))
+			overlay.draw_rect(Rect2(0, y, 4, 139), tint)
+		_pin(Vector2(40, y+31), row, false)
+		var status := "STORY" if i == 0 else "SIDE   /   " + str(row.id).to_upper()
+		if row.id == world.guide.tracked():
+			status += "    •    TRACKED"
+		_text(Vector2(69, y+36), status, 14, tint)
+		_text(Vector2(24, y+73), row.title, 24, PAPER, true)
+		overlay.draw_multiline_string(Look.sans(), Vector2(25, y+98), row.task, HORIZONTAL_ALIGNMENT_LEFT, 284, 17, 2, PAPER)
+		if i > 0:
+			_text(Vector2(25, y+123), ("Earned   " if row.done else "Reward   ") + row.reward, 15, tint)
+	if rows.size() == 1:
+		_text(Vector2(25, 331), "Meet Juniper to open side missions.", 16, DIM)
+	_text(Vector2(25, 595), "↑ ↓   Choose      Enter   Track", 16)
+	_text(Vector2(25, 640), "Space     " + ("Settlement" if overview else "Whole yard"), 17, GOLD)
+	_text(Vector2(25, 687), "H     Minimap    " + ("On" if world.settings.values.minimap else "Off"), 17, DIM)
+	overlay.draw_rect(Rect2(1150, 18, 112, 36), INK)
+	_text(Vector2(1162, 42), "Esc   Close", 17)
+	overlay.draw_rect(Rect2(345, 665, 295, 38), INK)
+	_text(Vector2(360, 690), "Drag to pan    /    Scroll to zoom", 16)
+
+func _label(at: Vector2, text: String) -> void:
+	var font := Look.serif()
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	var p := _project(at) - Vector2(w/2, -6)
+	var bounds := Rect2(p - Vector2(5, 22), Vector2(w + 10, 32))
+	if not Rect2(PANEL + 5, 56, 1270 - PANEL, 600).encloses(bounds):
+		return
+	for other in reserved:
+		if bounds.intersects(other):
+			return
+	reserved.append(bounds)
+	overlay.draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, 5, INK)
+	_text(p, text, 21, PAPER, true)
+
+func _route(row: Dictionary) -> void:
+	var points := PackedVector2Array()
+	for v in world.scent.route(world.pip.position, row.at):
+		var p := _project(_xz(v))
+		var edge := _edge(p)
+		points.append(edge)
+		if p.distance_to(edge) > 1.0:
+			break
+	if points.size() < 2:
+		return
+	overlay.draw_polyline(points, INK, 8 if full else 5, true)
+	overlay.draw_polyline(points, GOLD if row.id == "story" else SIDE, 5 if full else 3, true)
+
+func _paint() -> void:
 	if rows.is_empty():
 		return
-	var driving: bool = world.state == "drive"
-	var player := _xz(world.trolley.position if driving else world.pip.position)
-	center = Vector2.ZERO if overview else Vector2(5, -9) if full else player
-	zoom = 0.69 if overview else 7.3 if full else 4.4
-	sheet.draw_rect(Rect2(Vector2.ZERO, sheet.size), Color("#355745"))
+	var mid := _middle()
+	var north := mid + Vector2.UP.rotated(yaw) * RADIUS
 	if full:
-		for x in range(-380, 381, 20):
-			for z in range(-380, 381, 20):
-				var dot := _project(Vector2(x, z))
-				if Rect2(Vector2.ZERO, sheet.size).has_point(dot):
-					sheet.draw_circle(dot, 1, Color("#ffffff26"))
-		for hill in Layout.HILLS:
-			var hill_at := _project(Vector2(hill.x, hill.y))
-			for band in 4:
-				var radius: float = hill.z * zoom * (1 - band * 0.21)
-				sheet.draw_circle(hill_at, radius, Color("#bad77312"))
-				sheet.draw_arc(hill_at, radius, 0, TAU, 40, Color("#bedb972d"), 1, true)
-	for c in Layout.CLEARINGS:
-		sheet.draw_circle(_project(Vector2(c.x, c.y)), c.z * zoom, Color("#516b48"))
-	for border in [true, false]:
-		var color := Color("#675837") if border else Color("#b99d68")
-		for road in Layout.TRAILS:
-			var w := maxf(1, road[2] * zoom) + (3 if border else 0)
-			var a := _project(road[0])
-			var b := _project(road[1])
-			sheet.draw_line(a, b, color, w, true)
-			sheet.draw_circle(a, w / 2, color)
-			sheet.draw_circle(b, w / 2, color)
-	for rock in Layout.SOLIDS:
-		var at := _project(Vector2(rock.x, rock.y))
-		var r: float = rock.z * zoom
-		if not Rect2(Vector2.ZERO, sheet.size).grow(r).has_point(at):
-			continue
-		sheet.draw_circle(at, r, Color("#213e34"))
-		sheet.draw_circle(at - Vector2.ONE * r * 0.13, r * 0.8, Color("#48664e"))
-		if full and not overview:
-			sheet.draw_arc(at, r * 0.8, PI, 1.5 * PI, 18, Color("#89a268"), 2, true)
-	var pond := _project(Layout.POND_CENTER)
-	sheet.draw_set_transform(pond, 0, Layout.POND_RADII)
-	sheet.draw_circle(Vector2.ZERO, zoom * 1.06, Color("#a3c3a4"))
-	sheet.draw_circle(Vector2.ZERO, zoom, Color("#46848f"))
-	sheet.draw_circle(Vector2.ZERO, zoom * 0.82, Color("#316471"))
-	sheet.draw_set_transform(Vector2.ZERO)
-	if overview:
-		var course := PackedVector2Array()
-		for i in 401:
-			course.append(_project(_xz(Course.flat_point(Course.LENGTH * i / 400, 0))))
-		sheet.draw_polyline(course, Color("#b89c67"), 4, true)
-		var tree := _project(Vector2(Layout.TREE.x, Layout.TREE.y))
-		sheet.draw_circle(tree, Layout.TREE.z * zoom, Color("#193c2e"))
-		_text(sheet, tree + Vector2(-44, 6), "Great Oak", 19)
-		sheet.draw_rect(Rect2(_project(Vector2.ONE * -Layout.YARD_HALF), Vector2.ONE * Layout.YARD_HALF * 2 * zoom), Color("#baa479"), false, 1)
-	elif full:
-		_text(sheet, pond + Vector2(-21, 5), "Pond", 16)
-		_text(sheet, _project(Vector2(9, 2)), "Workshop", 16)
-		_text(sheet, _project(Vector2(21, -12)), "Race grid", 16)
-	if full:
-		_text(sheet, Vector2(19, 32), "N ↑", 18)
-	var here := _edge(_project(player))
-	var occupied := [here]
+		north = Vector2(370, 46)
+	else:
+		overlay.draw_arc(mid, RADIUS, 0, TAU, 96, INK, 7, true)
+		overlay.draw_arc(mid, RADIUS-2, 0, TAU, 96, GOLD, 1.5, true)
+		for i in 16:
+			var direction := Vector2.UP.rotated(i * TAU / 16)
+			overlay.draw_line(mid + direction * 79, mid + direction * 83, PAPER, 1.5)
+	var here := _edge(_project(_player()))
+	var occupied := [here, north]
 	var active: String = world.guide.tracked()
+	pins.clear()
 	for priority in [true, false]:
-		for row in rows:
+		for i in rows.size():
+			var row: Dictionary = rows[i]
 			if row.done or (row.id == active) != priority:
 				continue
 			var target := _edge(_project(_xz(row.at)))
 			var p := target
-			var gap := 39 if full else 27
+			var gap := 42 if full else 29
 			for k in 32:
 				if occupied.all(func(other): return p.distance_to(other) >= gap):
 					break
 				p = _edge(target + Vector2.RIGHT.rotated(k * TAU / 8) * gap * (1 + floori(k / 8.0)))
 			occupied.append(p)
-			if priority and here.distance_to(target) > 1:
-				sheet.draw_dashed_line(here, target, PAPER, 2, 6)
+			if priority:
+				_route(row)
 			if p != target:
-				sheet.draw_line(target, p, PAPER, 1.5)
-			_pin(sheet, p, row.mark, GOLD if row.id == "story" else MINT, priority)
-	var yaw: float = world.trolley.rotation.y if driving else world.pip.yaw
-	sheet.draw_circle(here, 11, INK)
-	sheet.draw_set_transform(here, -yaw)
-	sheet.draw_colored_polygon(PackedVector2Array([Vector2(0,-10), Vector2(7,7), Vector2(0,4), Vector2(-7,7)]), PAPER)
+				overlay.draw_line(target, p, INK, 2)
+			pins[i] = p
+	if full:
+		reserved.clear()
+		for point in occupied:
+			reserved.append(Rect2(point - Vector2.ONE * 23, Vector2.ONE * 46))
+		if overview:
+			_label(Vector2(-220,-265), "Great Oak")
+			_label(Vector2(181,-200), "Meadow circuit")
+			_label(Vector2(0, 93), "Settlement")
+		else:
+			_label(Vector2(-25,-17), "Pond")
+			_label(Vector2(10,-11), "Workshop")
+			_label(Vector2(24,-6), "Race grid")
+			_label(Vector2(18,8), "Dandelion Hill")
+	for i in pins:
+		_pin(pins[i], rows[i], rows[i].id == active)
+		if full and selected == i:
+			overlay.draw_arc(pins[i], 25, 0, TAU, 48, INK, 2, true)
+	_disc(north, 13, INK)
+	_text(north + Vector2(-6, 6), "N", 16)
+	overlay.draw_set_transform(here, -world.pip.yaw if full else 0.0)
+	var arrow := PackedVector2Array([Vector2(0,-14), Vector2(10,10), Vector2(0,6), Vector2(-10,10)])
+	overlay.draw_colored_polygon(arrow, INK)
+	overlay.draw_set_transform(here, -world.pip.yaw if full else 0.0, Vector2.ONE * 0.69)
+	overlay.draw_colored_polygon(arrow, Color.WHITE)
+	overlay.draw_set_transform(Vector2.ZERO)
+	if full:
+		_panel()

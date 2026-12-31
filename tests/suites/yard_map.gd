@@ -13,10 +13,30 @@ func run(t, tree) -> void:
 	var menus = world.menus
 	menus.on_key(KEY_M)
 	t.check(tree.paused and menus.atlas.visible and menus.atlas.rows.size() == 1 and menus.atlas.rows[0].mark == "J", "Juniper opens the story on a paused map")
+	await tree.process_frame
+	t.check(not menus.atlas.is_processing() and menus.atlas.zoom == menus.atlas.LOCAL, "compass updates cannot move the open chart")
+	menus.on_key(KEY_H)
+	t.check(not menus.mini.visible and menus.atlas.visible, "hide the compass without closing the chart")
+	menus.on_key(KEY_H)
+	var atlas = menus.atlas
+	var cursor := Vector2(765, 401)
+	var under: Vector2 = atlas.center + (cursor - atlas._middle()) / atlas.zoom
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.position = cursor
+	atlas._gui_input(wheel)
+	t.check(atlas.zoom > 9 and atlas._project(under).distance_to(cursor) < 0.01, "zoom holds the point under the cursor")
 	menus.on_key(KEY_SPACE)
 	t.check(menus.atlas.overview, "zoom out to the whole yard")
 	menus.on_key(KEY_ESCAPE)
 	t.check(not tree.paused and menus.mini.is_visible_in_tree(), "return to the minimap")
+	var radar = menus.mini
+	radar.yaw = PI / 2
+	radar.zoom = 4
+	var mid: Vector2 = radar._middle()
+	t.check(radar._project(radar.center + Vector2.LEFT).is_equal_approx(mid + Vector2.UP * 4), "looking west keeps west ahead of Pip")
+	t.check(radar._edge(mid + Vector2(340, 340)).distance_to(mid) <= radar.RADIUS - 16, "far icons stay in the circular bezel")
 	world.quest.started = true
 	menus.set_paused(true)
 	world.hud.pause.map_wanted.emit()
