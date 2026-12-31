@@ -1,35 +1,27 @@
 # Ant Games
 
-Semi-serious third-person adventure set in an enormous backyard. Pip, a small leafcutter ant with a forked staff, must earn land for his colony after Elder Thistle proposes the Backyard Games as an alternative to war. Five competing colonies have spent a century fighting over food trails, shelter and territory.
+**Tie a shirt button to an axle and it’s a wheel. Tie it to the side of your cart and it’s a shield.**
+
+Ant Games is a third-person adventure about building and racing homemade carts as Pip, a leafcutter ant just 1.5 cm tall. Rival colonies compete for territory in a single backyard.
+
+Search the patio and clover beds for parts, haul your finds back to Juniper’s workshop and decide what goes where. A ribbed toothpaste cap grips mud better than a smooth button, but it takes more effort to keep it rolling. Once you’re on the starting grid, you’ll find out whether that trade was worth it.
 
 ## Play the development build
 
-Use Godot 4.3 or newer, open `project.godot`, press F5. The introduction runs 2:24; Enter or Escape skips it. The first mission:
+The game is in development. `main` contains an older build. For the current version, use the [active development branch](https://github.com/Santhanu7Z/Ant-games/tree/claude/gifted-dirac-idorh5).
 
-1. Find Juniper, hear what is at stake and take the collection trolley.
-2. Search the garden for a frame, wheels and a drive. Each part has its own small situation: a patrol to talk round or slip past, a trade, a scorpion's lunch. The trolley holds four parts, so choose what to haul.
-3. At Juniper's bench, swap parts with 1, 2 and 3 and watch what each does to the seven measures of the cart. Enter builds it.
-4. Beside a built cart, use E or gamepad Y to drive. Steer with WASD, the arrow keys or the left stick. Hold back to brake and reverse. Use E or Y to get out. Approach the grid on foot with the cart hitched to enter a race.
-5. A win gains a plot; anything else costs one, though the nest is always safe. Leaders remember what you said and where you finished, and they quarrel among themselves. Four plots open the east trail and its winged seeds.
+```sh
+git clone --branch claude/gifted-dirac-idorh5 https://github.com/Santhanu7Z/Ant-games.git
+```
 
-WASD or arrows walk and steer, the mouse looks, Shift runs, Space jumps, E talks and picks up, C follows the scent to the next goal, J opens the journal and Escape pauses. The pause menu lists every control and the settings.
+Import `Ant-games/project.godot` in **Godot 4.3** and press **F5** to run the game. The project uses the Forward+ renderer.
 
 ## Development
 
-AI assistants and new contributors: start with [AGENTS.md](AGENTS.md).
+Start with the [contributor guide](https://github.com/Santhanu7Z/Ant-games/blob/claude/gifted-dirac-idorh5/AGENTS.md) and [project architecture](https://github.com/Santhanu7Z/Ant-games/blob/claude/gifted-dirac-idorh5/docs/ARCHITECTURE.md).
 
-`src/world.gd` coordinates the game. The mission lives in `src/mission/`: `quest.gd` (parts and cargo), `story.gd` with the `scenes_*.gd` conversations, `colonies.gd` (who hates whom), `encounters.gd`, `workshop.gd`, `race_day.gd` and `guide.gd`. The interface lives in `src/ui/`; its artwork is built by `tools/assets/ui/build.mjs`. See [the architecture](docs/ARCHITECTURE.md) for the other areas and [the lore](docs/LORE.md) for the war behind it.
+After the initial import, run the test suite from the project root with Godot on your PATH.
 
-## Validation
-
-    godot --headless --editor --import --path . --quit
-    godot --headless --path . --script tests/run_tests.gd -- --ant-game-test
-
-Interface stills: `xvfb-run -a -s '-screen 0 1280x720x24' godot --audio-driver Dummy --path . --script tests/shots_ui.gd -- --ant-game-test`, written to `build/ui/`.
-
-GitHub Actions imports the project and tests the complete mission. Tests run in a disposable campaign (no player save writes).
-The previous Claude patch provided the mission sequencing, acceleration reference formula and direct simulation test approach.
-
-## Builds and visual reference
-
-The Actions pipeline also prepares Windows and Linux development builds and captures the real game through a virtual display. Download the artifacts from a successful workflow run. The 3D visuals are still procedural; use [approved Pip concept art](docs/approved-pip.webp) as the visual target for later sculpting and animation.
+```sh
+godot --headless --fixed-fps 60 --script tests/run_tests.gd -- --ant-game-test
+```
