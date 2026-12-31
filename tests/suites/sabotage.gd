@@ -15,6 +15,7 @@ func pair():
 
 func run(t, _tree) -> void:
 	_strategy(t)
+	_overlapping_warnings(t)
 	for row in 3:
 		var counts := [0,0,0,0,0,0]
 		for ticket in 100:
@@ -189,3 +190,25 @@ func _strategy(t) -> void:
 		miss.traps.use(miss,0)
 		miss.traps.step(Items.LIFE[kind]+0.01,miss)
 		t.check(miss.traps.down.is_empty() and miss.bodies[1].speed == 17, "missed %s expires" % Items.NAMES[kind])
+
+func _overlapping_warnings(t) -> void:
+	var sim = pair()
+	var tools = sim.traps
+	var pip = sim.bodies[0]
+	var ember = sim.bodies[1]
+	ember.item = Items.GUM
+	for entry in [[Items.GUM, 14], [Items.BURR, 6], [Items.SAP, 19], [Items.STONE, -16]]:
+		tools.down.append({"owner": 2, "kind": entry[0], "distance": pip.distance + entry[1], "lane": pip.lane, "hit": 0})
+	for i in 2:
+		var alert: String = tools.warning(sim.bodies[i], i)
+		t.check(alert.begins_with("Flint") and alert.contains("hoverfly"), "combined warning reaches driver %d" % i)
+	tools.down.reverse()
+	sim.elapsed = 8.0
+	sim.drivers[1].play_item(sim, 1)
+	t.check(ember.item == Items.EMPTY and tools.down.back().kind == Items.GUM, "AI can defend against flint during a simultaneous gust")
+	tools.down.pop_back()
+	tools.down.pop_front()
+	t.check(tools.warning(pip, 0).begins_with("Hoverfly"), "gust survives after flint clears")
+	tools.down.pop_front()
+	tools.down.reverse()
+	t.check(tools.warning(pip, 0) == "Burr ahead", "nearest road trap wins regardless of insertion order")

@@ -8,6 +8,7 @@ const ROLE_COLONY := {"pip": "leafcutter", "onyx": "carpenter", "ember": "fire",
 
 const Tools = preload("res://src/vehicles/race_traps.gd")
 var held: Label
+var rear_hint: Label
 var warning: Label
 var icon := 0
 var haze := 0.0
@@ -34,6 +35,10 @@ func _ready() -> void:
 	Look.picture(self, "tag_s", 330).position = Vector2(-40, 12)
 	held = Look.label(self, Look.sans(true), 20, Look.CREAM, true)
 	held.position = Vector2(1048, 43)
+	rear_hint = Look.label(self, Look.sans(true), 15, Look.CREAM, true)
+	rear_hint.position = Vector2(1048, 60)
+	rear_hint.text = "Hold Shift / LB for rear"
+	rear_hint.hide()
 	warning = Look.label(self, Look.serif(800), 30, Look.GOLD, true)
 	Look.put(warning, 320, 68, 640, 48)
 	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -92,6 +97,8 @@ func update(race: Node, delta: float) -> void:
 	haze = data.get("haze", 0.0)
 	warning.text = data.get("warning", "")
 	var prompt := "F / B" if data.get("ready", 0) <= 0 else "%.1fs" % data.ready
+	rear_hint.visible = icon == Tools.BURR
+	held.position.y = 31 if rear_hint.visible else 43
 	held.text = Tools.NAMES[icon] + "   " + prompt if icon else ("Armored" if data.get("armor", 0) > 0 else "Find a parcel")
 	queue_redraw()
 	var position: int = int(data.get("place", 0))

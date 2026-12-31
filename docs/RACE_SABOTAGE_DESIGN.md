@@ -23,7 +23,7 @@ Percentages use unwrapped race progress. A seeded sequence per racer makes a rep
 
 ## Field card
 
-Use **F / B**. Hold **Shift / LB** with Use to drop a burr behind. Space / X still toggles the sail. Brake and steer under throttle for the existing drift boost. A blue-grey stone, rose wad, hooked seed, pale seed silk, amber comb and red berry distinguish the finds. Race warnings describe the response even with audio off.
+Use **F / B**. Hold **Shift / LB** with Use to drop a burr behind. Space / X still toggles the sail. Brake and steer under throttle for the existing drift boost. A blue-grey stone, rose wad, hooked seed, pale seed silk, amber comb and red berry distinguish the finds. The burr card repeats the rear modifier while held. Incoming flint and hoverfly warnings take priority over ordinary road traps. If both arrive together, the HUD names both and calls for a lane change. Otherwise the nearest visible road hazard wins. Rivals use the same warnings so they can still answer a flint with gum.
 
 | Find and authored envelope (cm) | Tell, outcome and escape |
 |---|---|
