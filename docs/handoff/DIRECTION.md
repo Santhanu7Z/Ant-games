@@ -54,3 +54,4 @@ Decisions so far, newest last. Later ones win.
 
 ## Reference pictures
 Not in the repository, because they are other people's work. Ask the owner to attach them: five It Takes Two frames (characters close up, frog taxi, spider riders, toy castle, garden path) and two others (bug-scale daylight, backyard sunset). Pip's concept is `docs/approved-pip.webp`.
+- 31 December: far things must look good, not blurred; walls must be solid from every side; make it faster without losing looks or gameplay.

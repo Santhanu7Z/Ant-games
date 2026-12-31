@@ -16,6 +16,11 @@ func run(t, tree) -> void:
 
 func _finds(t) -> void:
 	var bad: Array = []
+	for id in Finds.Catalogue.all().keys() + Assembly.Catalogue.LASHINGS.keys():
+		var lies: Node3D = preload("res://src/cart.gd").create_pickup(id)
+		if lies.find_children("*", "MeshInstance3D", true, false).is_empty():
+			bad.append(id + " has nothing to show on the bench")
+		lies.free()
 	for entry in Places.PARTS:
 		if not Finds.known(entry.id):
 			bad.append(entry.id + " is not in the catalogue")

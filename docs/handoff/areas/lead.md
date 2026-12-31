@@ -260,3 +260,12 @@ Measured with `tests/dev/profile_view.gd` (same script on both builds; millions 
 - **Tried and left out:** occlusion culling. Shapes that truly fit inside the nest, oak and pot saved nothing in home and race and 10% of draws in the wide oak view. Godot takes several frames to start culling, so test with 10 or more. Also left: four shadow splits on High (it uses two; four costs more), and thinning `part_coin` (its painted detail is in the vertices, and it already has LODs).
 - **Checks:** 15 suites, 726 checks, 0 failures; `play_mission.gd seed=5` finished Act I before feel-juice was added; scale 0 problems, 0 unlisted.
 - **Open:** real laptop frame rate, never measured. Draw calls barely moved, so they are the next thing if it is still slow. Medium and Low have not been judged. The new step-up has not been played by hand.
+
+## Laptop version 14 (31 December)
+- Patio wall: slabs are closed solids now, sandy joints behind them (`landmarks.py`, `boundary.gd`). They used to be open at the back, so one looked through them.
+- Distance: no far blur in normal play or races (`atmosphere.gd`); near blur kept. Far fur and grass use fewer, wider blades (`tools/lods/strands.mjs`).
+- Speed: about 35-40% fewer triangles in walking views (`scatter.gd` CASTER/FINE/most, `great_tree.gd`, `boundary.gd`). Bystander ants start asleep and stand still beyond 300 cm (`ant_model.gd` `_rest`): race work per picture about 18 ms to 10 ms in the cloud machine.
+- `glide.gd` shows Pip, cart and cameras between the 60 steps. `steady.gd` learns when a smaller picture gains nothing and stays sharp.
+- Race signs list only the racers; thread has a picture on the bench (`thread_hank.gd`).
+- Trap: `beds` suite limits blocks of graphics memory (chip cap 4096). Smaller Scatter chunks break it.
+- Not done: judge pass on these looks; real frame rates from the owner's laptop. Unmerged: `astra/story-triathlon-update`, `astra/github-readme`.

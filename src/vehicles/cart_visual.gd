@@ -254,6 +254,8 @@ func hitch() -> Vector3:
 
 ## A find lying on the ground, by catalogue or lashing id.
 static func lying(id: String) -> Node3D:
+	if id == "thread":
+		return preload("res://src/vehicles/thread_hank.gd").make()
 	return Kit.pickup(id, _model(id, ""), is_wheel(id))
 
 # -- movement ---------------------------------------------------------------
