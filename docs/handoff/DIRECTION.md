@@ -50,5 +50,7 @@ Decisions so far, newest last. Later ones win.
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.
 
+- 31 December: running and jumping must work with the trolley on the rope too. A full screen option.
+
 ## Reference pictures
 Not in the repository, because they are other people's work. Ask the owner to attach them: five It Takes Two frames (characters close up, frog taxi, spider riders, toy castle, garden path) and two others (bug-scale daylight, backyard sunset). Pip's concept is `docs/approved-pip.webp`.

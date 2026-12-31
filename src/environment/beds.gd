@@ -17,9 +17,13 @@ const GONE_Y := -50.0
 static var whole: bool = "--ant-game-test" in OS.get_cmdline_user_args() and not "--beds" in OS.get_cmdline_user_args()
 ## Openings in the plants for the shot being shown: [[x, z, radius], ...].
 static var openings: Array = []
-## Places seen from by something other than the camera (the pond's one reflection), and until which
-## drawn frame.
+## Places seen from by something other than the camera (the pond's one reflection), and since which
+## drawn frame. Given up after ALSO pictures, or once the camera has gone far off: on a slow machine
+## the opening was at the oak long before that, holding the pond's plants besides its own.
 static var also: Dictionary = {}
+const ALSO := 300
+const ALSO_DONE := 20       # pictures in which a reflection in view is certainly finished
+const ALSO_FAR := 100.0     # cm
 var parent: Node3D
 var dress: Callable                       # finishes a new MultiMeshInstance3D: ranges, shadow, detail
 var _shapes: Array[Mesh] = []
@@ -32,6 +36,7 @@ var _ranged: Array[bool] = []             # keeps the engine's own nearest dista
 var _shared: Array[bool] = []             # takes turns with others drawing the same plants
 var _buckets: Dictionary = {}
 var _live: Dictionary = {}
+var _spare: Array = []                    # dropped in this look: [node, _ranged]
 var _seen := Vector3.INF
 var _waiting := false
 var _widest := 0.0
@@ -105,14 +110,15 @@ func _process(_delta: float) -> void:
 		_openings = openings
 		for i in _live:
 			if _near(i, before) or _near(i, _openings):
-				_live[i].multimesh.buffer = _opened(i)
+				_fill(_live[i], i)
 	var at := parent.global_transform.affine_inverse() * eye.global_position
 	if not _waiting and at.distance_squared_to(_seen) < MOVED * MOVED:
 		return
 	_seen = at
 	var eyes: Array[Vector3] = [at]
 	for place: Vector3 in also:
-		if Engine.get_frames_drawn() < also[place]:
+		var drawn: int = Engine.get_frames_drawn() - also[place]
+		if drawn < ALSO_DONE or (drawn < ALSO and at.distance_to(place) < ALSO_FAR):
 			eyes.append(place)
 			_seen = Vector3.INF        # look again until that is over
 	look(eyes)
@@ -122,7 +128,7 @@ func _process(_delta: float) -> void:
 func look(eyes: Array[Vector3]) -> void:
 	for i: int in _live.keys():
 		if not eyes.any(func(eye): return _wants(i, eye, LEAD + KEEP)):
-			_live[i].queue_free()
+			_spare.append([_live[i], _ranged[i]])
 			_live.erase(i)
 	var few := FEW
 	_waiting = false
@@ -139,6 +145,9 @@ func look(eyes: Array[Vector3]) -> void:
 					_make(i)
 				else:
 					_waiting = true
+	for old in _spare:
+		old[0].queue_free()
+	_spare.clear()
 	for i: int in _live:
 		if _shared[i]:
 			_live[i].visible = _turn(i, eyes[0])
@@ -162,13 +171,45 @@ func _turn(i: int, eye: Vector3) -> bool:
 	return d < _to[i] and d >= _from[i]
 
 func _make(i: int) -> void:
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = multimesh(_shapes[i], _opened(i))
-	node.position = _origin[i]
-	dress.call(node, _ranged[i])
-	node.add_to_group(&"beds")
-	parent.add_child(node)
+	var node := _reused(_data[i].size() / STRIDE, _ranged[i])
+	if node == null:
+		node = MultiMeshInstance3D.new()
+		node.multimesh = multimesh(_shapes[i], _opened(i))
+		node.position = _origin[i]
+		dress.call(node, _ranged[i])
+		node.add_to_group(&"beds")
+		parent.add_child(node)
+	else:                       # dressed already, and so is its shadow
+		node.multimesh.mesh = _shapes[i]
+		_fill(node, i)
+		node.position = _origin[i]
+		node.visible = true
 	_live[i] = node
+
+## A block dropped just now, with room for so many plants and not far more. The graphics card frees
+## memory only some pictures later, so at a cut of the film old and new were held together.
+func _reused(count: int, ranged: bool) -> MultiMeshInstance3D:
+	var best := -1
+	for k in _spare.size():
+		var room: int = _spare[k][0].multimesh.instance_count
+		if _spare[k][1] == ranged and room >= count and room <= count * 3 + 4 and (best < 0 or room < _spare[best][0].multimesh.instance_count):
+			best = k
+			if room == count:
+				break
+	return _spare.pop_at(best)[0] if best >= 0 else null
+
+## The block's plants into a node that may have room for more: the rest repeats the last one, unseen.
+func _fill(node: MultiMeshInstance3D, i: int) -> void:
+	var data := _opened(i)
+	var count := data.size() / STRIDE
+	var room := node.multimesh.instance_count
+	if room > count:
+		data = data.duplicate()
+		var last := data.slice(data.size() - STRIDE)
+		for k in room - count:
+			data.append_array(last)
+	node.multimesh.visible_instance_count = count if room > count else -1
+	node.multimesh.buffer = data
 
 func _near(i: int, zones: Array) -> bool:
 	return zones.any(func(zone): return Vector2(_middle[i].x - zone[0], _middle[i].z - zone[1]).length() < zone[2] + 100.0)

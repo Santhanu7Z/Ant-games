@@ -63,7 +63,7 @@ func build() -> void:
 		paper.position.y = (720.0 - paper.size.y) * 0.5
 	var y := 104.0
 	for row in [["Continue", ""], ["Journal", ""], ["", ""], ["Difficulty", "difficulty"], ["Volume", "Master"], ["Music", "Music"], ["Garden", "Ambience"], ["Effects", "SFX"], ["Voices", "Voice"],
-			["Mouse speed", "sensitivity"], ["Picture quality", "quality"], ["Story subtitles", "subtitles"], ["", ""], ["Save and quit", ""]]:
+			["Mouse speed", "sensitivity"], ["Picture quality", "quality"], ["Full screen", "fullscreen"], ["Story subtitles", "subtitles"], ["", ""], ["Save and quit", ""]]:
 		if on_menu:
 			if row[0] in ["Continue", "Journal"]:
 				continue
@@ -75,7 +75,7 @@ func build() -> void:
 			y += 14.0
 		elif row[1] != "quality" or show_quality:
 			_item(row[0], row[1], y)
-			y += (41.0 if show_quality else 45.0) - (3 if campaign != null else 0)
+			y += (38.5 if show_quality else 45.0) - (3 if campaign != null else 0)
 	var side := Look.label(paper, Look.serif(), 24, Look.INK)
 	side.text = "Controls"
 	side.position = Vector2(536, 45)
@@ -159,6 +159,8 @@ func _activate(index: int) -> void:
 			_level(1)
 		"subtitles":
 			settings.put("subtitles", not settings.values.subtitles)
+		"fullscreen":
+			Settings.set_fullscreen(not Settings.fullscreen())
 		"quality":
 			settings.put("quality", posmod(int(settings.values.quality) + 2, 4) - 1)
 		"":
@@ -193,6 +195,8 @@ func _refresh() -> void:
 			item.value.text = campaign.Games.LEVELS[campaign.difficulty]
 		elif item.setting == "subtitles":
 			item.value.text = "Shown" if settings.values.subtitles else "Hidden"
+		elif item.setting == "fullscreen":
+			item.value.text = "On" if Settings.fullscreen() else "Off"
 		elif item.setting == "quality":
 			item.value.text = Settings.quality_name(int(settings.values.quality))
 
@@ -210,6 +214,8 @@ func handle_key(key: int) -> bool:
 			_level(way)
 		elif item.setting == "quality":
 			settings.put("quality", clampi(int(settings.values.quality) + way, Settings.AUTO, 2))
+		elif item.setting == "fullscreen":
+			Settings.set_fullscreen(way > 0)
 		elif item.setting == "subtitles":
 			settings.put("subtitles", way > 0)
 	elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_E, KEY_SPACE]:

@@ -48,6 +48,8 @@ func _ready() -> void:
 		saves = Saves.listed()
 		settings.load_settings()
 		settings.apply(null, null, null)
+		Settings.set_fullscreen(settings.values.fullscreen)
+		preload("res://src/ui/window_key.gd").watch(get_tree())
 	has_save = not saves.is_empty()
 	# A window wider than 16:9 is filled: the picture crops, the column stays put.
 	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND

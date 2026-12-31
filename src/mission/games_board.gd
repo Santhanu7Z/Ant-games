@@ -38,6 +38,7 @@ func open(message := "") -> void:
 	world.encounters.set_paused(true)
 	world._refresh_hud()
 	world._capture_mouse(false)
+	world.hud.hush()            # a line still being said would lie over the board
 	guests = Games.FRIENDS.filter(func(id): return Games.available(world.campaign, id))
 	guest = mini(guest, guests.size() - 1)
 	sport = mini(3, Games.sport(world.campaign.land))

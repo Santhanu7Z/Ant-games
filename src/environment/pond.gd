@@ -42,7 +42,7 @@ func _ready() -> void:
 		probe.position = Vector3(c.x, 6.4, c.y)
 		add_child(probe)
 		# It looks round once, in the first pictures drawn, so the plants about it must be there.
-		Beds.also[probe.position] = Engine.get_frames_drawn() + 300
+		Beds.also[probe.position] = Engine.get_frames_drawn()
 	_shore(c)
 	_puddles()
 

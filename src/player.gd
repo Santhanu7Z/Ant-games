@@ -23,6 +23,7 @@ signal cued(id: StringName, volume_db: float, pitch: float)
 
 const COYOTE := 0.12
 const JUMP_BUFFER := 0.13
+const TOW_JUMP := 0.85        # of a free jump, with the trolley on the rope
 const REST_BEFORE_HEALING := 6.0
 const HEAL_RATE := 2.2
 const HEAL_RATE_HOME := 14.0
@@ -345,7 +346,7 @@ func _move(delta: float, hunted := false) -> void:
 	var wish := wish_direction()
 	sneaking = can_move and has_ability(&"sneak") and Input.is_action_pressed(&"sneak") and not staff.busy()
 	sprinting = can_move and wish.length() > 0.5 and Input.is_action_pressed(&"sprint") and not sneaking \
-		and not cart_attached and not staff.busy() and not _winded
+		and not staff.busy() and not _winded
 	var top := sneak_speed if sneaking else (sprint_speed if sprinting else speed)
 	if cart_attached:
 		top *= 0.82 * (1.0 - 0.09 * _tow_drag)
@@ -405,14 +406,15 @@ func _move(delta: float, hunted := false) -> void:
 		velocity.y -= pull * delta
 	elif velocity.y <= 0.0:
 		velocity.y = 0.0
-	if _buffered > 0.0 and _coyote > 0.0 and can_move and not cart_attached and staff.mobility() >= 1.0:
+	if _buffered > 0.0 and _coyote > 0.0 and can_move and staff.mobility() >= 1.0:
 		_buffered = 0.0
 		_coyote = 0.0
 		var on_beat := running and stride.grace >= stride.WINDOW - 0.085
 		stride.jump(running, free and _on_lily())
 		if on_beat:
 			restore_stamina(3.0)
-		velocity.y = jump_speed + (0.85 if stride.spring else 0.0)
+		# The rope lets him hop, not leap: enough for a root, short of a skip.
+		velocity.y = jump_speed * (TOW_JUMP if cart_attached else 1.0) + (0.85 if stride.spring else 0.0)
 		_jumping = true
 		if stride.airborne:
 			if stride.turn_jump:

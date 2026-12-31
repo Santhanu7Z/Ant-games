@@ -1,5 +1,16 @@
 # Lead
 
+## 31 December · Claude · Version 13: Astra's four branches merged
+**DONE**
+- Merged `astra/yard-lighting-review` (with it the four `agent/` branches), `astra/yard-finds-expansion`, `astra/yard-traversal-fun` and `astra/race-track-fun`. Only area notes clashed; both sides kept. `claude/items-17-21` stays out, as decided below.
+- **Run and jump with the trolley on the rope.** Owner: "sprint and jump ain't working". Both were switched off while roped, which is most of the first mission, though the hint bar offered them. Now 82% of free speed and 85% of the jump; no skips or carving on the rope. Measured with real key events and a full load: walk 2.9, run 4.6 cm/s, jump 0.88 cm, trolley at most 6.6 cm behind.
+- **Full screen**: in both settings lists, and F11 or Alt+Enter anywhere (`src/ui/window_key.gd`). Off at first, remembered.
+- **The film no longer runs out of graphics memory pieces on small chips** through Vulkan (4096 allowed). New Game under Wine with the small-chip layer closed in the film. The pond's reflection held its plants for 300 pictures, wherever the film had gone; and at a cut old and new blocks were held together. `beds.gd` lets go of the first and reuses the memory of the second: highest 4059 before, 3595 after. The same plants stand in the same places (`tests/suites/beds.gd`).
+- The new sky (`PROCESS_MODE_REALTIME`) costs about a quarter of the old one, which redrew its reflection every picture.
+- A line being said no longer lies over the Games board.
+
+**NOT DONE** — No judge scores for the merged lighting, race track or finds; looked at by Claude only. DirectX 12 still unseen here; the owner's report from version 12 has not come yet.
+
 ## 30 December · Claude · Version 12: the DirectX 12 crash is a fault in Godot 4.3
 **CAUSE** — Version 11 closed on the owner's laptop with "illegal instruction" at 0x7FF71044FDED. Only one fatal stop in the exe has that offset: the driver's `_bind_vertex_buffers`, in draw indexed, reading a stride the pipeline in use does not have. Likely because the right pipeline could not be made, so the previous one is still in use; which one, and why, is not known yet. It depends on the order of drawing, which fits New Game working once and a save not. Version 11's protections for built-in graphics were also all off: through DirectX 12 the chip was not recognised as one (the report shows the full rehearsal).
 **DONE**

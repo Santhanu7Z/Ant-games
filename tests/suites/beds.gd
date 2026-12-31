@@ -68,8 +68,11 @@ func _seen(yard: Node, from: Vector3) -> Array:
 		var d := (node.global_transform * node.multimesh.get_aabb()).get_center().distance_to(from)
 		if (node.visibility_range_end > 0.0 and d > node.visibility_range_end) or d < node.visibility_range_begin:
 			continue
-		many += node.multimesh.instance_count
-		for i in node.multimesh.instance_count if _screen() else 0:
+		var shown := node.multimesh.visible_instance_count
+		if shown < 0:
+			shown = node.multimesh.instance_count
+		many += shown
+		for i in shown if _screen() else 0:
 			where += node.global_transform * node.multimesh.get_instance_transform(i).origin
 	return [many, where]
 

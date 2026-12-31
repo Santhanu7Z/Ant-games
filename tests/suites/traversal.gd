@@ -97,7 +97,9 @@ func run(t, tree) -> void:
 	pip.cart_attached = true
 	pip._buffered = Player.JUMP_BUFFER
 	pip._physics_process(DT)
-	t.check(not pip.sprinting and pip.is_on_floor() and pip.stride.energy() == 0, "towing has no skip")
+	t.check(pip.sprinting, "Pip runs with the trolley on the rope")
+	t.check(pip.velocity.y > 3.5 and pip.velocity.y < pip.jump_speed, "and hops, lower than when free")
+	t.check(pip.stride.energy() == 0, "but does not skip")
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
 	pip.can_move = false

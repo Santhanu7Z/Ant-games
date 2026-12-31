@@ -6,12 +6,20 @@ const BUSES := ["Master", "Music", "Ambience", "SFX", "Voice"]
 ## Picture quality until the player picks one: High on a graphics card of its own, Medium on a
 ## laptop chip that shares its memory with the rest of the machine.
 const AUTO := -1
-const DEFAULTS := {"Master": 0.8, "Music": 1.0, "Ambience": 1.0, "SFX": 1.0, "Voice": 1.0, "sensitivity": 1.0, "quality": AUTO, "subtitles": true}
+const DEFAULTS := {"Master": 0.8, "Music": 1.0, "Ambience": 1.0, "SFX": 1.0, "Voice": 1.0, "sensitivity": 1.0, "quality": AUTO, "subtitles": true, "fullscreen": false}
 const QUALITY_NAMES := ["Low", "Medium", "High"]
 ## The player's own mouse speed, as built; the setting multiplies it.
 var _mouse_base: float = 0.0
 var values: Dictionary = DEFAULTS.duplicate()
 signal changed
+
+## Full screen belongs to the window, not to a copy of these values: F11 changes it from anywhere.
+static func fullscreen() -> bool:
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+static func set_fullscreen(on: bool) -> void:
+	if on != fullscreen():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 
 ## Graphics that share the computer's memory. High there is the same garden and light, at the screen's
 ## own size: four times its pixels closed the game on the owner's laptop.
@@ -49,12 +57,13 @@ func load_settings(path: String = PATH) -> void:
 		# High from before it was made to fit shared graphics: such a game may not have opened again.
 		if values.quality == 2 and not data.has("fits") and shared():
 			values.quality = AUTO
+		values.fullscreen = bool(data.get("fullscreen", false))
 		values.subtitles = bool(data.get("subtitles", true))
 
 func save_settings(path: String = PATH) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify(values.merged({"auto": true, "fits": true})))
+		file.store_string(JSON.stringify(values.merged({"auto": true, "fits": true, "fullscreen": fullscreen()}, true)))
 
 func put(name: String, value: Variant) -> void:
 	values[name] = value
