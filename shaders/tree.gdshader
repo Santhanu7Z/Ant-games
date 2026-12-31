@@ -15,6 +15,7 @@ uniform float cloth = 0.0;
 uniform float glow = 0.0;
 uniform vec3 haze : source_color = vec3(0.72, 0.62, 0.74);
 uniform vec3 sunward : source_color = vec3(1.0, 0.74, 0.50);
+uniform float daylight = 1.0;
 uniform vec3 sun_dir = vec3(0.6, 0.4, -0.7);
 uniform float thickness = 0.00068;
 varying vec3 world;
@@ -85,14 +86,14 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25 * (1.0 - air);
 	// Light thrown up from the sunlit garden keeps the underside of the crown from going black.
-	vec3 bounce = base * vec3(0.30, 0.28, 0.16) * (0.35 + 0.65 * max(-normalize(wn).y, 0.0));
+	vec3 bounce = base * mix(vec3(0.018, 0.026, 0.05), vec3(0.30, 0.28, 0.16), daylight) * (0.35 + 0.65 * max(-normalize(wn).y, 0.0));
 	// Preserve the warm pool around the inhabited terraces as individual
 	// lanterns shrink below a pixel. Leave the close-up lighting intact.
 	vec3 terrace = (from_fork - vec3(0.0, 7.0, 29.0)) / vec3(34.0, 30.0, 25.0);
 	float distant = smoothstep(120.0, 280.0, far);
 	bounce += base * vec3(1.8, 0.86, 0.28) * exp(-dot(terrace, terrace)) * distant;
 	float sun_edge = smoothstep(0.28, 0.86, dot(normalize(wn), normalize(sun_dir)));
-	bounce += base * vec3(2.8, 1.36, 0.45) * sun_edge * distant;
+	bounce += base * vec3(2.3, 1.53, 0.78) * daylight * sun_edge * distant;
 	float lamp_gain = 1.0 + 1.4 * distant;
 	EMISSION = (mix(haze * 0.54, sunward * 1.15, toward)) * air + (bounce + pow(COLOR.rgb, vec3(2.2)) * glow * lamp_gain) * (1.0 - air);
 }

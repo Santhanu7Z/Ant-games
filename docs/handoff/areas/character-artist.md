@@ -1,5 +1,7 @@
 # character-artist
 
+## Cinematic lighting review
+Apply the existing explicit cloth mip selection to the supporting cast too. Zero UV gradients on knots produced invalid samples which depth of field spread into black patches over the upper torso. Confirmed by isolating body, eye and mouth meshes and comparing the 99 s shot on Godot 4.3 Forward+ llvmpipe. Models and motion unchanged.
 ## 29 December · ranks and queens
 **DONE** — Soldiers of all five colonies, the leafcutter worker and four more Queens are built (`leads/ranks.py`, `leads/queens.py`). Seen by the lead in the opening; not judged yet.
 

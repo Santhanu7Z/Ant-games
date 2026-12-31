@@ -30,6 +30,8 @@ func fall(at: Vector3) -> void:
 		return
 	var sun: DirectionalLight3D = air.sun
 	var env: Environment = air.environment
+	if air.has_method("set_hour"):
+		air.set_hour(19.0)
 	_lend(sun, "light_energy", 0.55)
 	_lend(sun, "light_color", Color("#8fa2e6"))
 	_lend(sun, "light_volumetric_fog_energy", 0.25)
@@ -47,6 +49,8 @@ func lift() -> void:
 		if is_instance_valid(entry[0]):
 			entry[0].set(entry[1], entry[2])
 	_kept.clear()
+	if world.has_method("_set_hour"):
+		world._set_hour()
 
 func _lend(what: Object, property: String, value: Variant) -> void:
 	_kept.append([what, property, what.get(property)])

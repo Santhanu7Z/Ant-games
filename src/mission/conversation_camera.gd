@@ -9,7 +9,7 @@ var _heights: Dictionary = {}
 var _ignored: Array[RID] = []
 
 func _ready() -> void:
-	fov = 38.0
+	fov = 36.0
 	near = 0.05
 	far = 400.0
 	set_process(false)
@@ -38,15 +38,20 @@ func frame(pip: Node3D, other: Node3D, speaker: Node3D) -> void:
 		eye = pip.global_position - line * back + across * 1.2 + Vector3.UP * 1.66
 		if eye.distance_to(speaker.global_position) > 4.6:
 			eye = speaker.global_position + (eye - speaker.global_position).normalized() * 4.6
-			eye.y = maxf(1.3, head)
+			eye.y = speaker.global_position.y + maxf(1.3, head)
 	var focus := speaker.global_position + Vector3.UP * head
 	var clear := _reach(focus, eye)
 	if clear < 1.0:
 		eye = focus.lerp(eye, maxf(0.35, clear - 0.08))
 	# Aim below the face, so that it sits above the dialogue box.
-	var aim := focus - Vector3.UP * (0.12 * focus.distance_to(eye))
+	# Leave room on the side the speaker faces, without crossing the axis.
+	var distance := focus.distance_to(eye)
+	var toward := line if speaker == pip else -line
+	var screen_right := (focus - eye).cross(Vector3.UP).normalized()
+	var lead := screen_right * screen_right.dot(toward) * 0.19
+	var aim := focus + (lead - Vector3.UP * 0.105) * distance
 	_goal = Transform3D(Basis.IDENTITY, eye).looking_at(aim, Vector3.UP)
-	_drift = (focus - eye).normalized() * 0.06
+	_drift = (focus - eye).normalized() * 0.035
 	if not current or eye.distance_to(global_position) > 1.2:
 		global_transform = _goal
 	make_current()

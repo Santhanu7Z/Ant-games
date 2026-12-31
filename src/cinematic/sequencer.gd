@@ -194,6 +194,10 @@ func _evaluate(dt: float, snap: bool) -> void:
 	var t := elapsed - _starts[index]
 	var stage = stages[index]
 	stage.advance(t, dt, snap)
+	if shot.has("sun_end"):
+		# Absolute time keeps the reveal identical after a seek.
+		var u := smoothstep(0.0, float(shot.len), t)
+		grade.aim_sun([lerpf(shot.sun[0], shot.sun_end[0], u), lerpf(shot.sun[1], shot.sun_end[1], u)], shot.cam[0][2] - shot.cam[0][1])
 	grade.blend(shot.get("grade", &"none"), shot.get("grade_to", shot.get("grade", &"none")), t / float(shot.len))
 	rig.frame(shot, stage, t, elapsed, dt, snap, _handover, terrain)
 	overlay.frame(t, float(shot.len), shot)

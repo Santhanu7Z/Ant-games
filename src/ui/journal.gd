@@ -78,8 +78,8 @@ func _table(campaign) -> void:
 	var ours := Look.label(grid, Look.sans(), 19, Look.INK)
 	Look.put(ours, 0, 308, 480, 52)
 	ours.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ours.text = "The leafcutters hold %d of the nine plots. %s" % [campaign.land, _worst(campaign)]
-	for i in range(9):
+	ours.text = "The leafcutters hold %d of the ten plots. %s" % [campaign.land, _worst(campaign)]
+	for i in range(10):
 		var leaf := Look.picture(grid, "plot", 48)
 		leaf.position = Vector2(-4 + i * 44, 366)
 		leaf.modulate = Color.WHITE if i < campaign.land else Color(0.3, 0.2, 0.1, 0.2)

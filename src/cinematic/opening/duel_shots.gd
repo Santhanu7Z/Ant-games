@@ -25,7 +25,7 @@ class Branches extends Stage:
 
 	## The low sun is behind the fighters; this is what it throws back off the trunk.
 	func bounce(u: float, energy: float = 5.0) -> void:
-		lamp(Places.bough(u - 9.0, 7.0, -8.0), Places.bough(u, 1.2, 0), Color("#ffb27a"), energy, 40.0)
+		lamp(Places.bough(u - 9.0, 7.0, -8.0), Places.bough(u, 1.2, 0), Color("#ffe0bf"), energy, 40.0)
 
 	func fallen(actor) -> void:
 		var p := mark(LAST[0], LAST[1])

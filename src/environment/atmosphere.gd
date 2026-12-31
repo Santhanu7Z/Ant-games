@@ -1,6 +1,6 @@
 extends Node3D
-## Golden-hour sun, sky, haze and tone. The sun hangs low beside the house, so the
-## player looks into it along the main trail: leaves glow and characters get a rim.
+## Solar clock. The yard opens in low eastern light, with a cool sky fill.
+## A single shadow caster hands off to the moon when both are at the horizon.
 const Settings = preload("res://src/ui/settings.gd")
 const FOG := 0.0052
 const SUN_TOWARD := Vector3(0.52, 0.45, -0.79)
@@ -8,6 +8,11 @@ const SUN_TOWARD := Vector3(0.52, 0.45, -0.79)
 const SHADOW_REACH := [24.0, 45.0, 60.0]
 var kit
 var sun: DirectionalLight3D
+var fill: DirectionalLight3D
+var gap: SpotLight3D
+var shafts: Array[MeshInstance3D] = []
+var feet: Array[Vector3] = []
+var sizes: Array[Vector2] = []
 var environment: Environment
 var focus: CameraAttributesPractical
 
@@ -21,6 +26,7 @@ func _ready() -> void:
 	if q > 0:
 		_add_motes()
 		_add_shafts()
+	set_hour(8.0)
 
 func _process(_delta: float) -> void:
 	## Seen from above, as in the opening flight, shadows must reach further and the
@@ -80,7 +86,7 @@ func _make_sun(q: int) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.basis = Basis.looking_at(-SUN_TOWARD.normalized())
-	sun.light_color = Color("#ffcb86")
+	sun.light_color = Color("#ffe6c2")
 	sun.light_energy = 3.3
 	sun.light_specular = 0.9
 	sun.light_angular_distance = 0.0  # a wider sun dithers and leaves a woven speckle on smooth shapes
@@ -102,10 +108,10 @@ func _make_sun(q: int) -> void:
 func _make_backdrop_fill() -> void:
 	## The house and fence face away from the sun; sky bounce alone leaves them flat.
 	## This light touches only render layer 2, which the backdrop uses.
-	var fill := DirectionalLight3D.new()
+	fill = DirectionalLight3D.new()
 	fill.name = "BackdropFill"
 	fill.basis = Basis.looking_at(Vector3(0.55, -0.45, -0.7))
-	fill.light_color = Color("#ffb27a")
+	fill.light_color = Color("#f6e7d8")
 	fill.light_energy = 0.95
 	fill.light_specular = 0.2
 	fill.light_cull_mask = 2
@@ -115,15 +121,15 @@ func _make_backdrop_fill() -> void:
 func _make_environment(q: int) -> void:
 	var sky := Sky.new()
 	sky.sky_material = kit.shader("sky", {"noise_tex": kit.texture("noise")})
-	sky.radiance_size = Sky.RADIANCE_SIZE_128
-	sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	sky.process_mode = Sky.PROCESS_MODE_REALTIME
 	var env := Environment.new()
 	environment = env
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	# Cool blue-violet fill against the warm key.
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_color = Color("#a59bbd")
+	env.ambient_light_color = Color("#b7c7da")
 	env.ambient_light_sky_contribution = 0.4
 	env.ambient_light_energy = 0.80
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -131,7 +137,7 @@ func _make_environment(q: int) -> void:
 	env.tonemap_exposure = 0.72
 	env.tonemap_white = 7.0
 	env.fog_enabled = true
-	env.fog_light_color = Color("#b49cb4")
+	env.fog_light_color = Color("#b1bfd1")
 	env.fog_light_energy = 0.56
 	env.fog_sun_scatter = 0.14
 	env.fog_density = FOG
@@ -151,8 +157,8 @@ func _make_environment(q: int) -> void:
 	for level in [[0, 0.0], [1, 0.5], [2, 0.6], [3, 0.8], [4, 0.8], [5, 0.8], [6, 0.6]]:
 		env.set_glow_level(level[0], level[1])
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.15
-	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 0.97
+	env.adjustment_contrast = 1.01
 	if q == 2:
 		env.ssao_enabled = true
 		env.ssao_radius = 0.8
@@ -163,7 +169,7 @@ func _make_environment(q: int) -> void:
 		# Shafts between leaves and pickets.
 		env.volumetric_fog_enabled = true
 		env.volumetric_fog_density = 0.0016
-		env.volumetric_fog_albedo = Color("#ffdcae")
+		env.volumetric_fog_albedo = Color("#eee9da")
 		env.volumetric_fog_anisotropy = 0.45
 		env.volumetric_fog_length = 80.0
 		env.volumetric_fog_ambient_inject = 0.0
@@ -244,7 +250,7 @@ func _add_shafts() -> void:
 	## Beams through the canopy that land on the path in front of the Clover Commons sign.
 	var quad := QuadMesh.new()
 	quad.material = kit.shader("shaft", {"noise_tex": kit.texture("noise"), "strength": 0.32})
-	var gap := SpotLight3D.new()
+	gap = SpotLight3D.new()
 	add_child(gap)
 	var target := Vector3(0.55, 0.0, -8.4)
 	gap.look_at_from_position(target + SUN_TOWARD * 7.0, target)
@@ -257,4 +263,43 @@ func _add_shafts() -> void:
 		var across := axis.cross(Vector3.UP).normalized()
 		var beam := Basis(across * b[1], axis * b[2], across.cross(axis))
 		var foot := Vector3(b[0].x, 0.0, b[0].y)
-		kit.place(self, quad, Transform3D(beam, foot + axis * b[2] * 0.42), 70.0, false)  # scale-ok: a beam of light
+		feet.append(foot)
+		sizes.append(Vector2(b[1], b[2]))
+		shafts.append(kit.place(self, quad, Transform3D(beam, foot + axis * b[2] * 0.42), 70.0, false))  # scale-ok: a beam of light
+
+## Equinox arc, latitude 32 degrees. Rotate east to give the trail a rim at 08:00.
+func set_hour(hour: float) -> void:
+	var angle := (hour - 6.0) * TAU / 24.0
+	var latitude := deg_to_rad(32.0)
+	var orbit := Vector3(cos(angle), sin(angle) * cos(latitude), -sin(angle) * sin(latitude)).rotated(Vector3.UP, 0.68)
+	var daylight := smoothstep(-0.19, 0.27, orbit.y)
+	var disk := smoothstep(0.0, 0.13, absf(orbit.y))
+	var warmth := 1.0 - smoothstep(0.06, 0.58, orbit.y)
+	var axis := orbit if orbit.y >= 0.0 else -orbit
+	kit.sunlight(axis, daylight)
+	sun.basis = Basis.looking_at(-axis)
+	sun.light_color = Color("#9ebeff").lerp(Color("#fff8ed").lerp(Color("#ffbc80"), warmth), daylight)
+	sun.light_energy = disk * (lerpf(1.6, 3.25, smoothstep(0.0, 0.46, orbit.y)) if orbit.y >= 0 else 0.58)
+	fill.light_energy = lerpf(0.12, 0.78, daylight)
+	var sky: ShaderMaterial = environment.sky.sky_material
+	sky.set_shader_parameter("daylight", daylight)
+	sky.set_shader_parameter("disk", disk)
+	sky.set_shader_parameter("warmth", warmth)
+	environment.ambient_light_color = Color("#94adda").lerp(Color("#bbcde1"), daylight)
+	environment.ambient_light_energy = lerpf(0.54, 0.84, daylight)
+	environment.ambient_light_sky_contribution = lerpf(0.12, 0.40, daylight)
+	environment.fog_light_color = Color("#465987").lerp(Color("#b1bfd1").lerp(Color("#d7b59e"), warmth), daylight)
+	environment.fog_light_energy = lerpf(0.23, 0.54, daylight)
+	environment.volumetric_fog_albedo = Color("#657cb0").lerp(Color("#eee9da"), daylight)
+	if gap == null:
+		return
+	var beam_light := smoothstep(0.12, 0.4, orbit.y) * (1.0 - smoothstep(0.54, 0.84, orbit.y))
+	var target := Vector3(0.55, 0.0, -8.4)
+	gap.look_at_from_position(target + axis * 7.0, target)
+	gap.light_energy = 21.0 * beam_light
+	var across := axis.cross(Vector3.UP).normalized()
+	for i in shafts.size():
+		var beam := Basis(across * sizes[i].x, axis * sizes[i].y, across.cross(axis))
+		shafts[i].transform = Transform3D(beam, feet[i] + axis * sizes[i].y * 0.42)
+		shafts[i].visible = beam_light > 0.001
+	shafts[0].mesh.material.set_shader_parameter("strength", 0.23 * beam_light)

@@ -1,5 +1,7 @@
 # Cinematic director · Bella v6
 
+Softer light and camera pass. Dawn tracks absolute shot time for reproducible seeks. Reframed Juniper, the oak and the duel. Lifted shadow detail and neutralized scene-wide amber in favor of local fire and rim lights. Reduced sway, horizon roll and flash peaks. Score and timing unchanged.
+Replays borrow the same morning exposure even from a night save and restore the saved hour on exit.
 41 shots, 150.0 seconds. The 14 caption strings and cue windows in `src/cinematic/opening.gd` follow `docs/NARRATION.md` on audio-composer at `2b353f0`. The local narration document on this branch still describes v4.
 
 **Integration dependency** — Bring in the complete set of 14 opening recordings from that audio revision together. This source-only cut leaves the old 13 assets in place and suppresses their playback until opening_14 exists. The score is unchanged.

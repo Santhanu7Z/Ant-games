@@ -6,6 +6,7 @@ const Colonies = preload("res://src/mission/colonies.gd")
 const Places = preload("res://src/mission/places.gd")
 
 var world: Node3D
+var invited := ""
 var last_place: int = 0
 var last_time: float = 0.0
 var _mood: Dictionary = {}
@@ -18,9 +19,26 @@ func _process(delta: float) -> void:
 	if world.state == "race" and world.race.active:
 		world.hud.race.update(world.race, delta)
 
-func start() -> bool:
+## The chase lens owns a copy with shorter haze and stronger contact shadows.
+## Update its light from the yard without accumulating gain or replacing the lens.
+func sync_lighting(yard: Environment, lens: Environment) -> void:
+	if lens == null or lens == yard:
+		return
+	lens.ambient_light_color = yard.ambient_light_color
+	lens.ambient_light_energy = yard.ambient_light_energy * 1.28
+	lens.ambient_light_sky_contribution = yard.ambient_light_sky_contribution
+	lens.fog_light_color = yard.fog_light_color
+	lens.fog_light_energy = yard.fog_light_energy
+	lens.volumetric_fog_albedo = yard.volumetric_fog_albedo
+	lens.adjustment_saturation = yard.adjustment_saturation
+	lens.adjustment_contrast = yard.adjustment_contrast
+
+func start(friend := "") -> bool:
+	if friend != "" and not world.Games.accepts(world.campaign, friend):
+		return false
 	if not world.quest.built or world.state != "explore":
 		return false
+	invited = friend
 	world.state = "race"
 	if world.story.talking():
 		world.story.dialogue.stop()
@@ -34,19 +52,59 @@ func start() -> bool:
 	world.encounters.gather(false)
 	world.encounters.set_paused(true)
 	world.scent.visible = false
-	var first: bool = world.campaign.races == 0
+	var first: bool = world.campaign.races == 0 and invited == ""
 	world.race.pigeon_due = first
 	world.race.laps = 1 if first else world.race.LAPS
-	world.campaign.flags.erase("pigeon_now")
+	if invited == "":
+		world.campaign.flags.erase("pigeon_now")
 	world.race.absent = ["onyx"] if world.story.flag("onyx_dead") else []
+	if invited != "":
+		var loaner: String = invited if invited in ["onyx", "mint", "vale"] else "vale"
+		world.race.absent = world.race.RACER_ROLES.filter(func(id): return id != loaner and id != "pip")
 	world.race.start(world.quest.design)
+	world.hud.race.invited = invited
+	if invited != "":
+		var cart = world.race.drivers[1]
+		var mount = cart.rider_mount()
+		var old = mount.get_node("Rider")
+		old.name = "Loaner"
+		old.hide()
+		old.queue_free()
+		var rider = _guest_rider()
+		rider.name = "Rider"
+		mount.add_child(rider)
+		# The loaner already has its tiller and footrest.
+		rider.position = cart.seat()
+		if rider.has_method("play_action"):
+			rider.play_action(&"drive")
+			rider.set_prop_visible(false)
+	world.Games.tune(world)
 	world.hud.race.start()
 	world._refresh_hud()
 	world._capture_mouse(true)
 	world._play(&"race")
 	return true
 
+func _guest_rider() -> Node3D:
+	if invited == "vesper":
+		return preload("res://src/mission/butterfly_guest.gd").new()
+	var rider = world.race.AntModel.new()
+	for entry in Places.PEOPLE + Places.GRID_LINE:
+		if entry.id == invited:
+			rider.role = entry.role
+			break
+	return rider
+
 func finish(place: int, seconds: float) -> void:
+	if invited != "":
+		invited = ""
+		world.race.reset()
+		world.hud.race.hide()
+		world.pip.show()
+		world.pip.camera.make_current()
+		world.trolley.show()
+		world.board.finish(place == 1, 0)
+		return
 	var order := _finishing_order(place)
 	var taken: int = world.race.sim.ambush.victim if world.race.sim != null else -1
 	if taken >= 0:
@@ -55,6 +113,8 @@ func finish(place: int, seconds: float) -> void:
 		world.campaign.colonies.fall("Onyx")
 		world.campaign.note("I was winning the race when a pigeon landed on the track. Its wings blew me off the course, and it ate Onyx, the carpenter driver. He's dead.", "world")
 	var land_before: int = world.campaign.land
+	if world.campaign.races == 0:
+		place = maxi(2, place)
 	world.campaign.apply_result(place)
 	world._share_experience()
 	last_place = place

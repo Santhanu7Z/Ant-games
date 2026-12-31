@@ -80,7 +80,7 @@ func frame(t: float, length: float, shot: Dictionary) -> void:
 		veil = shot.fade_out[1]
 		veil.a = smoothstep(length - shot.fade_out[0], length - 0.05, t)
 	if shot.has("flash") and t >= shot.flash[0]:
-		veil = Color(1.0, 0.96, 0.88, shot.flash[1] * exp(-(t - shot.flash[0]) / 0.12))
+		veil = Color(1.0, 0.96, 0.88, 0.68 * shot.flash[1] * exp(-(t - shot.flash[0]) / 0.12))
 	_veil.color = veil
 	var size := _held.get_viewport_rect().size
 	var bar := maxf(0.0, (size.y - size.x / RATIO) * 0.5)

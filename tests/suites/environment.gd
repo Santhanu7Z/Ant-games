@@ -94,6 +94,19 @@ func run(t, tree: SceneTree) -> void:
 	# The rendered FX probe registers a player and leaves a grass trail.
 	# Run it after the contact probe has checked the pristine yard.
 	await _check_surface_fx(t, tree, yard)
+	var air = yard.parts.atmosphere
+	air.set_hour(8.0)
+	var east: Vector3 = air.sun.basis.z
+	air.set_hour(12.0)
+	var power: float = air.sun.light_energy
+	var high: float = air.sun.basis.z.y
+	air.set_hour(16.0)
+	t.check(east.dot(air.sun.basis.z) < 0 and high > east.y, "sun arc changes shadow direction and length")
+	air.set_hour(0.0)
+	var moon: Vector3 = air.sun.basis.z
+	t.check(air.sun.light_energy > 0 and air.sun.light_energy < power and air.environment.sky.sky_material.get_shader_parameter("daylight") == 0.0, "night has moonlight and a dark sky")
+	air.set_hour(24.0)
+	t.check(air.sun.basis.z.is_equal_approx(moon), "midnight wraps continuously")
 	yard.queue_free()
 	await tree.process_frame
 

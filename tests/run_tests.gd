@@ -26,7 +26,9 @@ func run() -> void:
 	campaign.apply_result(3)
 	check(campaign.land == 1,"the first race leaves the leafcutters one plot")
 	campaign.apply_result(1)
-	check(campaign.land == 3,"winning after that brings back all three")
+	check(campaign.land == 2,"one win restores the settlement")
+	campaign.apply_result(1)
+	check(campaign.land == 3,"another unlocks boats")
 	for n in range(3):
 		campaign.apply_result(1)
 		campaign.apply_result(5)
@@ -111,7 +113,7 @@ func _play_mission() -> void:
 	world.end_race(1,41.5)
 	var land = world.campaign.land
 	check(world.state == "explore" and world.campaign.races == 2,"result awarded exactly once")
-	check(land == 3 and world.campaign.wins == 1,"the comeback wins back three plots")
+	check(land == 2 and world.campaign.wins == 1,"the comeback wins back the settlement")
 	check(world.story.talking(),"the leaders answer the result")
 	check(world.start_race(),"can race again straight away")
 	world.race.set_physics_process(false)
@@ -120,6 +122,6 @@ func _play_mission() -> void:
 			break
 		world.race.step(1.0/60.0,0.0,true,true)
 	check(world.state == "explore","a braked race still finishes")
-	check(world.campaign.races == 3 and world.campaign.land == land and world.campaign.wins == 1,"a race after the act costs nothing")
+	check(world.campaign.races == 3 and world.campaign.land == land - 1 and world.campaign.wins == 1,"losing the decider returns Pip to the oak")
 	world.queue_free()
 	await process_frame

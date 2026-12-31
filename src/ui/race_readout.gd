@@ -7,6 +7,7 @@ const Places = preload("res://src/mission/places.gd")
 const ROLE_COLONY := {"pip": "leafcutter", "onyx": "carpenter", "ember": "fire", "mint": "trapjaw", "vale": "weaver"}
 
 const Tools = preload("res://src/vehicles/race_traps.gd")
+var invited := ""
 var held: Label
 var warning: Label
 var icon := 0
@@ -106,6 +107,9 @@ func update(race: Node, delta: float) -> void:
 		place.create_tween().tween_property(place, "modulate", Color.WHITE, 0.6)
 	detail.text = "Lap %d of %d" % [int(data.lap), int(data.laps)] if data.has("lap") and data.has("laps") else ""
 	clock.text = Look.clock(float(data.time)) if data.has("time") else ""
+	if invited != "":
+		detail.text += "   ·   " + invited.capitalize()
+		data.order = data.order.map(func(id): return id if id == "pip" else invited)
 	_show_order(data.get("order", []), delta)
 	speed_frame.visible = data.has("speed") and data.has("top_speed")
 	if speed_frame.visible:

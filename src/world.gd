@@ -50,6 +50,8 @@ const Dust = preload("res://src/vehicles/race_dust.gd")
 const Creature = preload("res://src/combat/creature_model.gd")
 ## Set by the main menu before the world loads: "new", "load", or "" when the
 ## world scene is run directly.
+const Games = preload("res://src/mission/games.gd")
+static var initial_difficulty := 1
 static var boot: String = ""
 ## The save Load Game chose. Play from it writes to the usual save.
 static var load_path: String = ""
@@ -67,6 +69,7 @@ var scent
 var hud
 var settings := Settings.new()
 var campaign = Campaign.new()
+var board = preload("res://src/mission/games_board.gd").new()
 var state: String = "intro"
 var test_mode: bool = false
 ## All built; behind a loading screen, open() is then waited for.
@@ -101,7 +104,9 @@ var _border: float = 0.0
 func _ready() -> void:
 	test_mode = "--ant-game-test" in OS.get_cmdline_user_args()
 	if not test_mode:
-		if boot != "new":
+		if boot == "new":
+			campaign.difficulty = initial_difficulty
+		else:
 			campaign.load_campaign(load_path if boot == "load" and load_path != "" else Campaign.SAVE_PATH)
 		settings.load_settings()
 	yard = Yard.new()
@@ -149,13 +154,14 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	story.setup(self)
-	for part in [ride, workshop, race_day, guide, mishaps, menus, gamepad, evening]:
+	for part in [board, ride, workshop, race_day, guide, mishaps, menus, gamepad, evening]:
 		add_child(part)
 		part.setup(self)
 	if Breath.due():
 		await Breath.next(self)
 	Report.note("creatures")
 	encounters.setup(pip, ground, story.dialogue.holds)
+	Games.tune(self)
 	Breath.reach(0.62)
 	if Breath.due():
 		await Breath.next(self)
@@ -242,6 +248,10 @@ func _connect_parts() -> void:
 	hud.dialogue.chosen.connect(story.dialogue.choose)
 	hud.pause.settings = settings
 	hud.pause.show_quality = "quality" in yard
+	hud.pause.campaign = campaign
+	hud.pause.difficulty_changed.connect(func():
+		Games.tune(self)
+		_save())
 	hud.pause.build()
 	hud.pause.resumed.connect(menus.set_paused.bind(false))
 	hud.pause.journal_wanted.connect(menus.open_journal)
@@ -298,7 +308,27 @@ func _checkpoint() -> void:
 		quest.store()
 		Saves.checkpoint(campaign)
 
+# A day takes 24 minutes of active play. Story shots borrow the light rig.
+var _sun_interval := 0.0
+
+func _daylight(delta: float) -> void:
+	if not prepared or cinematic.running or evening.on or story.talking() or hud.result.visible or state not in ["explore", "drive", "race"]:
+		return
+	campaign.hour = fposmod(campaign.hour + delta / 60.0, 24.0)
+	_sun_interval -= delta
+	if _sun_interval <= 0.0:
+		_sun_interval = 0.1
+		_set_hour()
+
+func _set_hour() -> void:
+	var sky = yard.parts.get("atmosphere")
+	if sky != null and sky.has_method("set_hour"):
+		sky.set_hour(campaign.hour)
+		if state == "race" and is_instance_valid(race.camera):
+			race_day.sync_lighting(sky.environment, race.camera.environment)
+
 func _start_explore() -> void:
+	_set_hour()
 	state = "explore"
 	encounters.show_all(true)
 	encounters.gather(quest.built)
@@ -392,7 +422,10 @@ func _interact() -> void:
 			else:
 				collect(entry.node)
 		"person":
-			story.begin(story.scene_for(entry.id), entry.id)
+			if entry.id == "thistle" and story.flag("carts_won"):
+				board.open()
+			else:
+				story.begin(story.scene_for(entry.id), entry.id)
 		"drive":
 			ride.mount()
 		"trolley":
@@ -403,8 +436,11 @@ func _interact() -> void:
 			else:
 				start_build()
 		"race":
-			_checkpoint()
-			story.begin(story.grid_scene())
+			if story.flag("carts_won"):
+				board.open()
+			else:
+				_checkpoint()
+				story.begin(story.grid_scene())
 		"peg":
 			campaign.flags.peg = true
 			props.peg.hide()
@@ -446,6 +482,7 @@ func enter_conversation(other: Node3D) -> void:
 		face_pip(other.global_position)
 
 func leave_conversation(scene: String) -> void:
+	campaign.award("knot" if scene == "match" else scene.get_slice("_", 0), 3)
 	encounters.refresh()
 	_save()
 	if state != "explore":
@@ -561,6 +598,7 @@ func _physics_process(delta: float) -> void:
 			hud.say("Pip", "That's the edge of the yard.")
 
 func _process(delta: float) -> void:
+	_daylight(delta)
 	if state == "explore" and not story.talking() and not hud.result.visible:
 		guide.point()
 		hud.set_prompt(str(guide.nearest().get("prompt", "")))

@@ -2,7 +2,7 @@ extends RefCounted
 ## Campaign state and save format. Losing the last plot ends the game.
 ## Version 1 held land, races, wins and xp. Version 2 adds choices, colony
 ## relations, the journal and the state of the mission in hand. Version 3 is
-## the owner's Act I: three plots, one after the first race, three again.
+## extended with optional Games fields for existing campaigns.
 const VERSION: int = 3
 const SAVE_PATH: String = "user://ant_games_campaign_v2.json"
 const LEGACY_PATH: String = "user://ant_games_campaign_v1.json"
@@ -10,7 +10,14 @@ const JOURNAL_LIMIT: int = 60
 const Finds = preload("res://src/mission/finds.gd")
 const Rules = preload("res://src/rules.gd")
 const Colonies = preload("res://src/mission/colonies.gd")
-var land: int = 3
+const Games = preload("res://src/mission/games.gd")
+var land: int = 2
+var peak := 2
+var difficulty := 1
+var hour := 8.0
+var bonds := {}
+# Wing, tail and rubber-band tension. These are Games workshop supplies.
+var glider := [0, 0, 0]
 var races: int = 0
 var wins: int = 0
 var xp: int = 0
@@ -21,14 +28,28 @@ var journal: Array = []
 ## started, built, inventory, cargo, design: owned by the quest script.
 var mission: Dictionary = {}
 
+func award(id: String, amount: int) -> void:
+	if id in Games.FRIENDS:
+		bonds[id] = mini(100, bonds.get(id, 0) + amount)
+
+func compete(won: bool) -> void:
+	if land <= 0 or land >= Games.PLOTS.size():
+		return
+	var plot: String = Games.PLOTS[land if won else land - 1]
+	land += 1 if won else -1
+	peak = maxi(peak, land)
+	note(("Won " if won else "Lost ") + plot + ".")
+	if land >= 3:
+		flags.carts_won = true
+
 func apply_result(rank: int) -> void:
-	var settled: bool = flags.get("carts_won", false)
-	land = Rules.territory_after(land, rank == 1, races, settled)
+	var won := races > 0 and rank == 1
+	if land < 3:
+		compete(won)
 	races += 1
-	if rank == 1:
+	if won:
 		wins += 1
 		xp += 35
-		flags.carts_won = true
 	else:
 		xp += 10
 
@@ -45,6 +66,7 @@ func note(text: String, kind: String = "pip") -> void:
 
 func to_data() -> Dictionary:
 	return {
+		"hour": hour, "glider": glider, "peak": peak, "difficulty": difficulty, "bonds": bonds,
 		"version": VERSION, "land": land, "races": races, "wins": wins, "xp": xp, "best_time": best_time,
 		"flags": flags, "colonies": colonies.to_data(), "journal": journal, "mission": mission
 	}
@@ -80,11 +102,26 @@ func load_campaign(path: String = SAVE_PATH) -> bool:
 	var data := migrate(json.data)
 	if data.is_empty():
 		return false
-	land = clampi(int(data.get("land", 3)), 0, 9)
+	land = clampi(int(data.get("land", 2)), 0, 10)
 	races = maxi(0, int(data.get("races", 0)))
 	wins = clampi(int(data.get("wins", 0)), 0, races)
 	xp = maxi(0, int(data.get("xp", 0)))
 	best_time = maxf(0.0, float(data.get("best_time", 0.0)))
+	if races == 0 and not data.has("peak") and land > 0:
+		land = 2
+	peak = clampi(int(data.peak), land, 10) if _number(data.get("peak")) else maxi(2, land)
+	hour = fposmod(float(data.hour), 24.0) if _number(data.get("hour")) else 8.0
+	difficulty = clampi(int(data.difficulty), 0, 2) if _number(data.get("difficulty")) else 1
+	glider = [0, 0, 0]
+	if data.get("glider") is Array and data.glider.size() == glider.size():
+		for i in glider.size():
+			if _number(data.glider[i]):
+				glider[i] = clampi(int(data.glider[i]), 0, 2 if i == 0 else 1)
+	bonds.clear()
+	var saved_bonds := _dictionary(data.get("bonds"))
+	for id in Games.FRIENDS:
+		if _number(saved_bonds.get(id)):
+			award(id, maxi(0, int(saved_bonds[id])))
 	flags = _dictionary(data.get("flags"))
 	if not flags.get("carts_won") is bool:
 		flags.erase("carts_won")

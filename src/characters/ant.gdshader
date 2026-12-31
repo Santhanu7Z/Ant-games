@@ -125,10 +125,10 @@ void fragment() {
 	if (kind == 1 || kind == 6) {
 		vec2 uv = surf * s;
 		// Sculpted knots have no sheet UVs. Zero anisotropic gradients can produce NaNs.
-		if ((juniper || lacquer || ember || weaver || thistle || commander || scout) && kind == 1) {
+		if (kind == 1) {
 			d = all(equal(uv, vec2(0.0))) ? vec4(0.5) : textureLod(weave_map, uv, detail_lod(uv, textureSize(weave_map, 0)));
 		} else {
-			d = kind == 1 ? texture(weave_map, uv) : texture(yarn_map, uv, wool ? 0.9 : 0.0);
+			d = texture(yarn_map, uv, wool ? 0.9 : 0.0);
 			if (commander) {
 				d = textureLod(yarn_map, uv, detail_lod(uv, textureSize(yarn_map, 0)));
 			}
