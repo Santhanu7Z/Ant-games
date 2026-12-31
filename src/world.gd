@@ -254,6 +254,7 @@ func _connect_parts() -> void:
 		_save())
 	hud.pause.build()
 	hud.pause.resumed.connect(menus.set_paused.bind(false))
+	hud.pause.map_wanted.connect(menus.open_map)
 	hud.pause.journal_wanted.connect(menus.open_journal)
 	hud.pause.quit_wanted.connect(func():
 		_save()
@@ -411,6 +412,7 @@ func collect(item: Node3D) -> bool:
 func _interact() -> void:
 	var entry := guide.nearest()
 	match str(entry.get("type", "")):
+		"job": guide.advance_job(entry.id)
 		"pickup":
 			if not quest.started:
 				hud.say("Pip", "I can't carry that by myself. I'll ask Juniper.")

@@ -3,12 +3,30 @@ extends Node
 
 const Audio = preload("res://src/audio/audio.gd")
 
+const YardMap = preload("res://src/ui/yard_map.gd")
+var atlas := YardMap.new()
+var mini := YardMap.new()
+var from_pause := false
 var world: Node3D
 
 func setup(new_world: Node3D) -> void:
 	world = new_world
+	mini.setup(world, false)
+	world.hud.explore.add_child(mini)
+	atlas.setup(world, true)
+	world.hud.add_child(atlas)
+	atlas.closed.connect(func(): set_paused(from_pause))
+
+func open_map() -> void:
+	from_pause = world.hud.pause.visible
+	get_tree().paused = true
+	world.hud.pause.hide()
+	world.hud.explore.hide()
+	world._capture_mouse(false)
+	atlas.open()
 
 func set_paused(value: bool) -> void:
+	atlas.hide()
 	get_tree().paused = value
 	world.hud.race.modulate.a = 0.0 if value else 1.0
 	world.hud.journal.hide()
@@ -30,7 +48,9 @@ func open_journal() -> void:
 func on_key(key: int) -> void:
 	if world.state in ["intro", "over"] or world.mishaps.down:
 		return
-	if world.hud.pause.visible:
+	if atlas.visible:
+		atlas.handle_key(key)
+	elif world.hud.pause.visible:
 		world.hud.pause.handle_key(key)
 	elif world.hud.journal.visible:
 		if not world.hud.journal.handle_key(key):
@@ -51,6 +71,8 @@ func on_key(key: int) -> void:
 				world._resume()
 	elif world.state in ["games", "event"]:
 		world.board.key(key)
+	elif world.state in ["explore", "drive"] and key == KEY_M:
+		open_map()
 	elif world.state == "explore" and key == KEY_B:
 		world.board.open()
 	elif world.state == "build":

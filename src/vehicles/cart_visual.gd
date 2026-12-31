@@ -256,6 +256,7 @@ func hitch() -> Vector3:
 static func lying(id: String) -> Node3D:
 	if id == "thread":
 		return preload("res://src/vehicles/thread_hank.gd").make()
+	id = Build.Catalogue.LASHINGS.get(id, {}).get("model", id)
 	return Kit.pickup(id, _model(id, ""), is_wheel(id))
 
 # -- movement ---------------------------------------------------------------

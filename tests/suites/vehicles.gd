@@ -135,7 +135,7 @@ func _yard_finds(t) -> void:
 	const Quest = preload("res://src/mission/quest.gd")
 	const Body = preload("res://src/vehicles/cart_body.gd")
 	var ids := Places.PARTS.map(func(p): return p.id)
-	var expected := Catalogue.all().keys() + Catalogue.LASHINGS.keys()
+	var expected := Catalogue.all().keys() + Catalogue.LASHINGS.keys().filter(func(id): return not Catalogue.LASHINGS[id].get("reward", false))
 	expected.erase("thread") # Juniper supplies this one.
 	t.check(ids.size() == expected.size() and expected.all(func(id): return ids.count(id) == 1), "every scavenged catalogue item has exactly one load")
 	var design := _rolling("twig_frame")

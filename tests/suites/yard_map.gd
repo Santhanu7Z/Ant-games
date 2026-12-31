@@ -1,0 +1,97 @@
+extends RefCounted
+
+const Assembly = preload("res://src/vehicles/assembly.gd")
+const Campaign = preload("res://src/progress.gd")
+const Quest = preload("res://src/mission/quest.gd")
+const Places = preload("res://src/mission/places.gd")
+
+func run(t, tree) -> void:
+	var world = load("res://world.tscn").instantiate()
+	tree.root.add_child(world)
+	await tree.process_frame
+	var guide = world.guide
+	t.check(world.hud.vitals.position.y < 80 and world.menus.mini.position.y > 500, "vitals above and compass below on the left")
+	var menus = world.menus
+	menus.on_key(KEY_M)
+	t.check(tree.paused and menus.atlas.visible and menus.atlas.rows.size() == 1 and menus.atlas.rows[0].mark == "J", "Juniper opens the story on a paused map")
+	await tree.process_frame
+	t.check(not menus.atlas.is_processing() and menus.atlas.zoom == menus.atlas.LOCAL, "compass updates cannot move the open chart")
+	menus.on_key(KEY_H)
+	t.check(not menus.mini.visible and menus.atlas.visible, "hide the compass without closing the chart")
+	menus.on_key(KEY_H)
+	var atlas = menus.atlas
+	var cursor := Vector2(765, 401)
+	var under: Vector2 = atlas.center + (cursor - atlas._middle()) / atlas.zoom
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.position = cursor
+	atlas._gui_input(wheel)
+	t.check(atlas.zoom > 9 and atlas._project(under).distance_to(cursor) < 0.01, "zoom holds the point under the cursor")
+	menus.on_key(KEY_SPACE)
+	t.check(menus.atlas.overview, "zoom out to the whole yard")
+	menus.on_key(KEY_ESCAPE)
+	t.check(not tree.paused and menus.mini.is_visible_in_tree(), "return to the minimap")
+	var radar = menus.mini
+	radar.yaw = PI / 2
+	radar.zoom = 4
+	var mid: Vector2 = radar._middle()
+	t.check(radar._project(radar.center + Vector2.LEFT).is_equal_approx(mid + Vector2.UP * 4), "looking west keeps west ahead of Pip")
+	t.check(radar._edge(mid + Vector2(340, 340)).distance_to(mid) <= radar.RADIUS - 16, "far icons stay in the circular bezel")
+	world.quest.started = true
+	menus.set_paused(true)
+	world.hud.pause.map_wanted.emit()
+	menus.on_key(KEY_ESCAPE)
+	t.check(world.hud.pause.visible and tree.paused, "map remembers pause menu")
+	menus.set_paused(false)
+	t.check(guide.missions().size() == 3 and guide.missions()[0].title.begins_with("01"), "gathering opens two optional jobs")
+	for i in [1, 2]:
+		menus.on_key(KEY_M)
+		for n in i:
+			menus.on_key(KEY_DOWN)
+		menus.on_key(KEY_ENTER)
+		var row: Dictionary = guide.missions()[i]
+		var before: Dictionary = world.quest.inventory.duplicate()
+		var bond: int = world.Games.points(world.campaign, row.id)
+		t.check(guide.tracked() == row.id and not row.has("reward"), "track %s without previewing a prize" % row.id)
+		for n in guide.JOBS[row.id].stops.size() + 2:
+			guide.point()
+			world.pip.position = guide.goal_at
+			t.check(guide.nearest().type == "job" and world.quest.inventory == before, "visit each stop for " + row.id)
+			world._interact()
+			if n == 0:
+				var next: Vector3 = guide.missions()[i].at
+				guide.track("story")
+				guide.track(row.id)
+				t.check(guide.missions()[i].at == next and next != row.at, "switching missions keeps the next stop")
+		t.check(guide.completed(row.id) and guide.tracked() == "story", "turn in once and resume story")
+		guide.advance_job(row.id)
+		t.check(world.Games.points(world.campaign, row.id) == bond + 5, "one relationship gain with " + row.id)
+		if row.id == "moss":
+			t.check(world.quest.has("scout_braid") and "scout_braid" not in world.quest.spares(), "Moss leaves a protected workshop part")
+		else:
+			t.check(world.quest.inventory == before, "Dock's favour grants no item")
+		t.check(guide.nearest().type != "job", "regular dialogue restored")
+	var path := "user://map_test_%d.json" % Time.get_ticks_usec()
+	var loaded := Campaign.new()
+	t.check(world.campaign.save_campaign(path) and loaded.load_campaign(path), "save and reload side jobs")
+	var bag: Dictionary = Quest.modernise(loaded.mission).inventory
+	t.check(loaded.flags.get("errand_moss") == 4 and bag.has("scout_braid") and not bag.has("dock_wrap"), "only the earned part persists")
+	t.check(loaded.bonds.get("dock") == 5 and loaded.bonds.get("moss") == 5, "both friendships persist")
+	DirAccess.remove_absolute(path)
+	# Earlier saves could earn a Dock wrap. Keep it usable.
+	world.quest.inventory.dock_wrap = 1
+	world.quest.lose_spares()
+	t.check(world.quest.has("scout_braid") and world.quest.has("dock_wrap"), "losing loose parts keeps earned lashings")
+	world.quest.inventory.merge({"twig_frame": 1, "button": 4, "band_drive": 1})
+	t.check(guide.missions()[0].title.begins_with("02") and guide.missions()[0].at == Places.BENCH, "ready to assemble at Juniper's bench")
+	var build: Dictionary = world.quest.suggestion()
+	build.lashing = "scout_braid"
+	var silk := Assembly.stats(build)
+	build.lashing = "dock_wrap"
+	var wrap := Assembly.stats(build)
+	t.check(silk.spring > wrap.spring and wrap.durability > silk.durability, "earned ties trade suspension for durability")
+	world.quest.built = true
+	t.check(guide.missions()[0].at == Places.GRID, "assembly leads to race")
+	world.queue_free()
+	await tree.process_frame

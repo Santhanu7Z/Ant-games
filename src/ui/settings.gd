@@ -6,7 +6,7 @@ const BUSES := ["Master", "Music", "Ambience", "SFX", "Voice"]
 ## Picture quality until the player picks one: High on a graphics card of its own, Medium on a
 ## laptop chip that shares its memory with the rest of the machine.
 const AUTO := -1
-const DEFAULTS := {"Master": 0.8, "Music": 1.0, "Ambience": 1.0, "SFX": 1.0, "Voice": 1.0, "sensitivity": 1.0, "quality": AUTO, "subtitles": true, "fullscreen": false}
+const DEFAULTS := {"Master": 0.8, "Music": 1.0, "Ambience": 1.0, "SFX": 1.0, "Voice": 1.0, "sensitivity": 1.0, "quality": AUTO, "subtitles": true, "fullscreen": false, "minimap": true}
 const QUALITY_NAMES := ["Low", "Medium", "High"]
 ## The player's own mouse speed, as built; the setting multiplies it.
 var _mouse_base: float = 0.0
@@ -59,6 +59,7 @@ func load_settings(path: String = PATH) -> void:
 			values.quality = AUTO
 		values.fullscreen = bool(data.get("fullscreen", false))
 		values.subtitles = bool(data.get("subtitles", true))
+		values.minimap = bool(data.get("minimap", true))
 
 func save_settings(path: String = PATH) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
