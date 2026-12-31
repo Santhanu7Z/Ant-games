@@ -61,8 +61,6 @@ func point() -> void:
 		_goal_text = goal.task
 		goal_at = goal.at
 		world.scent.breathe(world.pip.position, goal_at)
-	var line: Vector3 = (world.scent.heading(world.pip.position, goal_at) - world.pip.position).rotated(Vector3.UP, -world.pip.yaw)
-	world.hud.set_objective(_goal_text, world._flat(world.pip.position, goal_at), atan2(line.x, -line.z))
 
 func _target(task: String, at: Vector3, mark: String) -> Dictionary:
 	return {"id": "story", "task": task, "at": at, "mark": mark, "done": false}
@@ -98,12 +96,13 @@ func _objective() -> Dictionary:
 	return _target("B  ·  %s  %d/10" % [world.Games.SPORTS[world.Games.sport(world.campaign.land)], world.campaign.land], GRID, "R")
 
 # Each route begins and ends at the live character, even if they have moved.
+const FRIENDSHIP_GAIN := 5
 const JOBS := {
 	"moss": {"title": "The eastern patrol", "reward": "scout_braid",
 		"stops": [Vector3(30, 0, 8), Vector3(42, 0, -15)],
 		"steps": ["Check the south bend", "Scout the eastern fork"],
 		"brief": "Check both bends for patrols. Start south of the grid."},
-	"dock": {"title": "Water marks", "reward": "dock_wrap",
+	"dock": {"title": "Water marks",
 		"stops": [Vector3(-19.5, 0, -29.5)],
 		"steps": ["Inspect the trail above the pond"],
 		"brief": "See how far the water came up the trail above the pond."}
@@ -140,7 +139,7 @@ func _side(id: String) -> Dictionary:
 	elif stage > 0:
 		task = "Report to " + id.capitalize()
 	return {"id": id, "title": job.title, "task": task, "at": at, "mark": id.left(1).to_upper(),
-		"reward": Finds.Catalogue.title(job.reward), "done": completed(id)}
+		"done": completed(id)}
 
 func missions() -> Array:
 	var goal := _objective()
@@ -165,10 +164,12 @@ func advance_job(id: String) -> void:
 	world.campaign.flags["errand_" + id] = stage
 	var message: String = job.brief
 	if completed(id):
-		world.quest.inventory[job.reward] = 1
 		world.campaign.flags.tracking = "story"
-		world.campaign.award(id, 5)
-		message = "You earned the %s. It's at Juniper's bench." % _side(id).reward
+		world.campaign.award(id, FRIENDSHIP_GAIN)
+		message = "Thanks, Pip. I can send the workers down that trail again."
+		if job.has("reward"):
+			world.quest.inventory[job.reward] = 1
+			message = "I left you a %s at Juniper's bench. Thanks, Pip." % Finds.Catalogue.title(job.reward).to_lower()
 	elif stage > 1:
 		message = _side(id).task + "."
 		if id == "dock":
@@ -176,6 +177,9 @@ func advance_job(id: String) -> void:
 		elif stage == 3:
 			message = "Two clear bends. Time to report to Moss."
 	world.hud.say(id.capitalize() if stage == 1 or completed(id) else "Pip", message)
-	world.campaign.note(job.title + " — " + message)
+	var entry: String = job.title + " — " + message
+	if completed(id):
+		entry += "  ·  %s +%d" % [id.capitalize(), FRIENDSHIP_GAIN]
+	world.campaign.note(entry)
 	world.quest.store()
 	world._save()

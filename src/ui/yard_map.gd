@@ -2,11 +2,11 @@ extends Control
 ## A heading-up pocket compass and a north-up planning chart, in yard cm.
 signal closed
 const Look = preload("res://src/ui/look.gd")
-const INK := Color("#14221e")
-const SIDE := Color("#85e7e3")
-const PAPER := Color("#fff5d9")
-const GOLD := Color("#ffca47")
-const DIM := Color("#b1c4b6")
+const INK := Look.INK
+const SIDE := Color("#c2da83")
+const PAPER := Look.CREAM
+const GOLD := Look.GOLD
+const DIM := Look.INK_DIM
 const PANEL := 326
 const RADIUS := 84
 const LOCAL := 10.5
@@ -32,7 +32,7 @@ func setup(owner_world: Node3D, expanded: bool) -> void:
 	full = expanded
 	size = Vector2(1280, 720) if full else Vector2.ONE * RADIUS * 2
 	if not full:
-		position = Vector2(31, 427)
+		position = Vector2(32, 523)
 		world.settings.changed.connect(_visibility)
 	mouse_filter = MOUSE_FILTER_STOP if full else MOUSE_FILTER_IGNORE
 	ink.shader = preload("res://shaders/yard_chart.gdshader")
@@ -192,35 +192,38 @@ func _pin(p: Vector2, row: Dictionary, focus: bool) -> void:
 	var w := Look.sans(true).get_string_size(row.mark, HORIZONTAL_ALIGNMENT_LEFT, -1, h).x
 	_text(p + Vector2(-w/2, h*0.36), row.mark, h, INK)
 
+func _art(id: String, box: Rect2) -> void:
+	overlay.draw_texture_rect(Look.art(id), box, false)
+
 func _panel() -> void:
-	overlay.draw_rect(Rect2(0, 0, PANEL, 720), INK)
-	_text(Vector2(26, 43), "P I P ’ S    F I E L D    G U I D E", 14, GOLD)
-	_text(Vector2(24, 95), "Backyard", 48, PAPER, true)
-	_text(Vector2(26, 127), "MISSIONS", 15, DIM)
+	overlay.draw_rect(Rect2(0, 0, PANEL, 720), Look.INK)
+	_art("panel_notes", Rect2(-18, -8, PANEL + 38, 740))
+	_text(Vector2(37, 91), "Yard map", 44, INK, true)
+	_text(Vector2(39, 124), "Missions", 23, DIM, true)
 	for i in rows.size():
 		var row: Dictionary = rows[i]
 		var y := 146 + i * 139
-		var tint := GOLD if i == 0 else SIDE
-		if selected == i:
-			overlay.draw_rect(Rect2(0, y, PANEL, 139), Color("#2b4035"))
-			overlay.draw_rect(Rect2(0, y, 4, 139), tint)
-		_pin(Vector2(40, y+31), row, false)
-		var status := "STORY" if i == 0 else "SIDE   /   " + str(row.id).to_upper()
+		var focus := selected == i
+		if focus:
+			_art("back_strip", Rect2(10, y - 12, PANEL - 20, 158))
+		elif i > 0 and selected != i - 1:
+			overlay.draw_line(Vector2(36, y), Vector2(PANEL - 36, y), Color("#94623270"), 1.5)
+		_pin(Vector2(53, y+35), row, false)
+		var status := "Story" if i == 0 else "Side job  ·  " + str(row.id).capitalize()
 		if row.id == world.guide.tracked():
-			status += "    •    TRACKED"
-		_text(Vector2(69, y+36), status, 14, tint)
-		_text(Vector2(24, y+73), row.title, 24, PAPER, true)
-		overlay.draw_multiline_string(Look.sans(), Vector2(25, y+98), row.task, HORIZONTAL_ALIGNMENT_LEFT, 284, 17, 2, PAPER)
-		if i > 0:
-			_text(Vector2(25, y+123), ("Earned   " if row.done else "Reward   ") + row.reward, 15, tint)
+			status += "  ·  Tracked"
+		_text(Vector2(78, y+41), status, 16, GOLD if focus else DIM)
+		_text(Vector2(36, y+68), row.title, 23, PAPER if focus else INK, true)
+		overlay.draw_multiline_string(Look.sans(), Vector2(37, y+90), row.task, HORIZONTAL_ALIGNMENT_LEFT, 252, 17, 2, PAPER if focus else INK)
 	if rows.size() == 1:
-		_text(Vector2(25, 331), "Meet Juniper to open side missions.", 16, DIM)
-	_text(Vector2(25, 595), "↑ ↓   Choose      Enter   Track", 16)
-	_text(Vector2(25, 640), "Space     " + ("Settlement" if overview else "Whole yard"), 17, GOLD)
-	_text(Vector2(25, 687), "H     Minimap    " + ("On" if world.settings.values.minimap else "Off"), 17, DIM)
-	overlay.draw_rect(Rect2(1150, 18, 112, 36), INK)
-	_text(Vector2(1162, 42), "Esc   Close", 17)
-	overlay.draw_rect(Rect2(345, 665, 295, 38), INK)
+		_text(Vector2(36, 331), "Meet Juniper to open side jobs.", 16, DIM)
+	overlay.draw_line(Vector2(36, 566), Vector2(PANEL - 36, 566), Color("#94623270"), 1.5)
+	_text(Vector2(36, 595), "↑ ↓   Choose      Enter   Track", 16, INK)
+	_text(Vector2(36, 633), "Space     " + ("Settlement" if overview else "Whole yard"), 17, INK)
+	_text(Vector2(36, 671), "H     Minimap    " + ("On" if world.settings.values.minimap else "Off"), 17, INK)
+	_art("scrap", Rect2(1132, 9, 140, 54))
+	_text(Vector2(1160, 42), "Esc   Close", 17)
+	_art("scrap_wide", Rect2(338, 656, 320, 55))
 	_text(Vector2(360, 690), "Drag to pan    /    Scroll to zoom", 16)
 
 func _label(at: Vector2, text: String) -> void:

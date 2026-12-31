@@ -15,10 +15,6 @@ const Colonies = preload("res://src/mission/colonies.gd")
 signal key_pressed(key: int)
 
 var explore: Control
-var tag: NinePatchRect
-var objective: Label
-var distance: Label
-var arrow: TextureRect
 var prompt: HBoxContainer
 var prompt_text: Label
 var bark: Control
@@ -46,7 +42,6 @@ var race
 var _vital_time: float = 0.0
 var _bark_time: float = 0.0
 var _hint_time: float = 24.0
-var _angle: float = 0.0
 var _lid: ColorRect
 
 func _ready() -> void:
@@ -55,14 +50,13 @@ func _ready() -> void:
 	icons = FindIcons.new()
 	add_child(icons)
 	explore = _plane()
-	_build_objective()
 	_build_vitals()
 	_build_trolley()
 	_build_prompt()
 	hints = Control.new()
 	explore.add_child(hints)
 	var band := Look.band(hints)
-	var row := Look.key_row(hints, [["WASD", "Walk"], ["Shift", "Run"], ["G", "Follow the scent"], ["J", "Journal"], ["Esc", "Pause"]], 0, 0, Look.CREAM, "explore")
+	var row := Look.key_row(hints, [["WASD", "Walk"], ["Shift", "Run"], ["G", "Scent"], ["M", "Map"], ["J", "Journal"], ["Esc", "Pause"]], 0, 0, Look.CREAM, "explore")
 	for child in row.get_children():
 		if child is Label:
 			child.add_theme_color_override("font_shadow_color", Color(0.06, 0.03, 0.01, 0.7))
@@ -70,7 +64,7 @@ func _ready() -> void:
 			child.add_theme_constant_override("shadow_outline_size", 6)
 	var across := row.get_combined_minimum_size().x
 	Look.cut(band, Rect2(-28, -15, across + 46, 60))
-	# Fit between the vitals and all six cargo slots during the gathering mission.
+	# Fit between the compass and all six cargo slots during the gathering mission.
 	var hint_scale := minf(1.0, 540.0 / (across + 46.0))
 	hints.scale = Vector2.ONE * hint_scale
 	hints.position = Vector2(611 - across * hint_scale * 0.5, 668)
@@ -112,16 +106,6 @@ func _plane() -> Control:
 	add_child(plane)
 	return plane
 
-func _build_objective() -> void:
-	tag = Look.band(explore)
-	arrow = Look.picture(explore, "compass", 46)
-	arrow.position = Vector2(20, 58)
-	arrow.pivot_offset = Vector2(23, 23)
-	objective = Look.label(explore, Look.serif(), 27, Look.CREAM, true)
-	objective.position = Vector2(80, 50)
-	distance = Look.label(explore, Look.sans(), 20, Look.CREAM.darkened(0.12), true)
-	distance.position = Vector2(81, 81)
-
 func _bar(parent: Control, icon: String, fill_name: String, y: float) -> Dictionary:
 	var glyph := Look.picture(parent, icon, 42)
 	glyph.position = Vector2(0, y)
@@ -135,9 +119,8 @@ func _bar(parent: Control, icon: String, fill_name: String, y: float) -> Diction
 func _build_vitals() -> void:
 	vitals = Control.new()
 	explore.add_child(vitals)
-	vitals.position = Vector2(28, 622)
+	vitals.position = Vector2(28, 36)
 	vitals.modulate.a = 0.0
-	# The bars sit on a strip of hide, level with the strip of keys.
 	Look.cut(Look.band(vitals), Rect2(-14, -12, 312, 103))
 	health = _bar(vitals, "heart", "bar_health", 0)
 	stamina = _bar(vitals, "wind", "bar_stamina", 42)
@@ -179,18 +162,6 @@ func _build_bark() -> void:
 	bark_text = Look.label(bark, Look.sans(), 21, Look.CREAM, true)
 	Look.put(bark_text, 0, 0, 440, 30)
 	bark_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
-func set_objective(text: String, metres: float, angle: float) -> void:
-	if objective.text != text:
-		objective.text = text
-		var wide := maxf(220.0, Look.serif().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x)
-		Look.cut(tag, Rect2(-260, 34, wide + 122, 88))
-		tag.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).tween_property(tag, "position:x", -20.0, 0.45)
-		objective.modulate.a = 0.0
-		objective.create_tween().tween_property(objective, "modulate:a", 1.0, 0.5)
-	distance.text = "" if metres < 0.0 else ("1 pace" if roundi(metres) == 1 else "%d paces" % roundi(metres))
-	arrow.visible = metres >= 0.0
-	_angle = angle
 
 func set_prompt(text: String) -> void:
 	if text == "":
@@ -252,7 +223,6 @@ func set_cargo(cargo: Array) -> void:
 			trolley_slots[i].texture = icons.icon(str(cargo[i]))
 
 func _process(delta: float) -> void:
-	arrow.rotation = lerp_angle(arrow.rotation, _angle, minf(1.0, delta * 9.0))
 	_bark_time -= delta
 	var talking: bool = dialogue.visible
 	bark.modulate.a = move_toward(bark.modulate.a, 1.0 if _bark_time > 0.0 and not talking else 0.0, delta * 5.0)

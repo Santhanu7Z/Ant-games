@@ -10,6 +10,7 @@ func run(t, tree) -> void:
 	tree.root.add_child(world)
 	await tree.process_frame
 	var guide = world.guide
+	t.check(world.hud.vitals.position.y < 80 and world.menus.mini.position.y > 500, "vitals above and compass below on the left")
 	var menus = world.menus
 	menus.on_key(KEY_M)
 	t.check(tree.paused and menus.atlas.visible and menus.atlas.rows.size() == 1 and menus.atlas.rows[0].mark == "J", "Juniper opens the story on a paused map")
@@ -50,26 +51,36 @@ func run(t, tree) -> void:
 			menus.on_key(KEY_DOWN)
 		menus.on_key(KEY_ENTER)
 		var row: Dictionary = guide.missions()[i]
-		var reward: String = guide.JOBS[row.id].reward
-		t.check(guide.tracked() == row.id and not world.quest.has(reward) and Places.part(reward).is_empty(), "choose %s for a unique reward" % row.id)
+		var before: Dictionary = world.quest.inventory.duplicate()
+		var bond: int = world.Games.points(world.campaign, row.id)
+		t.check(guide.tracked() == row.id and not row.has("reward"), "track %s without previewing a prize" % row.id)
 		for n in guide.JOBS[row.id].stops.size() + 2:
 			guide.point()
 			world.pip.position = guide.goal_at
-			t.check(guide.nearest().type == "job" and not world.quest.has(reward), "visit each stop before claiming " + reward)
+			t.check(guide.nearest().type == "job" and world.quest.inventory == before, "visit each stop for " + row.id)
 			world._interact()
 			if n == 0:
 				var next: Vector3 = guide.missions()[i].at
 				guide.track("story")
 				guide.track(row.id)
 				t.check(guide.missions()[i].at == next and next != row.at, "switching missions keeps the next stop")
-		t.check(guide.completed(row.id) and guide.tracked() == "story" and world.quest.has(reward), "turn in once and resume story")
-		t.check(guide.nearest().type != "job" and reward not in world.quest.spares(), "regular dialogue restored and prize protected")
+		t.check(guide.completed(row.id) and guide.tracked() == "story", "turn in once and resume story")
+		guide.advance_job(row.id)
+		t.check(world.Games.points(world.campaign, row.id) == bond + 5, "one relationship gain with " + row.id)
+		if row.id == "moss":
+			t.check(world.quest.has("scout_braid") and "scout_braid" not in world.quest.spares(), "Moss leaves a protected workshop part")
+		else:
+			t.check(world.quest.inventory == before, "Dock's favour grants no item")
+		t.check(guide.nearest().type != "job", "regular dialogue restored")
 	var path := "user://map_test_%d.json" % Time.get_ticks_usec()
 	var loaded := Campaign.new()
 	t.check(world.campaign.save_campaign(path) and loaded.load_campaign(path), "save and reload side jobs")
 	var bag: Dictionary = Quest.modernise(loaded.mission).inventory
-	t.check(loaded.flags.get("errand_moss") == 4 and bag.has("scout_braid") and bag.has("dock_wrap"), "both workshop rewards persist")
+	t.check(loaded.flags.get("errand_moss") == 4 and bag.has("scout_braid") and not bag.has("dock_wrap"), "only the earned part persists")
+	t.check(loaded.bonds.get("dock") == 5 and loaded.bonds.get("moss") == 5, "both friendships persist")
 	DirAccess.remove_absolute(path)
+	# Earlier saves could earn a Dock wrap. Keep it usable.
+	world.quest.inventory.dock_wrap = 1
 	world.quest.lose_spares()
 	t.check(world.quest.has("scout_braid") and world.quest.has("dock_wrap"), "losing loose parts keeps earned lashings")
 	world.quest.inventory.merge({"twig_frame": 1, "button": 4, "band_drive": 1})
