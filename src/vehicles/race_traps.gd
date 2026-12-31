@@ -135,17 +135,27 @@ func _advance(h: Dictionary, dt: float, sim) -> bool:
 
 ## All drivers see the same warning envelope. Positive means ahead.
 func warning(b, who: int) -> String:
+	# A visible road trap must never hide a threat from behind or above.
+	var road := ""
+	var nearest := 17.0
+	var stone := false
+	var sap := false
 	for h in down:
 		if h.owner == who or h.hit & (1 << who):
 			continue
 		var gap := Course.separation(b.distance, h.distance)
 		if h.kind == SAP and gap > -3.5 and gap < 48 and absf(b.lane - h.lane) < 3:
-			return "Hoverfly!  Change lane"
+			sap = true
 		if h.kind == STONE and gap > -26 and gap < 1 and absf(b.lane - h.lane) < 3:
-			return "Flint behind!  Dodge"
-		if h.kind in [GUM,BURR,POLLEN] and gap > 0 and gap < 17 and absf(b.lane - h.lane) < 2.6:
-			return NAMES[h.kind] + " ahead"
-	return ""
+			stone = true
+		if h.kind in [GUM,BURR,POLLEN] and gap > 0 and gap < nearest and absf(b.lane - h.lane) < 2.6:
+			nearest = gap
+			road = NAMES[h.kind] + " ahead"
+	if stone and sap:
+		return "Flint + hoverfly!  Change lane"
+	if stone:
+		return "Flint behind!  Dodge"
+	return "Hoverfly!  Change lane" if sap else road
 
 func step(dt: float, sim) -> void:
 	if sim.ambush.at >= 0:
