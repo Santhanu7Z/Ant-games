@@ -3,7 +3,8 @@
 ## Astra · wall rides and hairpin cuts · astra/race-track-fun
 
 - [Driving guide and measured section times](../../RACE_TRACK_FUN.md). Four 60° curled walls, two raised inside routes and a rising brake-tap roll. Shared physics for rivals, player control remains manual. Rain pools use a lobed contact mask, level bed, wet edges and moving highlights. Same road mesh and material passes.
-- Starter comparison with no traffic or pickups saved 3.20 s east and 2.98 s west. The bank collision probe caught a steep outer approach by the east cut. Tapered it to meet the existing walking limit. Maximum 48.11°, all 432 samples match. Scale clean on 301 models. Full rerun and Q2 inspection in progress.
+- Starter comparison with no traffic or pickups saved 3.20 s east and 2.93 s west. The bank collision probe caught a steep outer approach by the east cut. Tapered it to meet the existing walking limit. Maximum 48.11°, all 432 samples match. Scale clean on 301 models. Godot 4.3 passed 1,022 checks in 19 suites with zero failures or script errors. Guided starter won in 174.04 s, throttle-only came last, campaign pigeon checks passed. Headless logs retained the previous 4,263 dummy mesh errors and one off-tree transform diagnostic.
+- Q2 Forward+ 768×432 staged race captures, before the final outer edge taper and trick addition. Water frames at 216 and 218 cm, right wall at 387 cm and inside route at 952 cm. 1,546 / 1,441 / 920 / 1,865 draws respectively, distinct cameras and no matched delta this revision. No new surfaces. Reduced quality silent side capture at 20 fps shows the roll and one landing award. Foreground flowers briefly obscure the approach. Hardware feel and clip comparison remain unverified because the reference host denied access.
 
 ## Astra · astra/race-track-fun · based on 05e0fd8
 
