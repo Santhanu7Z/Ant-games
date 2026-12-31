@@ -179,7 +179,8 @@ func _slide(motion: Vector3) -> void:
 				var tangent := normal.cross(Vector3.UP)
 				var side := tangent.dot(target.global_position - global_position)
 				motion = tangent * remaining.length() * (0.25 if side >= 0 else -0.25)
-			_speed *= lerpf(0.85, 1.0, absf(normal.dot(global_basis.x)))
+			var cushion := float(_visual.stats.get("cushion", 0.0)) if driving and _speed > 0.0 else 0.0
+			_speed *= lerpf(0.85 + 0.15 * cushion, 1.0, absf(normal.dot(global_basis.x)))
 
 ## Yard driving uses the same swept bed, suspension and wheel travel as towing.
 func drive(dt: float, axis: Vector2) -> void:
@@ -187,7 +188,12 @@ func drive(dt: float, axis: Vector2) -> void:
 	var old_speed := _speed
 	var limit := 15.0 if axis.y < 0.0 else 6.0
 	var braking := axis.y * _speed > 0.0
-	_speed = move_toward(_speed, -axis.y * limit, (28.0 if braking else 14.0) * dt)
+	var rate := 14.0
+	if braking:
+		rate = 28.0 * (1.0 + float(_visual.stats.get("bristles", 0.0)))
+	elif axis.y < 0.0:
+		rate += float(_visual.stats.get("clutch", 0.0)) * 10.0 * smoothstep(0.0, 0.16, _pitch)
+	_speed = move_toward(_speed, -axis.y * limit, rate * dt)
 	_steer = move_toward(_steer, axis.x, 6.0 * dt)
 	var turn := -_steer * clampf(_speed / 3.0, -1.0, 1.0) * 2.0
 	rotate_y(turn * dt)

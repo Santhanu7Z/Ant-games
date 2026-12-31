@@ -1,6 +1,12 @@
 {
   "_about": "Real sizes in centimetres; 1 game unit = 1 cm. See docs/SCALE.md. Each entry: model file, object name pattern, measure (height = y, longest = largest side, width = larger of x and z, median = middle side), smallest and largest allowed, and what it is. The first matching entry counts.",
   "models": [
+    ["vehicles/part_cork_guard", "*", "longest", 1.89, 1.93, "bound wine cork sliver"],
+    ["vehicles/part_reed_brake", "*", "longest", 1.41, 1.45, "clipped brush tuft"],
+    ["vehicles/part_zip_ratchet", "*", "longest", 0.77, 0.81, "mini cable tie pawl and loop"],
+    ["vehicles/part_gum", "*", "longest", 1.05, 1.09, "chewed gum"],
+    ["vehicles/part_twist_tie", "*", "longest", 0.82, 0.86, "coiled garden wire"],
+    ["vehicles/part_spider_silk", "*", "longest", 0.79, 0.83, "wound silk"],
     ["vehicles/forage_cache", "*", "longest", 2.39, 2.41, "leaf parcel"],
     ["vehicles/forage_fly", "*", "width", 1.79, 1.81, "hoverfly wingspan"],
     ["vehicles/forage_sap", "*", "width", 0.79, 0.81, "crushed berry"],

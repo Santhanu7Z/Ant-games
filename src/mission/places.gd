@@ -17,42 +17,43 @@ const GRID_SIDE := Vector3(16.9, 0, -8.5)
 ## scene: a conversation decides who gets it, until `settled` holds.
 ## land: plots needed first. trouble: extra paces the guide counts for danger.
 ## find: what Pip says on picking it up.
-## Three bases, four things that roll and three that pull lie in different
-## directions, so two players come to the grid with different carts.
-## Nothing lies on the track: its road runs 4.2 either side of an ellipse
-## centred on (20, -19.5) with radii 12 and 10.
 const PARTS := [
-	# Tansy's place, under the clover
+	# Supply road and story exchanges
 	{"id": "twig_frame", "at": Vector3(-9, 0, -14), "scene": "tansy", "settled": "tansy", "find": "That's straight enough for a frame."},
-	{"id": "feather", "at": Vector3(-2.4, 0, -20.5), "find": "A feather. It's bigger than I am."},
-	# Along the track
 	{"id": "button", "count": 4, "at": Vector3(15.2, 0, -16.2), "scene": "mint", "settled": "mint_met", "find": "Four buttons. They'll roll."},
-	{"id": "rubber_band", "at": Vector3(6.2, 0, -9.8), "find": "It's stretchy. Juniper can tie things on with it."},
 	{"id": "band_drive", "at": Vector3(2.8, 0, -17.4), "find": "I can wind this up, and it'll push the cart."},
-	# The weavers' stall and the old crossing
 	{"id": "wrap_sail", "at": Vector3(-3, 0, -26), "scene": "lisle", "settled": "thread_price", "find": "Plastic wrap. It'll make a good sail."},
 	{"id": "match_frame", "at": Vector3(-1.2, 0, -32.6), "scene": "match", "settled": "match", "find": "That's heavy, but it'll make a strong frame."},
-	{"id": "paperclip", "count": 2, "at": Vector3(1.4, 0, -29.6), "find": "It bends, if I stand on it."},
 	{"id": "bottle_cap", "kept": ["rue", "stay"], "at": Vector3(4.2, 0, -28), "scene": "rue", "settled": "rue=home", "find": "It's bigger than the trolley."},
-	# The picnic spot, behind the carpenters' patrol
 	{"id": "spoon", "at": Vector3(-15, 0, -26), "trouble": 25.0, "find": "I could sit in this."},
-	{"id": "cocktail_stick", "at": Vector3(-12.6, 0, -27.8), "trouble": 25.0, "find": "It's sharp at both ends."},
-	# On the shared trail to the patio
-	{"id": "tube_cap", "count": 4, "at": Vector3(-2.4, 0, -42), "find": "Four tube caps. They'll make good wheels."},
-	# What fell out of the shed, where the spider hunts
-	{"id": "washer", "count": 4, "at": Vector3(22, 0, -36), "trouble": 25.0, "find": "Got the washers. I should go before the spider comes back."},
-	{"id": "burr", "at": Vector3(8.4, 0, -31.6), "find": "Ow! This burr has sharp hooks."},
-	# Lost toys, in the flower bed
-	{"id": "toy_wheel", "count": 4, "at": Vector3(30, 0, 8), "find": "Real rubber. They don't slip at all."},
-	{"id": "toy_brick", "at": Vector3(28.4, 0, 9.6), "find": "It's hollow underneath."},
-	# By the pond and the flowerpot
-	{"id": "pencil", "at": Vector3(-16.6, 0, 3.8), "find": "That's tall. It'd hold something up."},
-	{"id": "coin", "count": 2, "at": Vector3(-13.4, 0, 6.2), "find": "Two pennies. They're heavy, but they'll roll."},
-	{"id": "tin_lid", "at": Vector3(-20.0, 0, 6.6), "trouble": 12.0, "find": "It's flat. I'll have to drag it."},
-	# East, past the grid
-	{"id": "honey", "count": 2, "at": Vector3(25.4, 0, -4.9), "find": "Honey. It's sticky, so it could help the wheels grip."},
+	{"id": "rubber_band", "at": Vector3(-12, 0, 36), "find": "It's stretchy. Juniper can tie things on with it."},
+	# Pond reeds, spider web and the long path to the oak
+	{"id": "leaf_hull", "at": Vector3(-36, 0, -18), "find": "It's a boat. Unless I put wheels on it."},
+	{"id": "feather", "at": Vector3(-28, 0, -30), "find": "A feather. It's bigger than I am."},
+	{"id": "spider_silk", "at": Vector3(21, 0, -40), "find": "I'll leave the spider an IOU."},
+	{"id": "burr", "at": Vector3(-104, 0, -64), "find": "Ow! This burr has sharp hooks."},
+	{"id": "honey", "count": 2, "at": Vector3(-218, 0, -190), "find": "Honey. It's sticky, so it could help the wheels grip."},
+	{"id": "thread_reel", "at": Vector3(-259, 0, -32), "find": "Someone unrolled a whole road behind them."},
+	# East trail, hill and lost toys beyond the flower bed
 	{"id": "windup_motor", "at": Vector3(37.4, 0, -15.2), "trouble": 30.0, "find": "Got it. Where's the scorpion?"},
-	{"id": "seed_propeller", "at": Vector3(42, 0, -15), "land": 4, "find": "A winged seed. I'll have to hold it down."},
+	{"id": "seed_propeller", "at": Vector3(61, 0, -18), "land": 4, "find": "A winged seed. I'll have to hold it down."},
+	{"id": "toy_wheel", "count": 4, "at": Vector3(28, 0, 12), "find": "Real rubber. They don't slip at all."},
+	{"id": "toy_brick", "at": Vector3(210, 0, 120), "find": "It's hollow underneath."},
+	{"id": "reed_brake", "at": Vector3(279, 0, 242), "find": "The broom broke. Now I can brake."},
+	{"id": "tube_cap", "count": 4, "at": Vector3(260, 0, -16), "find": "Four tube caps. They'll make good wheels."},
+	{"id": "twist_tie", "at": Vector3(282, 0, -248), "find": "This must have held up a very small tree."},
+	# Picnic trail and south brick border
+	{"id": "cocktail_stick", "at": Vector3(-82, 0, 106), "trouble": 25.0, "find": "It's sharp at both ends."},
+	{"id": "gum", "at": Vector3(-271, 0, 246), "find": "I hope the owner is done with this."},
+	{"id": "cork_guard", "at": Vector3(-166, 0, 211), "find": "A crash helmet for the cart!"},
+	{"id": "tin_lid", "at": Vector3(-42, 0, 280), "trouble": 12.0, "find": "It's flat. I'll have to drag it."},
+	{"id": "coin", "count": 2, "at": Vector3(108, 0, 361), "find": "Two pennies. They're heavy, but they'll roll."},
+	# Patio paving, garage step and north edging
+	{"id": "paperclip", "count": 2, "at": Vector3(-24, 0, -76), "find": "It bends, if I stand on it."},
+	{"id": "washer", "count": 4, "at": Vector3(34, 0, -50), "trouble": 25.0, "find": "Four washers. That garage door must be getting loose."},
+	{"id": "pencil", "at": Vector3(-82, 0, -355), "find": "That's tall. It'd hold something up."},
+	{"id": "pen_spring", "at": Vector3(81, 0, -356), "find": "The rest of the pen went that way."},
+	{"id": "zip_ratchet", "at": Vector3(189, 0, -274), "find": "One tooth and it never lets go."},
 ]
 
 ## when: conditions for being here at all.

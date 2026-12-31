@@ -70,6 +70,9 @@ func build(value: Dictionary) -> void:
 				_smear(holder, p.id, on[0][1], on[0][4])
 			continue
 		var model := _model(p.id, p.type)
+		# The twig frame has a raised crossbar above its deck slats.
+		if p.id == "zip_ratchet" and design.base == "twig_frame":
+			model.position.y = 0.20
 		if p.use.role in ["wheel", "skid"]:
 			_rest.add_child(holder)
 			holder.transform = p.transform

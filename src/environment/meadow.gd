@@ -17,10 +17,16 @@ var instances: int = 0
 var rng := RandomNumberGenerator.new()
 var drifts := FastNoiseLite.new()
 var cover := FastNoiseLite.new()
-var near := Scatter.new(CHUNK, DETAIL, true)
-var far := Scatter.new(CHUNK, 0.0, false)
-var tiny := Scatter.new(CHUNK, 48.0, true)
-var blooms := Scatter.new(CHUNK, 150.0, true)
+# Reject the final transform, after all random choices, to preserve nearby drifts.
+class MeadowScatter extends Scatter:
+	func add(shape: Mesh, at: Transform3D, tint: Color = Color.WHITE) -> void:
+		if Layout.find_distance(Vector2(at.origin.x, at.origin.z)) > 0.0:
+			super.add(shape, at, tint)
+
+var near := MeadowScatter.new(CHUNK, DETAIL, true)
+var far := MeadowScatter.new(CHUNK, 0.0, false)
+var tiny := MeadowScatter.new(CHUNK, 48.0, true)
+var blooms := MeadowScatter.new(CHUNK, 150.0, true)
 
 func _ready() -> void:
 	Breath.begin()

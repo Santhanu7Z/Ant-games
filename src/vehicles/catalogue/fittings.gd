@@ -1,6 +1,15 @@
 extends RefCounted
 ## Structure, extras, coatings, lashings, and pairs of parts that react.
 const PARTS := {
+	"cork_guard": {"name": "Cork crumple bar", "set": 2, "place": "picnic", "mass": 0.05, "strength": 44.0,
+		"note": "Crushes on a nose hit. Mind your flanks.",
+		"as": {"nose": {"role": "bumper", "cushion": 0.35, "drag": 0.0016}}},
+	"reed_brake": {"name": "Bristle brake", "set": 2, "place": "patio", "mass": 0.035, "strength": 30.0,
+		"note": "Pull the brake to pinch the rear wheels with stiff broom fibres. Drift as usual.",
+		"as": {"tail": {"role": "brake", "bristles": 0.38, "drag": 0.0007}}},
+	"zip_ratchet": {"name": "Zip-tie ratchet", "set": 2, "place": "shed", "mass": 0.025, "strength": 34.0,
+		"note": "Clicks into low gear uphill under power. Costs a little drag on the flat.",
+		"as": {"deck": {"role": "ratchet", "clutch": 0.45, "drag": 0.0010}}},
 	"cocktail_stick": {"name": "Cocktail stick", "set": 1, "place": "picnic", "mass": 0.030, "strength": 30.0,
 		"note": "A tall, thin mast. Sails like the height. Sticks like this do not like being hit.",
 		"as": {
@@ -42,6 +51,8 @@ const LASHINGS := {
 ## Pairs that do something together. "on": b is mounted on a. "near": both on
 ## the vehicle, no further apart than this. add: goes onto the statistics.
 const REACTIONS := [
+	{"id": "spring_back", "title": "Spring back", "a": "cork_guard", "b": "pen_spring", "near": 3.0, "add": {"cushion": 0.20}, "note": "The spring takes a second bite out of nose impacts."},
+	{"id": "click_pull", "title": "Click and climb", "a": "zip_ratchet", "b": "band_drive", "near": 3.0, "add": {"clutch": 0.25}, "note": "The pawl holds each twist between pulls on a climb."},
 	{"id": "gale_rig", "title": "Two sails, one mast", "a": "wrap_sail", "b": "feather", "near": 2.1, "add": {"sail_bonus": 0.18}, "note": "The feather smooths the air for the wrap. Both pull harder."},
 	{"id": "catapult_seat", "title": "Double twist", "a": "band_drive", "b": "pen_spring", "near": 1.8, "add": {"force": 1.6}, "note": "The band loads the spring. Hold on."},
 	{"id": "lance", "title": "Weighted lance", "a": "pencil", "b": "coin", "near": 2.8, "nose": true, "add": {"ram": 0.6}, "note": "A lance with a penny behind it moves other people."},

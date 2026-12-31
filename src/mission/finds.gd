@@ -7,6 +7,12 @@ const Build = preload("res://src/build_design.gd")
 
 ## id: [one, several, Juniper's note]
 const WORDS := {
+	"cork_guard": ["cork bar", "cork bars", "Tie it across the nose. Something has to give, and I'd rather it wasn't you."],
+	"reed_brake": ["bristle brake", "bristle brakes", "Brake later with a broom on the tail. Sweep the corners."],
+	"zip_ratchet": ["zip-tie ratchet", "zip-tie ratchets", "A little tooth on the deck that won't give back an inch uphill."],
+	"twist_tie": ["twist tie", "twist ties", "Stiff garden wire. You'll feel every pebble."],
+	"spider_silk": ["silk coil", "silk coils", "Strong as wire. Light as a secret."],
+	"gum": ["wad of gum", "wads of gum", "Heavy, but it holds tight. Ask my shoes."],
 	"spoon": ["plastic spoon", "plastic spoons", "You sit in the bowl. The handle bends a lot, so I wouldn't hit anything head on."],
 	"twig_frame": ["twig frame", "twig frames", "I know how to build with this. It's heavy, but it won't let us down."],
 	"tin_lid": ["tin lid", "tin lids", "There's room for everything on it. You'll feel the weight when you set off."],
