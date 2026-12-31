@@ -268,4 +268,5 @@ Measured with `tests/dev/profile_view.gd` (same script on both builds; millions 
 - `glide.gd` shows Pip, cart and cameras between the 60 steps. `steady.gd` learns when a smaller picture gains nothing and stays sharp.
 - Race signs list only the racers; thread has a picture on the bench (`thread_hank.gd`).
 - Trap: `beds` suite limits blocks of graphics memory (chip cap 4096). Smaller Scatter chunks break it.
-- Not done: judge pass on these looks; real frame rates from the owner's laptop. Unmerged: `astra/story-triathlon-update`, `astra/github-readme`.
+- Not done: judge pass on these looks; real frame rates from the owner's laptop.
+- Merged from Astra: race-sabotages, yard-missions, gta-cutscenes, story-triathlon-update, github-readme. The two yard charts are stored compressed and loaded with the first map shown: uncompressed they took 43 MB and pushed the opening film past the 4096 pieces a small chip allows.

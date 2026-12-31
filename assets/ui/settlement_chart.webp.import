@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cu4vrg1tlub1x"
-path="res://.godot/imported/settlement_chart.webp-fce808d00c7cf7c7a7c04725e28b218a.ctex"
+path.bptc="res://.godot/imported/settlement_chart.webp-fce808d00c7cf7c7a7c04725e28b218a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/settlement_chart.webp"
-dest_files=["res://.godot/imported/settlement_chart.webp-fce808d00c7cf7c7a7c04725e28b218a.ctex"]
+dest_files=["res://.godot/imported/settlement_chart.webp-fce808d00c7cf7c7a7c04725e28b218a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

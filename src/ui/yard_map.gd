@@ -36,8 +36,6 @@ func setup(owner_world: Node3D, expanded: bool) -> void:
 		world.settings.changed.connect(_visibility)
 	mouse_filter = MOUSE_FILTER_STOP if full else MOUSE_FILTER_IGNORE
 	ink.shader = preload("res://shaders/yard_chart.gdshader")
-	ink.set_shader_parameter("local_chart", preload("res://assets/ui/settlement_chart.webp"))
-	ink.set_shader_parameter("meadow", preload("res://assets/ui/meadow_chart.webp"))
 	ink.set_shader_parameter("radar", not full)
 	chart.material = ink
 	chart.position.x = PANEL if full else 0
@@ -88,7 +86,15 @@ func _process(delta: float) -> void:
 	rows = world.guide.missions()
 	_refresh()
 
+## The charts come into graphics memory with the first map on the screen: the opening film needs
+## every piece a small chip has.
+func _unroll() -> void:
+	if ink.get_shader_parameter("meadow") == null:
+		ink.set_shader_parameter("local_chart", load("res://assets/ui/settlement_chart.webp"))
+		ink.set_shader_parameter("meadow", load("res://assets/ui/meadow_chart.webp"))
+
 func _refresh() -> void:
+	_unroll()
 	ink.set_shader_parameter("origin", center)
 	ink.set_shader_parameter("span", chart.size / zoom)
 	ink.set_shader_parameter("yaw", yaw)
