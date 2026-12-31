@@ -1,6 +1,10 @@
 # Ant Games: story bible
 
-The owner's story, 27 December 2026, in the owner's words; only headings were added. **This is the authority on story.** Where `LORE.md`, dialogue or code disagrees, this wins. How it maps to the game, and what has to change, is in `STORY_PLAN.md`.
+**This is the authority on story.** It incorporates the owner's revisions to the original five-act story. Where older lore, dialogue or prototype events disagree, follow this document. See the [story plan](STORY_PLAN.md) for progression and production scope.
+
+## What the Games decide
+
+The five colonies contest **10 territories**. Pip starts with **2**, the Great Oak and the ground settlement at its foot. The next territory bout depends on what the Leaf Cutters hold now. At 3 the contest moves to water, at 6 to the air and at 8 to the triathlon. Holding all 10 ends the Games and begins the story's final conflict.
 
 ## The World & The Five Colonies
 
@@ -18,33 +22,42 @@ The backyard is a sprawling, perilous continent divided among five rival ant col
 * Pip (Protagonist): A Leaf Cutter orphan and outspoken pacifist. Son of a legendary Soldier Commander killed in the wars, Pip refuses to train for combat, earning the scorn of the colony—except for the Leaf Cutter Queen, who quietly sees a different kind of strength in him.
 * Juniper: A brilliant Leaf Cutter Engineer and the prettiest ant Pip has ever known. After Pip's father died, Juniper's father took Pip in and raised them together. Pip is head-over-heels for her, but terrified that confessing will ruin their friendship.
 * Ember: A ruthless Fire Ant warrior and commander. Scarred by the flood that nearly wiped out her people, she believes peace is a lie and that only total dominance guarantees survival. She is the one who killed Pip's father.
-* Moss: Pip's other best friend—a scrappy, loyal Leaf Cutter scout with a knack for training and street smarts. He never judged Pip for being a pacifist and becomes his coach when things get physical.
+* Moss: Pip's loyal friend and a street-smart Leaf Cutter scout. On patrol in the yard, Moss teaches Pip to read an attack, deflect a blow and defend himself without abandoning his principles.
 * Elder Thistle: A wise, ancient ant from outside the blood feuds who brokered the truce between the five Queens.
-* Vesper: A vibrant Monarch butterfly whom Pip and Juniper rescue during an early mission, forming an unlikely bond.
+* Vesper: A vibrant Monarch butterfly whom Pip and Juniper rescue among the reeds in Act II. She later chooses to fly with Pip.
 
 ## Prologue: The Flood and the Truce
 
 For years, the backyard was soaked in formic acid and ash. Brutal wars raged between the five colonies, sparked when a torrential storm flooded the Fire Ants' subterranean nest, wiping out most of their population. Vowing never to be washed away again, the Fire Ants launched a relentless campaign to seize the high ground—including the Leaf Cutters' trees. During a desperate defense of the canopy, Pip's father—commander of the Leaf Cutter frontline—fell in battle against Ember. Orphaned and haunted by the senseless bloodshed, Pip grew up rejecting the soldier's path. Just as the colonies were on the brink of mutual extinction, Elder Thistle convinced the five Queens, through their representatives, to sign a historic truce. Territory would no longer be won with mandibles and poison, but through non-violent trials of skill, speed, and grit: The Ant Games.
 
-## Act I: The Cart Races (Territories 1–3)
+## Act I — Land Cart Races (1 → 3)
 
-When the first event of the Ant Games is announced as a high-speed race across the backyard dirt tracks, Pip sees his chance. He doesn't have to spill blood to save his home—he just has to win. With the Queen's quiet blessing and Juniper's engineering genius, Pip scavenges discarded backyard scraps (bottle caps, twigs, rubber bands) to build a custom racing cart. As they work late into the night, their banter is warm and electric, though Pip still swallows his feelings every time he gets close to saying them.
+When the first event of the Ant Games is announced as a high-speed race on a 3,528 cm backyard course, Pip sees his chance. He doesn't have to spill blood to save his home—he just has to win. With the Queen's quiet blessing and Juniper's engineering genius, Pip scavenges discarded backyard scraps (bottle caps, twigs, rubber bands) to build a custom racing cart. As they work late into the night, their banter is warm and electric, though Pip still swallows his feelings every time he gets close to saying them.
 
-* The Pigeon Incident: In his debut race, Pip shocks the backyard by surging into first place. Just meters from the finish line, a shadow blots out the sun—a pigeon swoops down onto the track. The gust of its wings blasts Pip's cart off the course. In the chaos, the pigeon snatches and eats Onyx, a rival racer, before flying off. While the track is in pandemonium, Ember crosses the line unopposed, claiming the win.
-* Back Against the Wall: The loss is catastrophic. The Leaf Cutters are pushed back to their very last sliver of territory. The colony's sneers turn into desperate silence—Pip is their only hope left. Shaking off the trauma of the pigeon attack, Pip and Juniper rebuild the cart better than before. Pip returns to the track, outdrives Ember, and claims victory—sparking a comeback that secures 3 territories for the Leaf Cutters.
+* The Pigeon Incident: In his debut race, Pip shocks the backyard by surging into first place. Just short of the finish line, a shadow blots out the sun—a pigeon swoops down onto the track. The gust of its wings blasts Pip's cart off the course. In the chaos, the pigeon snatches and eats Onyx, a rival racer, before flying off. While the track is in pandemonium, Ember crosses the line unopposed, claiming the win.
+* Back Against the Wall: The loss is catastrophic. Ember takes the ground settlement. The Leaf Cutters drop from 2 territories to 1. The Great Oak is their last stand. The colony's sneers turn into desperate silence—Pip is their only hope left. Shaking off the trauma of the pigeon attack, Pip and Juniper rebuild the cart better than before. Pip returns to the track and outdrives Ember to reclaim the settlement. A further win brings the Leaf Cutters to 3 territories and opens the waterways.
 
-## Act II: The Pond & Waterways (Territories 4–6)
+## Act II — Backyard Waterways Boat Races (3 → 6)
 
-With the dirt tracks conquered, the Games shift to the treacherous Backyard Pond and Waterways. Juniper designs a sleek leaf-hull boat, and Pip must master currents, whirlpools, and lily-pad shortcuts.
+At the Pond Landing dock, Juniper trades wheels for a leaf hull. The racers launch there for a full circuit of about 3,400 cm, roughly two minutes on the water. The house downspout feeds the patio drainage channel. From there a mossy runoff stream carries the boats into the main pond basin, where lily-pad shortcuts skirt the whirlpools. The finish lies at the overflow sluice.
 
-* The Butterfly Mission: Between races, Pip and Juniper take on a side mission near the garden reeds where they find Vesper, a butterfly trapped in a dense spiderweb (or weighed down by waterlogged wings). Pip risks his neck to cut her free. Vesper remembers the kindness.
-* Rising Stakes: Pip dominates the waterways, securing 6 territories total. The Leaf Cutters finally start cheering his name. Ember, watching her colony's grip on the high ground slip away through "silly games," grows increasingly bitter and unstable.
+Between races, Pip and Juniper find a Monarch butterfly caught in a web among the reeds. Pip cuts her free. Her name is Vesper. By the time the Leaf Cutters hold 6 territories, the colony is cheering Pip's name. Ember watches the high ground slip away.
 
-## Act III: The Ring (Territories 7–9)
+## Act III — Aerial Creature-Riding Races (6 → 8)
 
-The final stretch of the Games is revealed: Boxing Matches. For a lifelong pacifist, this is Pip's greatest mental hurdle. He refuses to fight to kill, but he realizes he has to learn to defend himself and stand his ground. Pip turns to his other best friend, Moss, who puts him through a grueling training montage. Through minigames and progression, Pip builds his strength, flexibility, mobility, focus, stamina, and total health. He develops a defensive, counter-punching style that honors his principles—winning by outlasting and outsmarting his opponents rather than brute cruelty. Pip sweeps the tournament, claiming all 9 territories and securing the Leaf Cutters' future.
+When the races move above the garden, Vesper returns to carry Pip. Ember rides a wasp. The other colonies race on backyard flyers such as dragonflies, bumblebees and moths.
 
-## Act IV: Ashes and Exile
+At Juniper's bench, Pip can tailor a spider-silk harness and reins, thin bark chest and wing guards, a leaf wind visor and pollen pouches for Vesper. The guards sit on the harness, clear of her delicate wings. Pip learns to follow her movements as they race for the eighth territory.
+
+For riders, flyers and equipment, follow [the scale guide](SCALE.md). One unit is 1 cm. Fit the gear to each creature at its real size and keep Pip 1.5 cm tall.
+
+Pip can also launch homemade gliders from the Great Oak to explore the yard. Tree Gliding is for free roam and carries no territory stakes.
+
+## Act IV — The Backyard Triathlon (8 → 10)
+
+The three-stage Backyard Triathlon brings the whole yard into play. Each bout is one continuous race. Pip drives his cart to the water, changes to his boat and takes to the air with Vesper for the finish. A lead earned on land can disappear in the current. The choices Pip and Juniper made at the bench across all three disciplines matter right to the line.
+
+### At 10 territories — Ashes and Exile
 
 A massive celebration erupts inside the Leaf Cutter tree-colony. Lanterns made of firefly-glow light the halls. The Queen praises Pip in front of everyone, and for the first time, Pip feels ready to finally tell Juniper how he feels. Then the smoke hits. Ember, refusing to accept defeat, shatters the treaty. She leads a massive, ruthless Fire Ant ambush right into the heart of the celebration. Caught completely off-guard, the Leaf Cutters are slaughtered. In the chaos, the Queen is killed defending her people. Cornered on a burning branch with nowhere to run, Pip, Juniper, and Moss brace for the end—until Vesper swoops through the smoke, grabbing the three of them and carrying them far away from the carnage.
 
@@ -67,4 +80,10 @@ The allied forces storm the Fire Ant stronghold. Pip confronts Ember in a final 
 Regardless of the choice, the survivors and allied colonies recognize Pip's leadership. He is crowned King of the Leaf Cutters. With the war finally over, Pip gathers the courage he lacked for years—and marries Juniper, who stands beside him as Queen and chief architect of their new home.
 
 * The Final Story Mission: Rebuilding the Leaf Cutter colony from the ashes.
-* Post-Game Freeplay: The entire map (including the backyard territories and house shortcuts) is fully unlocked. You can replay the Cart Races, Waterway Boat Races, and Boxing Matches for fun, upgrade your gear, and hang out/interact with Juniper, Moss, Vesper, and the rest of the cast.
+* Post-game free play opens the whole map, including the house shortcuts. Pip can keep upgrading his gear and spending time with friends.
+
+## Between territory bouts
+
+Throughout the campaign, every unlocked activity stays available for free play, even after a loss. Pip can invite Moss, Juniper, Mint, Vale, Vesper and other available friends outside the Fire Ant colony. Each friend decides whether to join based on their relationship points with Pip. Friendly outings never change who holds land.
+
+Players can select **Easy**, **Normal** or **Hard** when starting a run or from the pause menu. Difficulty affects rivals, creatures and patrols. The story milestones stay the same.

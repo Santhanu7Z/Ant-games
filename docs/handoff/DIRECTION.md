@@ -47,6 +47,18 @@ Decisions so far, newest last. Later ones win.
 
 42. Leafcutters live in the oak. Keep the workshop a spacious supply stop, with clear room for towing and some distance between destinations. Allow assembled carts to drive in the yard. Race prizes and hazards belong only in races (30 December).
 
+## Campaign decisions
+
+These rules supersede earlier competition roadmaps. See [the story](../STORY.md) and [the progression table](../STORY_PLAN.md#territory-progression). They describe the approved design, including future work.
+
+43. There are **10 territories**. Start with **2**, the Great Oak and the ground settlement. Ember wins Race 1. The scripted pigeon loss costs the ground settlement, leaving **1**, the Great Oak. Losing that last stand ends the run.
+44. Choose **Easy**, **Normal** or **Hard** at run start or from pause. Difficulty affects rivals, creatures and patrols.
+45. Select the next territory bout by current holdings. **Act I, 1 → 3**, is Land Cart Races on the 3,528 cm course. **Act II, 3 → 6**, is Backyard Waterways Boat Races. Launch from the Pond Landing dock for a dedicated circuit of about 3,400 cm and two minutes. Follow the house downspout → patio drainage channel → mossy runoff stream → main pond basin with lily-pad shortcuts and whirlpools → overflow sluice finish.
+46. **Act III, 6 → 8**, is Aerial Creature-Riding Races. Pip rides Vesper, the Monarch butterfly he and Juniper rescue. Ember rides a wasp. Rival colonies ride real backyard flyers such as dragonflies, bumblebees and moths. Customize Vesper's spider-silk harness and reins, bark chest and wing guards, leaf wind visor and pollen pouches at Juniper's bench. Use light, humane fittings clear of moving wings. All creatures, gear and routes follow [SCALE.md](../SCALE.md) at 1 unit = 1 cm.
+47. **Act IV, 8 → 10**, ends the competitions with the three-stage Backyard Triathlon. Race continuously from Land Cart → Waterways Boat → Aerial Creature Mount using the campaign builds, upgrades and skills. At **10 held** trigger the existing celebration, attack, exile and endgame story. Moss remains Pip's loyal scout friend and yard combat and deflection mentor.
+48. Keep Tree Gliding off the Great Oak for free-roam exploration and play with custom leaf, feather, plastic-wrap and paper gliders. It has no territory bouts.
+49. Once unlocked, activities stay available permanently for friendly replays without territory stakes. Invite any available friend except Fire Ants, including Moss, Juniper, Mint, Vale and Vesper. Acceptance depends on each friend's relationship points with Pip.
+
 ## Open questions
 - Whether co-op split screen is wanted. Assumed no.
 
