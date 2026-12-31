@@ -54,6 +54,24 @@ func _edging() -> void:
 			var v := own.randf_range(0.8, 1.1)
 			bricks.add(kit.mesh(&"edging", names[own.randi() % 3]), Transform3D(Basis(Vector3.UP, own.randf_range(-0.03, 0.03)) * Basis(Vector3.RIGHT, own.randf_range(-0.05, 0.05)), Vector3(x, own.randf_range(-0.5, 0.4), -EDGE + 1.6 + own.randf_range(-0.4, 0.4))), Color(v, v, v))
 	bricks.flush(self)
+	# Sandy mortar behind the joints: through an open one the ant saw the street.
+	for side in 3:
+		var turn := Basis(Vector3.UP, [PI / 2, 0.0, -PI / 2][side])
+		_mortar(EDGE * 2.0 + 10.0, 7.6, Transform3D(turn, [Vector3(-EDGE, 0, 0), Vector3(0, 0, EDGE), Vector3(EDGE, 0, 0)][side]))
+	_mortar(EDGE * 2.0, 7.6, Transform3D(Basis.IDENTITY, Vector3(0, 0, -EDGE - 0.6)))
+
+## A strip along x, unseen but for what shows between the stones set round it.
+func _mortar(length: float, height: float, at: Transform3D) -> void:
+	var strip := BoxMesh.new()
+	strip.size = Vector3(length, height + 3.0, 3.0)
+	var sand := StandardMaterial3D.new()
+	sand.albedo_color = Color("#4c4238")
+	sand.albedo_texture = kit.texture("pellets")
+	sand.uv1_triplanar = true
+	sand.uv1_scale = Vector3.ONE * 0.6
+	sand.roughness = 1.0
+	strip.material = sand
+	kit.place(self, strip, at.translated_local(Vector3.UP * (height - 3.0) * 0.5), 0.0, false)
 
 func _patio() -> void:
 	## Where an ant meets the house: paving to the west, the garage step to the east.
@@ -69,7 +87,7 @@ func _patio() -> void:
 			var stone: StringName = &"paver_a" if (i + row) % 2 == 0 else &"paver_b"
 			kit.place(self, kit.mesh(&"edging", stone), kit.at((i + 0.5) * 45.2 - 0.4, front - row * 45.2), 0.0, row == 0)
 	for i in 2:
-		kit.place(self, kit.mesh(&"edging", &"step"), kit.at(31.0 + i * 60.6, front - 3.0))
+		kit.place(self, kit.mesh(&"edging", &"step"), kit.at(29.8 + i * 60.4, front - 3.0))
 	var slab := PlaneMesh.new()
 	slab.size = Vector2(420, 860)
 	slab.material = kit.shader("backdrop", {"plain": Color("#b8a68c"), "paved": 45.2, "leaves": kit.texture("litter")})

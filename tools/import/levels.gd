@@ -2,7 +2,7 @@
 extends RefCounted
 ## Puts the detail levels made by tools/lods/make.mjs on a model as it is imported.
 ## Godot's own levels stop early at open edges and painted seams, so small plants and props
-## stayed far heavier than their size on screen. The vertices are never moved.
+## stayed far heavier than their size on screen. The model's own vertices are never moved.
 ##
 ## To remake them after a model changes, see tools/lods/make.sh. If a model no longer matches
 ## its levels, it keeps Godot's own and says so.
@@ -72,6 +72,8 @@ static func _leaner(out: ArrayMesh, mesh: ArrayMesh, i: int, made: Dictionary) -
 	var arrays := mesh.surface_get_arrays(i)
 	var lods := {}
 	if made.has("base"):
+		if made.has("extra"):
+			_append(arrays, made.extra)
 		var total: int = arrays[Mesh.ARRAY_VERTEX].size()
 		var place := PackedInt32Array()
 		place.resize(total)
@@ -99,6 +101,22 @@ static func _leaner(out: ArrayMesh, mesh: ArrayMesh, i: int, made: Dictionary) -
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 	out.surface_set_material(i, mesh.surface_get_material(i))
 	out.surface_set_name(i, mesh.surface_get_name(i))
+
+## Points of their own for the wide blades of far levels (tools/lods/strands.mjs).
+static func _append(arrays: Array, extra: Dictionary) -> void:
+	var total: int = arrays[Mesh.ARRAY_VERTEX].size()
+	for slot in Mesh.ARRAY_INDEX:
+		if arrays[slot] == null:
+			continue
+		var list = arrays[slot]
+		var each: int = list.size() / total
+		for v: int in extra.from:
+			for w in each:
+				list.append(list[v * each + w])
+		if slot == Mesh.ARRAY_VERTEX:
+			for k in extra.from.size():
+				list[total + k] = Vector3(extra.at[k * 3], extra.at[k * 3 + 1], extra.at[k * 3 + 2])
+		arrays[slot] = list
 
 static func _renumber(list: PackedInt32Array, place: PackedInt32Array) -> PackedInt32Array:
 	var out := list.duplicate()

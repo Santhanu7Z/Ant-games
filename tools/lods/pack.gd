@@ -15,6 +15,8 @@ func _initialize() -> void:
 			made.errors = PackedFloat32Array(made.errors)
 			if made.has("base"):
 				made.base = PackedInt32Array(made.base)
+			if made.has("extra"):
+				made.extra = {"from": PackedInt32Array(made.extra.from), "at": PackedFloat32Array(made.extra.at)}
 		var out := FileAccess.open("res://tools/import/levels/%s.bin" % file.get_basename(), FileAccess.WRITE)
 		out.store_buffer(var_to_bytes(read).compress(FileAccess.COMPRESSION_DEFLATE))
 	quit()

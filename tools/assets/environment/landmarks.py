@@ -149,9 +149,11 @@ def grown(m, k):
 
 
 def paver(seed, w, d, h, col, col2):
-    """Weathered concrete: chipped front edge, pitted top. Front faces +z, top at y h."""
+    """Weathered concrete, whole on every side: chipped edges front and back, pitted top. Front faces +z, top at y h."""
     m = Mesh(seed)
-    nx, prof = 40, [(0.0, 0.0), (0, .35), (0, .72), (-.004, .90), (-.020, .985), (-.06, 1.0), (-.2, 1.0), (-.45, 1.0), (-.75, 1.0), (-1, 1.0)]
+    front = [(0.0, 0.0), (0, .35), (0, .72), (-.004, .90), (-.020, .985), (-.06, 1.0), (-.2, 1.0), (-.45, 1.0)]
+    prof = front + [(-1 - z, y) for z, y in front[-2::-1]]      # over the top and down the back
+    nx, nv = 81, 112
 
     def pt(u, v):
         i = min(len(prof) - 2, int(v * (len(prof) - 1))); f = v * (len(prof) - 1) - i
@@ -159,21 +161,33 @@ def paver(seed, w, d, h, col, col2):
         y = (prof[i][1] * (1 - f) + prof[i + 1][1] * f) * h
         x = (u - .5) * w
         q = v3(x, y, z)
-        edge = math.exp(-((y - h) ** 2 + z ** 2) / 2.2)
-        chip = max(0, fbm(v3(x * .22, 0, seed), 1, 3) - .12) * 5.5 * edge
+        back = z < -d / 2
+        lip = -d - z if back else z          # 0 at the face, less further in
+        out = -1 if back else 1
+        edge = math.exp(-((y - h) ** 2 + lip ** 2) / 2.2)
+        chip = max(0, fbm(v3(x * .22, 40 * back, seed), 1, 3) - .12) * 5.5 * edge
         rough = .16 * fbm(q, .55, 3, seed)
         corner = .5 * max(0, abs(u - .5) * 2 - .985) / .015
-        return q + v3(-corner * np.sign(u - .5), -chip * .7 + (rough if y >= h * .98 else 0) - corner * (y > h * .9), -chip + (rough if y < h * .98 else 0))
+        flat = y >= h * .98
+        return q + v3(-corner * np.sign(u - .5), -chip * .7 + (rough if flat else 0) - corner * (y > h * .9), out * (-chip + (0 if flat else rough)))
 
     def tint(u, v):
         p = pt(u, v)
         c = mix(col, col2, min(1, max(0, .5 + .5 * fbm(p, .5, 4, seed))))
         c = mix(c, "#6b7040", max(0, 1 - p[1] / 3.5) * .7)
         return np.append(mix(c, "#54504a", max(0, fbm(p, 1.1, 2, seed + 9) - .25) * .8), 1.0)
-    m.sheet(pt, nx * 2 + 1, 64, "stone", tint, lambda u, v: (u * w * .3, v * (d + h) * .3))
-    for sd in (-1, 1):
-        ring = [v3(sd * w / 2, 0, 0), v3(sd * w / 2, h - .3, 0), v3(sd * w / 2, h - .3, -d), v3(sd * w / 2, 0, -d)]
-        m.fan(ring if sd > 0 else ring[::-1], np.mean(ring, axis=0), rgb(col2), "stone")
+    m.sheet(pt, nx, nv, "stone", tint, lambda u, v: (u * w * .3, v * (d + 2 * h) * .3))
+    for u in (0, 1):
+        # The sides close on the very points where the face, top and back end: no slit is left.
+        rim = [pt(u, v) for v in np.linspace(0, 1, nv)]
+        rim += [rim[-1] + (rim[0] - rim[-1]) * k for k in np.linspace(0, 1, 40)[1:]]      # and along the ground
+        rows = [[(1 - k) * p + k * v3(p[0], p[1] * .5 + h * .15, -d / 2 + (p[2] + d / 2) * .5) for p in rim] for k in (0, .12, .5, 1)]
+        rows = [[p + v3((.10 * fbm(p, .6, 3, seed + 4) + .16 * (0 < k < 3)) * (1 if u else -1) * (k > 0), 0, 0) for p in row] for k, row in enumerate(rows)]
+        rows.append([v3(rows[-1][0][0], h * .3, -d / 2)] * len(rim))
+        if u:
+            rows = [row[::-1] for row in rows]
+        cols = [[np.append(mix(mix(col, col2, min(1, max(0, .5 + .5 * fbm(p, .5, 4, seed)))), "#6b7040", max(0, 1 - p[1] / 3.5) * .7), 1.0) for p in row] for row in rows]
+        m.grid(rows, [[(p[2] * .3, p[1] * .3) for p in row] for row in rows], cols, "stone")
     m.bake_ao(.5, 3.0, 10)
     return m
 

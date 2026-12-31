@@ -94,11 +94,25 @@ void fragment() {
 		base *= 0.82 + fibres * 0.52 - grain_line * 0.29;
 	}
 	if (aggregate) {
-		// Cool cement with dark basalt flecks and pale quartz inclusions.
-		vec3 flecks = texture(noise_tex, (local.xz + local.y * vec2(0.6, 0.8)) * 0.13).rgb;
-		base = mix(base, vec3(dot(base, vec3(0.26, 0.62, 0.12))), 0.74);
-		base *= 0.94 - 0.55 * smoothstep(0.62, 0.75, flecks.r);
-		base += vec3(0.14, 0.13, 0.11) * smoothstep(0.69, 0.77, flecks.g);
+		// Weathered paving: sand and small stones in cement, rain stains, thin lichen.
+		// Seen by an ant, so nothing is a magnified blot: large shapes fade softly, and
+		// every edge is broken up by a finer grain.
+		vec3 side = abs(normalize(ln));
+		vec2 q = side.y > 0.6 ? local.xz : (side.z > side.x ? local.xy : local.zy);
+		float sand = texture(grain, q * 1.9).r - 0.5;
+		vec3 bits = texture(noise_tex, q * 0.47).rgb;
+		vec3 wide = texture(noise_tex, q * 0.031 + 0.4).rgb;
+		base = mix(base, vec3(dot(base, vec3(0.30, 0.59, 0.11))), 0.42);
+		base *= (0.84 + 0.36 * smoothstep(0.2, 0.8, wide.r)) * (1.0 + 0.55 * sand);
+		float pebble = smoothstep(0.60, 0.72, bits.g + sand * 0.16);
+		base = mix(base, base * mix(vec3(0.66, 0.68, 0.74), vec3(1.36, 1.28, 1.14), bits.r), pebble * 0.62);
+		base *= 1.0 - 0.5 * smoothstep(0.66, 0.80, bits.b + sand * 0.2);		// pits
+		// Rain runs down from the lip.
+		float run = texture(noise_tex, vec2(q.x * 0.16, q.y * 0.013)).g * 0.6 + texture(noise_tex, vec2(q.x * 0.6, q.y * 0.03)).r * 0.4;
+		base *= 1.0 - 0.30 * smoothstep(0.45, 0.75, run) * (1.0 - side.y);
+		float crust = texture(noise_tex, q * 0.09).g * 0.5 + texture(noise_tex, q * 0.55 + 0.3).g * 0.26 + sand * 0.42 + 0.10;
+		vec3 lichen = mix(vec3(0.33, 0.35, 0.25), vec3(0.42, 0.33, 0.12), smoothstep(0.45, 0.7, wide.b));
+		base = mix(base, lichen * (0.8 + 0.8 * gr.r), smoothstep(0.50, 0.68, crust) * 0.55);
 	}
 	float mark = 0.0;
 	if (scratched > 0.0) {

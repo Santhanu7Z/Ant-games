@@ -5,12 +5,17 @@
 import {MeshoptSimplifier as S} from 'meshoptimizer';
 import fs from 'fs';
 import path from 'path';
+import {blades, sparse, width} from './strands.mjs';
 await S.ready;
 const ERRORS = [.0015, .003, .006, .0125, .025, .05, .1, .2, .4, .8, 1.6];
 const SAFE = 2;
 const KEEP = .88;        // a level may not lose more of the surface than this leaves: lawns would thin
 const LEAST = 400;       // triangles: lighter pieces keep Godot's levels
-const BASE = {environment__foliage: .001, environment__rocks: .001};   // laid by the thousand, right under the camera
+const BASE = {environment__foliage: .001, environment__rocks: .003};   // laid by the thousand, right under the camera
+// Fur and grass: how many blades each kept one stands for (strands.mjs). One is a pixel wide where its level begins.
+const FUR = [2, 3, 5, 8], GRASS = [2, 3, 4];
+const STRANDS = {'environment__foliage/moss_mat_a.1': FUR, 'environment__foliage/moss_mat_b.1': FUR, 'environment__foliage/dandelion_puff.0': FUR,
+	'environment__foliage/grass_far.0': GRASS, 'environment__meadow/meadow_far.0': GRASS, 'environment__meadow/tall_far.0': GRASS};
 const WEIGHT = {normal: .012, colour: .025, place: .025};              // cm for a whole step of each
 
 function* read(file) {
@@ -52,7 +57,8 @@ const [from, to] = process.argv.slice(2);
 for (const file of fs.readdirSync(from).filter(f => f.endsWith('.bin')).sort()) {
 	const title = path.basename(file, '.bin'), parts = [], out = {};
 	for (const m of read(path.join(from, file))) {
-		if (m.I.length / 3 < LEAST) continue;
+		const strands = STRANDS[`${title}/${m.name}`];
+		if (m.I.length / 3 < LEAST && !strands) continue;
 		const made = {points: m.points, errors: [], lists: []};
 		if (BASE[title]) made.base = thin(m, BASE[title])[0];
 		let last = made.base ?? m.I;
@@ -64,6 +70,17 @@ for (const file of fs.readdirSync(from).filter(f => f.endsWith('.bin')).sort()) 
 			made.errors.push(e * SAFE);
 			made.lists.push(list);
 			last = list;
+		}
+		if (strands) {
+			made.base ??= m.I;
+			const all = blades(m, made.base), extra = {from: [], at: []};
+			const first = strands[0] * width(all) * SAFE;
+			while (made.errors.length && made.errors.at(-1) >= first) { made.errors.pop(); made.lists.pop(); }
+			for (const n of strands) {
+				made.errors.push(n * width(all) * SAFE);
+				made.lists.push(sparse(m, all, n, extra));
+			}
+			made.extra = extra;
 		}
 		if (!made.lists.length && !made.base) continue;
 		out[m.name] = made;
