@@ -244,4 +244,11 @@ def main():
 
 
 if __name__ == "__main__":
+	from foley import recipes
+	bank = recipes(sys.modules[__name__])
+	for key, (fn, count, level) in bank.items():
+		globals()[key] = fn
+		LIST[key] = (count, level)
+	if sys.argv[1:] == ["--foley"]:
+		sys.argv[1:] = list(bank)
 	main()

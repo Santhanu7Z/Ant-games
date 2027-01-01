@@ -5,6 +5,7 @@ const Territory = preload("res://src/mission/territory.gd")
 const Build = preload("res://src/build_design.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Visual = preload("res://src/vehicles/cart_visual.gd")
+const Foley = preload("res://src/audio/foley.gd")
 const Audio = preload("res://src/audio/audio.gd")
 ## Slack length. Long enough for the follow camera to stand between Pip and
 ## the cart, because a loaded cart would hide him.
@@ -40,6 +41,23 @@ var _bounce_velocity := 0.0
 var _roll := 0.0
 var _rolling: AudioStreamPlayer3D
 var _heard_speed := 0.0
+var wheels_down := true
+var race_mass := 1.0
+var _drive_state := 0
+var _rope_ready := true
+var _impact_delay := 0.0
+var _rattle_distance := 0.0
+
+func pedals(throttle: bool, braking: bool, speed: float) -> void:
+	var state := 0
+	if wheels_down:
+		if braking and speed > 2.0:
+			state = -1
+		elif throttle and not braking:
+			state = 1
+	if state != _drive_state and state != 0:
+		Audio.sfx(&"brake" if state < 0 else &"axle", global_position, 0.0, clampf(0.88 + speed * 0.02, 0.88, 1.26))
+	_drive_state = state
 
 func _ready() -> void:
 	_clearance.radius = 1.38
@@ -88,13 +106,27 @@ func _process(delta: float) -> void:
 	_has_position = true
 
 func _sound(speed: float, delta: float) -> void:
+	_impact_delay = maxf(0.0, _impact_delay - delta)
+	if not wheels_down or not is_visible_in_tree():
+		_heard_speed = 0.0
+		if _rolling:
+			_rolling.volume_db = -80.0
+		return
+	var mass := clampf(race_mass, 0.65, 2.6) if racing else load_mass()
+	if not racing and speed > 0.4:
+		_rattle_distance += speed * delta
+		if _rattle_distance >= 2.4:
+			_rattle_distance = 0.0
+			Audio.sfx(Foley.ground(global_position), global_position, -1.0, 0.74)
+			if _payload > 0.0:
+				Audio.sfx(&"cargo", global_position, (mass - 1.0) * 4.0, 1.0 / sqrt(mass))
 	_heard_speed = lerpf(_heard_speed, speed, minf(1.0, delta * 8.0))
 	if _rolling == null and _heard_speed > 0.4:
 		_rolling = Audio.loop_on(self, &"cart_roll", -60.0)
 	if _rolling:
-		var pace := clampf(_heard_speed / 9.0, 0.0, 1.2)
+		var pace := clampf(_heard_speed / (24.0 if racing else 9.0), 0.0, 1.2)
 		_rolling.volume_db = lerpf(-22.0, -3.0, sqrt(pace)) if _heard_speed > 0.15 else -80.0
-		_rolling.pitch_scale = lerpf(0.75, 1.35, pace) / sqrt(load_mass())
+		_rolling.pitch_scale = lerpf(0.75, 1.35, pace) / sqrt(mass)
 
 # -- towing -----------------------------------------------------------------
 func load_mass() -> float:
@@ -116,6 +148,12 @@ func _tow(dt: float) -> void:
 	var taut := smoothstep(0.0, 0.16, stretch)
 	var closing := _target_speed(direction) - _speed * cos(angle)
 	var tension := clampf(32.0 * stretch + 7.0 * closing * taut, 0.0, 36.0)
+	# Hysteresis keeps the rope from creaking every spring oscillation.
+	if distance < ROPE - 0.28:
+		_rope_ready = true
+	elif _rope_ready and tension > 6.0:
+		_rope_ready = false
+		Audio.sfx(&"rope", global_position + forward * _hitch, (mass - 1.0) * 3.0, 1.0 / sqrt(mass))
 	var push := tension * maxf(cos(angle), 0.22) / mass
 	var grade := sin(_pitch)
 	var hill := 13.5 * grade * (mass if grade > 0.0 else 1.0)
@@ -170,6 +208,10 @@ func _slide(motion: Vector3) -> void:
 		if normal.length_squared() < 0.001:
 			break
 		normal = normal.normalized()
+		var impact := absf(normal.dot(-global_basis.z)) * _heard_speed
+		if impact > 2.5 and _impact_delay <= 0.0:
+			_impact_delay = 0.48
+			Audio.sfx(&"wreck" if impact > 8.0 else &"clash", global_position, clampf(impact - 10.0, -9.0, 0.0))
 		var remaining := motion * (1.0 - safe)
 		motion = remaining.slide(normal)
 		if pass_index == 0:
@@ -188,6 +230,7 @@ func drive(dt: float, axis: Vector2) -> void:
 	var old_speed := _speed
 	var limit := 15.0 if axis.y < 0.0 else 6.0
 	var braking := axis.y * _speed > 0.0
+	pedals(absf(axis.y) > 0.1, braking, absf(_speed))
 	var rate := 14.0
 	if braking:
 		rate = 28.0 * (1.0 + float(_visual.stats.get("bristles", 0.0)))

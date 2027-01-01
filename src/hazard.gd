@@ -156,7 +156,7 @@ func _enter(next: int) -> void:
 		State.WINDUP:
 			_told = false
 			model.play(&"windup", data.windup, 1.0, 0.12)
-			Audio.sfx(&"creature_hiss", global_position, -3.0, data.voice)
+			Audio.sfx(&"creature_hiss", global_position, -8.0, data.voice)
 		State.STRIKE:
 			_struck = false
 			_missed = true
@@ -166,6 +166,7 @@ func _enter(next: int) -> void:
 			_cooldown = data.pause
 			model.play(&"recover", _recover_for, 1.0, 0.08)
 		State.STAGGER:
+			Audio.sfx(&"stagger", global_position, -2.0, data.voice)
 			model.play(&"stagger", _stagger_for, 1.0, 0.06)
 		State.RETURN:
 			_goal = origin
@@ -275,7 +276,7 @@ func _flash(amount: float) -> void:
 ## The warning a player can dodge by: a sharper hiss, a pale flash, kicked dust.
 func _tell() -> void:
 	_told = true
-	Audio.sfx(&"creature_hiss", global_position, 2.0, data.voice * 1.3)
+	Audio.sfx(StringName(str(species) + "_tell"), global_position)
 	_flash(0.55)
 	Effects.tell(self, global_position + _heading * data.radius, data.radius)
 	telegraph.emit()
@@ -293,7 +294,7 @@ func _strike() -> float:
 	return data.advance / data.impact if clock < data.impact else 0.0
 
 func _connect() -> void:
-	Audio.sfx(&"clash", global_position, -6.0)
+	Audio.sfx(StringName(str(species) + "_strike"), global_position)
 	Effects.dust(self, global_position + _heading * data.reach * 0.7, 1.0)
 	if not _target_active():
 		return
@@ -438,7 +439,7 @@ func take_hit(amount: float, from: Vector3, heavy: bool = false) -> float:
 	_lost = 0.0
 	_flash(1.0 if heavy else 0.7)
 	hold(0.11 if heavy else 0.06)
-	Audio.sfx(&"creature_hit", global_position)
+	Audio.sfx(&"creature_hit", global_position, 1.5 if heavy else 0.0, 0.76 if heavy else 1.0)
 	_push = _flat(global_position - from).normalized() * (3.0 if heavy else 1.2)
 	if health <= 0.0:
 		health = 0.0

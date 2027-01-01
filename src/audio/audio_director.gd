@@ -154,7 +154,7 @@ func _start_sfx(id: StringName, options: Array[AudioStream], at: Variant, volume
 	if at is Vector3:
 		player.position = at
 		_set_reach(player, id)
-	var spread: float = PITCH.get(id, DEFAULT_PITCH)
+	var spread: float = 0.0 if String(id).ends_with("_tell") else PITCH.get(id, DEFAULT_PITCH)
 	player.stream = options[pick]
 	player.volume_db = volume_db
 	player.pitch_scale = pitch * (1.0 + randf_range(-spread, spread))
@@ -174,7 +174,7 @@ func loop_on(node: Node3D, id: StringName, volume_db: float) -> AudioStreamPlaye
 	return player
 
 func _set_reach(player: AudioStreamPlayer3D, id: StringName) -> void:
-	player.unit_size = REACH.get(id, DEFAULT_REACH)
+	player.unit_size = 9.0 if String(id).ends_with("_tell") else REACH.get(id, DEFAULT_REACH)
 	player.max_distance = player.unit_size * 10.0
 	player.max_db = 3.0
 

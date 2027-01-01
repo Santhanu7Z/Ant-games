@@ -429,6 +429,7 @@ func toggle_trolley() -> bool:
 	else:
 		hud.say("Pip", "My trolley's back where I left it.")
 		return false
+	Audio.sfx(&"hitch", trolley.global_position, 0.0, 1.1 if quest.hitched else 0.78)
 	_save()
 	return true
 
@@ -454,7 +455,8 @@ func collect(item: Node3D) -> bool:
 	item.queue_free()
 	quest.add(kind)
 	show_cargo()
-	Audio.sfx(&"pickup", item.global_position)
+	Audio.sfx(&"honey" if kind == "honey" else &"pickup", item.global_position)
+	Audio.sfx(&"cargo", trolley.global_position, 3.0, 1.0 / sqrt(trolley.load_mass()))
 	if kind == "spoon" and not story.flag("patrol"):
 		campaign.flags.patrol = "sneaked"
 		campaign.note("Took a plastic spoon from the west trail while the carpenters weren't looking.")

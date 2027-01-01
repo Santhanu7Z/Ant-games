@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Pip: traversal, vitals and progression. The root is the foot position.
 ## Fighting lives in src/combat/staff.gd, the camera in src/combat/follow_camera.gd.
 const AntModel = preload("res://src/ant_model.gd")
+const Foley = preload("res://src/audio/foley.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Controls = preload("res://src/combat/controls.gd")
 const Progression = preload("res://src/combat/progression.gd")
@@ -428,7 +429,8 @@ func _move(delta: float, hunted := false) -> void:
 			skipped.emit(global_position, wish, stride.energy())
 			_cue(&"jump", -1.0, 1.0 + 0.065 * stride.beat + (0.12 if stride.spring else (-0.12 if stride.turn_jump else 0.0)))
 		else:
-			Audio.sfx(&"jump", global_position)
+			Audio.sfx(&"jump", global_position, 0.0, 0.9 if cart_attached else 1.0)
+			Foley.feet(self, -4.0, 1.15)
 	_buffered = maxf(0.0, _buffered - delta)
 	_fall_speed = -velocity.y
 	_step_up(delta)
@@ -469,7 +471,14 @@ func _on_exhausted() -> void:
 	flash_cue(0.45, Color(0.45, 0.5, 0.62))
 
 func _cue(id: StringName, volume_db: float, pitch: float) -> void:
-	Audio.sfx(id, global_position, volume_db, pitch)
+	var sound := id
+	if id == &"footstep":
+		sound = &"scuff"
+	elif id == &"ui_back":
+		sound = &"winded"
+	else:
+		Foley.feet(self, volume_db + 3.0, pitch)
+	Audio.sfx(sound, global_position, volume_db, pitch * (0.91 if cart_attached else 1.0))
 	cued.emit(id, volume_db, pitch)
 
 ## Lift Pip onto a low kerb he is running into. It must fit under what is
@@ -554,7 +563,8 @@ func _animate(delta: float) -> void:
 		_stride += pace * delta
 		if _stride > (0.95 if sprinting else 0.72):
 			_stride = 0.0
-			Audio.sfx(&"footstep", global_position, -14.0 if sneaking else (0.0 if sprinting else -5.0))
+			var weight := (0.08 + _tow_drag * 0.14) if cart_attached else 0.0
+			Foley.feet(self, -14.0 if sneaking else (2.0 if sprinting else -3.0), (1.13 if sprinting else 1.0) - weight)
 
 func _base_scale() -> Vector3:
 	if _model_size == Vector3.ZERO:

@@ -16,6 +16,7 @@ const WarmUp = preload("res://src/warm_up.gd")
 const Pigeon = preload("res://src/vehicles/race_pigeon.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Build = preload("res://src/build_design.gd")
+const Foley = preload("res://src/audio/foley.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Breath = preload("res://src/breath.gd")
 const LAPS: int = Sim.LAPS
@@ -50,6 +51,7 @@ var _track: Track
 var _dust: Dust
 var _litter: Litter
 var _said_count := 4
+var _road_delay := 0.0
 var _skid := 0.0
 var _turbos := 0
 const Tools = preload("res://src/vehicles/race_traps.gd")
@@ -80,6 +82,7 @@ func start(design: Dictionary) -> void:
 	sim = Sim.new(design, true, absent)
 	sim.set_laps(laps)
 	sim.clash.connect(_on_clash)
+	sim.debris.bounced.connect(_on_debris)
 	sim.took_gate.connect(_on_gate)
 	sim.shed.connect(_on_shed)
 	sim.spilled.connect(_on_spill)
@@ -168,6 +171,7 @@ func sabotage(rear := false) -> bool:
 func toggle_sail() -> void:
 	if active and not sim.bodies[0].stats.sails.is_empty():
 		sim.bodies[0].sail_up = not sim.bodies[0].sail_up
+		Audio.sfx(&"sail", drivers[0].global_position, -1.0, 1.05 if sim.bodies[0].sail_up else 0.8)
 
 func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> void:
 	if not active:
@@ -182,6 +186,8 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 	elapsed += dt
 	message_timer = maxf(0.0, message_timer - dt)
 	var pip := sim.bodies[0]
+	var in_air := pip.airborne
+	var rolling := pip.trick > 0.0
 	var exits := pip.wall_exits
 	var cuts := pip.cuts
 	var flips := pip.tricks
@@ -192,6 +198,19 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 	_read()
 	_show(dt)
 	var at := drivers[0].global_position
+	drivers[0].pedals(throttle, braking, pip.speed)
+	if not rolling and pip.trick > 0.0:
+		Audio.sfx(&"barrel", at, 3.0)
+	if in_air and not pip.airborne and not pip.fouled and not pip.down():
+		Audio.sfx(&"touchdown", at)
+	_road_delay -= dt
+	if _road_delay <= 0.0 and pip.speed > 3.0 and not pip.airborne and not pip.down():
+		if pip.wall_charge > 0.0:
+			Audio.sfx(&"wall_ride", at, 3.0)
+			_road_delay = 0.4
+		else:
+			Audio.sfx(Foley.ROAD[pip.surface], at, 0.0, 0.7)
+			_road_delay = clampf(5.0 / pip.speed, 0.21, 0.42)
 	if exits != pip.wall_exits or cuts != pip.cuts:
 		Audio.sfx(&"boost", at, -2, 1.3)
 		_dust.burst(at, 0.85, Color("#ffbe46"))
@@ -199,10 +218,10 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 	elif pip.fouled:
 		var wet := pip.fouled == Course.WATER
 		_dust.burst(at, 0.95, Color("#9ce5f2") if wet else Color("#ec9327"))
-		Audio.sfx(&"sticky", at, -3, 1.5 if wet else 0.8)
+		Audio.sfx(&"splash" if wet else &"sap", at, 0.0, 0.84 if wet else 1.0)
 		_say("Splosh!" if wet else "Stuck in sap!")
 	elif jumps != pip.launches:
-		Audio.sfx(&"jump", at, -2, 0.85)
+		Audio.sfx(&"ramp", at, 2.0)
 		if pip.can_roll():
 			_say("Tap brake to roll!")
 	elif rewards != pip.slingshots + pip.clean_landings:
@@ -249,6 +268,8 @@ func _show(dt: float, snap: bool = false) -> void:
 			turned = turned * Basis(Vector3.BACK, -over * (body.side_off if body.fallen > 0.0 else 1.0))
 			at.y += sin(over) * 1.0
 		cart.global_transform = Transform3D(turned, at)
+		cart.wheels_down = not body.airborne and not body.down()
+		cart.race_mass = body.mass
 		var bob := sin(body.distance * 3.7 + i) * 0.010 * minf(body.speed, 15.0) / 15.0 - (body.load - 1.0) * 0.05
 		cart.race_pose(-body.steer * 0.42, -body.roll, body.dive * 0.05, bob, body.speed, maxf(0.0, body.dive), dt, body.sail_set, body.sail_fill)
 		Seating.steer(cart.rider_mount().get_node_or_null("Rider"), body.steer)
@@ -278,30 +299,33 @@ func _show(dt: float, snap: bool = false) -> void:
 		_say("Turbo!")
 	if (sim.bodies[0].sliding() or sim.bodies[0].drifting) and _skid <= 0.0 and speed > 3.0:
 		_skid = 0.35
-		Audio.sfx(&"footstep", drivers[0].global_position, -6.0)
+		Audio.sfx(&"drift", drivers[0].global_position)
 
 # -- things that happen -----------------------------------------------------
 func _say(text: String) -> void:
 	message = text
 	message_timer = 1.4
 
+func _on_debris(along: float, lane: float, closing: float) -> void:
+	Audio.sfx(&"debris", Course.point(along, lane), clampf(closing - 10.0, -8.0, 1.0))
+
 func _on_clash(a: int, b: int, strength: float) -> void:
 	var at := (drivers[a].global_position + drivers[b].global_position) * 0.5
 	if strength > 1.0:
-		Audio.sfx(&"clash", at, linear_to_db(clampf(strength / 4.0, 0.2, 1.0)))
+		Audio.sfx(&"wreck" if strength > 4.0 else &"clash", at, linear_to_db(clampf(strength / 4.0, 0.2, 1.0)))
 	_dust.burst(at, clampf(strength * 0.25, 0.2, 1.0))
 
 func _on_gate(who: int, gate: int, gum: bool) -> void:
 	_track.take(gate)
 	if who != 0:
 		return
-	Audio.sfx(&"sticky" if gum else &"boost", drivers[0].global_position)
+	Audio.sfx(&"gum" if gum else &"honey", drivers[0].global_position)
 	_say("Gum on the wheels" if gum else "Honey!")
 
 func _on_shed(who: int, keys: Array, before: Dictionary) -> void:
 	var cart = drivers[who]
 	_litter.drop(cart, keys, sim.debris.pieces)
-	Audio.sfx(&"clash", cart.global_position, -3.0)
+	Audio.sfx(&"cargo", cart.global_position, 8.0)
 	if who == 0:
 		var names := Build.Assembly.keys(before)
 		for key in keys:
@@ -323,7 +347,7 @@ func _bird() -> void:
 		_pigeon.gusted = true
 		_dust.gust(_pigeon.global_position, Course.tangent(sim.bodies[0].distance))
 		Audio.sfx(&"clash", drivers[0].global_position)
-		Audio.sfx(&"staff_swing", drivers[0].global_position, 6.0)
+		Audio.sfx(&"flyby", drivers[0].global_position, 6.0)
 		_say("A pigeon!")
 		message_timer = 3.0
 
@@ -335,12 +359,15 @@ func _on_pigeon(victim: int) -> void:
 
 func _on_found(who: int, kind: int) -> void:
 	if who == 0:
-		Audio.sfx(&"pickup", drivers[0].global_position)
+		Audio.sfx(&"pickup", drivers[0].global_position, -5.0)
+		Audio.sfx(Foley.TOOLS[kind], drivers[0].global_position, -3.0, 1.3)
 		_say(Tools.NAMES[kind])
 
 func _on_fire(h: Dictionary) -> void:
 	var at := drivers[h.owner].global_position
-	Audio.sfx(&"boost" if h.kind == Tools.NECTAR else &"staff_swing", at)
+	var gain := 0.0 if h.owner == 0 else -8.0
+	Audio.sfx(&"boost" if h.kind == Tools.NECTAR else &"thrust", at, gain)
+	Audio.sfx(Foley.TOOLS[h.kind], at, gain - 4.0, 1.12)
 	if h.kind == Tools.NECTAR:
 		_dust.burst(at, 0.9, Color("#ffb929"))
 	if h.owner == 0:
@@ -350,7 +377,7 @@ func _on_impact(kind: int, who: int, d: float, lane: float) -> void:
 	var at := Course.point(d, lane)
 	if who >= 0:
 		at = drivers[who].global_position
-	Audio.sfx(&"sticky" if kind in [Tools.GUM, Tools.POLLEN] else &"clash", at)
+	Audio.sfx(Foley.TOOLS[kind], at, 2.0 if who == 0 else -4.0, 0.86)
 	if kind != Tools.SAP or who < 0:
 		_dust.scatter(at, kind, Course.tangent(d))
 	if who == 0:
@@ -358,17 +385,19 @@ func _on_impact(kind: int, who: int, d: float, lane: float) -> void:
 
 func _on_spill(who: int) -> void:
 	_dust.burst(drivers[who].global_position, 1.0)
-	Audio.sfx(&"clash", drivers[who].global_position)
+	Audio.sfx(&"tip_over", drivers[who].global_position, 0.0 if who == 0 else -8.0)
 	if who == 0:
 		_say("Over it goes!")
 
 func _on_fall(who: int) -> void:
 	_dust.burst(drivers[who].global_position, 1.0)
-	Audio.sfx(&"clash", drivers[who].global_position, 0.0 if who == 0 else -8.0)
+	Audio.sfx(&"wreck", drivers[who].global_position, 0.0 if who == 0 else -8.0)
 	if who == 0:
 		_say("Off the track!")
 
 func reset() -> void:
+	_road_delay = 0.0
+	_skid = 0.0
 	active = false
 	for driver in drivers:
 		driver.queue_free()
