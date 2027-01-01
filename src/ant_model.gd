@@ -17,7 +17,7 @@ const ROLES: Array[String] = ["pip", "juniper", "moss", "elder", "ember", "onyx"
 const ACTIONS: Array[StringName] = [&"idle", &"talk", &"wave", &"point", &"cheer", &"attack", &"hurt", &"fall",
 	&"carry", &"sit", &"mourn", &"celebrate", &"drive", &"attack2", &"dodge", &"pull"]
 ## roll_forward and roll_back play too, on models exported with them: see has_clip.
-const EXPRESSIONS: Array[StringName] = [&"neutral", &"happy", &"sad", &"angry", &"determined", &"surprised", &"afraid"]
+const EXPRESSIONS: Array[StringName] = [&"neutral", &"happy", &"sad", &"angry", &"determined", &"surprised", &"afraid", &"terrified"]
 
 @export var role: String = "pip"
 @export var animate: bool = true:
@@ -189,6 +189,11 @@ func play_action(action: StringName) -> void:
 	_life.talking = action == &"talk"
 	_life.resting = 1.0 if action == &"fall" else 0.0
 
+## A driver's arms and face act, and the legs stay in the seat. &"drive" takes the bar again.
+func act_seated(action: StringName) -> void:
+	if _blend != null and _blend.action == &"drive" and _blend.has_action(action):
+		_blend.play_above(action)
+
 ## Whether this model was exported with the clip (the rolls may be missing).
 func has_clip(action: StringName) -> bool:
 	return _blend != null and _blend.has_action(action)
@@ -209,6 +214,11 @@ func current_action() -> StringName:
 func set_expression(mood: StringName) -> void:
 	if _life:
 		_life.mood = mood if mood in EXPRESSIONS else &"neutral"
+
+## 1 is as sculpted; smaller when he is scared out of his wits.
+func set_pupils(size: float) -> void:
+	if _life and _life.eyes:
+		_life.eyes.set_instance_shader_parameter(&"iris_size", _life.info.iris * size)
 
 ## Turn head and eyes to a world position; pass null to release.
 func look_at_point(point: Variant) -> void:

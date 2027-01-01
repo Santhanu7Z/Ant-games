@@ -44,22 +44,6 @@ func _look(at: Vector3, to: Vector3, fov: float = 55.0) -> void:
 	cam.look_at_from_position(at, to)
 	cam.make_current()
 
-## The head must be wholly in frame: beak tip, both eyes and the crown.
-func _check_face(id: String) -> void:
-	# Camera coordinates use the stretched canvas. Measure margins in capture pixels.
-	var pixels := Vector2(root.size) / root.get_visible_rect().size
-	var inside := Rect2(Vector2(24, 24), Vector2(root.size) - Vector2(48, 48))
-	var tips: Array[Vector3] = []
-	for wing in race._pigeon._wings:
-		var box: AABB = (wing as MeshInstance3D).get_aabb()
-		for k in 8:
-			tips.append(wing.to_global(box.get_endpoint(k)))
-	var held := tips.filter(func(at): return Rect2(Vector2.ZERO, root.size).has_point(cam.unproject_position(at) * pixels)).size()
-	print("FRAME ", id, " wing box corners in frame ", held, "/", tips.size())
-	for local in [Vector3(0, 6.55, -15.4), Vector3(2.5, 8.2, -11.4), Vector3(-2.5, 8.2, -11.4), Vector3(0, 10.3, -11.0)]:
-		var on := cam.unproject_position(race._pigeon.to_global(local)) * pixels
-		print("FRAME ", id, " ", on.round(), " ", "ok" if inside.has_point(on) else "OUT")
-
 func run() -> void:
 	root.size = Vector2i(960, 540)
 	for arg in OS.get_cmdline_user_args():
@@ -88,7 +72,6 @@ func run() -> void:
 		quit()
 		return
 	race = Race.new()
-	race.pigeon_due = true
 	root.add_child(race)
 	race.start(Build.starter())
 	race.set_physics_process(false)
@@ -107,31 +90,6 @@ func run() -> void:
 	_look(gum - Course.tangent(trap.distance) * 2.7 + Vector3.UP * 1.2 + Course.normal(trap.distance) * 0.7, gum + Vector3.UP * 0.15, 38.0)
 	await _shot("dropped_gum")
 
-	# Put the actual race state into the near-finish condition which triggers the ambush.
-	_pose_race(Course.LENGTH - 32.0)
-	race.sim.elapsed = 175.0
-	race.sim.ambush.step(race.sim)
-	race.sim.elapsed += 0.60
-	race._show(1.0 / 60.0, true)
-	# Two steps of the flight, so the bird faces the way it is travelling.
-	race._pigeon.fly(0.55, race.drivers)
-	race._pigeon.fly(0.60, race.drivers)
-	var pip := race.drivers[0].global_position
-	var pigeon := race._pigeon.global_position
-	var ahead := -race._pigeon.global_basis.z
-	ahead = Vector3(ahead.x, 0, ahead.z).normalized()
-	var beside := ahead.cross(Vector3.UP)
-	var focus := pigeon.lerp(pip, 0.40) + Vector3.UP * 5.0
-	_look(focus + ahead * 29.0 + beside * 42.0 + Vector3.UP * 13.0, focus, 65.0)
-	await _shot("pigeon_swoop")
-	_check_face("pigeon_swoop")
-	# Just before the flare, look across the upper surfaces of both wings.
-	race._pigeon.fly(0.79, race.drivers)
-	pigeon = race._pigeon.global_position
-	focus = pigeon + Vector3.UP * 4.0
-	_look(focus + ahead * 37.0 - beside * 18.0 + Vector3.UP * 18.0, focus, 60.0)
-	await _shot("pigeon_full")
-	_check_face("pigeon_full")
 	var over := GameOver.new()
 	root.add_child(over)
 	await _shot("game_over")

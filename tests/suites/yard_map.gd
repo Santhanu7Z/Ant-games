@@ -59,7 +59,7 @@ func run(t, tree) -> void:
 		for n in guide.JOBS[row.id].stops.size() + 2:
 			guide.point()
 			world.pip.position = guide.goal_at
-			t.check(guide.nearest().type == "job" and world.quest.inventory == stock_before, "visit each stop for " + row.id)
+			t.check(guide.nearest().type == "job" and world.quest.inventory == before, "visit each stop for " + row.id)
 			world._interact()
 			if n == 0:
 				var next: Vector3 = guide.missions()[i].at

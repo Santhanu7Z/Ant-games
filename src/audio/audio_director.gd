@@ -17,7 +17,8 @@ const DEFAULT_PITCH: float = 0.05
 const PITCH: Dictionary = {&"footstep": 0.1, &"chitter": 0.1, &"ui_accept": 0.0, &"ui_back": 0.0, &"ui_move": 0.02, &"countdown": 0.0, &"go": 0.0, &"horn": 0.0, &"rain": 0.02}
 ## Distance in world units at which an effect is at its recorded level.
 const DEFAULT_REACH: float = 6.0
-const REACH: Dictionary = {&"footstep": 4.0, &"horn": 18.0, &"crowd": 16.0, &"go": 18.0, &"countdown": 18.0, &"clash": 9.0, &"creature_hiss": 9.0, &"boost": 8.0}
+const REACH: Dictionary = {&"footstep": 4.0, &"horn": 18.0, &"crowd": 16.0, &"go": 18.0, &"countdown": 18.0, &"clash": 9.0, &"creature_hiss": 9.0, &"boost": 8.0,
+	&"wing_beat": 26.0, &"wing_gust": 40.0, &"claw_land": 26.0, &"claw_step": 20.0, &"coo": 24.0, &"bill_snap": 24.0}
 
 var silent: bool = false
 var music_id: StringName = &""

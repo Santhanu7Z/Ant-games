@@ -1,13 +1,13 @@
 extends SceneTree
 ## Many stills from one race, loading the yard once.
 ##   tools/race_shots.sh out=build/c at=9,40,60            seconds into the race
-##   ... at=0.4,0.9,1.7 pigeon=1                           seconds after the pigeon's shadow
+##   The pigeon scene has its own: tests/dev/pigeon_shots.gd
 ##   ... d=60,700,1300                                      places on the lap, in cm; lead=100 frames driven up to each
 ##   yard=0 leaves the garden out; race=2 is without Onyx
 ##   driver=ember drives Pip's cart in that rival's manner, so he races in the pack
 ##   from=-6,4,3 to=0,1,0 fov=50                           free camera, measured from Pip
-##   "views=30,5,30>0,0,0>40;-9,2,4>0,-3,0>30" about=bird  extra free cameras for every moment, from>to>fov,
-##                                                         along the road, measured from the bird or Pip
+##   "views=30,5,30>0,0,0>40;-9,2,4>0,-3,0>30"  extra free cameras for every moment, from>to>fov,
+##                                                         along the road, measured from Pip
 ## Nothing is drawn while it plays: RenderingServer.render_loop_enabled is off
 ## between shots, which needs --fixed-fps (the .sh passes it).
 const Build = preload("res://src/build_design.gd")
@@ -40,17 +40,11 @@ func run() -> void:
 	root.add_child(race)
 	if opts.race == "2":
 		race.absent = ["onyx"]
-	race.pigeon_due = opts.has("pigeon")
 	race.start(Build.starter() if opts.build == "starter" else preload("res://src/vehicles/rival_builds.gd").design(opts.build))
 	race.set_physics_process(false)
 	await process_frame
 	while race.countdown > 0.0:
 		_play()
-	if opts.has("pigeon"):
-		_line_up()
-		while race.sim.ambush.at < 0.0:
-			_play()
-			await process_frame
 	var marks := str(opts.get("d", opts.get("at", "9"))).split_floats(",")
 	for i in range(marks.size()):
 		if opts.has("d"):
@@ -59,7 +53,7 @@ func run() -> void:
 				_play()
 				await process_frame
 		else:
-			var start: float = race.sim.ambush.at if opts.has("pigeon") else 0.0
+			var start: float = 0.0
 			while race.sim.elapsed - start < marks[i]:
 				_play()
 				# Dust lives in real frames, so let the last second pass in them.
@@ -92,15 +86,6 @@ func _place(d: float) -> void:
 		body.speed = 18.0
 		body.height = Course.height(body.distance, body.lane)
 
-## Pip leads into the last stretch, the others strung out behind him.
-func _line_up() -> void:
-	for i in range(race.sim.bodies.size()):
-		var body = race.sim.bodies[i]
-		body.distance = race.sim.goal - 130.0 - [0.0, 16.0, 26.0, 40.0, 55.0][i]
-		body.lane = [0.5, 3.0, -3.0, 1.0, -2.0][i]
-		body.speed = 18.0
-		body.height = Course.height(body.distance, body.lane)
-
 func _shoot(path: String) -> void:
 	if opts.has("from"):
 		var cam := root.get_node_or_null("Free") as Camera3D
@@ -114,8 +99,6 @@ func _shoot(path: String) -> void:
 		var me = race.sim.bodies[0]
 		var ahead := Course.tangent(me.distance)
 		var turned := Transform3D(Basis(Course.normal(me.distance), Vector3.UP, -ahead), Course.point(me.distance, me.lane))
-		if opts.get("about", "") == "bird" and is_instance_valid(race._pigeon):
-			turned.origin = race._pigeon.global_position
 		cam.look_at_from_position(turned * _vec(opts.from), turned * _vec(opts.get("to", "0,1,0")))
 		cam.make_current()
 	paused = true

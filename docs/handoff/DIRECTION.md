@@ -69,3 +69,4 @@ These rules supersede earlier competition roadmaps. See [the story](../STORY.md)
 ## Reference pictures
 Not in the repository, because they are other people's work. Ask the owner to attach them: five It Takes Two frames (characters close up, frog taxi, spider riders, toy castle, garden path) and two others (bug-scale daylight, backyard sunset). Pip's concept is `docs/approved-pip.webp`.
 - 31 December: far things must look good, not blurred; walls must be solid from every side; make it faster without losing looks or gameplay.
+- 1 January: the pigeon is approved as a model, but its scene was "trash, rushed". It must be a very cinematic moment with time to take it in: Pip blasted by the gust, Onyx terrified, Ember blitzing past, each given their own time. No new Windows build until asked.

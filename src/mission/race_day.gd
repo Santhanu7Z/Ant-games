@@ -14,10 +14,16 @@ var _finish: Dictionary = {}
 
 func setup(new_world: Node3D) -> void:
 	world = new_world
+	world.race.staged.connect(_on_staged)
 
 func _process(delta: float) -> void:
 	if world.state == "race" and world.race.active:
 		world.hud.race.update(world.race, delta)
+
+## The pigeon has the picture to itself: no readings, and bars above and below.
+func _on_staged(on: bool) -> void:
+	world.hud.race.visible = not on and world.race.active
+	world.hud.dialogue.curtain(on, not on)
 
 ## The chase lens owns a copy with shorter haze and stronger contact shadows.
 ## Update its light from the yard without accumulating gain or replacing the lens.

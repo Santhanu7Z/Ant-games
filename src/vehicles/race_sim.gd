@@ -88,12 +88,10 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			body.site += 1
 		if body.site == traps.caches.size():
 			body.site = 0
-		if i == ambush.victim and ambush.taken(self):
+		if ambush.removes(i):
 			body.speed = 0.0
 			continue
-		if i == 0 and ambush.holds_pip:
-			ambush.pin(body, dt, elapsed)
-		elif i == 0:
+		if i == 0:
 			body.step(dt, steering, brake, throttle)
 		else:
 			var lead := body.distance - bodies[0].distance

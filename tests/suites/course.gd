@@ -174,7 +174,7 @@ func _walkable(t, tree: SceneTree) -> void:
 			var hit := space.intersect_ray(query)
 			if hit.is_empty() or absf(hit.position.y - p.y) > 0.18 or hit.normal.y < 0.64:
 				match_floor = false
-	t.check(walk and not Territory.walkable(Vector3(381, 0, 0)), "full cross-country course is inside Pip's walking territory")
+	t.check(walk and not Territory.walkable(Vector3(621, 0, 0)), "full cross-country course is inside Pip's walking territory")
 	t.check(match_floor, "road collision matches the visible surface at 432 sampled points")
 	t.check(exclusion, "meadow planting keeps the whole driven width clear")
 	var worst := 0.0

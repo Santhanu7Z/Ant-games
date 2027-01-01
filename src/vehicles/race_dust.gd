@@ -182,7 +182,7 @@ func burst(at: Vector3, strength: float, tint: Color = TINTS[2]) -> void:
 
 ## The pigeon's wing stroke: a sheet of dust thrown outward along the ground,
 ## with scraps of leaf and down in it.
-func gust(at: Vector3, ahead: Vector3) -> void:
+func gust(at: Vector3, ahead: Vector3, thick := 1.0) -> void:
 	for kind in range(2):
 		var p := _cloud(230 if kind == 0 else 70, 1.5 if kind == 0 else 1.7)
 		p.one_shot = true
@@ -201,7 +201,11 @@ func gust(at: Vector3, ahead: Vector3) -> void:
 		p.damping_max = 24.0
 		p.scale_amount_min = 1.2
 		p.scale_amount_max = 3.4
-		p.color = Color(0.80, 0.76, 0.68, 0.17)      # pale stone dust: the low sun warms it
+		if thick > 1.0:      # seen slowly and from close by: a wall of it
+			p.lifetime *= 1.9
+			p.speed_scale = 2.2
+			p.scale_amount_max = 5.2
+		p.color = Color(0.80, 0.76, 0.68, minf(0.6, 0.17 * thick))      # pale stone dust: the low sun warms it
 		if kind == 1:
 			p.mesh = _scrap()
 			p.gravity = Vector3(0, -16.0, 0)

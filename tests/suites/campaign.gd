@@ -55,11 +55,9 @@ func _pigeon(t) -> void:
 	sim.ambush.armed = true
 	_lead_to_finish(sim)
 	sim.step(DT, 0.0, 0.0, 1.0)
-	t.check(sim.ambush.victim == 1 and not sim.ambush.holds_pip, "the shadow comes for a leading Pip, who still drives")
-	for i in range(int(sim.ambush.GUST_AT / DT) + 2):
-		sim.step(DT, 0.0, 0.0, 1.0)
-	t.check(sim.ambush.holds_pip and sim.bodies[0].finished_at < 0.0, "then the gust throws him aside short of the line")
-	t.check(not sim.ambush.taken(sim), "Onyx is taken after that, in full view")
+	t.check(sim.ambush.victim == 1 and sim.bodies[0].finished_at < 0.0, "the shadow comes for a leading Pip, short of the line")
+	sim.ambush.settle(sim)
+	t.check(sim.bodies[2].finished_at >= 0.0 and sim.bodies[0].distance < sim.goal - 20.0, "afterwards Ember is home and Pip is not")
 	for i in range(3600):
 		if sim.bodies[0].finished_at >= 0.0:
 			break
@@ -133,6 +131,8 @@ func _first_race(t, tree) -> void:
 	for i in range(3600):
 		if world.state != "race":
 			break
+		if world.race.scene != null:
+			world.race.scene.skip()
 		world.race.step(DT, 0.0, false, true)
 	var said: Array = []
 	for i in range(30):
@@ -177,6 +177,7 @@ func _world(t, tree) -> void:
 	world.pip.position = world.trolley.position
 	t.check(world.toggle_trolley() and world.pip.cart_attached, "and hitches again beside it")
 	world.quest.design = Build.defaults()
+	world.race.finished.disconnect(world.end_race)
 	world.race.pigeon_due = true
 	world.race.set_physics_process(false)
 	world.race.start(Build.defaults())
@@ -184,9 +185,37 @@ func _world(t, tree) -> void:
 	_lead_to_finish(world.race.sim)
 	t.check(world.race.sim.laps == world.race.LAPS, "a race started directly keeps the usual laps")
 	t.check(world.race.sabotage(), "gum drops in a running race")
-	for i in range(130):
+	world.race.step(DT, 0.0, false, true)
+	var scene = world.race.scene
+	t.check(scene != null and not world.hud.race.visible and world.hud.dialogue.bars.visible, "the pigeon takes the screen from the race")
+	t.check(scene.length() > 30.0 and scene._shots.size() > 15, "and takes its time")
+	while world.race.scene != null and scene.stage.clock < scene.Stage.CRASH - 0.2:
+		scene.advance(DT)
+	t.check(world.race.drivers[0].global_position.y > 2.0, "the gust lifts Pip's cart off the road")
+	while world.race.scene != null and scene.stage.clock < scene.Stage.STRIKE + 1.0:
+		scene.advance(DT)
+	t.check(world.race.drivers[1].rider_mount().get_node_or_null("Rider") == null and scene.stage.bird.is_ancestor_of(scene.stage._onyx), "the pigeon lifts Onyx out of his cart")
+	t.check(Engine.time_scale < 1.0, "slow motion while it is shown")
+	while world.race.scene != null:
+		scene.advance(DT)
+	t.check(Engine.time_scale == 1.0 and world.race.sim.bodies[2].finished_at >= 0.0 and world.race.camera.current, "then the race is Pip's again, and lost")
+	t.check(world.race.drivers[0].rider_mount().get_node_or_null("Rider") != null, "with him back in his seat")
+	for i in range(1200):
+		if not world.race.active:
+			break
 		world.race.step(DT, 0.0, false, true)
-	t.check(world.race.sim.ambush.victim == 1 and world.race.drivers[1].rider_mount().get_node_or_null("Rider") == null, "in the race scene the pigeon lifts its rival out of his cart")
+	t.check(world.race.finish_times[0] >= 0.0 and world.race.rank == 2, "he drives the last of it alone")
+	world.state = "explore"
+	world.race.reset()
+	world.race.start(Build.defaults())
+	world.race.countdown = 0.0
+	_lead_to_finish(world.race.sim)
+	world.race.step(DT, 0.0, false, true)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_BACKSPACE
+	key.pressed = true
+	world.race._unhandled_input(key)
+	t.check(world.race.scene == null and Engine.time_scale == 1.0 and world.race.drivers[1].rider_mount().get_node_or_null("Rider") == null, "Backspace skips it, and Onyx is gone all the same")
 	world.race.reset()
 	await tree.process_frame
 	t.check(world.race.drivers.is_empty(), "the race clears away afterwards")

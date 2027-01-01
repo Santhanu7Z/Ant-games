@@ -10,6 +10,7 @@ const MOODS := {
 	&"determined": {"lid": 0.24, "slant": 0.22, "low": 0.16, "brow": -0.010, "tilt": 0.26, "cock": 0.006, "mouth": {"frown": 0.25}},
 	&"surprised": {"lid": -0.12, "slant": -0.05, "low": -0.10, "brow": 0.026, "tilt": -0.12, "cock": 0.0, "mouth": {"ooh": 1.0}},
 	&"afraid": {"lid": -0.08, "slant": -0.20, "low": 0.0, "brow": 0.018, "tilt": -0.38, "cock": 0.0, "mouth": {"frown": 0.7, "open": 0.4}},
+	&"terrified": {"lid": -0.20, "slant": -0.17, "low": -0.14, "brow": 0.034, "tilt": -0.44, "cock": 0.0, "mouth": {"frown": 1.0, "open": 0.28}},
 }
 const CLEAR := 0.018 # cm kept outside the sculpted shape
 const SHAPES := ["smile", "frown", "open", "ooh", "grit"]

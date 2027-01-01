@@ -129,6 +129,11 @@ func play(name: StringName) -> void:
 		update(0.0)
 		tree.advance(0.0)
 
+## Another clip on everything above the hips, over the one that goes on below.
+func play_above(name: StringName) -> void:
+	(tree.tree_root.get_node("act_up") as AnimationNodeTransition).xfade_time = 0.22
+	tree.set("parameters/act_up/transition_request", String(name))
+
 func update(delta: float) -> void:
 	if is_finite(_left) and action != &"idle":
 		_left -= delta

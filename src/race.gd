@@ -15,6 +15,7 @@ const Dust = preload("res://src/vehicles/race_dust.gd")
 const Litter = preload("res://src/vehicles/race_litter.gd")
 const WarmUp = preload("res://src/warm_up.gd")
 const Pigeon = preload("res://src/vehicles/race_pigeon.gd")
+const PigeonScene = preload("res://src/vehicles/pigeon_scene.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
 const Build = preload("res://src/build_design.gd")
 const Foley = preload("res://src/audio/foley.gd")
@@ -25,6 +26,8 @@ const LENGTH: float = Course.LENGTH
 const RACER_ROLES = ["pip", "onyx", "ember", "mint", "vale"]
 const COUNT := 3.0
 signal finished(rank: int, seconds: float)
+## The pigeon scene begins (true) and ends (false).
+signal staged(on: bool)
 
 var camera: Camera3D
 var drivers: Array[Node3D] = []
@@ -47,7 +50,7 @@ var pigeon_due: bool = false
 ## Also set before start().
 var laps: int = LAPS
 var absent: Array = []
-var _pigeon: Pigeon
+var scene: PigeonScene       # while the pigeon has the stage
 var _track: Track
 var _dust: Dust
 var _litter: Litter
@@ -165,13 +168,18 @@ func _physics_process(dt: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not active or event.is_echo() or not event.is_pressed():
 		return
+	if scene != null:
+		if (event is InputEventKey and event.physical_keycode == KEY_BACKSPACE) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B):
+			get_viewport().set_input_as_handled()
+			scene.skip()
+		return
 	if (event is InputEventKey and event.physical_keycode == KEY_SPACE) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_X):
 		toggle_sail()
 	if (event is InputEventKey and event.physical_keycode == KEY_F) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B):
 		sabotage(Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER))
 
 func sabotage(rear := false) -> bool:
-	if not active or countdown > 0 or not sim.traps.use(sim, 0, rear):
+	if not active or scene != null or countdown > 0 or not sim.traps.use(sim, 0, rear):
 		return false
 	_forage.show_course(sim)
 	return true
@@ -189,7 +197,7 @@ func _launch(dt: float, pressed: bool) -> bool:
 	return countdown <= 0.0 and _revving > 0.050001 and _revving <= LAUNCH_WINDOW + 0.000001
 
 func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> void:
-	if not active:
+	if not active or scene != null:
 		return
 	if countdown > 0.0:
 		if _launch(dt, throttle and not braking):
@@ -213,6 +221,8 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 	var passes := pip.slingshots
 	var rewards := pip.slingshots + pip.clean_landings
 	sim.step(dt, steering, 1.0 if braking else 0.0, 1.0 if throttle else 0.0)
+	if scene != null:
+		return
 	_read()
 	_show(dt)
 	var at := drivers[0].global_position
@@ -303,13 +313,9 @@ func _show(dt: float, snap: bool = false) -> void:
 		Audio.sfx(&"horn", drivers[0].global_position, -4.0, 1.35)
 	_warning = alert
 	_litter.move(dt, sim)
-	if is_instance_valid(_pigeon):
-		_bird()
 	_track.live(dt, sim)
 	if is_instance_valid(camera):
 		camera.chase(dt, sim.bodies[0], countdown, snap)
-		if is_instance_valid(_pigeon):
-			camera.witness(sim.elapsed - sim.ambush.at, _pigeon, drivers[0].global_position, Course.tangent(sim.bodies[0].distance))
 		camera.clear_view(drivers, dt)
 	_skid = maxf(0.0, _skid - dt)
 	if sim.bodies[0].turbos != _turbos:
@@ -360,22 +366,24 @@ func _on_shed(who: int, keys: Array, before: Dictionary) -> void:
 		cart.rider_mount().add_child(rider)
 		Seating.settle(cart, rider)
 
-func _bird() -> void:
-	var t := sim.elapsed - sim.ambush.at
-	_pigeon.fly(t, drivers)
-	if t >= Pigeon.GUST and not _pigeon.gusted:
-		_pigeon.gusted = true
-		_dust.gust(_pigeon.global_position, Course.tangent(sim.bodies[0].distance))
-		Audio.sfx(&"clash", drivers[0].global_position)
-		Audio.sfx(&"flyby", drivers[0].global_position, 6.0)
-		_say("A pigeon!")
-		message_timer = 3.0
+func _on_pigeon(_victim: int) -> void:
+	_lines.feed(0.0, 0.0, true)
+	_forage.hide()
+	message_timer = 0.0
+	scene = PigeonScene.new()
+	add_child(scene)
+	scene.done.connect(_after_pigeon)
+	scene.begin(self)
+	staged.emit(true)
 
-func _on_pigeon(victim: int) -> void:
-	_pigeon = Pigeon.new()
-	_pigeon.victim = victim
-	_pigeon.stage_lane = sim.bodies[0].lane
-	add_child(_pigeon)
+func _after_pigeon() -> void:
+	scene.queue_free()
+	scene = null
+	sim.ambush.settle(sim)
+	_read()
+	camera.make_current()
+	_show(1.0 / 60.0, true)
+	staged.emit(false)
 
 func _on_found(who: int, kind: int) -> void:
 	if who == 0:
@@ -420,6 +428,8 @@ func reset() -> void:
 	_road_delay = 0.0
 	_skid = 0.0
 	active = false
+	if scene != null:
+		scene.finish()
 	for driver in drivers:
 		driver.queue_free()
 	drivers.clear()
@@ -431,9 +441,6 @@ func reset() -> void:
 		_forage.hide()
 		_forage.queue_free()
 	_forage = null
-	if is_instance_valid(_pigeon):
-		_pigeon.queue_free()
-	_pigeon = null
 	if sim != null and sim.ambush.armed:
 		Pigeon.release()
 	_track.rest()
