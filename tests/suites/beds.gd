@@ -19,7 +19,13 @@ func run(t, tree: SceneTree) -> void:
 	var eye := Camera3D.new()
 	tree.root.add_child(eye)
 	eye.make_current()
-	t.check(_count(full) > 12000 and lean.find_children("Beds*", "", true, false).size() > 10, "the garden is far more than a small chip can hold at once")
+	print("Unstreamed blocks ", _count(full))
+	# High combines denser plantings into larger cells. Check coverage as well
+	# as the unstreamed pressure, without requiring redundant GPU buffers.
+	var pressure := _count(full) > 12000
+	if full.quality == 2:
+		pressure = _count(full) > 2 * 4096 and _seen(full, Vector3(0, 2, 8))[0] > 90000
+	t.check(pressure and lean.find_children("Beds*", "", true, false).size() > 10, "the garden is far more than a small chip can hold at once")
 	var places := [Vector3(0, 2, 8), Vector3(-93.6, 6.1, -134.7), Vector3(20, 60, 20)]
 	for i in 4:
 		places.append(Course.point(Course.LENGTH * i / 4.0) + Vector3.UP * 2.5)
@@ -42,6 +48,21 @@ func run(t, tree: SceneTree) -> void:
 	Beds.openings = []
 	await tree.process_frame
 	t.check(_seen(lean, eye.position) == before and _standing(lean, GAP[0]) > 0, "and grows back exactly")
+	# Storm, hidden burrow and rescue. Retain exterior buffers across the raised set.
+	var was_film := Beds.film
+	Beds.film = true
+	eye.position = Vector3(4, 3, -20)
+	await tree.process_frame
+	var held := _count(lean)
+	lean.hide()
+	eye.position = Vector3(4, 304, 2)
+	await tree.process_frame
+	t.check(_count(lean) == held, "hidden burrow keeps the last exterior batches")
+	lean.show()
+	eye.position = Vector3(3, 3, -24)
+	await tree.process_frame
+	t.check(_seen(full, eye.position)[0] == _seen(lean, eye.position)[0], "rescue restores every visible plant")
+	Beds.film = was_film
 	eye.free()
 	full.free()
 	lean.free()

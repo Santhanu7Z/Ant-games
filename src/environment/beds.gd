@@ -46,6 +46,7 @@ var _live: Dictionary = {}
 var _spare: Array = []                    # dropped in this look: [node, _ranged]
 var _seen := Vector3.INF
 var _waiting := false
+var _in_film := false
 var _widest := 0.0
 var _openings: Array = []
 var _turn_of := 0
@@ -113,6 +114,13 @@ func live() -> int:
 	return _live.size()
 
 func _process(_delta: float) -> void:
+	# The burrow camera is hundreds of centimetres above the hidden lawn.
+	# Keep the last exterior batches through the cut instead of tearing them down.
+	if film and not parent.is_visible_in_tree():
+		return
+	if film != _in_film:
+		_seen = Vector3.INF
+		_in_film = film
 	var eye := parent.get_viewport().get_camera_3d()
 	if eye == null:
 		return
@@ -124,7 +132,12 @@ func _process(_delta: float) -> void:
 				_fill(_live[i], i)
 	var at := parent.global_transform.affine_inverse() * eye.global_position
 	var gone := at.distance_squared_to(_seen)
-	if not _waiting and (gone < MOVED * MOVED or (gone < LATE * LATE and Engine.get_process_frames() % TURNS != _turn_of)):
+	# Film shots can cut anywhere on any frame. Check each centimetre without
+	# reserving the seven-centimetre stagger used by racing cameras.
+	if film:
+		if gone < 1.0:
+			return
+	elif not _waiting and (gone < MOVED * MOVED or (gone < LATE * LATE and Engine.get_process_frames() % TURNS != _turn_of)):
 		return
 	_seen = at
 	var eyes: Array[Vector3] = [at]
@@ -138,7 +151,7 @@ func _process(_delta: float) -> void:
 ## Makes and drops blocks for these points of view. Which of two that draw the same plants is
 ## shown goes by the first, the camera.
 func look(eyes: Array[Vector3]) -> void:
-	var hold := slack + LATE + (0.0 if film else LEAD + keep)
+	var hold := slack + (1.0 if film else LATE + LEAD + keep)
 	for i: int in _live.keys():
 		var wanted := false
 		for eye in eyes:
@@ -155,7 +168,7 @@ func look(eyes: Array[Vector3]) -> void:
 		var span := _widest + slack + LEAD + LATE
 		for key: Vector2i in _around(eye, span):
 			for i in _buckets[key]:
-				if _live.has(i) or not _wants(i, eye, LEAD):
+				if _live.has(i) or not _wants(i, eye, 0.0 if film else LEAD):
 					continue
 				if _wants(i, eye, 0.0):
 					_make(i)
@@ -185,7 +198,8 @@ func _around(eye: Vector3, span: float) -> Array:
 
 func _wants(i: int, eye: Vector3, early: float) -> bool:
 	var d := _middle[i].distance_to(eye)
-	return d < _to[i] + slack + LATE + early and d > _from[i] - slack - LATE - early
+	var margin := slack + (1.0 if film else LATE + early)
+	return d < _to[i] + margin and d > _from[i] - margin
 
 func _turn(i: int, eye: Vector3) -> bool:
 	var d := _middle[i].distance_to(eye)

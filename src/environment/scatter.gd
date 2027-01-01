@@ -47,6 +47,16 @@ func flush(parent: Node3D) -> int:
 		var list: Array = _cells[key][0]
 		var tints: Array = _cells[key][1]
 		var centre := Vector3((key[1] + 0.5) * chunk, (key[3] + 0.5) * chunk if storeys else 0.0, (key[2] + 0.5) * chunk)
+		# Anchor streamed cells at the plants rather than an empty grid centre.
+		# The dummy renderer uses this origin as its AABB centre, and sparse
+		# groups near a gate can sit a full half-cell away from it.
+		if reach > 0.0 and begin <= 0.0 and chunk > 24.0:
+			var lo := Vector3.INF
+			var hi := -Vector3.INF
+			for pose: Transform3D in list:
+				lo = lo.min(pose.origin)
+				hi = hi.max(pose.origin)
+			centre = (lo + hi) * 0.5
 		if key[0].has_meta(&"yard_contact") and "kit" in parent:
 			parent.kit.contacts.register(parent, key[0], list)
 		total += list.size()

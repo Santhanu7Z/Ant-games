@@ -35,7 +35,7 @@ Unique MultiMesh resources held, excluding queued deletions and counting shadows
 |---|---:|---:|---:|
 | Home | 2732 | 2996 | 0 |
 | Oak Commons | 2344 | 2241 | 5 |
-| High Hem | 1592 | 1559 | 72 |
+| High Hem | 1592 | 1595 | 72 |
 | Deckworks | 1559 | 1533 | 66 |
 | Highwater | 1591 | 1552 | 77 |
 | Gravel Run | 1564 | 1532 | 65 |
