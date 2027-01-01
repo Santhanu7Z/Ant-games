@@ -22,13 +22,14 @@ func on_defeated() -> void:
 	if world.state != "explore" or down or world.story.talking():
 		return
 	down = true
+	var lost: String = world.guide.fail()
 	world.pip.can_move = false
 	var dropped := _drop_load()
 	await get_tree().create_timer(1.4, false).timeout
 	down = false
 	if world.state == "explore" and not world.story.talking():
 		world.pip.can_move = true
-		_send_home("I'm all right. I need to sit down.", dropped)
+		_send_home(lost if lost != "" else "I'm all right. I need to sit down.", dropped)
 
 func on_caught(species: StringName) -> void:
 	# When creatures wound Pip instead, `defeated` is what sends him home.

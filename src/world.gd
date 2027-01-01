@@ -474,7 +474,11 @@ func _interact() -> void:
 		"market":
 			encounters.visit_market(entry.id)
 			story.begin("market_" + entry.id, "host_" + entry.id)
-		"job": guide.advance_job(entry.id)
+		"job": guide.talk_job(entry.id)
+		"retry":
+			campaign.flags.erase("retry_story")
+			hud.say("Juniper", "Ready for another try? We can carry on from here.")
+			_save()
 		"pickup":
 			if not quest.started:
 				hud.say("Pip", "I can't carry that by myself. I'll ask Juniper.")
@@ -486,6 +490,8 @@ func _interact() -> void:
 			else:
 				collect(entry.node)
 		"person":
+			if entry.id == "thistle" and guide.busy():
+				return
 			if entry.id == "thistle" and story.flag("carts_won"):
 				board.open()
 			else:
@@ -500,6 +506,8 @@ func _interact() -> void:
 			else:
 				start_build()
 		"race":
+			if guide.busy():
+				return
 			if story.flag("carts_won"):
 				board.open()
 			else:
@@ -546,6 +554,8 @@ func enter_conversation(other: Node3D) -> void:
 		face_pip(other.global_position)
 
 func leave_conversation(scene: String) -> void:
+	if scene == "dock":
+		campaign.flags.met_dock = true
 	campaign.award("knot" if scene == "match" else scene.get_slice("_", 0), 3)
 	encounters.refresh()
 	_save()
@@ -601,6 +611,8 @@ func _put_pip(at: Vector3) -> void:
 # --- The bench and the race ----------------------------------------------------
 
 func start_build() -> bool:
+	if guide.busy():
+		return false
 	if not quest.hitched and not quest.cargo.is_empty() and _flat(trolley.position, BENCH) > TROLLEY_REACH:
 		hud.say("Pip", "The loads are still on my trolley. I should bring it to the bench.")
 		return false

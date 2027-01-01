@@ -1,5 +1,21 @@
 # mission-designer
 
+## Mission chain · astra/mission-jobs · based on 9aa9363
+
+| Mission | Opens | Task | Reward |
+|---|---|---|---|
+| First Wheels | Meet Juniper | Haul parts to the bench and assemble a race cart | Cart and grid access |
+| Hold Three Plots | Assemble the first cart | Recover the settlement after the ambush and take the pond bank | Pond bank and boat races |
+| Due Yesterday | Moss invites Pip at his first competitive win | Collect the overdue clothing and leaf crafts at Oak Commons, get guard Ezra’s receipt at Suncomb, return to Moss | 25 marks, Moss +5 and scout braid |
+| Seal the Deal | Return the receipt to Moss | Bring Ezra’s wax to Juniper and return the waterproof cuff | 35 marks and Juniper +5 |
+| Water Marks | Meet Dock and secure three plots | Inspect the pond path and report back | 15 marks and Dock +5 |
+
+Map selection only routes Pip. Talk to the giver and accept to start. The ongoing territory goal waits between races while a job is accepted. Both maps show that job alone until failure or payment. M follows the delivery, E opens only after the return to Moss. Death clears a job without payment, or sends a story retry to Juniper without erasing owned parts or plots. The standard cargo loss on defeat still applies.
+
+The campaign stores marks and job flags. Deliveries are quest state, separate from salvage slots and build inventory. Marks are displayed on the chart and have no spending mechanic yet. Old winners get the Oak invitation on load. The original patrol is retired, earned lashings remain usable. Ezra is a procedural guard at the Wax Window.
+
+Godot 4.3 headless at 60 Hz passed 282 checks across mission, campaign, Games, yard map and save slots, including 60 randomized story playthroughs. No script errors. Dummy rendering logged null mesh diagnostics. Scale passed across 307 registered models. The new guard and map layout still need a rendered art review.
+
 ## Save browser
 
 Pause → Save / Load opens the manual files. Title → Load Game opens the automatic recovery page when present. Manual and quick files are independent of New Game and automatic checkpoints. Use F5 on foot or the Quick save button. Manual saves and quicksaves require Pip to be grounded and free to move. They restore his position, facing, health, stamina and hitched trolley alongside the campaign. This is a campaign snapshot, so transient actors and physics are rebuilt.

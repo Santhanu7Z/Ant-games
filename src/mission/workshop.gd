@@ -128,6 +128,8 @@ func commit() -> bool:
 		panel.say(problems[0] if not problems.is_empty() else "We haven't got all of that any more.")
 		Audio.sfx(&"ui_back")
 		return false
+	if not world.quest.built and world.campaign.races == 0:
+		world.campaign.note("First Wheels complete. Juniper handed me the keys. Next up, hold three plots.")
 	world.quest.built = true
 	Audio.sfx(&"craft", BENCH)
 	var said: Array = world.campaign.flags.get("remarks", [])

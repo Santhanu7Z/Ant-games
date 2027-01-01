@@ -46,47 +46,15 @@ func run(t, tree) -> void:
 	menus.on_key(KEY_ESCAPE)
 	t.check(world.hud.pause.visible and tree.paused, "map remembers pause menu")
 	menus.set_paused(false)
-	t.check(guide.missions().size() == 3 and guide.missions()[0].title.begins_with("01"), "gathering opens two optional jobs")
-	for i in [1, 2]:
-		menus.on_key(KEY_M)
-		for n in i:
-			menus.on_key(KEY_DOWN)
-		menus.on_key(KEY_ENTER)
-		var row: Dictionary = guide.missions()[i]
-		var before: Dictionary = world.quest.inventory.duplicate()
-		var bond: int = world.Games.points(world.campaign, row.id)
-		t.check(guide.tracked() == row.id and not row.has("reward"), "track %s without previewing a prize" % row.id)
-		for n in guide.JOBS[row.id].stops.size() + 2:
-			guide.point()
-			world.pip.position = guide.goal_at
-			t.check(guide.nearest().type == "job" and world.quest.inventory == before, "visit each stop for " + row.id)
-			world._interact()
-			if n == 0:
-				var next: Vector3 = guide.missions()[i].at
-				guide.track("story")
-				guide.track(row.id)
-				t.check(guide.missions()[i].at == next and next != row.at, "switching missions keeps the next stop")
-		t.check(guide.completed(row.id) and guide.tracked() == "story", "turn in once and resume story")
-		guide.advance_job(row.id)
-		t.check(world.Games.points(world.campaign, row.id) == bond + 5, "one relationship gain with " + row.id)
-		if row.id == "moss":
-			t.check(world.quest.has("scout_braid") and "scout_braid" not in world.quest.spares(), "Moss leaves a protected workshop part")
-		else:
-			t.check(world.quest.inventory == before, "Dock's favour grants no item")
-		t.check(guide.nearest().type != "job", "regular dialogue restored")
-	var path := "user://map_test_%d.json" % Time.get_ticks_usec()
-	var loaded := Campaign.new()
-	t.check(world.campaign.save_campaign(path) and loaded.load_campaign(path), "save and reload side jobs")
-	var bag: Dictionary = Quest.modernise(loaded.mission).inventory
-	t.check(loaded.flags.get("errand_moss") == 4 and bag.has("scout_braid") and not bag.has("dock_wrap"), "only the earned part persists")
-	t.check(loaded.bonds.get("dock") == 5 and loaded.bonds.get("moss") == 5, "both friendships persist")
-	DirAccess.remove_absolute(path)
+	t.check(guide.missions().size() == 1 and guide.missions()[0].title.begins_with("01"), "gathering opens no side jobs")
+	t.check(not guide.available("moss") and not guide.available("ezra"), "hidden offers before the win")
+	world.quest.inventory.scout_braid = 1
 	# Earlier saves could earn a Dock wrap. Keep it usable.
 	world.quest.inventory.dock_wrap = 1
 	world.quest.lose_spares()
 	t.check(world.quest.has("scout_braid") and world.quest.has("dock_wrap"), "losing loose parts keeps earned lashings")
 	world.quest.inventory.merge({"twig_frame": 1, "button": 4, "band_drive": 1})
-	t.check(guide.missions()[0].title.begins_with("02") and guide.missions()[0].at == Places.BENCH, "ready to assemble at Juniper's bench")
+	t.check(guide.missions()[0].title.begins_with("01") and guide.missions()[0].at == Places.BENCH, "ready to assemble at Juniper's bench")
 	var build: Dictionary = world.quest.suggestion()
 	build.lashing = "scout_braid"
 	var silk := Assembly.stats(build)
@@ -94,7 +62,7 @@ func run(t, tree) -> void:
 	var wrap := Assembly.stats(build)
 	t.check(silk.spring > wrap.spring and wrap.durability > silk.durability, "earned ties trade suspension for durability")
 	world.quest.built = true
-	t.check(guide.missions()[0].at == Places.GRID, "assembly leads to race")
+	t.check(guide.missions()[0].title.begins_with("02") and guide.missions()[0].at == Places.GRID, "assembly leads to race")
 	var stock_before: Dictionary = world.quest.inventory.duplicate(true)
 	t.check(Districts.TOWNS.size() == 6, "five ant settlements and the apiary")
 	for id in Districts.TOWNS:
@@ -110,5 +78,91 @@ func run(t, tree) -> void:
 			talk.advance()
 		t.check(not talk.active and world.quest.inventory == stock_before, "visit leaves inventory alone " + id)
 	t.check(not TerritoryBounds.walkable(Vector3(0, 0, -381)) and not TerritoryBounds.walkable(Vector3(621, 0, 0)), "patio and far fence remain closed")
+	world.campaign.flags.first_race = true
+	world.campaign.races = 1
+	world.campaign.land = 1
+	var celebration := []
+	world.story.dialogue.line.connect(func(step, words, _opts):
+		if step.get("who") == "moss" and "Oak" in words:
+			celebration.append(words))
+	world.end_race(1, 162.0)
+	world.story.skip()
+	world.menus.on_key(KEY_E)
+	t.check(celebration.size() == 1 and world.campaign.wins == 1, "first win invites Pip to the Oak")
+	world.quest.inventory.erase("scout_braid")
+	var flags: Dictionary = world.campaign.flags
+	var moss: Vector3 = world.encounters.people.moss.position
+	t.check(moss.distance_to(Districts.square("leafcutter")) < 6 and guide.available("moss"), "Moss waits at Oak Commons")
+	guide.track("moss")
+	t.check(guide.current() == "" and guide.missions().size() == 2, "routing to Moss does not accept the job")
+	world.pip.position = moss + Vector3.BACK
+	world._interact()
+	world.story.skip()
+	world.story.dialogue.choose(1)
+	t.check(guide.current() == "", "declining keeps the offer open")
+	world._interact()
+	world.story.skip()
+	world.story.dialogue.choose(0)
+	guide.track("story")
+	t.check(guide.current() == "moss" and guide.tracked() == "moss" and guide.missions().size() == 1, "delivery locks other missions")
+	t.check(guide.missions()[0].mark == "M" and guide.missions()[0].at == Districts.counter("bee"), "M follows the delivery until Ezra unlocks")
+	t.check(not world.start_race() and not world.start_build(), "no competing race or workshop while delivering")
+	world.mishaps.on_defeated()
+	t.check(guide.current() == "" and world.campaign.marks == 0 and "Mission lost" in world.campaign.journal.back().text, "death clears job and pays nothing")
+	await tree.create_timer(1.5).timeout
+	world.pip.position = moss + Vector3.BACK
+	world._interact()
+	world.story.skip()
+	world.story.dialogue.choose(0)
+	world.pip.position = Districts.counter("bee") + Vector3.BACK * 1.7
+	world._interact()
+	world.story.skip()
+	t.check(flags.get("met_ezra", false) and not guide.available("ezra") and guide.missions()[0].at == moss, "Ezra signs but waits for Moss's turn-in")
+	var path := "user://map_test_%d.json" % Time.get_ticks_usec()
+	var loaded := Campaign.new()
+	t.check(world.campaign.save_campaign(path) and loaded.load_campaign(path) and loaded.flags.get("job_step") == 2, "save preserves signed receipt")
+	world.pip.position = moss + Vector3.BACK
+	world._interact()
+	world.story.skip()
+	guide.advance_job("moss")
+	t.check(guide.completed("moss") and world.campaign.marks == 25 and world.campaign.bonds.get("moss") == 5 and world.quest.has("scout_braid"), "receipt pays once and earns Moss's trust")
+	t.check(guide.available("ezra") and not guide.available("moss") and guide.missions()[1].mark == "E", "only Ezra opens next")
+	world.pip.position = Districts.counter("bee") + Vector3.BACK * 1.7
+	world._interact()
+	world.story.skip()
+	world.story.dialogue.choose(0)
+	world.pip.position = world.encounters.people.juniper.position + Vector3.BACK
+	world._interact()
+	world.story.skip()
+	world.pip.position = Districts.counter("bee") + Vector3.BACK * 1.7
+	world._interact()
+	world.story.skip()
+	t.check(guide.completed("ezra") and world.campaign.marks == 60 and guide.missions().size() == 1, "sealed cuff delivered and E retired")
+	t.check(world.campaign.save_campaign(path) and loaded.load_campaign(path) and loaded.marks == 60 and loaded.flags.get("paid_ezra", false), "pay and completion persist")
+	DirAccess.remove_absolute(path)
+	t.check(guide.fail().begins_with("Mission lost") and guide.missions()[0].mark == "J", "story loss points to Juniper to retry")
+	world.pip.position = world.encounters.people.juniper.position + Vector3.BACK
+	world._interact()
+	t.check(not flags.has("retry_story") and guide.missions()[0].mark == "R", "Juniper resumes the plot objective")
+	flags.carts_won = true
+	world.campaign.land = 3
+	t.check(guide.missions().is_empty(), "no completed or unmet contacts marked")
+	menus.on_key(KEY_M)
+	menus.atlas.handle_key(KEY_DOWN)
+	menus.atlas.handle_key(KEY_ENTER)
+	menus.on_key(KEY_ESCAPE)
+	world.pip.position = world.encounters.people.dock.position + Vector3.BACK
+	world._interact()
+	world.story.skip()
+	t.check(guide.available("dock"), "meeting Dock unlocks Water Marks after three plots")
+	world._interact()
+	world.story.skip()
+	world.story.dialogue.choose(0)
+	world.pip.position = guide.missions()[0].at
+	world._interact()
+	world.pip.position = world.encounters.people.dock.position + Vector3.BACK
+	world._interact()
+	world.story.skip()
+	t.check(guide.completed("dock") and world.campaign.marks == 75 and guide.missions().is_empty(), "Dock pays once and leaves the map")
 	world.queue_free()
 	await tree.process_frame

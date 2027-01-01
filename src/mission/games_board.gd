@@ -31,6 +31,8 @@ func setup(owner_world) -> void:
 	hide()
 
 func open(message := "") -> void:
+	if world.guide.busy():
+		return
 	if world.state != "explore" or not world.quest.started or world.campaign.land <= 0:
 		return
 	world.state = "games"

@@ -115,7 +115,9 @@ const SCENES := {
 		{"who": "ember", "say": "Or I take their last plot, and their tree with it."},
 		{"who": "juniper", "shot": "close", "say": "Come on, Pip. Let's go back to my bench. We're going to rebuild the cart tonight.", "to": "end"},
 		# Every race after the first.
-		{"id": "later", "if": ["act_one_told", "land=3", "place=1"], "who": "thistle", "say": "Pip wins the pond bank. Back to the boats!", "to": "end"},
+		{"id": "later", "if": ["invite_now"], "who": "juniper", "say": "You won, Pip! Listen to them cheering!", "mood": "happy", "sfx": "crowd"},
+		{"if": ["invite_now"], "who": "moss", "say": "First win! Now you've got a cart, I've got jobs for you. Come see me by the Oak when you're free.", "act": "cheer", "set": {"invite_now": false, "met_moss": true}, "to": "end"},
+		{"if": ["act_one_told", "land=3", "place=1"], "who": "thistle", "say": "Pip wins the pond bank. Back to the boats!", "to": "end"},
 		{"if": ["land=2", "place=1", "act_one_told"], "who": "thistle", "say": "The settlement belongs to the leafcutters again!", "to": "end"},
 		{"if": ["land=2", "place=1"], "who": "juniper", "say": "Our settlement is ours again! One more win for the pond bank and the seven workers.", "to": "end"},
 		{"if": ["land=1"], "who": "thistle", "say": "The settlement falls. Only the Great Oak remains.", "to": "end"},

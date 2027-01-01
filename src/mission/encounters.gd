@@ -1,6 +1,7 @@
 extends Node3D
 ## The people and creatures Pip meets, and what they do when nobody is talking.
 const Districts = preload("res://src/environment/district_plan.gd")
+const OAK_POST := Vector3(-210, 0, -200)
 var _market := ""
 var _locals: Array[Node3D] = []
 var _market_time := 0.0
@@ -105,7 +106,10 @@ func sit(ids: Array) -> void:
 func _home(id: String) -> void:
 	for entry in Places.PEOPLE:
 		if entry.id == id:
-			people[id].position = entry.at + Vector3.UP * ground.call(entry.at)
+			var at: Vector3 = entry.at
+			if id == "moss" and holds.call(["oak_invite"]):
+				at = OAK_POST
+			people[id].position = at + Vector3.UP * ground.call(at)
 
 ## The rivals come to the grid, and Juniper with them, for as long as a scene needs.
 func gather(value: bool, with_juniper: bool = false) -> void:
@@ -224,12 +228,21 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 func visit_market(id: String) -> void:
 	if id == _market:
 		return
+	people.erase("ezra")
 	people.erase("host_" + _market)
 	for local in _locals:
 		local.queue_free()
 	_locals.clear()
 	_market = id
-	if id == "" or id == "bee":
+	if id == "bee":
+		var guard := preload("res://src/mission/ezra.gd").new()
+		add_child(guard)
+		guard.position = Districts.counter(id) + Vector3(0, 0, 0.7)
+		guard.rotation.y = PI
+		people.ezra = guard
+		_locals.append(guard)
+		return
+	if id == "":
 		return
 	var role: String = Districts.TOWNS[id].role
 	var stall := Districts.counter(id)

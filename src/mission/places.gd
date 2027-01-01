@@ -99,6 +99,7 @@ const SPEAKERS := {
 	"host_carpenter": {"name": "Shim", "colony": "carpenter"},
 	"host_fire": {"name": "Flint", "colony": "fire"},
 	"host_trapjaw": {"name": "Latch", "colony": "trapjaw"},
+	"ezra": {"name": "Ezra", "colony": ""},
 	"host_bee": {"name": "Wax Window", "colony": ""},
 	"pip": {"name": "Pip", "colony": "leafcutter"},
 	"juniper": {"name": "Juniper", "colony": "leafcutter"},
