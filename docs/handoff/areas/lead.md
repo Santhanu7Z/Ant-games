@@ -3,7 +3,7 @@
 ## 1 January · Claude · Astra's outer gardens, save browser, sounds and pack racing merged; the pigeon scene made anew
 **DONE**
 - Merged `astra/race-pack-feel`, `astra/outer-gardens` (holds `astra/yard-missions`) and `astra/gta-cutscenes`. The sandy strips behind the edging follow the yard's new size; the pause menu has both the map and the saves. Two stale tests mended.
-- **The pigeon**: was 3.7 seconds inside a running race. Now 23 shots, 47 seconds, the race standing still: the shadow, Pip looks up, the stoop out of the sun, the gust (slow), Pip in the air, the crash, the landing, Onyx, its eye, the strike, Pip sees, Ember decides, blitzes under the wing and wins, the empty cart. Then Pip drives the last half metre alone and comes second. Nine new sounds (`tools/audio/pigeon.py`).
+- **The pigeon**: was 3.7 seconds inside a running race. Now 23 shots, 47 seconds, the race standing still: the shadow, Pip looks up, the stoop out of the sun, the gust (slow), Pip in the air, the crash, the landing, Onyx, its eye, the strike, Pip sees, Ember decides, blitzes under the wing and wins, the empty cart. Then Pip drives the last half metre alone and comes second. All 25 suites and the scale check pass. New wing, claw, bill and cooing sounds (`tools/audio/pigeon.py`).
 - To change it: time and place of everything in `pigeon_stage.gd`, cameras in `pigeon_scene.gd`; `tests/dev/pigeon_shots.gd` takes stills or a moving preview.
 
 **NOT DONE** — No judge score. Not timed on the owner's laptop. No Windows build, by the owner's wish. The cost of the larger yard has not been measured.
