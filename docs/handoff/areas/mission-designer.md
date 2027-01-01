@@ -1,5 +1,17 @@
 # mission-designer
 
+## Beyond the Fence · astra/paddy-canals · based on 3886223
+
+**Done.** Act I closes with Thistle’s neutral-water announcement. At 3–5 holdings the L marker at Oak Commons opens the root passage once the celebration ends and Pip has no active job. The Games board also opens the trip. The separate illustrated scene loads over the suspended yard. No backyard geometry changes. Choose a shell, leaf or cap, test it to 1,120 cm, then cut Vesper free for +4 friendship. Her save flag prevents repeat awards. Competitive wins claim Reed bank, Mill bank and River bank. Friends use the furthest unlocked route with no land or rescue reward.
+
+**Play.** Left/right or A/D selects a hull. Enter or controller A confirms. Steer with A/D or stick, paddle with W or controller A, brake with S or B. Escape or Start pauses. Resume with Enter/A or leave with Escape/B. Follow gold through the islands. Time the wooden gates or slip outside the posts. Catch the right paddle on gold, then link the terrace jumps.
+
+**Implementation.** `src/canals/current.gd` advances in centimetres along the route and across the flow. Branches and the wheel use lateral checkpoints, recovery time and surges on a common distance axis. Rival position uses a pace curve, with timed rope cuts. The tunnel is a travel interaction and boat building is a hull choice. The river, hazards and route chart are drawn in `landing.gd`. The yard is retained for return. The old Contest boat simulation is bypassed in live play.
+
+**Next.** Human playtest the gate and wheel timing with a controller. Treat the illustrated map as a playable first pass. A walkable tunnel, modular boat workshop and fully modelled 3D paddies remain outside this version.
+
+**Checks.** Godot 4.3 headless canals, games, yard map and mission suites passed 238 checks, including 60 randomized playthroughs. Expanded canals suite passed 23/23 separately (8 added checks). No script errors. Headless yard teardown emits dummy renderer null-mesh diagnostics. Scale passed for all 307 models. Inspected Compatibility captures at the dock, rescue, gates, wheel and drops. Guided Hard timings for the full run were 5:28 leaf, 5:42 cap and 5:58 coconut.
+
 ## Mission chain · astra/mission-jobs · based on 9aa9363
 
 | Mission | Opens | Task | Reward |

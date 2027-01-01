@@ -37,11 +37,29 @@ When the first event of the Ant Games is announced as a high-speed race on a 3,5
 * The Pigeon Incident: In his debut race, Pip shocks the backyard by surging into first place. Just short of the finish line, a shadow blots out the sun—a pigeon swoops down onto the track. The gust of its wings blasts Pip's cart off the course. In the chaos, the pigeon snatches and eats Onyx, a rival racer, before flying off. While the track is in pandemonium, Ember crosses the line unopposed, claiming the win.
 * Back Against the Wall: The loss is catastrophic. Ember takes the ground settlement. The Leaf Cutters drop from 2 territories to 1. The Great Oak is their last stand. The colony's sneers turn into desperate silence—Pip is their only hope left. Shaking off the trauma of the pigeon attack, Pip and Juniper rebuild the cart better than before. Pip returns to the track and outdrives Ember to reclaim the settlement. A further win brings the Leaf Cutters to 3 territories and opens the waterways.
 
-## Act II — Backyard Waterways Boat Races (3 → 6)
+## Act II — The Paddy Canals (3 → 6)
 
-At the Pond Landing dock, Juniper trades wheels for a leaf hull. The racers launch there for a full circuit of about 3,400 cm, roughly two minutes on the water. The house downspout feeds the patio drainage channel. From there a mossy runoff stream carries the boats into the main pond basin, where lily-pad shortcuts skirt the whirlpools. The finish lies at the overflow sluice.
+From the high branches of the Great Oak, the rice fields look like squares of green cloth. Beyond the rear fence a stream feeds the main channel where every colony draws water. The fields step downhill to the river. Even on a cloudless morning the water runs, piling up behind wooden sluices and surging through each time the gates rise.
 
-Between races, Pip and Juniper find a Monarch butterfly caught in a web among the reeds. Pip cuts her free. Her name is Vesper. By the time the Leaf Cutters hold 6 territories, the colony is cheering Pip's name. Ember watches the high ground slip away.
+At the comeback celebration Elder Thistle announces the terms. The water remains common to all five colonies. The prize is the right to settle three rich plots on the far bank, ground no colony has ever held. When someone suggests the Fire Ants might sit out the trials, Ember steps forward. Water destroyed her home. She would rather take the most dangerous line on the course than let anyone see her flinch.
+
+### Beyond the Fence
+
+Juniper leads Pip a few minutes through a root tunnel under the fence to Lotus Landing, on a separate map. Leafcutter gatherers cross the first footbridge for fresh leaves. As children the two of them used to drop leaves upstream and run across the bridge to see which came out first. Juniper still knows which ones float.
+
+On the lotus dock they build a boat. A curved coconut-shell fragment makes a tough, slow-turning tub. A folded leaf is quick but delicate. A discarded bottle cap makes a steady raft. Frogs teach Pip to trade the swift middle for the slower banks. During the test run in the Reed Maze, a splash turns out to be a Monarch beating one free wing against the water. Juniper steadies the reed and Pip slips the fork of his staff under the web to cut her free. Vesper circles them twice. She will remember.
+
+### Three trials, three claims
+
+Each race starts at Lotus Landing and travels one way. The full course takes about six minutes. Watch for rings before a fish, strider or heron strikes.
+
+| Plot | Finish | Decision |
+|---|---|---|
+| 4 · Reed bank | Exit of the Reed Maze, 2,120 cm | Choose between channels around reed islands. Watch for silk and dead-slow bends. |
+| 5 · Mill bank | Beyond the Water Wheel, 4,440 cm | Learn the sluice rhythm, ride the surge and watch for a rival cutting the latch rope. Take a paddle over the spillway or follow the longer bend. |
+| 6 · River bank | River below the Long Drop, 6,480 cm | Link the terrace jumps, dodge the hunting heron and sprint to the river. |
+
+At the first finish Ember refuses a steadying hand. At the mill she cuts her own towline. By the river the Oak is barely a speck, yet the Leaf Cutters have come all this way to chant Pip’s name. Ember snaps her paddle. Each loss has made her more reckless, and the humiliation she carries away from the river feeds her decision to break the truce in Act IV.
 
 ## Act III — Aerial Creature-Riding Races (6 → 8)
 

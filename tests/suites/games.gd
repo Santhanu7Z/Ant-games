@@ -82,6 +82,30 @@ func _integration(t, tree) -> void:
 	t.check(driver.style.pace < base, "Easy slows active rival")
 	world.end_race(1, 38)
 	t.check(world.state == "games" and c.land == 2 and c.races == 0 and c.bonds.moss == 1, "friendly cannot consume the opening result")
+	c.land = 3
+	c.peak = 3
+	c.flags.act_one_told = true
+	c.flags.carts_won = true
+	board.close()
+	world.pip.position = world.guide.TUNNEL
+	t.check(world.guide.nearest().type == "tunnel","root entrance at Oak")
+	board.open()
+	board.start(false)
+	board.key(KEY_ENTER)
+	var map = board.canals
+	map.run.distance = map.run.WEB - 0.001
+	board._physics_process(0.1)
+	t.check(map.page == "web" and not c.flags.has("vesper"),"test run waits for rescue")
+	board.key(KEY_ENTER)
+	t.check(c.flags.vesper and c.bonds.vesper == 4 and c.land == 3,"rescue precedes plot four")
+	board.key(KEY_ENTER)
+	map.run.distance = map.run.end - 0.001
+	board._physics_process(0.1)
+	t.check(board.canals == null and c.land == 4 and world.state == "games","first far bank victory")
+	board.start(false)
+	board.key(KEY_ESCAPE)
+	t.check(world.state == "explore" and world.pip.can_move,"return through roots")
+	board.open()
 	c.land = 6
 	c.peak = 6
 	board.start(false)

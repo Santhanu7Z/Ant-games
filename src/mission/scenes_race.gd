@@ -133,7 +133,7 @@ const SCENES := {
 		{"if": ["onyx_dead"], "who": "burl", "say": "The carpenters have got eight of your workers too. Onyx wanted to send them home, so I'll do it today.", "rel": [["leafcutter", "carpenter", 10]], "note": "Sergeant Burl is sending home the eight workers that the carpenters captured in the war.", "to": "mint"},
 		{"who": "onyx", "say": "The carpenters have got eight of your workers too. I should have sent them home after the truce. I'll do it today.", "rel": [["leafcutter", "carpenter", 10]], "note": "Onyx is sending home the eight workers that the carpenters captured in the war."},
 		{"id": "mint", "who": "mint", "say": "That was amazing! You went right past her! I'm so glad it was you who beat her!", "mood": "happy", "act": "cheer"},
-		{"who": "thistle", "say": "That was the last cart race. The next races will be in boats, on the pond. I'll send word to all five Queens."},
+		{"who": "thistle", "say": "Beyond the fence we all draw water. Nobody owns the canals. Win the boat trials and earn the right to settle the far bank."},
 		{"who": "ember", "say": "On the water.", "mood": "sad"},
 		{"who": "thistle", "say": "Yes. I know what water did to your people, Ember. But all five Queens have agreed to it.", "to": "end"},
 	],

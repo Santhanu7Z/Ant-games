@@ -46,6 +46,8 @@ func place() -> String:
 	if world.state == "games" or world.menus.atlas.visible:
 		return "menu"
 	if world.state == "event" and not world.hud.pause.visible and not world.hud.journal.visible:
+		if world.board.canals != null and world.board.canals.page != "race":
+			return "menu"
 		return "race"
 	if world.state == "intro" or world.hud.pause.visible or world.hud.journal.visible or world.hud.result.visible:
 		return "menu"

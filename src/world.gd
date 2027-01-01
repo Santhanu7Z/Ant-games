@@ -475,6 +475,10 @@ func _interact() -> void:
 			encounters.visit_market(entry.id)
 			story.begin("market_" + entry.id, "host_" + entry.id)
 		"job": guide.talk_job(entry.id)
+		"tunnel":
+			board.open()
+			if state == "games":
+				board.start(false)
 		"retry":
 			campaign.flags.erase("retry_story")
 			hud.say("Juniper", "Ready for another try? We can carry on from here.")

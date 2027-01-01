@@ -23,7 +23,14 @@ func breathe() -> void:
 		return
 	world.scent.breathe(world.pip.position, goal_at)
 
+const TUNNEL := Vector3(-214, 0, -208)
+
+func canal_open() -> bool:
+	return world.story.flag("act_one_told") and world.campaign.land in [3,4,5] and current() == "" and not world.story.flag("retry_story")
+
 func nearest() -> Dictionary:
+	if canal_open() and world._flat(world.pip.position, TUNNEL) < REACH:
+		return {"type":"tunnel", "prompt":"Follow Juniper to Lotus Landing"}
 	if world.story.flag("retry_story") and world._flat(world.pip.position, world.encounters.people.juniper.position) < REACH:
 		return {"type": "retry", "prompt": "Retry mission with Juniper"}
 	for id in JOBS:
@@ -79,6 +86,8 @@ func _target(task: String, at: Vector3, mark: String) -> Dictionary:
 	return {"id": "story", "task": task, "at": at, "mark": mark, "done": false}
 
 func _objective() -> Dictionary:
+	if canal_open():
+		return _target("Take the Oak root tunnel", TUNNEL, "L")
 	if world.story.flag("retry_story"):
 		return _target("Retry with Juniper", world.encounters.people.juniper.position, "J")
 	if not world.quest.started:
@@ -152,6 +161,8 @@ func tracked() -> String:
 	if id is String and available(id):
 		return id
 	if world.story.flag("carts_won"):
+		if canal_open():
+			return "story"
 		for offer in JOBS:
 			if available(offer):
 				return offer
@@ -185,6 +196,11 @@ func missions() -> Array:
 	if current() != "":
 		return [_side(current())]
 	var rows := []
+	if canal_open():
+		var water := _objective()
+		water.title = "03   Beyond the Fence"
+		water.reward = "Far bank · Plot %d" % (world.campaign.land + 1)
+		rows.append(water)
 	if not world.story.flag("carts_won"):
 		var goal := _objective()
 		goal.title = "01   First Wheels"
