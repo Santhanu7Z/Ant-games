@@ -67,3 +67,20 @@ func run(t, _tree) -> void:
 	for i in 12000:
 		web.step(1.0/60,0,true,false)
 	t.check(web.distance==C.WEB and web.result==1 and web.rival<0,"test launch has no racing opponent")
+	var map = load("res://src/canals/landing.tscn").instantiate()
+	_tree.root.add_child(map)
+	map.setup(2,0,0.84,false,"ember")
+	var river = map.river
+	t.check(_tree.root.disable_3d and river.cam.get_world_3d()!=_tree.root.world_3d and river.boats.size()==2,"separate 3D canal world with two riders")
+	map.key(KEY_RIGHT)
+	map.tick(.02,0,false,false)
+	t.check(river.hulls[1].visible and not river.hulls[0].visible,"dock selection swaps the actual boat")
+	map.key(KEY_ENTER)
+	for d in [960,2310,C.WHEEL,4970,6480]:
+		map.run.distance = d-5
+		river.sync(map.run,map.page,map.boat,.016)
+		t.check(river.chunks.size()==5 and river.props.has(d),"3D landmark streamed at %d cm" % d)
+	t.check(river.at(4980).y<river.at(4969).y,"drop lowers the downstream water surface")
+	map.queue_free()
+	await _tree.process_frame
+	t.check(not _tree.root.disable_3d,"yard rendering restored after canal unload")

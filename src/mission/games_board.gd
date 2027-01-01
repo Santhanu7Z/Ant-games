@@ -210,6 +210,7 @@ func _physics_process(delta: float) -> void:
 
 func _unload_canals() -> void:
 	canals.hide()
+	canals.restore_yard()
 	canals.queue_free()
 	canals = null
 	sheet.show()
