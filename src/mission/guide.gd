@@ -3,6 +3,7 @@ extends Node
 
 const Finds = preload("res://src/mission/finds.gd")
 const Places = preload("res://src/mission/places.gd")
+const Districts = preload("res://src/environment/district_plan.gd")
 const REACH := 2.4
 const BENCH := Places.BENCH
 const GRID := Places.GRID
@@ -18,6 +19,9 @@ func breathe() -> void:
 	world.scent.breathe(world.pip.position, goal_at)
 
 func nearest() -> Dictionary:
+	var market := Districts.nearby(world.pip.position, REACH)
+	if market != "":
+		return {"type": "market", "id": market, "prompt": "Visit " + Districts.TOWNS[market].shop}
 	var active := tracked()
 	if active != "story":
 		var job := _side(active)

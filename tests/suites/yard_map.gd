@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Districts = preload("res://src/environment/district_plan.gd")
+const TerritoryBounds = preload("res://src/mission/territory.gd")
 const Assembly = preload("res://src/vehicles/assembly.gd")
 const Campaign = preload("res://src/progress.gd")
 const Quest = preload("res://src/mission/quest.gd")
@@ -57,7 +59,7 @@ func run(t, tree) -> void:
 		for n in guide.JOBS[row.id].stops.size() + 2:
 			guide.point()
 			world.pip.position = guide.goal_at
-			t.check(guide.nearest().type == "job" and world.quest.inventory == before, "visit each stop for " + row.id)
+			t.check(guide.nearest().type == "job" and world.quest.inventory == stock_before, "visit each stop for " + row.id)
 			world._interact()
 			if n == 0:
 				var next: Vector3 = guide.missions()[i].at
@@ -93,5 +95,20 @@ func run(t, tree) -> void:
 	t.check(silk.spring > wrap.spring and wrap.durability > silk.durability, "earned ties trade suspension for durability")
 	world.quest.built = true
 	t.check(guide.missions()[0].at == Places.GRID, "assembly leads to race")
+	var stock_before: Dictionary = world.quest.inventory.duplicate(true)
+	t.check(Districts.TOWNS.size() == 6, "five ant settlements and the apiary")
+	for id in Districts.TOWNS:
+		var approach := Districts.counter(id) + Vector3.BACK * 1.6
+		t.check(TerritoryBounds.walkable(approach) and Districts.nearby(approach, 2.4) == id, "accessible shop " + id)
+		t.check(Districts.nearby(Districts.square(id), 2.4) == "", "open plaza " + id)
+		world.pip.position = approach
+		world._interact()
+		var talk = world.story.dialogue
+		t.check(talk.active and talk.scene_id == "market_" + id and talk.options.size() == 3, "market conversation " + id)
+		if talk.options.size() == 3:
+			talk.choose(0)
+			talk.advance()
+		t.check(not talk.active and world.quest.inventory == stock_before, "visit leaves inventory alone " + id)
+	t.check(not TerritoryBounds.walkable(Vector3(0, 0, -381)) and not TerritoryBounds.walkable(Vector3(621, 0, 0)), "patio and far fence remain closed")
 	world.queue_free()
 	await tree.process_frame

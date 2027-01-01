@@ -1,5 +1,9 @@
 extends Node3D
 ## The people and creatures Pip meets, and what they do when nobody is talking.
+const Districts = preload("res://src/environment/district_plan.gd")
+var _market := ""
+var _locals: Array[Node3D] = []
+var _market_time := 0.0
 const Places = preload("res://src/mission/places.gd")
 const AntModel = preload("res://src/ant_model.gd")
 const Hazard = preload("res://src/hazard.gd")
@@ -153,6 +157,18 @@ func _physics_process(delta: float) -> void:
 	if paused or not is_visible_in_tree():
 		return
 	_walk_patrol(delta)
+	_market_time += delta
+	var settlement := Districts.nearby(pip.position, 48.0)
+	visit_market(settlement)
+	if _locals.size() == 3:
+		for i: int in [1, 2]:
+			var walker = _locals[i]
+			var angle := _market_time * (0.34 if i == 1 else -0.26) + i * PI
+			var plaza := Districts.square(_market)
+			var dest := plaza + Vector3(cos(angle) * (3 + i), 0, sin(angle) * 2.6)
+			_face(walker, dest)
+			walker.position = dest
+			walker.set_locomotion(1.1, true)
 	_glance -= delta
 	if _glance <= 0.0:
 		_glance = 0.4
@@ -203,3 +219,23 @@ func sees(at: Vector3) -> bool:
 
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+## Only the occupied plaza needs character rigs. Trading pauses the walkers.
+func visit_market(id: String) -> void:
+	if id == _market:
+		return
+	people.erase("host_" + _market)
+	for local in _locals:
+		local.queue_free()
+	_locals.clear()
+	_market = id
+	if id == "" or id == "bee":
+		return
+	var role: String = Districts.TOWNS[id].role
+	var stall := Districts.counter(id)
+	var keeper := _ant(role, stall + Vector3.FORWARD * 0.94)
+	_face(keeper, Districts.square(id))
+	people["host_" + id] = keeper
+	_locals.append(keeper)
+	for side in [-1, 1]:
+		_locals.append(_ant(role, Districts.square(id) + Vector3(side * 4, 0, 0)))

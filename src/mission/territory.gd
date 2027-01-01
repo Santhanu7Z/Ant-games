@@ -31,4 +31,4 @@ static func allowed(p: Vector3, land: int) -> bool:
 
 ## Physical exploration is independent of plot ownership.
 static func walkable(p: Vector3) -> bool:
-	return absf(p.x) < Boundary.EDGE and absf(p.z) < Boundary.EDGE
+	return absf(p.x) < Boundary.EDGE and p.z > Boundary.NORTH and p.z < Boundary.EDGE

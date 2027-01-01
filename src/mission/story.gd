@@ -9,6 +9,7 @@ const ConversationCamera = preload("res://src/mission/conversation_camera.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Look = preload("res://src/ui/look.gd")
 const SCENES := [
+	preload("res://src/mission/scenes_markets.gd").SCENES,
 	preload("res://src/mission/scenes_commons.gd").SCENES,
 	preload("res://src/mission/scenes_rivals.gd").SCENES,
 	preload("res://src/mission/scenes_race.gd").SCENES,

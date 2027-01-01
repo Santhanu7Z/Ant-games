@@ -414,6 +414,9 @@ func collect(item: Node3D) -> bool:
 func _interact() -> void:
 	var entry := guide.nearest()
 	match str(entry.get("type", "")):
+		"market":
+			encounters.visit_market(entry.id)
+			story.begin("market_" + entry.id, "host_" + entry.id)
 		"job": guide.advance_job(entry.id)
 		"pickup":
 			if not quest.started:
