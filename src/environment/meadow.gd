@@ -20,7 +20,11 @@ var cover := FastNoiseLite.new()
 # Reject the final transform, after all random choices, to preserve nearby drifts.
 class MeadowScatter extends Scatter:
 	func add(shape: Mesh, at: Transform3D, tint: Color = Color.WHITE) -> void:
-		if Layout.find_distance(Vector2(at.origin.x, at.origin.z)) > 0.0:
+		# Keep the new oak forecourt clear without changing the scatter sequence.
+		var point := Vector2(at.origin.x, at.origin.z)
+		if point.distance_squared_to(Vector2(-210, -204)) < 22.0 * 22.0:
+			return
+		if Layout.find_distance(point) > 0.0:
 			super.add(shape, at, tint)
 
 var near := MeadowScatter.new(CHUNK, DETAIL, true)

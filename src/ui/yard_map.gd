@@ -10,7 +10,8 @@ const DIM := Look.INK_DIM
 const PANEL := 326
 const RADIUS := 84
 const LOCAL := 10.5
-const WIDE := 0.82
+const Districts = preload("res://src/environment/district_plan.gd")
+const WIDE := 0.60
 var world: Node3D
 var full := false
 var overview := false
@@ -70,7 +71,7 @@ func open() -> void:
 func _view(wide: bool) -> void:
 	overview = wide
 	zoom = WIDE if wide else LOCAL
-	center = Vector2.ZERO if wide else Vector2(4, -8)
+	center = Vector2(0, 120) if wide else Vector2(4, -8)
 	if not wide and _player().distance_to(center) > 36:
 		center = _player()
 	_refresh()
@@ -119,7 +120,7 @@ func handle_key(key: int) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and dragging:
-		center = (center - event.relative / zoom).clamp(-Vector2.ONE * 380, Vector2.ONE * 380)
+		center = (center - event.relative / zoom).clamp(Vector2(-620,-380), Vector2(620,620))
 		_refresh()
 	if not event is InputEventMouseButton:
 		return
@@ -152,7 +153,7 @@ func _gui_input(event: InputEvent) -> void:
 		var before := zoom
 		zoom = clampf(zoom * (1.3 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.3), WIDE, 16)
 		center += (p - _middle()) * (1 / before - 1 / zoom)
-		center = center.clamp(-Vector2.ONE * 380, Vector2.ONE * 380)
+		center = center.clamp(Vector2(-620,-380), Vector2(620,620))
 		overview = zoom < 3
 		_refresh()
 
@@ -294,8 +295,16 @@ func _paint() -> void:
 			if p != target:
 				overlay.draw_line(target, p, INK, 2)
 			pins[i] = p
+	for id in Districts.TOWNS:
+		var stall := _project(_xz(Districts.counter(id)))
+		if (full and Rect2(PANEL + 10, 28, 1256 - PANEL, 626).has_point(stall)) or (not full and stall.distance_to(mid) < RADIUS - 10):
+			_disc(stall, 8, INK)
+			_disc(stall, 5, Districts.TOWNS[id].dye)
 	if full:
 		reserved.clear()
+		for id in Districts.TOWNS:
+			var town: Dictionary = Districts.TOWNS[id]
+			_label(town.at + Vector2.DOWN * (24.0 / zoom), town.title if overview else town.shop)
 		for point in occupied:
 			reserved.append(Rect2(point - Vector2.ONE * 23, Vector2.ONE * 46))
 		if overview:

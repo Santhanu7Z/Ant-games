@@ -1,6 +1,7 @@
 extends Node3D
 ## Handmade cart: models, cargo and towing. In a race the race controller moves
 ## it; otherwise it is a loaded wagon pulled on a rope by `target`.
+const Contacts = preload("res://src/environment/yard_contacts.gd")
 const Territory = preload("res://src/mission/territory.gd")
 const Build = preload("res://src/build_design.gd")
 const Kit = preload("res://src/vehicles/part_kit.gd")
@@ -14,6 +15,8 @@ const WHEELBASE := 1.98
 const ROPE_BITS := 9
 const BED := 0.87             # top of the slats, above the ground
 
+var contacts: Contacts
+var _stone_lift := 0.0
 var target: Node3D
 var follow_enabled: bool = true
 var racing: bool = false
@@ -137,9 +140,18 @@ func _tow(dt: float) -> void:
 	var gap := (global_position - target.global_position) * Vector3(1, 0, 1)
 	var away := gap.normalized() if gap.length() > 0.01 else -forward
 	var separate := away * clampf((_hitch + 1.3 - gap.length()) * 5.0, 0.0, 4.0)
+	_brush_ground(forward, dt)
 	_slide((forward * _speed + separate) * dt)
 	_follow_ground(forward, dt)
 	_ride(turn, push, dt)
+
+func _brush_ground(forward: Vector3, dt: float) -> void:
+	if contacts == null or racing:
+		return
+	var contact := contacts.sample(global_position, forward)
+	_speed /= 1.0 + contact.x * dt
+	_bounce_velocity += (contact.y - _stone_lift) * minf(absf(_speed) * 0.09, 0.85)
+	_stone_lift = contact.y
 
 ## Sweep the wheel track before moving, then spend the remaining travel
 ## along the obstacle. A round footprint also clears the bed as it pivots.
@@ -147,7 +159,6 @@ func _slide(motion: Vector3) -> void:
 	var space := get_world_3d().direct_space_state
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = _clearance
-	query.collision_mask = 1
 	if target is CollisionObject3D:
 		query.exclude = [target.get_rid()]
 	for pass_index in range(3):
@@ -157,7 +168,20 @@ func _slide(motion: Vector3) -> void:
 		var bed := global_basis * Basis.from_euler(Vector3(_pitch, 0, _bank))
 		query.transform = Transform3D(bed, global_position + Vector3.UP * 0.92)
 		query.motion = motion
+		query.collision_mask = 1
 		var fraction := space.cast_motion(query)
+		# A second, lower sweep catches rocks at wheel height without
+		# snagging the uphill rim on the ground itself.
+		if contacts != null:
+			var raised := query.transform
+			query.transform.origin.y -= 0.42
+			query.collision_mask = Contacts.ROCK | (Contacts.STEM if driving else 0)
+			var low := space.cast_motion(query)
+			if low[0] < fraction[0]:
+				fraction = low
+			else:
+				query.transform = raised
+				query.collision_mask = 1
 		if fraction[0] >= 1.0:
 			global_position += motion
 			break
@@ -200,6 +224,7 @@ func drive(dt: float, axis: Vector2) -> void:
 	var turn := -_steer * clampf(_speed / 3.0, -1.0, 1.0) * 2.0
 	rotate_y(turn * dt)
 	var forward := -global_basis.z
+	_brush_ground(forward, dt)
 	_slide(forward * _speed * dt)
 	_follow_ground(forward, dt)
 	if not Territory.walkable(global_position) or absf(global_position.y - before.y) > 0.45:
@@ -214,7 +239,7 @@ func _target_speed(direction: Vector3) -> float:
 
 func _ground(at: Vector3) -> float:
 	var space := get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.3, at + Vector3.DOWN * 3.0)
+	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.3, at + Vector3.DOWN * 3.0, 1)
 	if target is CollisionObject3D:
 		query.exclude = [target.get_rid()]
 	var hit := space.intersect_ray(query) if space else {}

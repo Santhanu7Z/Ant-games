@@ -94,6 +94,12 @@ const HAZARDS := [
 const PEG := Vector3(-22.5, 0, 9.5)
 
 const SPEAKERS := {
+	"host_leafcutter": {"name": "Sorrel", "colony": "leafcutter"},
+	"host_weaver": {"name": "Twill", "colony": "weaver"},
+	"host_carpenter": {"name": "Shim", "colony": "carpenter"},
+	"host_fire": {"name": "Flint", "colony": "fire"},
+	"host_trapjaw": {"name": "Latch", "colony": "trapjaw"},
+	"host_bee": {"name": "Wax Window", "colony": ""},
 	"pip": {"name": "Pip", "colony": "leafcutter"},
 	"juniper": {"name": "Juniper", "colony": "leafcutter"},
 	"moss": {"name": "Moss", "colony": "leafcutter"},

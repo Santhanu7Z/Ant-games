@@ -2,8 +2,9 @@ extends Node3D
 ## The edge of play: brick edging, patio and garage step. Beyond it, at true size and
 ## distance, stand the fence, the house and the trees. 1 unit is 1 cm.
 const Scatter = preload("res://src/environment/scatter.gd")
-const EDGE := 380.0
-const FENCE := 450.0
+const EDGE := 620.0
+const NORTH := -380.0
+const FENCE := 690.0
 const HOUSE_Z := -1030.0
 const PATIO := Vector2(-135.0, 121.0)      # west and east ends of its front row
 var kit
@@ -36,13 +37,14 @@ func _edging() -> void:
 	var names := [&"brick_a", &"brick_b", &"brick_c"]
 	for side in 3:
 		var turn := Basis(Vector3.UP, [PI / 2, 0.0, -PI / 2][side])
-		var middle: Vector3 = [Vector3(-EDGE, 0, 0), Vector3(0, 0, EDGE), Vector3(EDGE, 0, 0)][side]
-		var count := ceili(2.0 * EDGE / 21.9)
+		var middle: Vector3 = [Vector3(-EDGE, 0, 120), Vector3(0, 0, EDGE), Vector3(EDGE, 0, 120)][side]
+		var length := EDGE * 2.0 if side == 1 else EDGE - NORTH
+		var count := ceili(length / 21.9)
 		for i in count:
 			var p: Vector3 = middle + turn * Vector3((i - (count - 1) * 0.5) * 21.9, rng.randf_range(-0.5, 0.4), rng.randf_range(-0.5, 0.5))
 			var v := rng.randf_range(0.8, 1.1)
 			bricks.add(kit.mesh(&"edging", names[rng.randi() % 3]), Transform3D(turn * Basis(Vector3.UP, rng.randf_range(-0.03, 0.03)) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05)), p), Color(v, v, v))
-		kit.block(self, Vector3(EDGE * 2.0, 40, 10), Transform3D(turn, middle + Vector3.UP * 20.0))
+		kit.block(self, Vector3(length, 40, 10), Transform3D(turn, middle + Vector3.UP * 20.0))
 	# Toward the house the same bricks run up to the patio on either side of it, so the
 	# lawn never seems to go on where Pip cannot.
 	var own := RandomNumberGenerator.new()
@@ -52,13 +54,14 @@ func _edging() -> void:
 		for i in count:
 			var x := lerpf(span.x, span.y, (i + 0.5) / count)
 			var v := own.randf_range(0.8, 1.1)
-			bricks.add(kit.mesh(&"edging", names[own.randi() % 3]), Transform3D(Basis(Vector3.UP, own.randf_range(-0.03, 0.03)) * Basis(Vector3.RIGHT, own.randf_range(-0.05, 0.05)), Vector3(x, own.randf_range(-0.5, 0.4), -EDGE + 1.6 + own.randf_range(-0.4, 0.4))), Color(v, v, v))
+			bricks.add(kit.mesh(&"edging", names[own.randi() % 3]), Transform3D(Basis(Vector3.UP, own.randf_range(-0.03, 0.03)) * Basis(Vector3.RIGHT, own.randf_range(-0.05, 0.05)), Vector3(x, own.randf_range(-0.5, 0.4), NORTH + 1.6 + own.randf_range(-0.4, 0.4))), Color(v, v, v))
 	bricks.flush(self)
 	# Sandy mortar behind the joints: through an open one the ant saw the street.
 	for side in 3:
 		var turn := Basis(Vector3.UP, [PI / 2, 0.0, -PI / 2][side])
-		_mortar(EDGE * 2.0 + 10.0, 7.6, Transform3D(turn, [Vector3(-EDGE, 0, 0), Vector3(0, 0, EDGE), Vector3(EDGE, 0, 0)][side]))
-	_mortar(EDGE * 2.0, 7.6, Transform3D(Basis.IDENTITY, Vector3(0, 0, -EDGE - 0.6)))
+		var length := (EDGE * 2.0 if side == 1 else EDGE - NORTH) + 10.0
+		_mortar(length, 7.6, Transform3D(turn, [Vector3(-EDGE, 0, 120), Vector3(0, 0, EDGE), Vector3(EDGE, 0, 120)][side]))
+	_mortar(EDGE * 2.0, 7.6, Transform3D(Basis.IDENTITY, Vector3(0, 0, NORTH - 0.6)))
 
 ## A strip along x, unseen but for what shows between the stones set round it.
 func _mortar(length: float, height: float, at: Transform3D) -> void:
@@ -81,7 +84,7 @@ func _patio() -> void:
 	var step: Mesh = kit.mesh(&"edging", &"step")
 	kit.place(self, paver, kit.at(-29, -104)).create_trimesh_collision()
 	kit.place(self, step, kit.at(31, -108)).create_trimesh_collision()
-	var front := -EDGE + 7.0
+	var front := NORTH + 7.0
 	for row in 2:
 		for i in range(-3, 0):
 			var stone: StringName = &"paver_a" if (i + row) % 2 == 0 else &"paver_b"
@@ -126,7 +129,9 @@ func _house_and_trees(far: Node3D) -> void:
 	for s in [["bush_green", -410, -520, 1.0], ["bush_mauve", -405, -400, 1.1], ["bush_green", -412, -190, 0.9], ["bush_mauve", -410, 190, 1.1], ["bush_green", -405, -20, 1.0],
 			["bush_green", 410, -60, 0.9], ["bush_mauve", 408, 90, 1.0], ["bush_green", 405, 270, 1.1], ["bush_mauve", 240, 410, 1.1], ["bush_green", 40, 412, 1.0], ["bush_green", -230, 408, 1.2],
 			["bush_green", -330, -800, 1.0], ["bush_mauve", -250, -860, 0.9]]:
-		kit.place(far, kit.mesh(&"meadow", s[0]), kit.at(s[1], s[2], rng.randf() * TAU, s[3]), 0.0, false).lod_bias = 2.0 if kit.quality == 2 else 1.0  # High: leaves simplified by one pixel at most
+		var hedge_x: float = s[1] + (240.0 * signf(s[1]) if absf(s[1]) >= 400 else 0.0)
+		var hedge_z: float = s[2] + (240.0 if s[2] >= 400 else 0.0)
+		kit.place(far, kit.mesh(&"meadow", s[0]), kit.at(hedge_x, hedge_z, rng.randf() * TAU, s[3]), 0.0, false).lod_bias = 2.0 if kit.quality == 2 else 1.0  # High: leaves simplified by one pixel at most
 	_neighbours(far)
 
 ## Seen from high in the oak: the lawns, hedges and trees of the gardens next door.

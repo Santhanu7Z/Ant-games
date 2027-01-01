@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Pip: traversal, vitals and progression. The root is the foot position.
 ## Fighting lives in src/combat/staff.gd, the camera in src/combat/follow_camera.gd.
 const Glide = preload("res://src/glide.gd")
+const Contacts = preload("res://src/environment/yard_contacts.gd")
 const AntModel = preload("res://src/ant_model.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Controls = preload("res://src/combat/controls.gd")
@@ -114,7 +115,7 @@ func _ready() -> void:
 	collider.shape = capsule
 	collider.position.y = capsule.height * 0.5
 	add_child(collider)
-	collision_mask = 1 | 2  # ground and creatures
+	collision_mask = 1 | 2 | Contacts.ROCK
 	floor_snap_length = 0.32
 	floor_constant_speed = true
 	floor_max_angle = deg_to_rad(50.0)
@@ -490,7 +491,7 @@ func _step_up(delta: float) -> void:
 	# gets climbed in two hops off its corner.
 	var beyond := bump.get_position() + run.normalized() * 0.03
 	beyond.y = here.origin.y
-	var probe := PhysicsRayQueryParameters3D.create(beyond + Vector3.UP * BODY_HEIGHT * 0.5, beyond + Vector3.DOWN * 0.1, 1, [get_rid()])
+	var probe := PhysicsRayQueryParameters3D.create(beyond + Vector3.UP * BODY_HEIGHT * 0.5, beyond + Vector3.DOWN * 0.1, 1 | Contacts.ROCK, [get_rid()])
 	var top := get_world_3d().direct_space_state.intersect_ray(probe)
 	if not top.is_empty() and top.position.y - here.origin.y > step_height + 0.005:
 		return

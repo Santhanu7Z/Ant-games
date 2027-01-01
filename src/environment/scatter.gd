@@ -47,6 +47,8 @@ func flush(parent: Node3D) -> int:
 		var list: Array = _cells[key][0]
 		var tints: Array = _cells[key][1]
 		var centre := Vector3((key[1] + 0.5) * chunk, (key[3] + 0.5) * chunk if storeys else 0.0, (key[2] + 0.5) * chunk)
+		if key[0].has_meta(&"yard_contact") and "kit" in parent:
+			parent.kit.contacts.register(parent, key[0], list)
 		total += list.size()
 		if beds == null:
 			var node := MultiMeshInstance3D.new()

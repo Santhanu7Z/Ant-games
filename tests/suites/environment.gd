@@ -91,6 +91,7 @@ func run(t, tree: SceneTree) -> void:
 		rooted = rooted and not hit.is_empty() and absf(hit.position.y - yard.ground_height(p.x, p.y)) < 0.15
 	t.check(rooted and yard.ground_height(18, 7.5) > 3.0, "collision follows the hills")
 	await _contacts(t, tree, yard)
+	await _wheel_contacts(t, tree, yard)
 	# The rendered FX probe registers a player and leaves a grass trail.
 	# Run it after the contact probe has checked the pristine yard.
 	await _check_surface_fx(t, tree, yard)
@@ -202,7 +203,8 @@ func _check_floor(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
 					var p: Vector2 = center + (Vector2(i, j) + f) * Yard.Kit.STEP
 					if yard.parts.pond.PADS.any(func(pad): return p.distance_to(Vector2(pad.x, pad.y)) < 1.6 * pad.z):
 						continue      # a leaf bears weight there
-					var hit := _drop(space, p)
+					# The terrain below shoreline stones is still sampled at every point.
+					var hit := _drop(space, p, 1)
 					if hit.is_empty() or absf(hit.position.y - yard.ground_height(p.x, p.y)) > 0.001:
 						if matches:
 							printerr("  first floor mismatch at ", p)
@@ -220,8 +222,8 @@ func _check_floor(t, yard: Yard, space: PhysicsDirectSpaceState3D) -> void:
 				joined = false
 	t.check(joined, "the lawn meets all four sides of the heightfield without gaps")
 
-func _drop(space: PhysicsDirectSpaceState3D, p: Vector2) -> Dictionary:
-	return space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, 60, p.y), Vector3(p.x, -5, p.y)))
+func _drop(space: PhysicsDirectSpaceState3D, p: Vector2, mask := 0xffffffff) -> Dictionary:
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, 60, p.y), Vector3(p.x, -5, p.y), mask))
 
 func _blocked(space: PhysicsDirectSpaceState3D, p: Vector2) -> bool:
 	## True when Pip's capsule would touch anything but the floor.
@@ -414,6 +416,28 @@ void fragment() {
 		fixed = fixed and image.get_pixel(i, 0) == idle
 	t.check(fixed, "no bend when idle, at roots, on axis, above or beyond contact")
 	t.check(right.r > 0.7 and right.r <= 0.905 and absf(left.r + right.r - 1.0) < 0.01 and right.g >= 0.295 and right.g < 0.5 and absf(half_height.r - (right.r + 0.5) * 0.5) < 0.01, "eight overlapping contacts bend radially and down within the arc, proportional to height")
+	var props := preload("res://shaders/prop.gdshader").code
+	start = props.find("uniform int brush_kind")
+	end = props.find("void vertex()")
+	mat.shader.code = "shader_type canvas_item;\n" + props.substr(start, end - start) + """
+void fragment() {
+	float x = floor(UV.x * 8.0);
+	float h = 0.0;
+	if (x > 0.0) h = 1.0;
+	float size_y = 0.2;
+	if (x > 1.0) size_y = 1.5;
+	COLOR = vec4(0.5 + 0.5 * displace_prop(vec3(0.25, 0.0, 0.0), h, size_y), 1.0);
+}"""
+	mat.set_shader_parameter("brush_kind", 2)
+	mat.set_shader_parameter("brushes", hits)
+	mat.set_shader_parameter("brush_count", 1)
+	await RenderingServer.frame_post_draw
+	var gravel := view.get_texture().get_image()
+	t.check(gravel.get_pixel(0, 0).r > 0.55 and gravel.get_pixel(0, 0) == gravel.get_pixel(1, 0) and gravel.get_pixel(2, 0) == idle, "loose pebbles shift rigidly and solid rocks stay fixed")
+	mat.set_shader_parameter("brush_kind", 3)
+	await RenderingServer.frame_post_draw
+	var caps := view.get_texture().get_image()
+	t.check(caps.get_pixel(0, 0) == idle and caps.get_pixel(2, 0).r > 0.65, "mushroom cap sways while its foot stays planted")
 	view.queue_free()
 
 class TowProbe extends Node3D:
@@ -573,3 +597,50 @@ func _seen(boundary: Node3D, p: Vector3) -> bool:
 		if absf(gap.x) < 45.0 and absf(gap.z) < 45.0:
 			return true
 	return false
+
+func _wheel_contacts(t, tree, yard) -> void:
+	var kit = yard.kit
+	var contacts = kit.contacts
+	t.check(not contacts.cells.is_empty() and not tree.get_nodes_in_group(&"yard_obstacles").is_empty(), "visible scatter placements register yard contacts")
+	var cart := preload("res://src/cart.gd").new()
+	cart.contacts = contacts
+	cart.driving = true
+	yard.add_child(cart)
+	var pip := preload("res://src/player.gd").new()
+	yard.add_child(pip)
+	pip.set_physics_process(false)
+	cart.target = pip
+	# Above the real yard, only these fixtures can affect the sweeps.
+	var base := Vector3(0, 180, 0)
+	for item in [["rocks", "stone_a"], ["foliage", "mushroom_a"], ["foliage", "grass_a"]]:
+		contacts.register(yard, kit.mesh(item[0], item[1]), [Transform3D(Basis.IDENTITY, base)])
+		base.x += 10.0
+	contacts.register(yard, kit.mesh("rocks", "grit_a"), [Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.2), base)])
+	pip.hide()
+	cart.position = Vector3(0, 180, 4)
+	await tree.physics_frame
+	await tree.physics_frame
+	var slots: PackedVector4Array = kit.brush.slots
+	t.check(is_equal_approx(slots[1].y - slots[0].y, cart.WHEELBASE), "both driven axles part grass even with Pip hidden")
+	for pair in [["rocks", "grit_a"], ["foliage", "mushroom_a"]]:
+		var mat: ShaderMaterial = kit.mesh(pair[0], pair[1]).surface_get_material(0)
+		t.check(mat.get_shader_parameter("brush_count") >= 2, "%s receives live contacts" % pair[1])
+	for x in [0, 10]:
+		cart.position = Vector3(x, 180, 4)
+		cart._speed = 15.0
+		for frame in 30:
+			cart.drive(1.0 / 60, Vector2.UP)
+		t.check(cart.position.z > 1.4 and cart.position.z < 3 and cart._speed < 5, "driven wheels stop at obstacle %d" % x)
+		pip.position = Vector3(x, 180, 4)
+		t.check(pip.test_move(pip.global_transform, Vector3.FORWARD * 8) == (x == 0), "Pip collides with rock but brushes through stalk %d" % x)
+	cart.position = Vector3(20, 180, 0)
+	cart._speed = 15
+	cart.drive(1.0 / 60, Vector2.UP)
+	t.check(cart.position.z < 0 and cart._speed < 15, "grass resists the wheels without blocking them")
+	cart.position = Vector3(30.96, 180, 0.99)
+	cart._bounce_velocity = 0
+	cart._brush_ground(Vector3.FORWARD, 1.0 / 60)
+	t.check(cart._bounce_velocity > 0.1, "a wheel kicks up over loose gravel")
+	cart.queue_free()
+	pip.queue_free()
+	await tree.process_frame

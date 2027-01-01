@@ -66,7 +66,7 @@ func _ready() -> void:
 	Look.cut(band, Rect2(-28, -15, across + 46, 60))
 	# Fit between the compass and all six cargo slots during the gathering mission.
 	var hint_scale := minf(1.0, 540.0 / (across + 46.0))
-	hints.scale = Vector2.ONE * hint_scale  # scale-ok: interface
+	hints.scale = Vector2.ONE * hint_scale  # scale-ok: 2D key hints fit the HUD, in screen pixels
 	hints.position = Vector2(611 - across * hint_scale * 0.5, 668)
 	race = RaceReadout.new()
 	add_child(race)

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_lambert;
+#include "res://shaders/districts.gdshaderinc"
 // Dirt, moss and litter blended by height, with routes and clearings taken from layout.gd.
 uniform sampler2D dirt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D dirt_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -148,4 +149,9 @@ void fragment() {
 	ROUGHNESS = mix(mix(mix(0.93, 0.72, damp), 0.62, soaked), 0.35, wet * 0.8);
 	ROUGHNESS = mix(ROUGHNESS, 0.96, apron * w.y);
 	SPECULAR = mix(0.2 - 0.17 * apron, 0.5, max(wet, soaked * 0.3));
+	float extension = smoothstep(378.0, 388.0, max(abs(p.x),p.y));
+	if (extension > 0.0) {
+		vec3 field = outer_garden(p,vec3(0.19,0.26,0.075));
+		ALBEDO = mix(ALBEDO,field*(0.44+0.43*crumb.r+0.32*a.a),extension);
+	}
 }

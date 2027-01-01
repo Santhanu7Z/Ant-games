@@ -6,7 +6,7 @@ const Layout = preload("res://src/environment/layout.gd")
 const Settings = preload("res://src/ui/settings.gd")
 const Report = preload("res://src/report.gd")
 const Breath = preload("res://src/breath.gd")
-const PARTS = ["atmosphere", "ground", "planting", "settlement", "pond", "landmarks", "boundary", "great_tree", "colonies", "signs"]
+const PARTS = ["atmosphere", "ground", "planting", "settlement", "pond", "landmarks", "boundary", "great_tree", "colonies", "signs", "districts"]
 ## 0 low, 1 medium, 2 high. Set before adding to the tree; -1 chooses from the graphics card.
 @export_range(-1, 2) var quality: int = -1
 ## True because the settlement supplies the workbench at (8, -5), top surface y 0.68.
