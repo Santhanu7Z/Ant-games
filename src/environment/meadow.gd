@@ -46,7 +46,14 @@ func _ready() -> void:
 	near.detail = 2.0
 	tiny.detail = 2.0
 	blooms.detail = 4.0
-	if kit.quality < 2:
+	# Dense High drifts otherwise create hundreds of small buffers at each film cut.
+	# Keep both detail levels on the same grid, including the visibility crossover.
+	if kit.quality == 2:
+		near.chunk = 52.0
+		far.chunk = near.chunk
+		blooms.chunk = 64.0
+		tiny.chunk = 40.0
+	else:
 		tiny.shadow = false
 		near.reach = 44.0
 		far.begin = near.reach

@@ -138,7 +138,7 @@ func _houses(spots: Array) -> void:
 
 ## Moss in cushions along the broad branch, leaning with the bark.
 func _moss(spots: Array) -> void:
-	var cushions := Scatter.new(16.0, 0.0, true)
+	var cushions := Scatter.new(32.0, 0.0, true)
 	cushions.detail = 4.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -177,10 +177,8 @@ func _leaves(sprigs: Array) -> void:
 	quiet.storeys = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1204
-	var forks := Scatter.new(CROWN_BLOCK, 0.0, false)
-	forks.detail = CROWN_DETAIL
-	forks.most = CROWN_DETAIL
-	forks.storeys = true
+	# Lateral forks have the same mesh, tint format, LOD and shadow policy as quiet sprigs.
+	# Put them in the same spatial batches without moving a single leaf.
 	for i in sprigs.size():
 		if Breath.due():
 			await Breath.next(self)
@@ -207,15 +205,15 @@ func _leaves(sprigs: Array) -> void:
 				var up := Vector3.RIGHT if absf(axis.y) > 0.95 else Vector3.UP
 				var frame := Basis.looking_at(-axis, up) * Basis(Vector3.BACK, warm * 8.0)
 				var flush: Mesh = kit.mesh(&"great_tree", SPRIGS[(variant + 2) % SPRIGS.size()])
-				forks.add(flush, _seat(frame, span * lerpf(1.03, 1.24, pocket), point), tint)
+				quiet.add(flush, _seat(frame, span * lerpf(1.03, 1.24, pocket), point), tint)
 		# Each terminal shoot has six surveyed buds. Stagger the two lateral
 		# sprays and alternate sides so they fill gaps instead of forming rows.
 		if i % 3 == 1:
 			var turn := 1.08 if i % 6 == 1 else -1.08
 			var lateral := b * Basis(Vector3.UP, turn) * Basis(Vector3.BACK, 0.73)
 			var shape: Mesh = kit.mesh(&"great_tree", SPRIGS[(variant + 1) % SPRIGS.size()])
-			forks.add(shape, _seat(lateral, span * 0.90, point), tint.darkened(0.10))
-	for part in [forks, crown, quiet]:
+			quiet.add(shape, _seat(lateral, span * 0.90, point), tint.darkened(0.10))
+	for part in [crown, quiet]:
 		part.flush(self)
 		if Breath.due():
 			await Breath.next(self)

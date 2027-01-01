@@ -3,12 +3,21 @@ extends RefCounted
 const Craft = preload("res://src/environment/garden_craft.gd")
 const Kit = preload("res://src/environment/kit.gd")
 const Breath = preload("res://src/breath.gd")
+var banks := {}
 var c: Craft
 var rng := RandomNumberGenerator.new()
 
 func grow(builder: Craft) -> void:
 	c = builder
 	rng.seed = 817235
+	# Trapezoidal earth bank with sloped shoulders and matching collision.
+	var ridge := PrismMesh.new()
+	ridge.size = Vector3(22, 2.4, 120)
+	var bank := BoxMesh.new()
+	bank.size = Vector3(3, 1.94, 119.8)
+	for shape: PrimitiveMesh in [ridge, bank]:
+		shape.material = c.kit.material("stone_plain")
+		banks[shape] = shape.create_convex_shape()
 	for row in 4:
 		_radishes(-535 - row * 18)
 		if Breath.due():
@@ -44,16 +53,10 @@ func grow(builder: Craft) -> void:
 		c.plants.add(mesh, Kit.at(x, z, rng.randf() * TAU), Color.WHITE)
 
 func _radishes(x: float) -> void:
-	# Trapezoidal earth bank with sloped shoulders and matching collision.
-	var mesh := PrismMesh.new()
-	mesh.size = Vector3(22, 2.4, 120)
-	var bank := BoxMesh.new()
-	bank.size = Vector3(3, 1.94, 119.8)
-	for shape: PrimitiveMesh in [mesh, bank]:
-		shape.material = c.kit.material("stone_plain")
+	for shape: PrimitiveMesh in banks:
 		var pose := Transform3D(Basis.IDENTITY, Vector3(x, 0, 205))
 		c.pieces.add(shape, pose, Color("#825331"))
-		Kit.solid(c.root, shape.create_convex_shape(), pose)
+		Kit.solid(c.root, banks[shape], pose)
 	for j in 12:
 		var p := Vector3(x, 1.55, 150 + j * 10)
 		c.stone(p, Vector3(3.3, 3.2, 3.3), Color("#be3350"))

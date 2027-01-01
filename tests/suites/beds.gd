@@ -3,6 +3,7 @@ extends RefCounted
 ## graphics chip can hold.
 const Beds = preload("res://src/environment/beds.gd")
 const Yard = preload("res://src/yard.gd")
+const Districts = preload("res://src/environment/district_plan.gd")
 const Course = preload("res://src/vehicles/race_course.gd")
 const MOST := 3600          # of the 4096 pieces of graphics memory such a chip allows
 const GAP := [[-6.0, 10.0, 6.0]]
@@ -22,6 +23,8 @@ func run(t, tree: SceneTree) -> void:
 	var places := [Vector3(0, 2, 8), Vector3(-93.6, 6.1, -134.7), Vector3(20, 60, 20)]
 	for i in 4:
 		places.append(Course.point(Course.LENGTH * i / 4.0) + Vector3.UP * 2.5)
+	for id in Districts.TOWNS:
+		places.append(Districts.square(id) + Vector3(0, 2, 5))
 	for place: Vector3 in places:
 		eye.position = place
 		for i in 2:

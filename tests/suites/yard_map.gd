@@ -32,6 +32,16 @@ func run(t, tree) -> void:
 	t.check(atlas.zoom > 9 and atlas._project(under).distance_to(cursor) < 0.01, "zoom holds the point under the cursor")
 	menus.on_key(KEY_SPACE)
 	t.check(menus.atlas.overview, "zoom out to the whole yard")
+	# Invert the chart shader at the actual marker pixels, including the off-centre north edge.
+	var span: Vector2 = atlas.ink.get_shader_parameter("span")
+	var origin: Vector2 = atlas.ink.get_shader_parameter("origin")
+	for id in Districts.TOWNS:
+		var counter := Districts.counter(id)
+		var site := Vector2(counter.x, counter.z)
+		var pixel: Vector2 = atlas._project(site)
+		var uv: Vector2 = (pixel - atlas.chart.position) / atlas.chart.size
+		var ground := origin + (uv - Vector2.ONE * 0.5) * span
+		t.check(atlas.chart.get_rect().has_point(pixel) and ground.distance_to(site) < 0.01, "shop matches chart at " + id)
 	menus.on_key(KEY_ESCAPE)
 	t.check(not tree.paused and menus.mini.is_visible_in_tree(), "return to the minimap")
 	var radar = menus.mini

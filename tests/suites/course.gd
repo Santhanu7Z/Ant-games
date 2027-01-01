@@ -11,7 +11,7 @@ const Territory = preload("res://src/mission/territory.gd")
 const Layout = preload("res://src/environment/layout.gd")
 const DT := 1.0 / 60.0
 const CENTRE_KEEP_OUT := 120.0
-const YARD_EDGE := 380.0
+const ORIGINAL_EDGE := 380.0  # The course stays in its original footprint.
 
 func run(t, tree) -> void:
 	_shape(t)
@@ -51,7 +51,7 @@ func _shape(t) -> void:
 		tightest = minf(tightest, 1.0 / maxf(0.0001, absf(Course.curvature(d))))
 		d += 3.0
 	t.check(nearest - Course.EDGE > CENTRE_KEEP_OUT, "the road stays clear of the old yard (%.0f)" % nearest)
-	t.check(furthest + Course.EDGE < YARD_EDGE, "the road stays inside the yard's edge (%.0f)" % furthest)
+	t.check(furthest + Course.EDGE < ORIGINAL_EDGE, "the road stays inside the yard's edge (%.0f)" % furthest)
 	t.check(tightest > Course.EDGE + 3.0, "no bend folds the road over itself (%.1f)" % tightest)
 	var crossed := false
 	for i in range(spots.size()):
@@ -174,7 +174,10 @@ func _walkable(t, tree: SceneTree) -> void:
 			var hit := space.intersect_ray(query)
 			if hit.is_empty() or absf(hit.position.y - p.y) > 0.18 or hit.normal.y < 0.64:
 				match_floor = false
-	t.check(walk and not Territory.walkable(Vector3(621, 0, 0)), "full cross-country course is inside Pip's walking territory")
+	t.check(walk, "full cross-country course is inside Pip's walking territory")
+	for axis in [Vector3.LEFT, Vector3.RIGHT, Vector3.BACK]:
+		t.check(Territory.walkable(axis * (ORIGINAL_EDGE + 1)) and Territory.walkable(axis * 610) and not Territory.walkable(axis * 621), "outer garden extends to its new fence " + str(axis))
+	t.check(not Territory.walkable(Vector3.FORWARD * 381), "north edge stays at the patio")
 	t.check(match_floor, "road collision matches the visible surface at 432 sampled points")
 	t.check(exclusion, "meadow planting keeps the whole driven width clear")
 	var worst := 0.0

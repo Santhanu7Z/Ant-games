@@ -287,9 +287,10 @@ func _near_ground() -> void:
 	var size := image.get_width()
 	var paint := func(p: Vector2, scale: float) -> Color:
 		return image.get_pixel(posmod(int(p.x * scale * size), size), posmod(int(p.y * scale * size), size))
-	var mats := PlantScatter.new(4.0, 11.0, false)
+	# Group the tiny trail details more densely. Keep every placement and minimum viewing distance.
+	var mats := PlantScatter.new(7.0, 11.0, false)
 	mats.detail = 5.0 if kit.quality == 2 else 1.0
-	var earth := Scatter.new(3.5, 8.0, false)
+	var earth := Scatter.new(6.5, 8.0, false)
 	# Thousands of triangles a crumb, for a millimetre: their finest level only right by the lens.
 	earth.detail = 6.0 if kit.quality == 2 else 1.0
 	var gap := 0.44 / sqrt(density)
