@@ -7,6 +7,7 @@ const Driver = preload("res://src/vehicles/rival_driver.gd")
 const DT := 1.0 / 60.0
 
 func run(t, _tree) -> void:
+	_feel(t)
 	_stunts(t)
 	_routes(t)
 	_roll(t)
@@ -327,3 +328,29 @@ func _roll(t) -> void:
 			if b.clean_landings == 1:
 				break
 		t.check(used and b.trick == 0 and b.tricks == int(early) and (b.boost > 2 if early else b.boost < 1.1), "only a rising brake tap earns a roll bonus (early %s)" % early)
+
+func _feel(t) -> void:
+	var body := Sim.new(Build.starter(), false).bodies[0]
+	body.speed = body.top
+	for frames in [26, 27, 77, 78]:
+		body.boost = 0
+		for i in frames:
+			body._drift(DT, 1, 1, 1)
+		body._drift(DT, 0, 0, 1)
+		var expected := 1.6 if frames >= 78 else (0.9 if frames >= 27 else 0.0)
+		t.check(is_equal_approx(body.boost, expected), "drift release after %d frames gives %.1fs" % [frames, expected])
+	var race := preload("res://src/race.gd").new()
+	race.add_child(race._lines)
+	race.countdown = 3.0
+	t.check(not race._launch(3.0, true), "holding through the whole count gives no rocket")
+	race.countdown = 3.0
+	race._launch(2.1, false)
+	t.check(race._launch(0.9, true), "final beat grants a rocket")
+	race.countdown = 0.5
+	race._launch(0.4, true)
+	t.check(not race._launch(0.1, false), "releasing before GO cancels launch")
+	race._lines.feed(0.2, 1.0, false)
+	t.check(race._lines.visible, "boost shows edge streaks")
+	race._lines.feed(0.0, 0.0, true)
+	t.check(not race._lines.visible, "streaks clear immediately on finish")
+	race.free()

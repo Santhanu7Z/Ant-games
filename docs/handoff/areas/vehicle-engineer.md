@@ -1,5 +1,23 @@
 # vehicle-engineer
 
+## Race pack · astra/race-pack-feel · based on fe64a1f
+
+Selected mechanics from d2eae29. The existing six tools, draft, wall banking, jump lift, barrel rolls, PACE 2.3 and CORNER 1.25 remain in place. The 14 cm chase push reaches full strength over another 22 cm. Easy rivals recover toward Medium pace and nerve when trailing and return to the chosen handicap alongside Pip. Bump damage coefficient is 0.5.
+
+Press throttle in the final 0.9 s and hold through GO for a 1.3 s rocket start. Brake while steering on throttle, then release brake at blue (0.45 s) or orange (1.30 s) for 0.9 or 1.6 s of boost. Wheel sparks and the release share a threshold function. Speed lines use CanvasItem drawing. Lens response uses rates 9 and 3, with road vibration muted in flight.
+
+Godot 4.3, 60 Hz, default build and steady driver, all four rivals, no ambush. Run `godot --headless --script tests/dev/race_feel.gd -- --ant-game-test level=1` with levels 0–2. Proximity counts time with at least one unfinished rival within 30 cm along the course. Lead changes count changes of the frontmost cart, excluding the initial grid.
+
+| Difficulty | Proximity | Longest alone | Lead changes | Lap |
+|---|---:|---:|---:|---:|
+| Easy | 96.2% | 4.2 s | 1 | 171.0 s |
+| Medium | 95.5% | 3.6 s | 5 | 172.0 s |
+| Hard | 95.5% | 3.4 s | 11 | 175.3 s |
+
+Godot 4.3 passed 203 racing, sabotage and campaign checks plus 71 course and Games checks with zero failures or script errors. Dummy rendering logged null mesh diagnostics. Scale passed for all 307 models.
+
+Hard baseline measured 7.4% proximity and 170.8 s using the same probe. The two-minute target remains open. The five solo course builds take 157–173 s. Increasing global speed would require a separate jump and route calibration pass. Headless checks do not assess the visuals on a laptop.
+
 ## Yard finds · astra/yard-finds-expansion · based on b93b483
 
 **Done** — 31 loads, one per catalogue item except Juniper's free thread. Five story exchanges stay with their speakers. The winged seed still requires four plots. The workbench reads Extras and Ties from the catalogue. No save format change.

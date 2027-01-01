@@ -6,13 +6,13 @@ const Course = preload("res://src/vehicles/race_course.gd")
 const Balance = preload("res://src/vehicles/assembly_stats.gd")
 const STYLES := {
 	# Holds the middle, brakes early, shuts the door on anyone behind.
-	"onyx": {"pace": 8.30, "nerve": 0.86, "line": 0.35, "nectar": 0.25, "avoid": 0.15, "block": 1.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
+	"onyx": {"pace": 9.7, "nerve": 0.86, "line": 0.35, "nectar": 0.25, "avoid": 0.15, "block": 1.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
 	# Late on the brakes, slides wide, leans on whoever is alongside.
-	"ember": {"pace": 8.45, "nerve": 1.22, "line": 0.75, "nectar": 0.55, "avoid": 0.1, "block": 0.0, "lunge": 0.8, "flick": 0.0, "last": 1.0},
+	"ember": {"pace": 10.0, "nerve": 1.22, "line": 0.75, "nectar": 0.55, "avoid": 0.1, "block": 0.0, "lunge": 0.8, "flick": 0.0, "last": 1.0},
 	# Darts from drop to drop and never keeps a line.
-	"mint": {"pace": 7.85, "nerve": 1.0, "line": 0.5, "nectar": 1.0, "avoid": 0.9, "block": 0.0, "lunge": 0.0, "flick": 0.5, "last": 0.985},
+	"mint": {"pace": 9.45, "nerve": 1.0, "line": 0.5, "nectar": 1.0, "avoid": 0.9, "block": 0.0, "lunge": 0.0, "flick": 0.5, "last": 0.985},
 	# Clean inside line, no contact, saves the cart for the final lap.
-	"vale": {"pace": 7.75, "nerve": 0.95, "line": 1.0, "nectar": 0.35, "avoid": 1.0, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.03},
+	"vale": {"pace": 9.3, "nerve": 0.95, "line": 1.0, "nectar": 0.35, "avoid": 1.0, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.03},
 	# Reference driver for balance tests: competent, no quirks.
 	"steady": {"pace": 20.00, "nerve": 1.0, "line": 0.85, "nectar": 0.8, "avoid": 0.7, "block": 0.0, "lunge": 0.0, "flick": 0.0, "last": 1.0},
 }
@@ -100,12 +100,18 @@ func think(bodies: Array, me: int, clock: float, laps: int, gates_open: Array, a
 	var look: float = body.distance + 1.0 + body.speed * 0.45
 	var bending := Course.curvature(look)
 	var curve: float = maxf(0.0001, absf(bending / (1.0 + bending * body.lane)))
-	var grip: float = minf(body.traction * body.surface_grip(Course.surface(look, body.lane)) * 0.93 * style.nerve, body.tip_limit() * minf(1.0, 0.92 * style.nerve)) * 9.8 * body.CORNER
+	# Let Easy drivers recover toward Medium while trailing. At Pip's
+	# shoulder the full selected handicap applies again, including in turns.
+	var recovery := smoothstep(0.0, 14.0, bodies[0].distance - body.distance)
+	var base: Dictionary = STYLES[_role]
+	var nerve := lerpf(style.nerve, maxf(style.nerve, base.nerve * 0.84), recovery)
+	var pace := lerpf(style.pace, maxf(style.pace, base.pace * 0.84), recovery)
+	var grip: float = minf(body.traction * body.surface_grip(Course.surface(look, body.lane)) * 0.93 * nerve, body.tip_limit() * minf(1.0, 0.92 * nerve)) * 9.8 * body.CORNER
 	var safe: float = sqrt(grip / curve)
 	if body.tilt > 0.25:
 		safe = minf(safe, body.speed - 0.8)
 	var last_lap: bool = body.distance > (laps - 1) * Course.LENGTH
-	var wanted: float = minf(safe, style.pace * body.PACE * assist * (style.last if last_lap else 1.0) * (1.12 if body.boost > 0.0 else 1.0))
+	var wanted: float = minf(safe, pace * body.PACE * assist * (style.last if last_lap else 1.0) * (1.12 if body.boost > 0.0 else 1.0))
 	throttle = clampf((wanted - body.speed) * 2.0 + 0.6, 0.0, 1.0)
 	brake = 1.0 if body.speed > safe + 0.7 else 0.0
 	if _role == "ember" and body.can_roll() and body.rise < 3.8:

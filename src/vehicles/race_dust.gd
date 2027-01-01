@@ -4,6 +4,7 @@ extends Node3D
 const Course = preload("res://src/vehicles/race_course.gd")
 const TINTS := [Color(0.84, 0.70, 0.50, 0.70), Color(0.30, 0.20, 0.13, 0.75), Color(0.90, 0.74, 0.50, 0.55), Color(0.62, 0.66, 0.36, 0.30),
 	Color(0.70, 0.66, 0.60, 0.50), Color(0.60, 0.42, 0.20, 0.55), Color(0.55, 0.40, 0.26, 0.20), Color(0.88, 0.80, 0.64, 0.62), Color(0.45, 0.62, 0.25, 0.45), Color(0.45, 0.32, 0.22, 0.35)]
+var _sparks: Array[CPUParticles3D] = []
 var _trails: Array[CPUParticles3D] = []
 var _bursts: Array[CPUParticles3D] = []
 var _gusts: Array[CPUParticles3D] = []
@@ -73,6 +74,7 @@ func _cloud(amount: int, life: float) -> CPUParticles3D:
 	return p
 
 func follow(who: int, at: Transform3D, way: Vector3, body) -> void:
+	_flare(who, at, way, body)
 	while _trails.size() <= who:
 		var trail := _cloud(150, 0.95)
 		trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -92,6 +94,46 @@ func follow(who: int, at: Transform3D, way: Vector3, body) -> void:
 	var size := 1.25 + 1.1 * minf(1.3, work)
 	p.scale_amount_min = size * 0.6
 	p.scale_amount_max = size * 1.3
+
+## Blue sparks for a drift worth a push, orange for a long one; a hot tail
+## while any push lasts.
+func _flare(who: int, at: Transform3D, way: Vector3, body) -> void:
+	while _sparks.size() <= who:
+		var p := CPUParticles3D.new()
+		var bead := SphereMesh.new()
+		bead.radius = 0.04
+		bead.height = 0.08
+		bead.radial_segments = 6
+		bead.rings = 3
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.vertex_color_use_as_albedo = true
+		bead.material = glow
+		p.mesh = bead
+		p.amount = 56
+		p.lifetime = 0.22
+		p.local_coords = false
+		p.emitting = false
+		p.spread = 40.0
+		p.gravity = Vector3(0, -12.0, 0)
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		p.emission_box_extents = Vector3(1.0, 0.1, 0.1)
+		add_child(p)
+		_sparks.append(p)
+	var p := _sparks[who]
+	var tier: int = body.drift_tier()
+	p.emitting = tier > 0 or body.boost > 0.0
+	if not p.emitting:
+		return
+	p.global_position = at.origin - way * 1.6 + Vector3.UP * 0.35
+	p.direction = -way + Vector3.UP * (0.8 if tier > 0 else 0.1)
+	p.initial_velocity_min = 4.0
+	p.initial_velocity_max = 9.0
+	if tier > 0:
+		p.color = Color("#ff9a1f") if tier == 2 else Color("#48b9ff")
+	else:
+		p.color = Color("#ff8a12")
 
 const Tools = preload("res://src/vehicles/race_traps.gd")
 
@@ -207,8 +249,9 @@ static func _scrap() -> Mesh:
 	return st.commit()
 
 func clear() -> void:
-	for p in _trails + _bursts + _gusts:
+	for p in _trails + _bursts + _gusts + _sparks:
 		p.queue_free()
+	_sparks.clear()
 	_gusts.clear()
 	_trails.clear()
 	_bursts.clear()

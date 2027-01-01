@@ -19,7 +19,9 @@ const CORNER := 1.25          # sideways hold beyond gravity: karts, not carts
 ## Drifting: brake while on the throttle and steering hard, at speed.
 const DRIFT_FROM := 0.45     # share of top speed
 const DRIFT_STEER := 0.45
-const TURBO_AFTER := 0.6     # seconds of drift that earn a push on release
+const TURBO_AFTER := 0.45     # seconds of drift that earn a push on release
+const SUPER_AFTER := 1.3
+const CHASE := 4.5
 const BRAKE := 9.0
 const KERB_DRAG := 14.0      # cm/s lost each second on the pebbles
 const BRAKED_PACE := 0.40    # brake and throttle together: a crawl
@@ -84,6 +86,7 @@ var grace := 0.0
 var finished_at := -1.0
 var side_off := 1.0              # the side it fell off
 var drifting := false
+var chase := 0.0
 var drift_charge := 0.0
 const ROLL_TIME := 0.54
 var trick := 0.0
@@ -245,6 +248,8 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 			ground += pull
 	if boost > 0.0:
 		air += NECTAR * throttle * clampf(1.6 - speed / (top * 1.45), 0.0, 1.0)
+	if chase > 0.0:
+		air += CHASE * chase * throttle * clampf(1.9 - speed / (top * 1.1), 0.0, 1.0)
 	var side_wind := 0.0
 	sail_fill = 0.0
 	var over := 0.0              # how hard the sail tries to push it over
@@ -512,6 +517,13 @@ func _get_up(dt: float) -> void:
 		tilt = 0.0
 		steer = 0.0
 
+## The spark colour and the release reward must agree on frame 27 and 78.
+func drift_tier() -> int:
+	if not drifting:
+		return 0
+	var held := drift_charge + 0.000001
+	return 2 if held >= SUPER_AFTER else (1 if held >= TURBO_AFTER else 0)
+
 ## Hold a drift long enough and letting go throws the cart forward.
 func _drift(dt: float, steering: float, brake: float, throttle: float) -> void:
 	var held := brake > 0.0 and throttle > 0.5 and absf(steering) >= DRIFT_STEER and not airborne
@@ -519,8 +531,9 @@ func _drift(dt: float, steering: float, brake: float, throttle: float) -> void:
 		drifting = true
 		drift_charge += dt
 		return
-	if drifting and drift_charge >= TURBO_AFTER and brake <= 0.0:
-		boost = maxf(boost, minf(1.3, 0.35 + drift_charge * 0.45))
+	var tier := drift_tier()
+	if tier > 0 and brake <= 0.0:
+		boost = maxf(boost, 1.6 if tier == 2 else 0.9)
 		turbos += 1
 	drifting = false
 	drift_charge = 0.0

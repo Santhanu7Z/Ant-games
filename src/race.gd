@@ -52,6 +52,10 @@ var _dust: Dust
 var _litter: Litter
 var _said_count := 4
 var _skid := 0.0
+const LAUNCH_WINDOW := 0.9
+const LAUNCH_BOOST := 1.3
+var _revving := 0.0
+var _lines := preload("res://src/ui/speed_lines.gd").new()
 var _turbos := 0
 const Tools = preload("res://src/vehicles/race_traps.gd")
 const Forage = preload("res://src/vehicles/forage_view.gd")
@@ -65,6 +69,8 @@ static func tangent(distance: float) -> Vector3:
 	return Course.tangent(distance)
 
 func _ready() -> void:
+	_lines.hide()
+	add_child(_lines)
 	Breath.begin()
 	_track = Track.new()
 	await Breath.add(self, _track)
@@ -103,6 +109,7 @@ func start(design: Dictionary) -> void:
 	message = ""
 	message_timer = 0.0
 	lost_parts = {}
+	_revving = 0.0
 	_turbos = 0
 	finish_times = []
 	finish_times.resize(sim.bodies.size())
@@ -171,11 +178,20 @@ func toggle_sail() -> void:
 	if active and not sim.bodies[0].stats.sails.is_empty():
 		sim.bodies[0].sail_up = not sim.bodies[0].sail_up
 
+## Only the last uninterrupted press counts, including the partial GO frame.
+func _launch(dt: float, pressed: bool) -> bool:
+	_revving = _revving + minf(dt, countdown) if pressed else 0.0
+	countdown = maxf(0.0, countdown - dt)
+	return countdown <= 0.0 and _revving > 0.050001 and _revving <= LAUNCH_WINDOW + 0.000001
+
 func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> void:
 	if not active:
 		return
 	if countdown > 0.0:
-		countdown = maxf(0.0, countdown - dt)
+		if _launch(dt, throttle and not braking):
+			sim.bodies[0].boost = LAUNCH_BOOST
+			Audio.sfx(&"boost")
+			_say("Rocket start!")
 		if ceili(countdown) < _said_count:
 			_said_count = ceili(countdown)
 			Audio.sfx(&"countdown" if _said_count > 0 else &"go")
@@ -214,6 +230,8 @@ func step(dt: float, steering: float, braking: bool, throttle: bool = true) -> v
 			_say("Barrel roll! Double boost!")
 		else:
 			_say("Slingshot!" if passes != pip.slingshots else "Stuck the landing!")
+	var rush := clampf((pip.speed / maxf(pip.top, 0.01) - 0.8) / 0.5, 0.0, 1.0)
+	_lines.feed(dt, maxf(rush, maxf(pip.boost, pip.draft / 0.55)), finish_times[0] >= 0.0 or pip.down())
 	if finish_times[0] >= 0.0:
 		active = false
 		Audio.sfx(&"crowd")
@@ -371,6 +389,7 @@ func _on_fall(who: int) -> void:
 		_say("Off the track!")
 
 func reset() -> void:
+	_lines.feed(0.0, 0.0, true)
 	active = false
 	for driver in drivers:
 		driver.queue_free()

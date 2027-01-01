@@ -9,12 +9,15 @@ const Ambush = preload("res://src/vehicles/race_ambush.gd")
 const Rivals = preload("res://src/vehicles/rival_builds.gd")
 const LAPS := 1              # one lap of the long course is over two minutes
 const SNUG := 0.86           # ragged shapes can overlap a little before they touch
-const BUMP := 1.4            # damage for each m/s of closing speed
+const BUMP := 0.5            # damage for each m/s of closing speed
 const SHOULDER := 2.4        # cm/s that carts nose to tail squeeze past each other
 const SCRAPE := 0.7         # seconds a pair must part before rubbing counts as a new blow
 const REFILL := 4.0          # seconds before a nectar drop swells again
-const BAND := 0.12           # most a rival's pace shifts with the gap to Pip
-const BAND_GAP := 80.0       # cm apart at which it shifts that far
+const MATCH_SPEED := 20.9    # default cart at PACE 2.3
+const CHASE_FROM := 14.0
+const CHASE_RAMP := 22.0
+const BAND := 0.30           # pace reduction for a rival ahead
+const BAND_GAP := 30.0       # cm apart at which it shifts that far
 const RIVALS := ["onyx", "ember", "mint", "vale"]
 const GRID := [Vector2(6.0, 2.5), Vector2(13.0, -4.0), Vector2(13.0, 4.0), Vector2(6.0, -4.0), Vector2(0.0, 0.5)]   # Pip starts in the middle
 
@@ -95,7 +98,10 @@ func step(dt: float, steering: float, brake: float, throttle: float) -> void:
 		else:
 			var lead := body.distance - bodies[0].distance
 			var effort := ambush.effort(self, i)
-			drivers[i].think(bodies, i, elapsed, laps, open, (1.0 - clampf(lead / BAND_GAP, -1.0, 1.0) * BAND) * effort, traps if ambush.at < 0 else null)
+			body.chase = clampf((-lead - CHASE_FROM) / CHASE_RAMP, 0.0, 1.0) if effort > 0.0 else 0.0
+			var assist := (1.0 - clampf(lead / BAND_GAP, -1.8, 1.0) * BAND) * effort
+			assist *= clampf(bodies[0].top / MATCH_SPEED, 0.82, 1.05)
+			drivers[i].think(bodies, i, elapsed, laps, open, assist, traps if ambush.at < 0 else null)
 			body.step(dt, drivers[i].steering, 1.0 if effort <= 0.0 else drivers[i].brake, drivers[i].throttle if effort > 0.0 else 0.0)
 		ambush.chase(self, i, dt)
 		ambush.hold(self, i)
