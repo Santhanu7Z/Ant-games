@@ -4,11 +4,14 @@ extends Node
 const Audio = preload("res://src/audio/audio.gd")
 
 var world: Node3D
+var browser
+var preview := ""
 
 func setup(new_world: Node3D) -> void:
 	world = new_world
 
 func set_paused(value: bool) -> void:
+	preview = world.Saves.snapshot(get_viewport()) if value and world.can_save_slot() and not world.test_mode else ""
 	get_tree().paused = value
 	world.hud.race.modulate.a = 0.0 if value else 1.0
 	world.hud.journal.hide()
@@ -20,6 +23,20 @@ func set_paused(value: bool) -> void:
 		world._refresh_hud()
 	world._capture_mouse(not value and not world.story.talking() and not world.hud.result.visible and world.state != "build")
 
+func open_saves() -> void:
+	if browser != null:
+		return
+	var pause = world.hud.pause
+	pause.paper.hide()
+	browser = preload("res://src/ui/save_browser.gd").new()
+	pause.add_child(browser)
+	browser.closed.connect(func():
+		browser.queue_free()
+		browser = null
+		pause.paper.show())
+	browser.load_requested.connect(world.load_slot)
+	browser.open(world)
+
 func open_journal() -> void:
 	get_tree().paused = true
 	world.hud.pause.hide()
@@ -29,6 +46,8 @@ func open_journal() -> void:
 
 func on_key(key: int) -> void:
 	if world.state in ["intro", "over"] or world.mishaps.down:
+		return
+	if browser != null:
 		return
 	if world.hud.pause.visible:
 		world.hud.pause.handle_key(key)
@@ -55,6 +74,11 @@ func on_key(key: int) -> void:
 				world._resume()
 	elif world.state in ["games", "event"]:
 		world.board.key(key)
+	elif world.state == "explore" and key == KEY_F5:
+		if not world.can_save_slot():
+			world.hud.say("Pip", "I need to be on solid ground to save.")
+		else:
+			world.hud.say("Pip", "Quick saved." if world.quick_save() else "Could not quick save. Check locked files and disk space.")
 	elif world.state == "explore" and key == KEY_B:
 		world.board.open()
 	elif world.state == "build":

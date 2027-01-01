@@ -1,5 +1,15 @@
 # mission-designer
 
+## Save browser
+
+Pause → Save / Load opens the manual files. Title → Load Game opens the automatic recovery page when present. Manual and quick files are independent of New Game and automatic checkpoints. Use F5 on foot or the Quick save button. Manual saves and quicksaves require Pip to be grounded and free to move. They restore his position, facing, health, stamina and hitched trolley alongside the campaign. This is a campaign snapshot, so transient actors and physics are rebuilt.
+
+- Manual has nine pages of six files. Replacing, deleting and leaving a live game to load require confirmation.
+- Auto retains the existing latest save, legacy fallback and five pre-race checkpoints. These are recovery files and remain read-only in the browser.
+- Quick has six rotating files. Locks protect manual and quick files. When every quicksave is locked, saving fails safely.
+- Saves use the existing verified temporary-file write. Optional JPEG previews live inside the save. A leaf crest stands in for files without pictures. The slot browser and title use the same stitched button art.
+- Godot 4.3 checks cover save rotation, locking, legacy recovery and confirmations in `tests/suites/save_slots.gd` and `campaign.gd`. Inspected all three tabs in Forward+ with isolated sample files.
+
 ## State
 Pause displays the saved yard time. The active-play clock holds through authored sunset scenes, and resumes when the conversation closes.
 The chase camera uses a separate environment. Synchronize its color and time while retaining racing visibility, local exposure and AO. Godot 4.3 fixed-step Games checks cover the saved clock and pace.

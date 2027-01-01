@@ -56,6 +56,9 @@ func place() -> String:
 	return "race" if world.state == "race" else "explore"
 
 func _input(event: InputEvent) -> void:
+	# Native focus navigation owns the save browser. Avoid sending a second A/B.
+	if world.menus.browser != null and event is InputEventJoypadButton and event.pressed:
+		return
 	if event is InputEventJoypadButton:
 		in_use = true
 		var id := "b%d" % event.button_index
