@@ -1,5 +1,18 @@
 # audio-composer
 
+## Gameplay Foley on astra/gta-cutscenes
+
+Rebuild the 55 new effects (164 mono Vorbis files, 1.14 MB) with
+`python3 tools/audio/effects.py --foley` in the normal audio build environment.
+The existing full audio build includes them. The score and narration are unchanged.
+
+- Pip's cadence follows distance. Sneaking, sprinting and tow resistance change gain or pitch. Existing floor contacts override the ground map on oak stairs, decks and lily pads. Puddles, colony soils and neutral gravel change the contact layer on steps, jumps, rolls and landings.
+- The existing cart loop follows speed and mass and mutes in flight or when hidden. Rope strain needs slack to rearm. Loose cargo rattles by wheel travel. Acceleration and braking sound on input transitions.
+- Race contact follows all ten course surfaces. The six parcel sounds recur with different pitch and layers for discovery, deployment and impact. Honey, gum, sail, drift, wall, ramp, roll, landing, spill, debris and pigeon beats use simulation events.
+- Eleven staff swings have separate sounds. Guard, deflect, perfect dodge, charge, stagger and each species' warning and strike use the existing combat clock. Warnings have fixed pitch and 9 cm reach at reference level.
+- Godot 4.3 passed 656 checks across audio, combat, traversal, vehicles, racing, sabotage and mission, including 60 randomized playthroughs. Focused reruns passed all 35 final audio checks. No script errors. Scale passed for all 307 models.
+- Audition on laptop speakers for final balance against dialogue and dense race traffic. The automated playback checks run on Godot's dummy audio driver.
+
 ## State
 Score, effects, ambience and the audio system are finished and merged. **The score is approved; do not change it.**
 Script version 6 (owner-approved, `docs/NARRATION.md`) is recorded with **Bella**, unrushed. Preview over the score: `docs/handoff/auditions/opening_v6_bella.ogg`.

@@ -1,4 +1,5 @@
 extends Node
+const Audio = preload("res://src/audio/audio.gd")
 ## Use the actual assembled trolley, without starting a race or touching its lap state.
 const Ant = preload("res://src/ant_model.gd")
 const Glide = preload("res://src/glide.gd")
@@ -27,6 +28,7 @@ func mount() -> bool:
 	world.state = "drive"
 	cart.follow_enabled = false
 	cart.driving = true
+	Audio.sfx(&"hitch", cart.global_position)
 	cart.target = pip
 	cart._speed = 0.0
 	pip.can_move = false
@@ -91,6 +93,7 @@ func dismount() -> bool:
 		return false
 	set_physics_process(false)
 	cart.driving = false
+	Audio.sfx(&"hitch", cart.global_position, -2.0, 0.75)
 	cart._speed = 0.0
 	cart._steer = 0.0
 	cart.set_design(world.quest.design)

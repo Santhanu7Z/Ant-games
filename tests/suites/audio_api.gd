@@ -12,6 +12,7 @@ const LINE_WINDOWS: Array = [24.4, 12.2, 15.8, 10.0, 8.8, 12.4, 5.7, 12.6, 8.5, 
 
 func run(t, tree) -> void:
 	_check_files(t)
+	_check_foley(t)
 	_check_facade(t)
 	await _check_playback(t, tree)
 
@@ -102,6 +103,24 @@ func _check_playback(t, tree) -> void:
 	Audio.stop_voice()
 	await tree.create_timer(1.2).timeout
 	t.check(is_zero_approx(Mix.get_duck(&"Music")), "music recovers after the voice")
+	var cart = preload("res://src/cart.gd").new()
+	tree.root.add_child(cart)
+	cart.pedals(true, false, 2.0)
+	t.check(node._last_time.has(&"axle"), "throttle starts the drive")
+	node._last_time.clear()
+	cart.pedals(true, false, 8.0)
+	t.check(not node._last_time.has(&"axle"), "holding throttle does not restart the axle")
+	cart.pedals(false, true, 8.0)
+	t.check(node._last_time.has(&"brake"), "braking at speed scrubs the wheels")
+	cart._sound(6.0, 0.2)
+	var empty_pitch = cart._rolling.pitch_scale
+	cart._payload = 2.0
+	cart._sound(6.0, 0.2)
+	t.check(cart._rolling.pitch_scale < empty_pitch and node._last_time.has(&"cargo"), "cargo rattles and lowers wheel pitch")
+	cart.wheels_down = false
+	cart._sound(12.0, 0.2)
+	t.check(cart._rolling.volume_db <= -70.0, "no rolling sound in flight")
+	cart.free()
 	var holder = Node3D.new()
 	tree.root.add_child(holder)
 	var rolling = Audio.loop_on(holder, &"cart_roll")
@@ -115,3 +134,32 @@ func _drop_director() -> void:
 	if is_instance_valid(Audio._director):
 		Audio._director.free()
 	Audio._director = null
+
+func _check_foley(t) -> void:
+	const Foley = preload("res://src/audio/foley.gd")
+	const Staff = preload("res://src/combat/staff.gd")
+	const Course = preload("res://src/vehicles/race_course.gd")
+	const Tools = preload("res://src/vehicles/race_traps.gd")
+	t.check(Foley.ROAD.size() == Course.SURFACE_NAMES.size() and Foley.TOOLS.size() == Tools.NAMES.size(), "all race surfaces and parcels mapped")
+	t.check(Foley.ground(Vector3.ZERO, "Stair") == &"step_bark" and Foley.ground(Vector3.ZERO, "Pad") == &"step_moss", "raised contacts override ground below")
+	t.check(Foley.ground(Vector3(1.55, 0, -1.1)) == &"step_water", "puddles override the path")
+	t.check(Foley.ground(Vector3(8, 0, -64)) == &"leaves" and Foley.ground(Vector3(62, 0, -2)) == &"sand", "litter and sawdust have different footsteps")
+	t.check(Foley.ground(Vector3(32.5, 0, -74.5)) == &"gravel", "neutral trail sounds like gravel")
+	var swings := []
+	for move in Staff.COMBO + [Staff.HEAVY, Staff.THRUST, Staff.VAULT, Staff.TRIP, Staff.FLARE, Staff.LUNGE, Staff.PLUNGE, Staff.COUNTER]:
+		var id := Staff.swing_sound(move)
+		if id not in swings:
+			swings.append(id)
+	t.check(swings.size() == 11, "each staff move has a distinct cue")
+	var ids = swings + Foley.ROAD + Foley.TOOLS + ["step_water", "leaf_roll", "scuff", "winded", "hitch", "cargo", "rope",
+		"axle", "brake", "drift", "wall_ride", "ramp", "barrel", "touchdown", "tip_over", "wreck", "flyby", "debris", "sail",
+		"evade", "charge", "brace", "deflect", "stagger"]
+	for species in preload("res://src/combat/species.gd").DATA:
+		ids.append(str(species) + "_tell")
+		ids.append(str(species) + "_strike")
+	var bad := []
+	for id in ids:
+		var variants := Mix.variants(id)
+		if variants.size() < 2 or variants.any(func(v): return v.loop or v.get_length() <= 0.0):
+			bad.append(id)
+	t.check(bad.is_empty(), "all Foley cues have playable one-shot alternatives %s" % [bad])

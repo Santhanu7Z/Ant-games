@@ -15,7 +15,7 @@ func snap(label: String, seconds := 1.25) -> void:
 	w.hud.dialogue.finish_typing()
 	w.hud.dialogue._tween.custom_step(0.5)
 	s.camera._process(seconds)
-	for i in 4:
+	for i in 18 if label in ["appeal", "reply"] else 4:
 		await process_frame
 	RenderingServer.force_draw()
 	var output := "user://cut-" + label + ".png"
@@ -31,6 +31,23 @@ func run() -> void:
 	await process_frame
 	root.scaling_3d_scale = 1.0
 	s = w.story
+	if "victory" in OS.get_cmdline_user_args():
+		w.quest.built = true
+		w.quest.design = preload("res://src/build_design.gd").starter()
+		w.campaign.flags.first_race = true
+		w.campaign.land = 3
+		w.race_day.last_place = 1
+		w.trolley.set_design(w.quest.design)
+		w.trolley.show()
+		w.trolley.position = w._on_ground(Vector3(14.5, 0, -7.1))
+		s.begin("result")
+		s.dialogue.advance()
+		s.dialogue.advance()
+		await snap("appeal")
+		s.dialogue.advance()
+		await snap("reply")
+		quit()
+		return
 	w.pip.position = Vector3(1, 0, -2.8)
 	s.begin("juniper_meet", "juniper")
 	await snap("workshop")

@@ -12,6 +12,7 @@ signal resumed
 signal map_wanted
 signal journal_wanted
 signal quit_wanted
+signal saves_wanted
 
 signal difficulty_changed
 var campaign
@@ -63,10 +64,10 @@ func build() -> void:
 		paper.size = paper.custom_minimum_size
 		paper.position.y = (720.0 - paper.size.y) * 0.5
 	var y := 104.0
-	for row in [["Continue", ""], ["Journal", ""], ["Yard map", ""], ["", ""], ["Difficulty", "difficulty"], ["Volume", "Master"], ["Music", "Music"], ["Garden", "Ambience"], ["Effects", "SFX"], ["Voices", "Voice"],
+	for row in [["Continue", ""], ["Journal", ""], ["Yard map", ""], ["Save / Load", ""], ["Difficulty", "difficulty"], ["Volume", "Master"], ["Music", "Music"], ["Garden", "Ambience"], ["Effects", "SFX"], ["Voices", "Voice"],
 			["Mouse speed", "sensitivity"], ["Picture quality", "quality"], ["Full screen", "fullscreen"], ["Story subtitles", "subtitles"], ["", ""], ["Save and quit", ""]]:
 		if on_menu:
-			if row[0] in ["Continue", "Journal", "Yard map"]:
+			if row[0] in ["Continue", "Journal", "Yard map", "Save / Load"]:
 				continue
 			if row[0] == "Save and quit":
 				row = ["Back", ""]
@@ -76,7 +77,7 @@ func build() -> void:
 			y += 14.0
 		elif row[1] != "quality" or show_quality:
 			_item(row[0], row[1], y)
-			y += (38.5 if show_quality else 45.0) - (6 if campaign != null else 0)
+			y += (38.5 if show_quality else 45.0) - (7 if campaign != null else 0)
 	var side := Look.label(paper, Look.serif(), 24, Look.INK)
 	side.text = "Controls"
 	side.position = Vector2(536, 45)
@@ -169,6 +170,7 @@ func _activate(index: int) -> void:
 				"Continue": resumed.emit()
 				"Yard map": map_wanted.emit()
 				"Journal": journal_wanted.emit()
+				"Save / Load": saves_wanted.emit()
 				"Back": resumed.emit()
 				_: quit_wanted.emit()
 	_refresh()

@@ -254,6 +254,7 @@ func _connect_parts() -> void:
 	hud.pause.difficulty_changed.connect(func():
 		Games.tune(self)
 		_save())
+	hud.pause.saves_wanted.connect(menus.open_saves)
 	hud.pause.build()
 	hud.pause.resumed.connect(menus.set_paused.bind(false))
 	hud.pause.map_wanted.connect(menus.open_map)
@@ -297,10 +298,36 @@ func _play(id: StringName) -> void:
 		_music = id
 		Audio.music(id)
 
+func can_save_slot() -> bool:
+	return state == "explore" and pip.can_move and pip.is_on_floor() and not story.talking() and not mishaps.down and not hud.result.visible and campaign.land > 0
+
+func save_slot(path: String) -> bool:
+	if test_mode or not can_save_slot() or path.is_empty():
+		return false
+	quest.store()
+	var preview: String = menus.preview if get_tree().paused else Saves.snapshot(get_viewport())
+	var details := {"health": pip.health, "stamina": pip.stamina, "facing": pip.visual.rotation.y}
+	if trolley.follow_enabled:
+		var at: Vector3 = trolley.position
+		details.tow = [at.x, at.y, at.z, trolley.rotation.y]
+	return Saves.write_slot(campaign, path, preview, pip.position, details)
+
+func quick_save() -> bool:
+	return save_slot(Saves.quick_target())
+
+func load_slot(path: String) -> void:
+	if test_mode:
+		return
+	boot = "load"
+	load_path = path
+	Loading.enter(get_tree(), "res://world.tscn")
+
 func _save() -> void:
 	# A fallen colony is never written: Load Game returns to the last save before it.
 	if not test_mode and campaign.land > 0:
 		quest.store()
+		if can_save_slot():
+			campaign.mission.preview = menus.preview if get_tree().paused else Saves.snapshot(get_viewport())
 		campaign.save_campaign()
 
 # --- Exploring ---------------------------------------------------------------
@@ -309,6 +336,7 @@ func _save() -> void:
 func _checkpoint() -> void:
 	if not test_mode and campaign.land > 0:
 		quest.store()
+		campaign.mission.preview = Saves.snapshot(get_viewport())
 		Saves.checkpoint(campaign)
 
 # A day takes 24 minutes of active play. Story shots borrow the light rig.
@@ -331,6 +359,15 @@ func _set_hour() -> void:
 			race_day.sync_lighting(sky.environment, race.camera.environment)
 
 func _start_explore() -> void:
+	var at = campaign.mission.get("resume_at")
+	if boot == "load" and at is Array and at.size() == 3 and at.all(Campaign._number):
+		var spot := Vector3(at[0], at[1], at[2])
+		if spot.is_finite() and _allowed(spot) and spot.y >= -5 and spot.y <= 500:
+			# Keep raised surfaces such as the oak stairs and lily pads.
+			_put_pip(spot)
+			pip.position.y = maxf(pip.position.y, spot.y)
+			last_legal_position = pip.position
+			_restore_travel(campaign.mission.get("travel"))
 	_set_hour()
 	state = "explore"
 	encounters.show_all(true)
@@ -342,6 +379,24 @@ func _start_explore() -> void:
 	_refresh_hud()
 	_play(&"explore")
 	Audio.ambience(&"garden")
+
+func _restore_travel(details: Variant) -> void:
+	if not details is Dictionary:
+		return
+	if Campaign._number(details.get("health")):
+		pip.health = clampf(details.health, 1.0, pip.max_health)
+		pip.health_changed.emit(pip.health, pip.max_health)
+	if Campaign._number(details.get("stamina")):
+		pip.stamina = clampf(details.stamina, 0.0, pip.max_stamina)
+		pip.stamina_changed.emit(pip.stamina, pip.max_stamina)
+	if Campaign._number(details.get("facing")):
+		pip.visual.rotation.y = wrapf(details.facing, -PI, PI)
+	var tow = details.get("tow")
+	if trolley.follow_enabled and tow is Array and tow.size() == 4 and tow.all(Campaign._number):
+		var at := Vector3(tow[0], tow[1], tow[2])
+		if at.is_finite() and _allowed(at) and at.distance_to(pip.position) < 20.0:
+			trolley.position = at
+			trolley.rotation.y = wrapf(tow[3], -PI, PI)
 
 func _hitch() -> void:
 	trolley.show()
@@ -377,6 +432,7 @@ func toggle_trolley() -> bool:
 	else:
 		hud.say("Pip", "My trolley's back where I left it.")
 		return false
+	Audio.sfx(&"hitch", trolley.global_position, 0.0, 1.1 if quest.hitched else 0.78)
 	_save()
 	return true
 
@@ -402,7 +458,8 @@ func collect(item: Node3D) -> bool:
 	item.queue_free()
 	quest.add(kind)
 	show_cargo()
-	Audio.sfx(&"pickup", item.global_position)
+	Audio.sfx(&"honey" if kind == "honey" else &"pickup", item.global_position)
+	Audio.sfx(&"cargo", trolley.global_position, 3.0, 1.0 / sqrt(trolley.load_mass()))
 	if kind == "spoon" and not story.flag("patrol"):
 		campaign.flags.patrol = "sneaked"
 		campaign.note("Took a plastic spoon from the west trail while the carpenters weren't looking.")

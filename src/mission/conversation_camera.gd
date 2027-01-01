@@ -22,6 +22,11 @@ var _return: Camera3D
 var _lens := CameraAttributesPractical.new()
 var _saved: Array = []
 var _owns := false
+var _parts: Array[MeshInstance3D] = []
+var _stowed := false
+var _half_plane := Vector3.ZERO
+var _faces: Array[Vector3] = []
+var _next_check := 0.0
 
 func _ready() -> void:
 	near = 0.05
@@ -40,10 +45,18 @@ func open(owner_world) -> void:
 	if not _owns:
 		_saved = Beds.openings
 		_owns = true
+	_parts.clear()
+	_faces.clear()
 	_opening = true
 	shot = ""
 
 func frame(pip: Node3D, other: Node3D, speaker: Node3D, step: Dictionary) -> void:
+	_faces.clear()
+	_next_check = 0.15
+	if _parts.is_empty() and world.trolley.visible:
+		for mesh in world.trolley.find_children("*", "MeshInstance3D", true, false):
+			if mesh.mesh != null:
+				_parts.append(mesh)
 	var first := shot.is_empty()
 	var a := pip.global_position + Vector3.UP * 1.16
 	var b: Vector3 = other.global_position + Vector3.UP * other.height * 0.77 if other != null else a
@@ -59,6 +72,7 @@ func frame(pip: Node3D, other: Node3D, speaker: Node3D, step: Dictionary) -> voi
 	if preset in ["fall", "party"]:
 		_side = 1.0
 		across = line.cross(Vector3.UP).normalized()
+	_half_plane = across
 	var focus := a if speaker == pip else b
 	var toward := line if speaker == pip else -line
 	var low := str(step.get("who")) in ["ember", "onyx", "commander"]
@@ -73,16 +87,36 @@ func frame(pip: Node3D, other: Node3D, speaker: Node3D, step: Dictionary) -> voi
 			var water := Vector3(Layout.POND_CENTER.x, 0, Layout.POND_CENTER.y)
 			_take(preset, water + Vector3(-11, 10, 4), water, Vector3.FORWARD * 5, Vector3.RIGHT * 2)
 		_:
-			if first and gap > 0.1 and gap < 7.0:
+			if (first or preset == "appeal") and gap > 0.1 and gap < 7.0:
 				var wide := maxf(4.95 if preset in ["apron", "party"] else 4.2, gap * 1.35)
 				var eye := mid + across * wide + Vector3.UP * (0.85 if preset == "party" else 0.25)
+				if preset == "appeal":
+					# Look past Pip's free shoulder and allow for Ember's crest.
+					_side = -1.0
+					across = -line.cross(Vector3.UP).normalized()
+					_half_plane = across
+					_stow()
+					eye = mid + across * 6.15 - line * 0.35 + Vector3.UP * 0.45
 				if preset == "fall":
 					eye = mid + Vector3(-2.42, -0.32, 2.55)
-				if _visible_from(a, eye) and _visible_from(b, eye):
-					_take(preset if preset != "" else "two", eye, mid - Vector3.UP * (0.02 if preset == "fall" else 0.18))
+				var aim := mid - Vector3.UP * (0.02 if preset == "fall" else 0.18)
+				if preset == "appeal":
+					aim = mid + Vector3.UP * 0.16
+				# Preserve both marks. Scout nearby positions before cutting to a single.
+				for angle in [0.0, 0.23, -0.23, 0.46, -0.46]:
+					var trial := mid + (eye - mid).rotated(Vector3.UP, angle)
+					if _visible_from(a, trial) and _visible_from(b, trial):
+						_faces.assign([a, b])
+						_take(preset if preset != "" else "two", trial, aim)
+						return
+				# In a packed group Pip can lower his staff for the exchange.
+				if _visible_from(a, eye, false) and _visible_from(b, eye, false):
+					_stow()
+					_faces.assign([a, b])
+					_take(preset if preset != "" else "two", eye, aim)
 					return
 			var tight: bool = preset == "close" or step.get("mood", "") in ["sad", "angry", "surprised"]
-			var depth := 2.1 if tight else clampf(gap + 0.95, 2.75, 4.2)
+			var depth := (2.65 if low else 2.1) if tight else clampf(gap + 0.95, 2.75, 4.2)
 			var eye := focus + toward * depth + across * (0.93 if tight else 1.35)
 			eye.y = focus.y + (-0.39 if low else 0.12)
 			if not _visible_from(focus, eye):
@@ -92,12 +126,40 @@ func frame(pip: Node3D, other: Node3D, speaker: Node3D, step: Dictionary) -> voi
 					if _visible_from(focus, trial):
 						eye = trial
 						break
-			_take("close" if tight else ("reverse" if speaker == pip else "shoulder"), eye, focus - Vector3.UP * depth * 0.052 + toward * 0.23)
+			_faces.append(focus)
+			_take("close" if tight else ("reverse" if speaker == pip else "shoulder"), eye, focus + Vector3.UP * (0.18 if low else -depth * 0.052) + toward * 0.23)
+
+# The trolley is visual geometry, including wheels and custom sails. Test
+# each part in its own axes so gaps between parts remain usable.
+func _blocked(face: Vector3, eye: Vector3, include_staff := true) -> bool:
+	if world.trolley.visible:
+		for part in _parts:
+			if not is_instance_valid(part) or not part.is_inside_tree() or not part.is_visible_in_tree():
+				continue
+			var pose := part.global_transform
+			if absf(pose.basis.determinant()) < 0.000001:
+				continue
+			var local := pose.affine_inverse()
+			var axes := pose.basis.get_scale().abs()
+			var margin := 0.25 / maxf(0.01, axes[axes.min_axis_index()])
+			if part.get_aabb().grow(margin).intersects_segment(local * face, local * eye) != null:
+				return true
+	var model = world.pip.visual
+	if include_staff and model._glow != null and model._glow.is_visible_in_tree():
+		var grip: Vector3 = model.hand().global_position
+		var tip: Vector3 = model._glow.global_position
+		return staff_blocks(face, eye, grip, tip)
+	return false
+
+static func staff_blocks(face: Vector3, eye: Vector3, grip: Vector3, tip: Vector3) -> bool:
+	var axis := (tip - grip).normalized()
+	var shaft := Geometry3D.get_closest_points_between_segments(face, eye, grip - axis * 1.1, tip + axis * 0.2)
+	return shaft[0].distance_squared_to(shaft[1]) < 0.26 * 0.26
 
 # Ant models have no physics body. Check their silhouette in plan as well
 # as terrain, including the seated group and the gathered rival leaders.
-func _visible_from(face: Vector3, eye: Vector3) -> bool:
-	if _reach(face, eye) < 1.0:
+func _visible_from(face: Vector3, eye: Vector3, include_staff := true) -> bool:
+	if _reach(face, eye) < 1.0 or _blocked(face, eye, include_staff):
 		return false
 	var from := Vector2(face.x, face.z)
 	var to := Vector2(eye.x, eye.z)
@@ -121,7 +183,7 @@ func _take(label: String, eye: Vector3, aim: Vector3, slide := Vector3.ZERO, pan
 	_clock = 0.0
 	_duration = 0.52 if _opening else 0.0
 	_opening = false
-	var portrait := label in ["close", "shoulder", "reverse", "two", "fall", "party", "apron", "ember", "onyx", "mint"]
+	var portrait := label in ["close", "shoulder", "reverse", "two", "fall", "party", "apron", "appeal", "ember", "onyx", "mint"]
 	if portrait:
 		eye = cleared(aim, eye)
 		slide = (aim - eye).normalized() * 0.085
@@ -226,7 +288,17 @@ func close(target: Camera3D, skip := false) -> void:
 	_duration = 0.43
 	make_current()
 
+func _stow() -> void:
+	if not _stowed and world.pip.visual._glow != null and world.pip.visual._glow.visible:
+		world.pip.visual.set_prop_visible(false)
+		_stowed = true
+
 func _release() -> void:
+	if _stowed and is_instance_valid(world.pip):
+		world.pip.visual.set_prop_visible(true)
+	_stowed = false
+	_faces.clear()
+	_parts.clear()
 	if _owns:
 		Beds.openings = _saved
 		_owns = false
@@ -243,10 +315,39 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	_clock += delta
+	if not _faces.is_empty() and _clock >= _next_check and _clock >= _duration:
+		_next_check = _clock + 0.15
+		_rescout()
 	if grid_index >= 0 and _clock >= TIMES[grid_index]:
 		_next_grid()
 		return
 	_sample()
+
+# Reframe only on obstruction. Keep the new angle until the next cut,
+# rather than chasing a swaying fork back and forth every animation frame.
+func _rescout() -> void:
+	if not _faces.any(func(face): return _blocked(face, _end.origin)):
+		return
+	var centre := _faces[0] if _faces.size() == 1 else _faces[0].lerp(_faces[1], 0.5)
+	var aim := _end.origin - _end.basis.z * _end.origin.distance_to(centre)
+	for offset in [Vector2(0.21, 0.08), Vector2(-0.21, 0.08), Vector2(0, 0.35), Vector2(0.42, 0.2), Vector2(-0.42, 0.2)]:
+		var eye := centre + (_end.origin - centre).rotated(Vector3.UP, offset.x)
+		if (eye - centre).dot(_half_plane) <= 0.0:
+			continue
+		eye.y += offset.y * eye.distance_to(centre)
+		if _faces.all(func(face): return _visible_from(face, eye)) and cleared(aim, eye).is_equal_approx(eye):
+			_start = global_transform
+			_from_fov = fov
+			_end = Transform3D(Basis.IDENTITY, eye).looking_at(aim)
+			_goal = _end
+			_duration = 0.32
+			_clock = 0.0
+			_next_check = 0.85
+			Beds.openings = [[eye.x, eye.z, 0.9], [aim.x, aim.z, 1.0]]
+			return
+
+	if _faces.all(func(face): return not _blocked(face, _end.origin, false)):
+		_stow()
 
 func _sample() -> void:
 	var blend := smoothstep(0.0, _duration, _clock) if _duration > 0 else 1.0

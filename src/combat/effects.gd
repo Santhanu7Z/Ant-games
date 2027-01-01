@@ -171,7 +171,7 @@ static func _puff(colour: Color, size: float, bright: bool) -> QuadMesh:
 
 static func catch_staff(body: Node3D, direction: Vector3, perfect: bool) -> void:
 	var spot := body.global_position + Vector3.UP * 0.85 + direction * 0.65
-	preload("res://src/audio/audio.gd").sfx(&"clash", spot, 2.0 if perfect else -5.0, 1.35 if perfect else 0.85)
+	preload("res://src/audio/audio.gd").sfx(&"deflect" if perfect else &"brace", spot, 0.0 if perfect else 3.0, 1.0 if perfect else 0.85)
 	chips(body, spot, 1.7 if perfect else 0.65)
 	if perfect:
 		ring(body, 0.35, 1.3, Color(1.0, 0.72, 0.24))

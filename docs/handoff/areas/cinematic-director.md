@@ -1,5 +1,9 @@
 # Live mission direction · astra/gta-cutscenes
 
+**Occlusion follow-up** — The seven-workers appeal now turns Pip to Ember and uses his free-hand pose. Result conversations keep the trolley offstage until close. Elsewhere the director tests visible trolley mesh bounds in local space and the moving grip-to-amber shaft against the face sightlines. Held dialogue checks every 0.15 seconds and eases to a clear angle with a cooldown. A crowded group can use the free-hand pose until teardown. No new lights or models.
+
+For the two victory frames add `victory` after the capture command's argument separator. Forward+ Q2 at 1440×810 showed both speakers clear of the cart and Pip's staff. Background rivals still overlap at the edge of the group. Godot 4.3 director and mission suites passed 158 checks, including 60 random playthroughs, with no script errors. Headless dummy-renderer null mesh diagnostics remain. Scale passed 307 models, zero unlisted. Full-suite numbers below predate this follow-up.
+
 **DONE** — Live yard conversations and the four Act I sequences below. The opening film, dialogue effects, cart layouts, saved campaign and asset catalogue are unchanged.
 
 **IN PROGRESS** — Physical laptop profiling remains unverified. Cloud captures use software Vulkan. No new meshes, lights, viewports or post-processing passes on Low. The camera sleeps outside transitions and dialogue. It scouts sightlines on cuts, reuses the yard's Beds openings for vegetation and enables far blur only at Q2. The existing pond reflection can still run on High.

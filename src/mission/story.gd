@@ -94,11 +94,11 @@ func begin(scene: String, with: String = "", values: Dictionary = {}) -> bool:
 		world.encounters.sit(["juniper", "moss", "dock"] if scene == "act_one" else ["juniper"])
 		world._put_pip(Places.EVENING.pip)
 		with = "juniper"
+	# The results circle shares the returning cart's parking spot.
+	_parked_offstage = scene == "result" and world.trolley.visible
+	if _parked_offstage:
+		world.trolley.hide()
 	if scene == "juniper_meet" or (scene == "result" and flag("pigeon_now")):
-		# The towed cart normally occupies the scout's mark after the crash.
-		_parked_offstage = scene == "result" and world.trolley.visible
-		if _parked_offstage:
-			world.trolley.hide()
 		_mark = world.encounters.actor("moss")
 		_home = _mark.global_transform
 		_mark.global_position = world._on_ground(Vector3(3.7, 0, -3.05) if scene == "juniper_meet" else Vector3(14.2, 0, -7.4))
@@ -226,6 +226,9 @@ func _on_line(step: Dictionary, text: String, options: Array) -> void:
 		_speech_left = clampf(text.length() / 16.0, 1.0, 8.0)
 		set_process(true)
 	model.set_expression(StringName(step.get("mood", "neutral")))
+	if step.has("to_actor"):
+		other = world.encounters.actor(step.to_actor)
+		_attend(other)
 	if who != "pip":
 		other = speaker
 		_attend(speaker)
@@ -248,9 +251,9 @@ func _on_closed(scene: String) -> void:
 		_mark.global_transform = _home
 		_mark.set_expression(&"neutral")
 		_mark = null
-		if _parked_offstage:
-			world.trolley.show()
-			_parked_offstage = false
+	if _parked_offstage:
+		world.trolley.show()
+		_parked_offstage = false
 	if scene == "juniper_meet" and not world.quest.started:
 		world.trolley.hide()
 	_finish_line()

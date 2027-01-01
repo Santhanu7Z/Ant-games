@@ -1,6 +1,7 @@
 extends Node
 ## Pip’s staff, movement attacks, braces and rolls. The player script moves
 ## the body. This decides what the body is doing and when a blow lands.
+const Foley = preload("res://src/audio/foley.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Effects = preload("res://src/combat/effects.gd")
 
@@ -158,6 +159,7 @@ func brace() -> bool:
 	direction = _aim()
 	body.face(direction)
 	_change(Act.BRACE)
+	Audio.sfx(&"brace", body.global_position, -6.0)
 	return true
 
 func intercept(creature: Node3D) -> bool:
@@ -186,6 +188,11 @@ func _counter() -> bool:
 	return _begin(COUNTER, Act.SWING, true)
 
 ## countering: aim at the threat, whatever the stick says (it may still say back).
+static func swing_sound(swing: Dictionary) -> StringName:
+	var moves := [COMBO[0], COMBO[1], COMBO[2], HEAVY, THRUST, VAULT, TRIP, FLARE, LUNGE, PLUNGE, COUNTER]
+	var sounds := [&"staff_swing", &"link_two", &"finisher", &"heavy", &"thrust", &"vault", &"trip", &"flare", &"lunge", &"plunge", &"counter"]
+	return sounds[maxi(0, moves.find(swing))]
+
 func _begin(swing: Dictionary, kind: int, countering := false) -> bool:
 	if body.stamina < 4.0:
 		exhausted.emit()
@@ -203,7 +210,7 @@ func _begin(swing: Dictionary, kind: int, countering := false) -> bool:
 	body.push(direction * float(swing.step))
 	_change(kind)
 	body.act_out(swing.clip, &"attack")
-	Audio.sfx(&"staff_swing", body.global_position)
+	Audio.sfx(swing_sound(swing), body.global_position, 2.0 if kind == Act.HEAVY else 0.0)
 	if swing != PLUNGE:
 		Effects.swing(body, direction, swing)
 	return true
@@ -269,7 +276,8 @@ func dodge(steer: Variant = null) -> bool:
 	_threats = get_tree().get_nodes_in_group(&"creatures").filter(_could_reach)
 	_change(Act.DODGE)
 	body.act_out(roll().clip, &"")
-	Audio.sfx(&"jump", body.global_position, -4.0)
+	Audio.sfx(&"leaf_roll", body.global_position)
+	Foley.feet(body, 2.0, 0.8)
 	Effects.dust(body, body.global_position, 0.7)
 	return true
 
@@ -303,7 +311,7 @@ func _watch_for_strikes() -> void:
 			body.restore_stamina(PERFECT_REFUND)
 			body.flash_cue()
 			Effects.ring(body, 0.5, 1.7, Color(0.72, 0.93, 1.0))
-			Audio.sfx(&"pickup", body.global_position, -4.0, 1.45)
+			Audio.sfx(&"evade", body.global_position)
 			_slow()
 			perfect_dodge.emit(creature)
 			return
@@ -369,7 +377,7 @@ func tick(delta: float, holding: bool, heavy_held := false) -> void:
 		empowered = maxf(0.0, empowered - delta)
 		if empowered <= 0.0:  # spent bonuses are zeroed elsewhere and stay quiet
 			Effects.ring(body, 1.1, 0.35, Color(0.55, 0.66, 0.85))
-			Audio.sfx(&"pickup", body.global_position, -12.0, 1.15)
+			Audio.sfx(&"charge", body.global_position, -3.0)
 			empower_expired.emit()
 	match act:
 		Act.BRACE:

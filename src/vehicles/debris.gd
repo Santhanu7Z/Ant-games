@@ -2,6 +2,7 @@ extends RefCounted
 ## All race debris, including pieces with no model. Rendering never changes a lap time.
 const Course = preload("res://src/vehicles/race_course.gd")
 const LIMIT := 14
+signal bounced(along: float, lane: float, closing: float)
 var pieces: Array[Dictionary] = []
 var _next := 0
 
@@ -51,4 +52,5 @@ func step(dt: float, bodies: Array) -> void:
 				body.spin -= signf(bit.drift) * kick * 0.45
 				body.jolt = maxf(body.jolt, kick)
 				body.rise = maxf(body.rise, 0.7)
+				bounced.emit(bit.along, bit.lane, closing)
 				break
