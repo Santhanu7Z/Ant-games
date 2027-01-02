@@ -1,5 +1,58 @@
 # mission-designer
 
+## Paddy canal environment · astra/paddy-canals
+
+**Course.** The dock now looks upstream to a footbridge. A second crossing marks the run to the river. Rice and clover overhang sloped mud and moss banks. Roots, scattered pebbles and fallen leaves give way to denser reed clusters. Sap lamps mark the dock, timber gates, wheel and stepped falls. The first jump shares a distance with a fish event, so the terrace takes visual priority at that lip. The existing simulation handles the jump before checking animal hits.
+
+**Rendering.** `river.gd` streams the banks and tracks the hull. `landmarks.gd` handles the moving gates, water wheel, animal warnings and web. `craft.gd` builds branch ends, fibre lashings, lanterns, plant shapes and spray. The water shader mixes two moving normals with hull contact, churn and spillway foam. High quality adds 544 × 306 planar reflections, depth of field, ambient occlusion and antialiasing. Yard quality carries across from the Games board. The software Vulkan renderer is suitable for inspection only. Hardware performance hasn't been profiled.
+
+**Reproduce.** Use Godot 4.3 Forward+ at 1152 × 648 with `--script tests/dev/canal_review.gd -- out=/tmp/river`. Add `only=5775` for a custom downstream distance. The probe sets a distance, speed and rival offset, then renders the regular camera and HUD. The five default views cover Lotus Landing, the Reed Maze rescue, the gate approach, the wheel and the Long Drop. Keep captures outside the repository.
+
+**Final blind environment PASS.** Two 7s across all six frames, within the owner’s allowance. All other applicable scores are at least 8. The 3,184 cm closed gate was independently selected and rendered. Character criteria were outside scope. Wow applies to signature views. The remaining 7s are for fine web aliasing at the rescue and stretched grain on the closed gate.
+
+| cm | Light | Colour | Materials | Form | Depth | Density | Clean | Wow | Identity | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 9 | 9 | 8 | 8 | 9 | 8 | 8 | 8 | 9 | 9 |
+| 1120 | 8 | 9 | 8 | 8 | 8 | 9 | 7 | 8 | 8 | 8 |
+| 2292 | 8 | 8 | 8 | 8 | 9 | 8 | 8 | — | 8 | 8 |
+| 3184 | 8 | 8 | 7 | 8 | 8 | 8 | 8 | — | 8 | 8 |
+| 3963 | 8 | 8 | 8 | 8 | 9 | 9 | 8 | 8 | 9 | 8 |
+| 4963 | 8 | 8 | 8 | 8 | 9 | 8 | 8 | 8 | 8 | 8 |
+
+**Final polish.** Rolled lily pads use filtered vein lines. A continuous rounded strip follows each natural hull rim. Wet timber highlights are softer. The heron has a curved neck, eyes, crown and pointed bill. Keep the original FXAA configuration. The MSAA trial blurred the entire 3D image on software Vulkan.
+
+**Verification.** Godot 4.3 canals and games suites passed 73 checks with no script errors. Headless dummy renderer null-mesh diagnostics remain. Forward+ captures rendered without errors. Scale checked 307 registered models with no violations or missing entries.
+
+## Beyond the Fence · astra/paddy-canals · based on 3886223
+
+**Done.** Act I closes with Thistle’s neutral-water announcement. At 3–5 holdings the L marker at Oak Commons opens the root passage once the celebration ends and Pip has no active job. The Games board also opens the trip. The canal scene uses a separate 3D world. Yard rendering stops for the crossing and resumes on exit. No backyard geometry changes. Choose a shell, leaf or cap, test it to 1,120 cm, then cut Vesper free for +4 friendship. Her save flag prevents repeat awards. Competitive wins claim Reed bank, Mill bank and River bank. Friends use the furthest unlocked route with no land or rescue reward.
+
+**Play.** Left/right or A/D selects a hull. Enter or controller A confirms. Steer with A/D or stick, paddle with W or controller A, brake with S or B. Escape or Start pauses. Resume with Enter/A or leave with Escape/B. Watch for the faster fork cue. Time the wooden gates or slip outside the posts. Catch the right paddle when prompted, then link the terrace jumps.
+
+**Implementation.** `src/canals/current.gd` advances in centimetres along the route and across the flow. Branches and the wheel use lateral checkpoints, recovery time and surges on a common distance axis. Rival position uses a pace curve, with timed rope cuts. The tunnel is a travel interaction and boat building is a hull choice. `landing.gd` handles controls, prompts and the viewport lifecycle. `river.gd` keeps five 40 cm chunks around Pip, batches shore foliage and rice, and streams 3D hazards. The seated character rig and yard assets share the game’s existing resources. `flow.gdshader` animates the current and wake. The yard stays resident for return. The old Contest boat simulation is bypassed in live play.
+
+**Next.** Human playtest the gate and wheel timing with a controller. The animals and Vesper use procedural geometry. Refine their animation and test the chase camera at the outer banks on hardware. A walkable tunnel and modular boat workshop remain outside this version.
+
+**3D checks.** Godot 4.3 canals and games suites passed 69 checks with no script errors. Scale passed for all 307 registered models. Reviewed Forward+ frames at the dock, web rescue, sluice gates, water wheel and Long Drop on software Vulkan. Hardware frame rate remains unmeasured.
+
+**Earlier gameplay checks.** Godot 4.3 headless canals, games, yard map and mission suites passed 238 checks, including 60 randomized playthroughs. Expanded canals suite passed 23/23 separately (8 added checks). No script errors. Headless yard teardown emits dummy renderer null-mesh diagnostics. Scale passed for all 307 models. Inspected Compatibility captures at the dock, rescue, gates, wheel and drops. Guided Hard timings for the full run were 5:28 leaf, 5:42 cap and 5:58 coconut.
+
+## Mission chain · astra/mission-jobs · based on 9aa9363
+
+| Mission | Opens | Task | Reward |
+|---|---|---|---|
+| First Wheels | Meet Juniper | Haul parts to the bench and assemble a race cart | Cart and grid access |
+| Hold Three Plots | Assemble the first cart | Recover the settlement after the ambush and take the pond bank | Pond bank and boat races |
+| Due Yesterday | Moss invites Pip at his first competitive win | Collect the overdue clothing and leaf crafts at Oak Commons, get guard Ezra’s receipt at Suncomb, return to Moss | 25 marks, Moss +5 and scout braid |
+| Seal the Deal | Return the receipt to Moss | Bring Ezra’s wax to Juniper and return the waterproof cuff | 35 marks and Juniper +5 |
+| Water Marks | Meet Dock and secure three plots | Inspect the pond path and report back | 15 marks and Dock +5 |
+
+Map selection only routes Pip. Talk to the giver and accept to start. The ongoing territory goal waits between races while a job is accepted. Both maps show that job alone until failure or payment. M follows the delivery, E opens only after the return to Moss. Death clears a job without payment, or sends a story retry to Juniper without erasing owned parts or plots. The standard cargo loss on defeat still applies.
+
+The campaign stores marks and job flags. Deliveries are quest state, separate from salvage slots and build inventory. Marks are displayed on the chart and have no spending mechanic yet. Old winners get the Oak invitation on load. The original patrol is retired, earned lashings remain usable. Ezra is a procedural guard at the Wax Window.
+
+Godot 4.3 headless at 60 Hz passed 282 checks across mission, campaign, Games, yard map and save slots, including 60 randomized story playthroughs. No script errors. Dummy rendering logged null mesh diagnostics. Scale passed across 307 registered models. The new guard and map layout still need a rendered art review.
+
 ## Save browser
 
 Pause → Save / Load opens the manual files. Title → Load Game opens the automatic recovery page when present. Manual and quick files are independent of New Game and automatic checkpoints. Use F5 on foot or the Quick save button. Manual saves and quicksaves require Pip to be grounded and free to move. They restore his position, facing, health, stamina and hitched trolley alongside the campaign. This is a campaign snapshot, so transient actors and physics are rebuilt.

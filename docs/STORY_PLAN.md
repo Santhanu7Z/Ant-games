@@ -9,7 +9,7 @@ There are **10 territories**. Start with **2** (Great Oak and ground settlement)
 | Act | Held before the bout | Official competition | Next milestone |
 |---|---|---|---|
 | I | 1–2 | Land Cart Races, 3,528 cm | 3 opens boats |
-| II | 3–5 | Backyard Waterways Boat Races | 6 opens creature riding |
+| II | 3–5 | Paddy Canal Boat Races | 6 opens creature riding |
 | III | 6–7 | Aerial Creature-Riding Races | 8 opens the triathlon |
 | IV | 8–9 | Three-stage Backyard Triathlon | 10 triggers the endgame |
 
@@ -20,7 +20,7 @@ Choose **Easy**, **Normal** or **Hard** at run start or in the pause menu. Scale
 ## Competition and mission design
 
 - **Land.** Preserve the one-lap debut, the rebuild with Juniper and the fight to regain the ground settlement. Moss remains Pip's loyal scout friend and teaches yard combat and deflection.
-- **Water.** Launch at the Pond Landing dock. The dedicated circuit runs about 3,400 cm in roughly two minutes. Follow the house downspout → patio drainage channel → mossy runoff stream → main pond basin with lily-pad shortcuts and whirlpools → overflow sluice finish. Rescue Vesper with Juniper between races, before the first aerial bout.
+- **Water.** Paddy Canal Boat Races use a separate map through the Great Oak root tunnel under the rear fence. The stream flows through terraced rice paddies in all weather. Build at Lotus Landing and rescue Vesper with Juniper in the Reed Maze before racing. Three one-way runs finish at the reeds, beyond the sluices and wheel, then below the Long Drop at the river (2,120 / 4,440 / 6,480 cm, about six minutes for the full run). Plots 4–6 are settlement rights on the far bank. The canals remain neutral.
 - **Air.** Pip rides Vesper, the rescued Monarch butterfly. Ember rides a wasp. Rival colonies may partner with a dragonfly, bumblebee or moth. At Juniper's bench, customize a spider-silk harness and reins, lightweight bark chest and wing guards, a leaf wind visor and pollen pouches. Fit the gear to the harness without loading the wing membranes or obstructing the wing stroke.
 - **Finale.** Carry the player's cart, boat and mount gear into a single continuous Land Cart → Waterways Boat → Aerial Creature Mount race. Preserve elapsed time and gaps across both transitions. Settle territory once at the final finish. Going from 8 to 10 takes two wins if uninterrupted.
 

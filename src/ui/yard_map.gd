@@ -102,6 +102,8 @@ func _refresh() -> void:
 	overlay.queue_redraw()
 
 func handle_key(key: int) -> void:
+	if rows.is_empty() and key in [KEY_UP, KEY_W, KEY_DOWN, KEY_S, KEY_ENTER, KEY_E]:
+		return
 	match key:
 		KEY_ESCAPE, KEY_M: closed.emit()
 		KEY_UP, KEY_W: selected = posmod(selected - 1, rows.size())
@@ -216,14 +218,17 @@ func _panel() -> void:
 		elif i > 0 and selected != i - 1:
 			overlay.draw_line(Vector2(36, y), Vector2(PANEL - 36, y), Color("#94623270"), 1.5)
 		_pin(Vector2(53, y+35), row, false)
-		var status := "Story" if i == 0 else "Side job  ·  " + str(row.id).capitalize()
-		if row.id == world.guide.tracked():
+		var status := "Story" if row.id == "story" else str(row.id).capitalize() + ("  ·  Active" if world.guide.current() == row.id else "  ·  Available")
+		if row.id == world.guide.tracked() and world.guide.current() == "":
 			status += "  ·  Tracked"
 		_text(Vector2(78, y+41), status, 16, GOLD if focus else DIM)
 		_text(Vector2(36, y+68), row.title, 23, PAPER if focus else INK, true)
 		overlay.draw_multiline_string(Look.sans(), Vector2(37, y+90), row.task, HORIZONTAL_ALIGNMENT_LEFT, 252, 17, 2, PAPER if focus else INK)
-	if rows.size() == 1:
-		_text(Vector2(36, 331), "Meet Juniper to open side jobs.", 16, DIM)
+		_text(Vector2(37, y+132), row.reward, 15, GOLD if focus else INK)
+	if rows.is_empty():
+		_text(Vector2(36, 183), "No open jobs", 22, INK, true)
+		_text(Vector2(36, 218), "Press B to enter the Games.", 17, DIM)
+	_text(Vector2(201, 124), "%d marks" % world.campaign.marks, 17, INK)
 	overlay.draw_line(Vector2(36, 566), Vector2(PANEL - 36, 566), Color("#94623270"), 1.5)
 	_text(Vector2(36, 595), "↑ ↓   Choose      Enter   Track", 16, INK)
 	_text(Vector2(36, 633), "Space     " + ("Settlement" if overview else "Whole yard"), 17, INK)

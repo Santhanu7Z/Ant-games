@@ -52,9 +52,9 @@ const SCENES := {
 			{"say": "Juniper did as much as I did.", "to": "credit"}]},
 		{"id": "credit", "who": "dock", "say": "Then I thank you both.", "mood": "happy"},
 		{"id": "queen", "who": "moss", "say": "The Queen wants to thank you herself. She's holding a dinner for you up in the tree tonight.", "mood": "happy"},
-		{"who": "moss", "shot": "pond", "say": "The Games aren't over, though. Thistle says the cart races are finished, and the next races will be in boats, on the pond.", "mood": "neutral"},
+		{"who": "moss", "say": "Boats next. Ember says even a flood won't scare her off. After what happened to her people…", "mood": "neutral"},
 		{"who": "pip", "say": "We haven't got a boat."},
-		{"who": "juniper", "say": "I'll build one. We can start on it tomorrow. Tonight we're going to celebrate.", "mood": "happy"},
+		{"who": "juniper", "say": "Remember racing leaves as kids? Bring some curled bark to my bench. We'll build a boat, then take the root tunnel to Lotus Landing.", "mood": "happy"},
 		{"who": "moss", "say": "I'll go up and tell the Queen that you're coming.", "act": "wave", "mood": "happy"},
 		{"who": "juniper", "say": "I'm really proud of you, Pip. I was so scared during that race that I forgot to breathe.", "mood": "happy"},
 		{"who": "pip", "ask": [
@@ -63,6 +63,6 @@ const SCENES := {
 		{"id": "tell", "who": "pip", "say": "Juniper, I... I'm really glad you're my friend.", "mood": "sad"},
 		{"who": "juniper", "say": "I'm glad too. Come on, they're waiting for us.", "mood": "happy", "to": "last"},
 		{"id": "sit", "who": "juniper", "say": "Of course I will. I always sit with you. Come on, they're waiting for us.", "mood": "happy"},
-		{"id": "last", "set": {"act_one_told": true}, "note": "We beat Ember and got our land back. The next races are on the pond. I still haven't told Juniper that I love her.", "to": "end"},
+		{"id": "last", "set": {"act_one_told": true}, "note": "We beat Ember and got our land back. The next races are in the paddy canals. I still haven't told Juniper that I love her.", "to": "end"},
 	],
 }

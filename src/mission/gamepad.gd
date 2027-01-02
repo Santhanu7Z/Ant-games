@@ -13,9 +13,9 @@ const BUTTONS := {
 	"race": {JOY_BUTTON_START: KEY_ESCAPE},
 	"menu": {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_ESCAPE, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_BACK: KEY_ESCAPE},
 	"talk": {JOY_BUTTON_B: KEY_BACKSPACE, JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_START: KEY_ESCAPE},
-	"bench": {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_ESCAPE, JOY_BUTTON_X: KEY_T, JOY_BUTTON_Y: KEY_B, JOY_BUTTON_LEFT_STICK: KEY_H,
+	"bench": {JOY_BUTTON_RIGHT_STICK: KEY_V, JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_ESCAPE, JOY_BUTTON_X: KEY_T, JOY_BUTTON_Y: KEY_B, JOY_BUTTON_LEFT_STICK: KEY_H,
 		JOY_BUTTON_LEFT_SHOULDER: KEY_PAGEUP, JOY_BUTTON_RIGHT_SHOULDER: KEY_PAGEDOWN, JOY_BUTTON_START: KEY_ESCAPE},
-	"bench_part": {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_X, JOY_BUTTON_X: KEY_T, JOY_BUTTON_Y: KEY_B, JOY_BUTTON_LEFT_STICK: KEY_H,
+	"bench_part": {JOY_BUTTON_RIGHT_STICK: KEY_V, JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_B: KEY_X, JOY_BUTTON_X: KEY_T, JOY_BUTTON_Y: KEY_B, JOY_BUTTON_LEFT_STICK: KEY_H,
 		JOY_BUTTON_LEFT_SHOULDER: KEY_Q, JOY_BUTTON_RIGHT_SHOULDER: KEY_E, JOY_BUTTON_START: KEY_ESCAPE},
 }
 const TRIGGERS := {
@@ -28,7 +28,7 @@ const NAMES := {
 	"race": {"F": "B", "Shift": "LB", "Space": "X"},
 	"explore": {"B": "R3", "WASD": "LS", "Mouse": "RS", "Shift": "L3", "V": "RT", "X": "LT", "Space": "A", "E": "Y", "R": "LB", "G": "RB", "J": "Back", "Esc": "Start", "F": "X", "Q": "B"},
 	"menu": {"E": "A", "J": "B", "W": "\u2191", "S": "\u2193", "Enter": "A", "Esc": "B"},
-	"bench": {"Q": "LB", "E": "RB", "Enter": "A", "X": "B", "Tab": "RT", "Esc": "B", "A": "RS", "D": "", "T": "X", "B": "Y", "H": "L3", "Z": "LT"},
+	"bench": {"V": "R3", "Q": "LB", "E": "RB", "Enter": "A", "X": "B", "Tab": "RT", "Esc": "B", "A": "RS", "D": "", "T": "X", "B": "Y", "H": "L3", "Z": "LT"},
 }
 
 var world: Node3D
@@ -46,6 +46,8 @@ func place() -> String:
 	if world.state == "games" or world.menus.atlas.visible:
 		return "menu"
 	if world.state == "event" and not world.hud.pause.visible and not world.hud.journal.visible:
+		if world.board.canals != null and world.board.canals.page != "race":
+			return "menu"
 		return "race"
 	if world.state == "intro" or world.hud.pause.visible or world.hud.journal.visible or world.hud.result.visible:
 		return "menu"
@@ -126,7 +128,10 @@ func steer(here: String, left: Vector2, right: Vector2, delta: float) -> void:
 	if walking and not _native():
 		_look(right * delta * 2.6)
 	elif here.begins_with("bench"):
-		world.workshop.camera.orbit(right * delta)
+		if world.workshop.marine.active:
+			world.workshop.marine.preview.rotate_y(right.x * delta * 1.8)
+		else:
+			world.workshop.camera.orbit(right * delta)
 	_step(Vector2.ZERO if walking or here == "race" else left, delta)
 
 func _look(by: Vector2) -> void:

@@ -18,6 +18,12 @@ const GRID_SIDE := Vector3(16.9, 0, -8.5)
 ## land: plots needed first. trouble: extra paces the guide counts for danger.
 ## find: what Pip says on picking it up.
 const PARTS := [
+	{"id": "willow_shell", "land": 3, "at": Vector3(-20, 0, -11), "find": "A whole curl of bark. Room for two."},
+	{"id": "iris_fold", "land": 3, "at": Vector3(-47, 0, -24), "find": "Pinch the ends and it floats."},
+	{"id": "rush_mat", "land": 3, "at": Vector3(-19, 0, 22), "find": "Hollow stems. Tiny air tanks."},
+	{"id": "seed_skeg", "land": 3, "at": Vector3(40, 0, 14), "find": "A tail to cut the current."},
+	{"id": "rush_float", "land": 3, "at": Vector3(-68, 0, -57), "find": "A life jacket for the bow."},
+	{"id": "quill_foil", "land": 3, "at": Vector3(62, 0, -32), "find": "This feather wants another go at flying."},
 	# Supply road and story exchanges
 	{"id": "twig_frame", "at": Vector3(-9, 0, -14), "scene": "tansy", "settled": "tansy", "find": "That's straight enough for a frame."},
 	{"id": "button", "count": 4, "at": Vector3(15.2, 0, -16.2), "scene": "mint", "settled": "mint_met", "find": "Four buttons. They'll roll."},
@@ -99,6 +105,7 @@ const SPEAKERS := {
 	"host_carpenter": {"name": "Shim", "colony": "carpenter"},
 	"host_fire": {"name": "Flint", "colony": "fire"},
 	"host_trapjaw": {"name": "Latch", "colony": "trapjaw"},
+	"ezra": {"name": "Ezra", "colony": ""},
 	"host_bee": {"name": "Wax Window", "colony": ""},
 	"pip": {"name": "Pip", "colony": "leafcutter"},
 	"juniper": {"name": "Juniper", "colony": "leafcutter"},

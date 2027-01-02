@@ -21,6 +21,7 @@ var world: Node3D
 var camera := BenchCamera.new()
 var _lamp := SpotLight3D.new()
 var panel
+var marine := preload("res://src/mission/boat_bench.gd").new()
 ## The part picked out on the cart, by key.
 var chosen: String = ""
 ## What is in the hand: {id, slide, turn, riders, before} or empty.
@@ -49,6 +50,8 @@ func setup(new_world: Node3D) -> void:
 	_lamp.look_at_from_position(_lamp.position, STAND + Vector3(0, 1.4, 0))
 	_lamp.hide()
 	panel = world.hud.workshop
+	add_child(marine)
+	marine.bench = self
 	panel.pointer.connect(_pointer)
 	panel.notes.wanted.connect(act)
 
@@ -56,7 +59,8 @@ func open() -> bool:
 	var quest = world.quest
 	if world.state != "explore" or not quest.started:
 		return false
-	if not quest.can_build():
+	var water_open := maxi(world.campaign.land,world.campaign.peak)>=3
+	if not quest.can_build() and not water_open:
 		var words := {"base": "something to build on", "rolls": "at least three things that roll", "goes": "something to make it go"}
 		var missing := " and ".join(quest.gaps().map(func(gap): return words[gap]))
 		var unloaded: bool = not quest.cargo.is_empty()
@@ -88,6 +92,11 @@ func open() -> bool:
 	world.encounters.set_paused(true)
 	world._capture_mouse(false)
 	world._refresh_hud()
+	panel.shelf.boat_tab.visible = water_open
+	if not quest.can_build():
+		marine.swap()
+		world._play(&"workshop")
+		return true
 	panel.notes.open(quest.design)
 	panel.shelf.group = 0
 	_refresh()
@@ -98,6 +107,8 @@ func open() -> bool:
 	return true
 
 func leave() -> void:
+	if marine.active:
+		marine.close_boat()
 	_put_back()
 	world.state = "explore"
 	_lamp.hide()
@@ -107,7 +118,7 @@ func leave() -> void:
 	_glow("")
 	world.pip.show()
 	world.pip.camera.make_current()
-	if world.quest.built and not Build.validate(world.quest.design, world.quest.inventory):
+	if world.quest.built and not Build.validate(world.quest.design, world.quest.cart_stock()):
 		world.quest.built = false
 	world.trolley.set_design(world.quest.design if world.quest.built else Build.starter())
 	world.trolley.position = world._on_ground(world.pip.position + world.pip.global_basis.z * 7.0)
@@ -116,6 +127,9 @@ func leave() -> void:
 	world._hitch()
 	world._resume()
 	world._play(&"explore")
+	if marine.dirty:
+		world._save()
+		marine.dirty = false
 
 func commit() -> bool:
 	if world.state != "build" or _pushing:
@@ -124,10 +138,12 @@ func commit() -> bool:
 	if world.quest.design.parts.is_empty():
 		_change(world.quest.suggestion())
 	var problems := Assembly.problems(world.quest.design)
-	if not problems.is_empty() or not Build.validate(world.quest.design, world.quest.inventory):
+	if not problems.is_empty() or not Build.validate(world.quest.design, world.quest.cart_stock()):
 		panel.say(problems[0] if not problems.is_empty() else "We haven't got all of that any more.")
 		Audio.sfx(&"ui_back")
 		return false
+	if not world.quest.built and world.campaign.races == 0:
+		world.campaign.note("First Wheels complete. Juniper handed me the keys. Next up, hold three plots.")
 	world.quest.built = true
 	Audio.sfx(&"craft", BENCH)
 	var said: Array = world.campaign.flags.get("remarks", [])
@@ -146,11 +162,19 @@ func commit() -> bool:
 ## One step through the bases (0), the wheels (1) or the drives (2) in hand.
 func cycle(slot: int) -> void:
 	if world.state == "build" and slot >= 0 and slot < 3:
-		var next := Juniper.swap(world.quest.design, world.quest.inventory, ["base", "rolls", "goes"][slot])
+		var next := Juniper.swap(world.quest.design, world.quest.cart_stock(), ["base", "rolls", "goes"][slot])
 		if not next.is_empty():
 			_change(next)
 
 func act(action: String) -> void:
+	if marine.active:
+		if action == "build":
+			marine.key(KEY_B)
+		elif action == "fit":
+			marine.key(KEY_ENTER)
+		elif action == "cart":
+			marine.swap()
+		return
 	match action:
 		"push": push()
 		"build": world.commit_build()
@@ -313,6 +337,13 @@ func _glow(key: String) -> void:
 func _pointer(event: InputEventMouse) -> void:
 	if world.state != "build" or _pushing:
 		return
+	if marine.active:
+		marine.pointer(event)
+		return
+	if panel.shelf.boat_tab.visible and panel.shelf.boat_tab.get_rect().has_point(event.position-panel.shelf.position):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			marine.swap()
+		return
 	_mouse = event.position
 	_by_keys = false
 	if event is InputEventMouseMotion:
@@ -393,6 +424,12 @@ func _wheel(way: int, slide: bool) -> void:
 
 func on_key(key: int) -> void:
 	if _pushing:
+		return
+	if panel.shelf.boat_tab.visible and key == KEY_V:
+		marine.swap()
+		return
+	if marine.active:
+		marine.key(key)
 		return
 	match key:
 		KEY_ESCAPE:
@@ -500,6 +537,8 @@ func push() -> void:
 func _process(delta: float) -> void:
 	if world.state != "build":
 		return
+	if marine.active:
+		return
 	camera.orbit(Vector2(
 		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))) * delta)
@@ -522,4 +561,7 @@ func _draw_marks() -> void:
 	elif chosen != "":
 		panel.show_keys("chosen", [["Q", ""], ["E", "Turn"], ["\u2190", ""], ["\u2192", "Slide"], ["X", "Take it off"]])
 	else:
+		if panel.shelf.boat_tab.visible:
+			panel.show_keys("both", [["A",""],["D","Walk round"],["Enter","Pick up"],["Tab","The cart"],["V","Boat"],["Esc","Leave"]])
+			return
 		panel.show_keys("idle", [["A", ""], ["D", "Walk round"], ["Enter", "Pick up"], ["Tab", "The cart"], ["Esc", "Leave"]])

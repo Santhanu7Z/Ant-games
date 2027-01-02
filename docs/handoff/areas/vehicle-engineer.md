@@ -1,5 +1,39 @@
 # vehicle-engineer
 
+## Boat workshop · astra/boat-workshop · base bb16ef8
+
+Win the third plot, follow the B marker to the bark, haul it to Juniper and press V or R3 at her bench. The page also accepts clicks. Arrows or D-pad select a part, Enter or A toggles it, B or Y finishes a seaworthy boat. A hull can launch alone. Bow, stern and drive fittings are optional. The assembly travels in the existing mission dictionary through autosaves, manual slots and checkpoints. Old saves start with empty sockets. A stale picker flag grants no salvage.
+
+The cart bill has priority on recovery. The boat shelf says **On Cart** when no copy is free. The cart shelf says **On Boat** and all suggestions use remaining stock. A cork guard softens hits, a bristle brake tightens turns under braking and the ratchet adds power to a timed stroke. Returning either vehicle's part frees it. Spares and loss calculations protect both builds.
+
+| Find | Yard x, z (cm) | Socket | Why take it |
+|---|---:|---|---|
+| Willow bark canoe | −20, −11 | Hull | Toughest recovery, deliberate turns |
+| Folded iris blade | −47, −24 | Hull | Highest paddle speed, slides through tight lines, longest stun |
+| Rush raft | −19, 22 | Hull | Steady under wake chop |
+| Wing seed skeg | 40, 14 | Stern | Quicker turn response and less crossflow |
+| Rush float | −68, −57 | Bow | Wider safe splashdown window in exchange for drag |
+| Quill foil | 62, −32 | Stern | More surge speed and 12% more hang time |
+
+Authoring uses centimetres and PartKit grain maps. The three hulls are 4.92–4.96 cm over their bindings. The [iris blade](https://en.wikipedia.org/wiki/Iris_pseudacorus) can reach 3 cm across, enough for the folded sides. The [reed bed](https://en.wikipedia.org/wiki/Phragmites_australis) supplies cut stem lengths for a bundle. Rebuild with `python3 tools/assets/vehicles/boats.py` and `bash tools/lods/make.sh part_{willow_shell,iris_fold,rush_mat,seed_skeg,rush_float,quill_foil}` under Godot 4.3.
+
+### Reading water
+
+[Wave Race 64](https://en.wikipedia.org/wiki/Wave_Race_64) rewards threading a line through markers. Here the fork cue, jet and rival foam show where to paddle. [Hydro Thunder](https://en.wikipedia.org/wiki/Hydro_Thunder) links speed to shortcuts and jumps. The wheel lift and stepped terraces turn that into a landing challenge. [Wind Waker](https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker) makes direction matter under sail. Here the stream keeps carrying a coasting hull and a dipped blade pivots the stern.
+
+- Steer with A/D or the stick. Hold W or pad A, or release briefly and stroke as the gold meter wraps every 0.72 s. The window is ±0.105 s.
+- At the slow edge beyond 7 cm, brake with S or pad B. Release into an inward powered carve for an eddy sling. Follow a wake 3–15 cm behind a rival for extra speed.
+- Read the sluice before committing. A rival can cut the rope. Skirt a closed gate, or brake and wait for the surge. On the right, catch the rising paddle. Keep the hull straight and paddle on landing to chain three jumps.
+- The first 1,120 cm carry both ants to Vesper. Confirm the rescue to return to the dock. Each competitive bank runs 6,480 cm. The rivals change assemblies and gain pace while animal strike rings widen.
+
+### Verification
+
+Boat occupies the eighth tab on the existing paper shelf. Both modes use the same photographed cards, notes, stat rules and key band. Forward+ software captures checked the shelf and all six finds on a neutral studio floor, plus the live dock, two seats at the web and a racing approach to the sluices. The river captures preceded final refinements to paddle timing, the rescue offset and the beat display. No hardware performance benchmark.
+
+Godot 4.3 at 60 Hz, latest results per suite across runs after fixes, 544 checks passed with zero failures or script errors. Vehicles and campaign 116, bench 35, canals 62, games 39, beds and environment 161, mission 131. Headless logs include dummy mesh diagnostics and two out-of-tree transform diagnostics during campaign teardown. All six loads passed towing and ground checks. Vegetation prefetch reduced from 12 to 8 cm, with identical visible foliage in seven views and a peak of 3,572 blocks in the Beds test. Scale checked 313 models, zero violations and zero unlisted.
+
+On the guided Hard route the bare willow, iris and rush hulls took 359.6, 329.3 and 344.0 seconds respectively. Across nine runs at least one rival stayed within 30 cm downstream for 99.4–100% of frames. These are simulation measurements. Further human playtesting should focus on stroke timing and bank passes.
+
 ## Race pack · astra/race-pack-feel · based on fe64a1f
 
 Selected mechanics from d2eae29. The existing six tools, draft, wall banking, jump lift, barrel rolls, PACE 2.3 and CORNER 1.25 remain in place. The 14 cm chase push reaches full strength over another 22 cm. Easy rivals recover toward Medium pace and nerve when trailing and return to the chosen handicap alongside Pip. Bump damage coefficient is 0.5.

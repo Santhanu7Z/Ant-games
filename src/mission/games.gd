@@ -1,7 +1,7 @@
 extends RefCounted
 ## Territory order is also the order in which contested plots change hands.
-const PLOTS := ["Great Oak", "Spawn settlement", "Pond bank", "Reed beds", "Lily pads",
-	"High boughs", "Dandelion hill", "Moss ring", "Stone steps", "Garden gate"]
+const PLOTS := ["Great Oak", "Spawn settlement", "Pond bank", "Reed bank", "Mill bank",
+	"River bank", "Dandelion hill", "Moss ring", "Stone steps", "Garden gate"]
 const SPORTS := ["Cart race", "Boat race", "Gliding race", "Boxing", "Celebration"]
 const LEVELS := ["Easy", "Medium", "Hard"]
 const FACTORS := [0.68, 0.84, 1.0]

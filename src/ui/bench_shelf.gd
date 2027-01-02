@@ -14,6 +14,9 @@ var selected: int = 0
 var ids: Array = []
 var cards: Array = []
 var tabs: Array = []
+var boat_tab: TextureRect
+var boat_label: Label
+var marine := false
 var window: Control
 var sheet: Control
 var title: Label
@@ -36,6 +39,14 @@ func build(icon_maker) -> void:
 		tab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		tab.set_meta("backing", backing)
 		tabs.append(tab)
+	boat_tab = Look.picture(paper, "tab", 64)
+	boat_tab.position = Vector2(232,108)
+	boat_label = Look.label(boat_tab, Look.sans(true), 17, Look.INK)
+	boat_label.text = "Boat"
+	boat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boat_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Look.put(boat_label,0,-1,64,28)
+	boat_tab.hide()
 	window = Control.new()
 	window.clip_contents = true
 	window.mouse_filter = MOUSE_FILTER_IGNORE
@@ -54,17 +65,19 @@ func build(icon_maker) -> void:
 
 func refresh(quest) -> void:
 	_quest = quest
+	boat_tab.texture = Look.art("tab_hot" if marine else "tab")
+	boat_label.add_theme_color_override("font_color", Look.CREAM if marine else Look.INK)
 	for i in range(tabs.size()):
 		var some: bool = i == 0 or _owned().any(func(id): return Finds.GROUPS[i].id in Finds.groups_of(id))
 		var at := Vector2(34 + (i % 4) * 66, 76 + (i / 4) * 32)
 		var backing: TextureRect = tabs[i].get_meta("backing")
-		backing.texture = Look.art("tab_hot" if i == group else "tab")
+		backing.texture = Look.art("tab_hot" if not marine and i == group else "tab")
 		backing.position = at
 		backing.modulate.a = 1.0 if some else 0.45
 		tabs[i].modulate.a = 1.0 if some else 0.45
-		tabs[i].add_theme_color_override("font_color", Look.CREAM if i == group else Look.INK)
+		tabs[i].add_theme_color_override("font_color", Look.CREAM if not marine and i == group else Look.INK)
 		Look.put(tabs[i], at.x, at.y - 1, 64, 28)
-	ids = _owned().filter(func(id): return group == 0 or Finds.GROUPS[group].id in Finds.groups_of(id))
+	ids = Finds.Boats.SOCKET.keys() if marine else _owned().filter(func(id): return group == 0 or Finds.GROUPS[group].id in Finds.groups_of(id))
 	selected = clampi(selected, 0, maxi(0, ids.size() - 1))
 	while cards.size() < ids.size():
 		cards.append(_card(cards.size()))
@@ -74,6 +87,9 @@ func refresh(quest) -> void:
 		if i >= ids.size():
 			continue
 		var left: int = quest.left(ids[i])
+		var status: String = quest.boat_status(ids[i]) if marine else ""
+		if marine:
+			left = int(status in ["Fit","Fitted"])
 		card.image.texture = icons.icon(ids[i])
 		# Clear finds are laid over themselves, or they read as missing pictures.
 		for layer in card.dense:
@@ -83,9 +99,13 @@ func refresh(quest) -> void:
 		card.shade.visible = left > 0
 		# All of them are on the cart: an empty pocket, and it says so.
 		card.image.modulate = Color.WHITE if left > 0 else Color(0.7, 0.55, 0.4, 0.45)
-		card.count.text = str(left) if left > 1 else ("" if left > 0 else "on cart")
+		card.count.text = str(left) if left > 1 else ("" if left > 0 else ("On Boat" if ids[i] in quest.boat.values() else "on cart"))
 		card.count.position = Vector2(62, 54) if left > 0 else Vector2(19, 58)
 		card.count.add_theme_font_size_override("font_size", 18 if left > 0 else 15)
+		if marine and status != "Fit":
+			card.count.text = status
+			card.count.position = Vector2(15,62)
+			card.count.add_theme_font_size_override("font_size",15)
 		card.spent = left <= 0
 	show_note()
 
@@ -126,6 +146,9 @@ func show_note() -> void:
 		cards[i].back.texture = Look.art("card_hot" if i == selected else ("pocket" if cards[i].spent else "card"))
 	title.text = Finds.title(ids[selected]) if not ids.is_empty() else ""
 	note.text = Finds.note(ids[selected]) if not ids.is_empty() else "Nothing like that yet."
+
+	if marine and not ids.is_empty():
+		note.text = Finds.Boats.SOCKET[current()].capitalize() + "  ·  " + Finds.Boats.EFFECT[current()]
 
 func current() -> String:
 	return ids[selected] if not ids.is_empty() else ""

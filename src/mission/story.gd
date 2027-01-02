@@ -9,6 +9,7 @@ const ConversationCamera = preload("res://src/mission/conversation_camera.gd")
 const Audio = preload("res://src/audio/audio.gd")
 const Look = preload("res://src/ui/look.gd")
 const SCENES := [
+	preload("res://src/mission/scenes_jobs.gd").SCENES,
 	preload("res://src/mission/scenes_markets.gd").SCENES,
 	preload("res://src/mission/scenes_commons.gd").SCENES,
 	preload("res://src/mission/scenes_rivals.gd").SCENES,
@@ -98,7 +99,7 @@ func begin(scene: String, with: String = "", values: Dictionary = {}) -> bool:
 	_parked_offstage = scene == "result" and world.trolley.visible
 	if _parked_offstage:
 		world.trolley.hide()
-	if scene == "juniper_meet" or (scene == "result" and flag("pigeon_now")):
+	if scene == "juniper_meet" or (scene == "result" and (flag("pigeon_now") or flag("invite_now"))):
 		_mark = world.encounters.actor("moss")
 		_home = _mark.global_transform
 		_mark.global_position = world._on_ground(Vector3(3.7, 0, -3.05) if scene == "juniper_meet" else Vector3(14.2, 0, -7.4))
@@ -166,6 +167,9 @@ func effect(kind: String, value: Variant) -> void:
 		"sfx":
 			Audio.sfx(StringName(value))
 		"call":
+			if str(value).begins_with("job_"):
+				world.guide.advance_job(str(value).trim_prefix("job_"))
+				return
 			world.story_call(str(value))
 
 # Turn after Pip has been moved clear of the speaker. Keep patrol headings

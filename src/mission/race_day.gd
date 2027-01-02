@@ -40,6 +40,8 @@ func sync_lighting(yard: Environment, lens: Environment) -> void:
 	lens.adjustment_contrast = yard.adjustment_contrast
 
 func start(friend := "") -> bool:
+	if world.guide.busy():
+		return false
 	if friend != "" and not world.Games.accepts(world.campaign, friend):
 		return false
 	if not world.quest.built or world.state != "explore":
@@ -127,6 +129,10 @@ func finish(place: int, seconds: float) -> void:
 	if world.campaign.races == 0:
 		place = maxi(2, place)
 	world.campaign.apply_result(place)
+	world.campaign.flags.invite_now = place == 1 and world.campaign.wins == 1
+	if world.campaign.flags.invite_now:
+		world.campaign.flags.oak_invite = true
+		world.campaign.note("Moss has work for me at Oak Commons. Look for M on the map.")
 	world._share_experience()
 	last_place = place
 	last_time = seconds

@@ -20,6 +20,7 @@ var bonds := {}
 var glider := [0, 0, 0]
 var races: int = 0
 var wins: int = 0
+var marks := 0
 var xp: int = 0
 var best_time: float = 0.0
 var flags: Dictionary = {}
@@ -66,7 +67,7 @@ func note(text: String, kind: String = "pip") -> void:
 
 func to_data() -> Dictionary:
 	return {
-		"hour": hour, "glider": glider, "peak": peak, "difficulty": difficulty, "bonds": bonds,
+		"marks": marks, "hour": hour, "glider": glider, "peak": peak, "difficulty": difficulty, "bonds": bonds,
 		"version": VERSION, "land": land, "races": races, "wins": wins, "xp": xp, "best_time": best_time,
 		"flags": flags, "colonies": colonies.to_data(), "journal": journal, "mission": mission
 	}
@@ -106,6 +107,7 @@ func load_campaign(path: String = SAVE_PATH) -> bool:
 	races = maxi(0, int(data.get("races", 0)))
 	wins = clampi(int(data.get("wins", 0)), 0, races)
 	xp = maxi(0, int(data.get("xp", 0)))
+	marks = maxi(0, int(data.marks)) if _number(data.get("marks")) else 0
 	best_time = maxf(0.0, float(data.get("best_time", 0.0)))
 	if races == 0 and not data.has("peak") and land > 0:
 		land = 2
@@ -219,6 +221,8 @@ static func _clean_mission(saved: Dictionary) -> Dictionary:
 		saved.erase("design")
 		if saved.has("built"):
 			saved.built = false
+	if saved.has("boat"):
+		saved.boat = Finds.Boats.clean(saved.boat, owned, Finds.Build.Assembly.bill(saved.get("design",{})))
 	return saved
 
 static func _valid_plan(plan: Dictionary) -> bool:

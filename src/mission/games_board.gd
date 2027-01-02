@@ -17,6 +17,7 @@ var guest := 0
 var choice := 0
 var notice := ""
 var rival := ""
+var canals
 var match_game: Contest
 var chapter := -1
 var friendly := false
@@ -31,6 +32,8 @@ func setup(owner_world) -> void:
 	hide()
 
 func open(message := "") -> void:
+	if world.guide.busy():
+		return
 	if world.state != "explore" or not world.quest.started or world.campaign.land <= 0:
 		return
 	world.state = "games"
@@ -75,6 +78,19 @@ func rows() -> Array:
 	return options
 
 func key(code: int) -> void:
+	if canals != null:
+		var c = world.campaign
+		match canals.key(code):
+			"leave":
+				_unload_canals()
+				close()
+			"rescue":
+				if not c.flags.has("vesper"):
+					c.flags.vesper = true
+					c.award("vesper", 4)
+					c.note("Juniper steadied the reed while I freed Vesper. She circled us twice before flying home.")
+					world._save()
+		return
 	if world.state == "event":
 		if code == KEY_ESCAPE:
 			world.menus.set_paused(true)
@@ -140,6 +156,9 @@ func start(practice: bool) -> void:
 	if practice and not Games.accepts(c, guests[guest]):
 		notice = guests[guest].capitalize() + " declined. Spend time together to reach 5 points."
 		return
+	if kind == 1 and not world.quest.seaworthy():
+		notice = "Fit a hull at Juniper’s bench first  ·  Boat tab (V)"
+		return
 	if kind == 0 and not world.quest.built:
 		notice = "Build your cart at Juniper’s bench first."
 		return
@@ -158,6 +177,16 @@ func start(practice: bool) -> void:
 		close()
 		world.race_day.start(rival if practice else "")
 		return
+	if kind == 1:
+		canals = load("res://src/canals/landing.tscn").instantiate()
+		sheet.hide()
+		add_child(canals)
+		if "kit" in world.yard:
+			canals.river.kit.quality = world.yard.kit.quality
+		canals.setup(clampi((c.peak if practice else c.land)-3, 0, 2), world.quest.boat, Games.FACTORS[c.difficulty], not c.flags.has("vesper") and not practice, rival)
+		world.state = "event"
+		world._play(&"race")
+		return
 	match_game = Contest.new(kind, c.glider[0], c.glider[1], c.glider[2]) if kind == 2 else Contest.new(kind)
 	world.state = "event"
 	world._capture_mouse(true)
@@ -171,10 +200,23 @@ func _physics_process(delta: float) -> void:
 		steer = Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
 	var power := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
 	var guard := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or Input.is_joy_button_pressed(0, JOY_BUTTON_B)
+	if canals != null:
+		var result: int = canals.tick(delta, steer, power, guard)
+		if result != 0:
+			_unload_canals()
+			finish(result == 1, 1)
+		return
 	match_game.step(delta, Games.FACTORS[world.campaign.difficulty], steer, power, guard)
 	sheet.queue_redraw()
 	if match_game.result != 0:
 		finish(match_game.result == 1, match_game.sport)
+
+func _unload_canals() -> void:
+	canals.hide()
+	canals.restore_yard()
+	canals.queue_free()
+	canals = null
+	sheet.show()
 
 func finish(won: bool, kind: int) -> void:
 	var c = world.campaign
@@ -186,11 +228,8 @@ func finish(won: bool, kind: int) -> void:
 		c.compete(won)
 		c.colonies.after_race(["leafcutter", "fire"] if won else ["fire", "leafcutter"], 1 if won else -1)
 		message += "  ·  " + c.journal.back().text
-		if c.land == 6 and not c.flags.has("vesper"):
-			c.flags.vesper = true
-			c.award("vesper", 4)
-			c.note("Juniper held a reed steady while I cut Vesper free of the spiderweb.")
-			message = "Vesper is free of the web! Launch from the oak with rubber-band lashings."
+		if kind == 1 and won:
+			c.note(["Ember took the rapids alone. She wouldn't let us see her shake.", "Ember cut her own towline. Even her crew fell silent.", "Pip! Pip! The river carried their cheers. The Oak was a speck. Ember snapped her paddle."][c.land-4])
 		if c.land == 8:
 			message = "Moss: Guard when they strike, then release and counter."
 	c.note(message)
