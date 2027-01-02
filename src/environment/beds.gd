@@ -5,7 +5,7 @@ extends Node
 ## closed the game while loading, and hundreds of megabytes wasted on others.
 const Self = preload("res://src/environment/beds.gd")
 const SLACK := 10.0         # cm a block's own middle may lie from the middle of its plants' feet
-const LEAD := 12.0          # cm before a block is needed that it is made, a few at a time
+const LEAD := 8.0           # cm before a block is needed that it is made, a few at a time
 const FEW := 6
 const KEEP := 24.0          # cm further than that before it is dropped again
 const MOVED := 3.0          # cm the camera goes between looks

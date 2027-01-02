@@ -9,7 +9,7 @@ var title_font := Look.serif()
 var body_font := Look.sans(true)
 var run: Current
 var page := "dock"
-var boat := 2
+var boat: Dictionary
 var stage := 0
 var factor := 0.84
 var rival := "ember"
@@ -18,9 +18,9 @@ var yard_view: Viewport
 var was_disabled := false
 var river := preload("res://src/canals/river.gd").new()
 
-func setup(index: int, hull: int, difficulty: float, first: bool, guest: String) -> void:
+func setup(index: int, plan: Dictionary, difficulty: float, first: bool, guest: String) -> void:
 	stage = index
-	boat = hull
+	boat = plan.duplicate()
 	factor = difficulty
 	lesson = first
 	rival = guest
@@ -39,8 +39,8 @@ func setup(index: int, hull: int, difficulty: float, first: bool, guest: String)
 	was_disabled = yard_view.disable_3d
 	yard_view.disable_3d = true
 	view.add_child(river)
-	river.build(guest)
-	river.sync(run,page,boat,0)
+	river.build(guest,boat,run)
+	river.sync(run,page,0)
 
 func _exit_tree() -> void:
 	restore_yard()
@@ -56,8 +56,6 @@ func key(code: int) -> String:
 			page = "pause"
 		else:
 			return "leave"
-	elif page == "dock" and code in [KEY_LEFT,KEY_A,KEY_D,KEY_RIGHT]:
-		boat = posmod(boat + (-1 if code in [KEY_LEFT,KEY_A] else 1), 3)
 	elif code in [KEY_ENTER,KEY_SPACE,KEY_E,KEY_KP_ENTER]:
 		if page == "web":
 			lesson = false
@@ -74,7 +72,7 @@ func key(code: int) -> String:
 
 func tick(dt: float, steer: float, power: bool, brake: bool) -> int:
 	if page != "pause":
-		river.sync(run,page,boat,dt)
+		river.sync(run,page,dt)
 	queue_redraw()
 	if page != "race":
 		return 0
@@ -110,10 +108,16 @@ func _draw() -> void:
 	label_at(Vector2(45,98),"%d / %d cm   ·   %.1f cm/s" % [run.distance,run.end,run.speed],19,GOLD)
 	draw_rect(Rect2(39,116,275*run.distance/run.end,5),GOLD)
 	card(Rect2(935,26,318,54))
-	label_at(Vector2(955,61),"%d:%02d    " % [int(run.clock/60),int(run.clock)%60]+("Find Vesper" if lesson else "%s  %+.0f cm" % [rival.capitalize(),run.rival-run.distance]),21)
+	var leader := rival if run.rival>=run.second else ("mint" if rival!="mint" else "onyx")
+	label_at(Vector2(955,61),"%d:%02d    " % [int(run.clock/60),int(run.clock)%60]+("Find Vesper" if lesson else "%s  %+.0f cm" % [leader.capitalize(),maxf(run.rival,run.second)-run.distance]),21)
 	if run.clock<14:
 		card(Rect2(305,657,670,45))
 		label_at(Vector2(334,687),"Steer   A/D or stick      Paddle   W/A      Brake   S/B      Pause   Esc/Start",19)
+	card(Rect2(520,74,240,48))
+	var pulse := absf(run.beat-.36)>.255
+	draw_rect(Rect2(536,82,208,5),INK)
+	draw_rect(Rect2(536,82,208*run.beat/.72,5),GOLD if pulse else PAPER)
+	label_at(Vector2(539,109),"Ride wake" if run.wake else ("Stroke!" if pulse else "Hold or tap on gold"),16,GOLD if pulse else PAPER)
 	var cue := river.cue
 	if run.ttl>0:
 		cue = run.notice
@@ -126,8 +130,8 @@ func _draw() -> void:
 func _panel() -> void:
 	card(Rect2(30,35,435,310))
 	var title := "Through the roots"
-	var body := ["Juniper   ·   Remember our leaf boats?", "Past the fence, the stream never stops.", "Build one and test it in the reeds.", "Fast middle. Quiet banks. Dodge rings."]
-	var action := "Enter / A    Build & launch"
+	var body := ["Juniper   ·   Remember our leaf boats?", "Past the fence, the stream never stops.", "Let's test your boat in the reeds.", "Brake wide, then paddle back in fast."]
+	var action := "Enter / A    Launch together"
 	if not lesson:
 		title = ["Reed bank","Mill bank","River bank"][stage]
 		body = ["Race %d    /    %s" % [stage+1,rival.capitalize()], "Watch for the fast fork cue.", "Time open gates or skirt the posts.", "Catch the wheel on the right."]
@@ -152,6 +156,5 @@ func _panel() -> void:
 	label_at(Vector2(56,316),"Esc / B    Return to the Oak",16)
 	if page=="dock":
 		card(Rect2(30,547,442,124))
-		label_at(Vector2(350,593),"A / D",16)
-		label_at(Vector2(54,595),"‹    "+Current.HULLS[boat]+"    ›",29,GOLD)
-		label_at(Vector2(54,638),["Tough shell, wide turns","Quick turns, delicate seams","Steady through the bends"][boat],19)
+		label_at(Vector2(54,595),boat.hull.capitalize(),29,GOLD)
+		label_at(Vector2(54,638)," • ".join(boat.values().filter(func(id): return id!=boat.hull)).replace("_"," ") if boat.size()>1 else "Standard paddle",16)

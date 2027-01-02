@@ -20,17 +20,17 @@ func review() -> void:
 		return
 	var scene = Landing.instantiate()
 	root.add_child(scene)
-	scene.setup(2,1,.84,false,"ember")
+	scene.setup(2,{"hull":"iris_fold","bow":"rush_float","stern":"quill_foil"},.84,false,"ember")
 	for mark in distances.split(",",false):
 		var d := clampi(int(mark),0,6480)
 		scene.lesson = d==Current.WEB
-		scene.run = Current.new(2,1,.84,scene.lesson)
+		scene.run = Current.new(2,scene.boat,.84,scene.lesson)
 		scene.run.distance = d
 		scene.run.rival = d+5
 		scene.run.speed = 17 if d else 0
 		scene.run.clock = d/17.
 		scene.page = "web" if scene.lesson else ("race" if d else "dock")
-		scene.river.sync(scene.run,scene.page,1,.02)
+		scene.river.sync(scene.run,scene.page,.02)
 		await process_frame
 		scene.queue_redraw()
 		await process_frame

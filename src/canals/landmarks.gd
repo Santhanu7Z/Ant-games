@@ -109,11 +109,6 @@ func make_mark(n: Node3D,kind: String,d: int,r: C) -> void:
 					rod(n,knot,knot+Vector3(.1*sin(j),-.024,.36),.039,"thread")
 			for i in 14:
 				block(n,Vector3(-3.51,.47,i*.56-3.9),Vector3(.105,.087,.105),"bark",true)
-			var june := Ant.new()
-			june.role = "juniper"
-			n.add_child(june)
-			june.position = Vector3(-4.12,.47,-1.14)
-			june.rotation.y = -1.2
 		"Gate":
 			for side in [-1,1]:
 				var leaf := group(n,Vector3(side*4.2,0,0))

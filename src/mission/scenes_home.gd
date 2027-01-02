@@ -54,7 +54,7 @@ const SCENES := {
 		{"id": "queen", "who": "moss", "say": "The Queen wants to thank you herself. She's holding a dinner for you up in the tree tonight.", "mood": "happy"},
 		{"who": "moss", "say": "Boats next. Ember says even a flood won't scare her off. After what happened to her people…", "mood": "neutral"},
 		{"who": "pip", "say": "We haven't got a boat."},
-		{"who": "juniper", "say": "Remember racing leaves as kids? Meet me at the root tunnel under the Oak. We'll build one at Lotus Landing.", "mood": "happy"},
+		{"who": "juniper", "say": "Remember racing leaves as kids? Bring some curled bark to my bench. We'll build a boat, then take the root tunnel to Lotus Landing.", "mood": "happy"},
 		{"who": "moss", "say": "I'll go up and tell the Queen that you're coming.", "act": "wave", "mood": "happy"},
 		{"who": "juniper", "say": "I'm really proud of you, Pip. I was so scared during that race that I forgot to breathe.", "mood": "happy"},
 		{"who": "pip", "ask": [

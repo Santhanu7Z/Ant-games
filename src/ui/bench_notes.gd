@@ -15,6 +15,7 @@ signal wanted(action: String)
 
 var paper: TextureRect
 var rows: Dictionary = {}
+var titles := []
 var remarks: Label
 var heading: Label
 var actions: Dictionary = {}
@@ -34,6 +35,7 @@ func _ready() -> void:
 		glyph.position = Vector2(38, y + 3)
 		glyph.self_modulate = Look.CREAM
 		var title := Look.label(paper, Look.sans(), 18, Look.INK)
+		titles.append(title)
 		title.text = STATS[i][1]
 		title.position = Vector2(66, y - 1)
 		var bar := StatBar.new()
@@ -48,6 +50,10 @@ func _ready() -> void:
 	for i in range(ACTIONS.size()):
 		_action(ACTIONS[i], 384.0 + i * 42.0)
 
+	_action(["Enter","Fit or remove","fit"],384.)
+	_action(["V","Back to cart","cart"],468.)
+	cart_mode()
+
 func _action(spec: Array, y: float) -> void:
 	var row := Look.picture(paper, "strip_hot")
 	Look.put(row, 26, y, 256, 46)
@@ -56,7 +62,7 @@ func _action(spec: Array, y: float) -> void:
 	Look.key(row, spec[0], 32, "bench").position = Vector2(12, 6)
 	var line := Look.label(row, Look.sans(true), 20, Look.INK)
 	line.text = spec[1]
-	line.position = Vector2(54, 9)
+	line.position = Vector2(82 if spec[0] == "Enter" else 54, 9)
 	row.mouse_entered.connect(func(): row.self_modulate.a = 1.0)
 	row.mouse_exited.connect(func(): row.self_modulate.a = 0.0)
 	row.gui_input.connect(func(event):
@@ -86,3 +92,36 @@ func refresh(design: Dictionary, can_undo: bool) -> void:
 	remarks.add_theme_color_override("font_color", Look.BAD if not problems.is_empty() else Look.INK)
 	actions.build.modulate.a = 1.0 if problems.is_empty() or design.get("parts", []).is_empty() else 0.45
 	actions.undo.modulate.a = 1.0 if can_undo else 0.45
+
+func cart_mode() -> void:
+	heading.text = "How it looks"
+	for i in STATS.size():
+		titles[i].text = STATS[i][1]
+	for id in actions:
+		actions[id].visible = id not in ["fit","cart"]
+
+const WATER := [
+	["pull","Speed",7.,11.], ["stroke","Stroke",1.,5.], ["turn","Carve",8.,27.],
+	["grip","Tracking",2.,8.], ["stability","Balance",.4,1.4],
+	["stun","Recovery",2.5,.2], ["jet","Surge",4.,10.]
+]
+
+func water_test(plan: Dictionary, previous: Dictionary) -> void:
+	const Boats = preload("res://src/vehicles/catalogue/boats.gd")
+	heading.text = "On the water"
+	var ready := plan.has("hull")
+	var stats := Boats.stats(plan) if ready else {}
+	var old := Boats.stats(previous) if previous.has("hull") else stats
+	for i in WATER.size():
+		var spec: Array = WATER[i]
+		titles[i].text = spec[1]
+		var share := inverse_lerp(spec[2],spec[3],stats.get(spec[0],spec[2]))
+		var mark := inverse_lerp(spec[2],spec[3],old.get(spec[0],spec[2]))
+		rows[STATS[i][0]].aim(share,mark,Look.INK_DIM if is_equal_approx(share,mark) else (Look.GOOD if share>mark else Look.BAD))
+	for id in actions:
+		actions[id].visible = id in ["build","fit","cart"]
+	actions.build.modulate.a = 1. if ready else .45
+	remarks.add_theme_color_override("font_color",Look.INK if ready else Look.BAD)
+	remarks.text = "Bring me a hull. There's a curl of bark on the path west of the Oak."
+	if ready:
+		remarks.text = "Ready for Lotus Landing.\n" + ", ".join(plan.values().map(preload("res://src/mission/finds.gd").title))

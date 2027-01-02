@@ -1,6 +1,12 @@
 {
   "_about": "Real sizes in centimetres; 1 game unit = 1 cm. See docs/SCALE.md. Each entry: model file, object name pattern, measure (height = y, longest = largest side, width = larger of x and z, median = middle side), smallest and largest allowed, and what it is. The first matching entry counts.",
   "models": [
+    ["vehicles/part_willow_shell", "*", "longest", 4.90, 4.98, "willow bark canoe"],
+    ["vehicles/part_iris_fold", "*", "longest", 4.90, 4.98, "folded iris blade"],
+    ["vehicles/part_rush_mat", "*", "longest", 4.90, 4.98, "rush raft"],
+    ["vehicles/part_seed_skeg", "*", "longest", 1.17, 1.27, "wing seed skeg"],
+    ["vehicles/part_rush_float", "*", "longest", 1.63, 1.73, "rush float"],
+    ["vehicles/part_quill_foil", "*", "longest", 1.68, 1.78, "quill foil"],
     ["vehicles/part_cork_guard", "*", "longest", 1.89, 1.93, "bound wine cork sliver"],
     ["vehicles/part_reed_brake", "*", "longest", 1.41, 1.45, "clipped brush tuft"],
     ["vehicles/part_zip_ratchet", "*", "longest", 0.77, 0.81, "mini cable tie pawl and loop"],

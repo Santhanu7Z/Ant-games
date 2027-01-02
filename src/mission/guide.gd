@@ -87,6 +87,12 @@ func _target(task: String, at: Vector3, mark: String) -> Dictionary:
 
 func _objective() -> Dictionary:
 	if canal_open():
+		if not world.quest.seaworthy():
+			if not Finds.Boats.HULLS.any(world.quest.has):
+				var hull = world.quest.pickup("willow_shell")
+				if hull:
+					return _target("Collect the willow bark canoe", hull.position, "B")
+			return _target("Fit a hull at Juniper's bench  ·  V", BENCH, "J")
 		return _target("Take the Oak root tunnel", TUNNEL, "L")
 	if world.story.flag("retry_story"):
 		return _target("Retry with Juniper", world.encounters.people.juniper.position, "J")

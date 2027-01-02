@@ -15,6 +15,13 @@ func _waits(t) -> void:
 	t.check(script[0].get("if", []) == ["!first_race", "!carts_won"] and script[0].to == "ready", "waiting at the first grid only repeats the start")
 
 func run(t, tree) -> void:
+	var game := Campaign.new()
+	var file := "user://boat_slot_%d.json" % Time.get_ticks_usec()
+	game.mission = {"inventory":{"rush_mat":1,"seed_skeg":1},"boat":{"hull":"rush_mat","stern":"seed_skeg","bow":"cork_guard"}}
+	var saved := Campaign.new()
+	t.check(Saves.write_slot(game,file,"",Vector3.ZERO) and saved.load_campaign(file) and saved.mission.boat=={"hull":"rush_mat","stern":"seed_skeg"},"slot keeps owned boat and rejects phantom fittings")
+	t.check(Quest.modernise({"boat":42}).boat.is_empty() and Quest.modernise({}).boat.is_empty(),"legacy and malformed saves start without boat")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	_picture_quality(t)
 	_waits(t)
 	_sabotage(t)

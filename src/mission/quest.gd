@@ -20,6 +20,7 @@ var parked: Array = []
 var inventory: Dictionary = {}
 ## Loads still on the trolley. Everything else in the inventory is at the bench.
 var cargo: Array = []
+var boat := {}
 var design: Dictionary = {}
 var pickups: Array[Node3D] = []
 var _gaps: Array = []
@@ -32,10 +33,11 @@ func setup(saved_campaign) -> void:
 	built = bool(saved.get("built", false))
 	inventory = saved.get("inventory", {})
 	cargo = saved.get("cargo", [])
+	boat = saved.boat
 	design = saved.get("design", {})
 	hitched = bool(saved.get("hitched", true))
 	parked = saved.get("parked", [])
-	if not Build.validate(design, inventory):
+	if not Build.validate(design, cart_stock()):
 		built = false
 		fit_design()
 	restock()
@@ -66,14 +68,49 @@ static func modernise(source: Dictionary) -> Dictionary:
 		for entry in out.design.get("parts", []):
 			entry.slide = int(entry.get("slide", 0))
 			entry.turn = int(entry.get("turn", 0))
+	out.boat = Finds.Boats.clean(source.get("boat"),out.inventory,Assembly.bill(out.design))
 	return out
 
+func cart_stock() -> Dictionary:
+	var stock := inventory.duplicate()
+	for id in boat.values():
+		stock[id] = maxi(0,int(stock.get(id,0))-1)
+		if stock[id] == 0:
+			stock.erase(id)
+	for id in Finds.Boats.NEW:
+		stock.erase(id)
+	return stock
+
+func boat_status(id: String) -> String:
+	if id in boat.values():
+		return "Fitted"
+	if not has(id) or id in cargo:
+		return "To find"
+	if int(Assembly.bill(design).get(id,0)) >= int(inventory[id]):
+		return "On Cart"
+	return "Fit"
+
+func toggle_boat(id: String) -> void:
+	if not Finds.Boats.SOCKET.has(id):
+		return
+	var slot: String = Finds.Boats.SOCKET[id]
+	match boat_status(id):
+		"Fitted": boat.erase(slot)
+		"Fit": boat[slot] = id
+		_: return
+	changed.emit()
+
+func seaworthy() -> bool:
+	return boat.has("hull") and boat == Finds.Boats.clean(boat,inventory,Assembly.bill(design))
+
 func store() -> void:
-	campaign.mission = {"started": started, "built": built, "inventory": inventory.duplicate(), "cargo": cargo.duplicate(), "design": design.duplicate(true), "hitched": hitched, "parked": parked.duplicate()}
+	campaign.mission = {"boat": boat.duplicate(), "started": started, "built": built, "inventory": inventory.duplicate(), "cargo": cargo.duplicate(), "design": design.duplicate(true), "hitched": hitched, "parked": parked.duplicate()}
 
 ## Put out every find Pip does not own.
 func restock() -> void:
 	for entry in Places.PARTS:
+		if entry.id in Finds.Boats.NEW and campaign.land < 3:
+			continue
 		if Finds.known(entry.id) and not has(entry.id) and pickup(entry.id) == null:
 			place(entry.id, entry.at)
 
@@ -106,14 +143,18 @@ func add(id: String) -> void:
 
 func remove(id: String) -> void:
 	inventory.erase(id)
+	if id in boat.values():
+		boat.erase(Finds.Boats.SOCKET[id])
 	cargo.erase(id)
-	if built and not Build.validate(design, inventory):
+	if built and not Build.validate(design, cart_stock()):
 		built = false
 	changed.emit()
 
 ## Everything the cart is not using goes.
 func lose_spares() -> void:
 	var used := Assembly.bill(design)
+	for id in boat.values():
+		used[id] = int(used.get(id,0))+1
 	used[str(design.get("lashing", "thread"))] = 1
 	for id in inventory.keys():
 		if Finds.Catalogue.LASHINGS.get(id, {}).get("reward", false):
@@ -133,7 +174,7 @@ func unload() -> void:
 func left(id: String) -> int:
 	if Finds.is_lashing(id):
 		return 1 if id == "thread" or has(id) else 0
-	return Build.count_part(inventory, id) - int(Assembly.bill(design).get(id, 0))
+	return Build.count_part(cart_stock(), id) - int(Assembly.bill(design).get(id, 0))
 
 ## What a cart cannot do without, and the kinds of find that serve.
 const NEEDS := {"base": ["base"], "rolls": ["wheel", "skid"], "goes": ["drive"]}
@@ -172,7 +213,7 @@ func spares() -> Array:
 	for id in inventory:
 		if Finds.Catalogue.LASHINGS.get(id, {}).get("reward", false):
 			continue
-		if used.has(id) or (built and design.get("lashing", "") == id):
+		if id in boat.values() or used.has(id) or (built and design.get("lashing", "") == id):
 			continue
 		var others := inventory.keys().filter(func(other): return other != id)
 		var groups := Finds.groups_of(id)
@@ -189,7 +230,7 @@ func fit_design() -> void:
 		return
 	if design.lashing != "thread" and not has(design.lashing):
 		design.lashing = "thread"
-	var short := Build.missing(design, inventory)
+	var short := Build.missing(design, cart_stock())
 	while not short.is_empty():
 		var id: String = short.keys()[0]
 		var key := ""
@@ -199,7 +240,7 @@ func fit_design() -> void:
 		if key == "":
 			break
 		design = Assembly.detach(design, key)
-		short = Build.missing(design, inventory)
+		short = Build.missing(design, cart_stock())
 
 ## Move everything that will go onto another base.
 static func with_base(old: Dictionary, base: String) -> Dictionary:
@@ -216,7 +257,7 @@ static func with_base(old: Dictionary, base: String) -> Dictionary:
 
 ## Juniper's own idea of a cart from what is here. Used by "Ask Juniper".
 func suggestion() -> Dictionary:
-	return Juniper.lay_out(inventory)
+	return Juniper.lay_out(cart_stock())
 
 ## Nearest reachable find that fills a gap; the guarded ones count as farther.
 func next_part(from: Vector3) -> Node3D:

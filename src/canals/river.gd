@@ -11,10 +11,12 @@ var chunks := {}
 var boats := []
 var paddles := []
 var stroke := 0.0
-var hulls := []
+var pilot: Node3D
+var june: Node3D
+var frames := []
 var pad: Mesh
 
-func build(guest: String) -> void:
+func build(guest: String, plan: Dictionary, race: C) -> void:
 	sphere.radial_segments = 24
 	sphere.rings = 14
 	for id in ["bark","wood","leaf","dirt","moss","thread"]:
@@ -105,58 +107,33 @@ func build(guest: String) -> void:
 		reflection.add_child(mirror)
 		water.set_shader_parameter("planar",reflection.get_texture())
 		water.set_shader_parameter("reflecting",true)
-	for role in ["pip",guest]:
+	for role in ["pip",guest,"mint" if guest!="mint" else "onyx"]:
 		var boat := group(self,Vector3.ZERO)
 		boats.append(boat)
-		var rider := Ant.new()
-		rider.role = role
-		boat.add_child(rider)
-		rider.position.y = 0.31
-		rider.play_action(&"drive")
-		rider.set_prop_visible(false)
-		for plank in [-1,1]:
-			branch(boat,Vector3(-.88,.18,plank*.145),Vector3(.88,.18,plank*.145),.145,"wood")
+		seat(boat,role,0.)
+		if frames.is_empty():
+			pilot = boat.get_child(0).get_child(0)
+			june = seat(boat,"juniper",.91)
+		var fitted := C.Boats.model(plan if frames.is_empty() else race.fleet[frames.size()-1])
+		boat.add_child(fitted)
+		frames.append(fitted)
 		var oar := group(boat,Vector3(0,.48,-.61))
 		paddles.append(oar)
 		branch(oar,Vector3(-1.75,0,0),Vector3(1.75,0,0),.052,"bark")
 		for side in [-1,1]:
 			block(oar,Vector3(side*1.83,0,0),Vector3(.84,.36,.096),"wood",true)
-		if role=="pip":
-			for kind in 3:
-				hulls.append(hull(boat,kind))
-		else:
-			hull(boat,1)
 
-func hull(parent: Node,kind: int) -> Node3D:
-	var root := group(parent,Vector3.ZERO)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var previous := []
-	var outline := []
-	for i in 65:
-		var a := i*TAU/64
-		var x := cos(a)
-		var z := sin(a)
-		var edge := Vector3(x*1.25,.39,z*1.52)
-		if kind==1:
-			edge = Vector3(x*(1.23-.65*z*z),.34+pow(z,4)*.58,z*2.12)
-		elif kind==2:
-			edge = Vector3(x,.38,z)*(1.31+.06*cos(a*32))
-		var foot := Vector3(edge.x,-.24,edge.z)
-		var deck := Vector3(edge.x*.78,.163,edge.z*.74)
-		var ring := [Vector3(0,-.28,0),foot*(.96 if kind==2 else .55),edge,edge*.94,deck,Vector3(0,.136,0)]
-		if i>0:
-			for j in 5:
-				var u := i/16.0
-				var v := j*.3
-				quad(st,[previous[j],previous[j+1],ring[j+1],ring[j]],[Vector2(u-.0625,v),Vector2(u-.0625,v+.3),Vector2(u,v+.3),Vector2(u,v)])
-		outline.append(edge)
-		previous = ring
-	if kind!=2:
-		rim(root,outline,"efd29c" if kind==0 else "c6cd53")
-	st.generate_normals()
-	put(root,st.commit(),Vector3.ZERO,["bark","leaf","ba4225"][kind])
-	return root
+func seat(boat: Node3D, role: String, z: float) -> Node3D:
+	var perch := group(boat,Vector3(0,0,z))
+	var rider := Ant.new()
+	rider.role = role
+	perch.add_child(rider)
+	rider.position.y = .35
+	rider.play_action(&"drive")
+	rider.set_prop_visible(false)
+	for plank in [-1,1]:
+		branch(perch,Vector3(-.88,.205,plank*.145),Vector3(.88,.205,plank*.145),.145,"wood")
+	return perch
 
 func rice_clump() -> Mesh:
 	# Curved blades and drooping heads of grain. Shared by the rows on both banks.
@@ -328,7 +305,7 @@ func bucket(batches: Dictionary,key: String) -> Array:
 		batches[key] = []
 	return batches[key]
 
-func sync(r: C,page: String,boat: int,dt: float) -> void:
+func sync(r: C,page: String,dt: float) -> void:
 	time += dt
 	var d := r.distance
 	var section := floori(d/40)
@@ -339,19 +316,34 @@ func sync(r: C,page: String,boat: int,dt: float) -> void:
 	for k in range(section-1,section+4):
 		if not chunks.has(k):
 			terrain(k)
-	for i in 3:
-		hulls[i].visible = i==boat
-	var jump := sin(PI*r.air/.91)
-	var p := at(d,r.lane+(.97 if page=="dock" else 0.),-.08+.03*sin(time*4)+jump*1.45)
+	june.visible = r.trial
+	var front := -.91 if r.trial else 0.
+	boats[0].get_child(0).position.z = front
+	paddles[0].position.z = front-.61
+	var phase := r.air/maxf(.01,r.flight)
+	var jump := sin(PI*phase)
+	var p := at(d,r.lane+(.97 if page=="dock" else 0.),-.08+.03*sin(time*4)+jump*1.45+r.wave)
+	# A hull in flight leaves from the upper terrace, independent of the
+	# sharp water mesh step. Blend down to the lower pool on touchdown.
+	if r.air>0:
+		for lip in C.DROPS:
+			if d>=lip and d-lip<35:
+				p.y += level(lip)-level(d)+2.6*(smoothstep(0.,1.,phase)-1.)
 	boats[0].position = p
-	boats[0].rotation = Vector3(.09*sin(2*PI*r.air),-r.vx*.013,-r.vx*.009+.029*sin(time*3))
-	boats[0].get_child(0).set_airflow(r.speed*.05)
-	boats[1].visible = not r.trial and r.rival-d<88 and r.rival-d> -5
-	boats[1].position = at(r.rival,3.3+sin(r.clock)*1.7)
+	boats[0].rotation = Vector3(.13*sin(2*PI*r.air)+r.wave*.52,-r.vx*.013,r.heel+.029*sin(time*3))
+	pilot.set_airflow(r.speed*.05)
+	pilot.set_steer(r.vx/float(r.stats.turn))
+	for i in 2:
+		var other: float = r.rival if i==0 else r.second
+		var craft: Node3D = boats[i+1]
+		craft.visible = not r.trial and page!="dock" and other-d<88 and other-d> -5
+		craft.position = at(other,r.rival_lane(i),-.08+.05*sin(time*4+i))
 	paddles[0].position.x = 0
 	stroke += dt*r.speed*.48
-	for i in 2:
-		paddles[i].rotation = Vector3(0,.42*sin(stroke+i),.32*cos(stroke+i))
+	for i in paddles.size():
+		var angle := r.beat*TAU/.72 if i==0 else stroke+i
+		var effort := .22 if i==0 and (not r.powered or r.air>0) else 1.
+		paddles[i].rotation = Vector3(0,.42*sin(angle),.32*cos(angle))*effort
 
 	for id in ["cut_wood","cut_bark"]:
 		mats[id].set_shader_parameter("water_y",level(d))
@@ -375,6 +367,7 @@ func sync(r: C,page: String,boat: int,dt: float) -> void:
 	elif page=="web":
 		p = at(d,-.6)
 		boats[0].position.x = p.x
+		boats[0].position.z += .75
 		paddles[0].rotation = Vector3(0,-1.42,0)
 		paddles[0].position.x = -.72
 		cam.position = p+Vector3(3.4,2.1,5.65)
@@ -387,6 +380,8 @@ func sync(r: C,page: String,boat: int,dt: float) -> void:
 		cam.position.y += big_wheel*.83
 	cam.look_at(aim)
 	water.set_shader_parameter("second",Vector2(boats[1].position.x,boats[1].position.z) if boats[1].visible else Vector2(100,100))
+	water.set_shader_parameter("third",Vector2(boats[2].position.x,boats[2].position.z) if boats[2].visible else Vector2(100,100))
+	water.set_shader_parameter("splash",r.splash)
 	water.set_shader_parameter("speed",r.speed)
 	var fall := 99999.
 	for lip in C.DROPS:

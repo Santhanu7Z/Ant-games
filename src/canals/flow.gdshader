@@ -4,6 +4,8 @@ uniform sampler2D ripples : hint_normal, repeat_enable;
 uniform float clock;
 uniform vec2 wake;
 uniform vec2 second;
+uniform vec2 third;
+uniform float splash;
 uniform float speed;
 uniform float fall;
 uniform float wheel;
@@ -21,11 +23,16 @@ void fragment(){
 	vec2 n=a+b;
 	vec2 d=p-wake;
 	float froth=(1.-smoothstep(.02,.19,abs(abs(d.x)-1.-d.y*.36+n.x)))*smoothstep(.2,1.6,d.y)*(1.-smoothstep(2.,7.,d.y));
+	for(int i=0;i<2;i++){
+		vec2 trail=p-(i==0?second:third);
+		froth+=(1.-smoothstep(.05,.31,abs(abs(trail.x)-.72-trail.y*.095+n.x)))*smoothstep(1.,3.,trail.y)*(1.-smoothstep(10.,15.,trail.y));
+	}
+	froth+=splash*9.*(1.-smoothstep(.1,.52,abs(length(d)+n.y-3.5+splash*6.)));
 	float gleam=smoothstep(.17,.42,n.y+.12*sin(p.x*2.+n.x*7.));
 	float bank=smoothstep(7.,13.,abs(UV.x));
 	ALBEDO=mix(mix(vec3(.005,.095,.129),vec3(.036,.13,.058),bank),vec3(.67,.97,.89),clamp(froth*.19*min(1.,speed*.1)+gleam*.067,0.,1.));
 	vec2 q = p-second;
-	float hull=min(length(d*vec2(1.,.63)),length(q*vec2(1.,.63)));
+	float hull=min(length((p-third)*vec2(1.,.63)),min(length(d*vec2(1.,.63)),length(q*vec2(1.,.63))));
 	float fresnel = pow(1.-abs(dot(VIEW,NORMAL)),2.);
 	if(reflecting){
 		vec2 coord=vec2(SCREEN_UV.x,1.-SCREEN_UV.y)+vec2(n.x*.013,n.y*.035);

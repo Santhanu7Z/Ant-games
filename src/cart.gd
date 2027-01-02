@@ -368,7 +368,7 @@ func seat() -> Vector3:
 
 # -- contract ---------------------------------------------------------------
 func add_cargo(kind: String) -> void:
-	if Build.Catalogue.has(Build.id_of(kind)) or Build.Catalogue.LASHINGS.has(kind):
+	if kind in preload("res://src/vehicles/catalogue/boats.gd").NEW or Build.Catalogue.has(Build.id_of(kind)) or Build.Catalogue.LASHINGS.has(kind):
 		var id := Build.id_of(kind)
 		var part: Dictionary = Build.Catalogue.LASHINGS.get(id, Build.Catalogue.part(id))
 		_payload += 0.08 + float(part.get("mass", 0.0))

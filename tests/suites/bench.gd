@@ -58,10 +58,22 @@ func _hands_on(t, tree) -> void:
 	tree.root.add_child(world)
 	await tree.process_frame
 	world.start_mission()
+	var q = world.quest
+	t.check(Finds.Boats.NEW.all(func(id): return q.pickup(id)==null),"no marine salvage before Act II")
+	world.campaign.compete(true)
+	q.restock()
+	for id in Finds.Boats.NEW:
+		var item = q.pickup(id)
+		t.check(item!=null and world.collect(item) and id in q.cargo and world.trolley.load_mass()>1.,id+" collectible at three plots")
 	for item in world.pickups.duplicate():
 		world.collect(item)
 	t.check(world.start_build() and world.hud.workshop.visible, "the bench opens with a shelf of finds")
 	var bench = world.workshop
+	bench.on_key(KEY_V)
+	bench.on_key(KEY_ENTER)
+	t.check(bench.marine.active and q.seaworthy() and bench.marine.preview.get_child_count()==1,"bench fits actual canoe")
+	bench.on_key(KEY_V)
+	t.check(not bench.marine.active and q.boat.hull=="willow_shell","cart tab preserves boat")
 	bench.act("help")
 	t.check(Assembly.is_legal(world.design), "Juniper starts one off")
 	var before: Dictionary = world.design.duplicate(true)
@@ -111,10 +123,15 @@ func _controller(t, tree) -> void:
 	var hint = world.hud.prompt.find_child("Letter", true, false)
 	t.check(hint.text == "Y", "the prompt shows the controller's button")
 	world.start_mission()
+	world.campaign.compete(true)
+	world.quest.restock()
 	for item in world.pickups.duplicate():
 		world.collect(item)
 	world.start_build()
 	var bench = world.workshop
+	await _button(tree, JOY_BUTTON_RIGHT_STICK)
+	t.check(bench.marine.active, "R3 opens the boat page")
+	await _button(tree, JOY_BUTTON_RIGHT_STICK)
 	await _button(tree, JOY_BUTTON_LEFT_STICK)
 	t.check(not world.design.parts.is_empty(), "the left stick asks Juniper to start one")
 	var group: int = world.hud.workshop.shelf.group

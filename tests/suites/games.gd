@@ -92,7 +92,13 @@ func _integration(t, tree) -> void:
 	board.open()
 	board.start(false)
 	board.key(KEY_ENTER)
+	t.check(board.canals==null,"tunnel requires a bench boat")
+	world.quest.inventory.iris_fold = 1
+	world.quest.toggle_boat("iris_fold")
+	board.start(false)
+	board.key(KEY_ENTER)
 	var map = board.canals
+	t.check(map.run.end==1120 and map.river.june.visible and map.river.june.position.z-map.river.boats[0].get_child(0).position.z>1.75,"Pip and Juniper occupy separate thwarts for the trial")
 	map.run.distance = map.run.WEB - 0.001
 	board._physics_process(0.1)
 	t.check(map.page == "web" and not c.flags.has("vesper"),"test run waits for rescue")

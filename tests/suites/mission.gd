@@ -93,6 +93,9 @@ func _saves(t) -> void:
 		var other = Campaign.new()
 		t.check(other.load_campaign(path) and other.land == entry[1] and other.flags.has("carts_won") == entry[2], "loads as Act I: " + entry[0])
 	for entry in Places.PARTS:
+		if entry.id in Quest.Finds.Boats.NEW:
+			t.check(entry.land == 3, entry.id + " opens with the water trial")
+			continue
 		t.check(int(entry.get("land", 1)) <= 1 or entry.id == "seed_propeller", "%s can be taken with one plot left" % entry.id)
 	file = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string('{"version":9,"land":9}')

@@ -6,7 +6,14 @@ const Catalogue = preload("res://src/vehicles/catalogue/catalogue.gd")
 const Build = preload("res://src/build_design.gd")
 
 ## id: [one, several, Juniper's note]
+const Boats = preload("res://src/vehicles/catalogue/boats.gd")
 const WORDS := {
+	"willow_shell": ["willow bark canoe", "willow bark canoes", Boats.EFFECT["willow_shell"]],
+	"iris_fold": ["folded iris blade", "folded iris blades", Boats.EFFECT["iris_fold"]],
+	"rush_mat": ["rush raft", "rush rafts", Boats.EFFECT["rush_mat"]],
+	"seed_skeg": ["wing seed skeg", "wing seed skegs", Boats.EFFECT["seed_skeg"]],
+	"rush_float": ["rush float", "rush floats", Boats.EFFECT["rush_float"]],
+	"quill_foil": ["quill foil", "quill foils", Boats.EFFECT["quill_foil"]],
 	"cork_guard": ["cork bar", "cork bars", "Tie it across the nose. Something has to give, and I'd rather it wasn't you."],
 	"reed_brake": ["bristle brake", "bristle brakes", "Brake later with a broom on the tail. Sweep the corners."],
 	"zip_ratchet": ["zip-tie ratchet", "zip-tie ratchets", "A little tooth on the deck that won't give back an inch uphill."],
@@ -48,7 +55,7 @@ const GROUPS := [
 const ROLE_GROUP := {"wheel": "rolls", "skid": "rolls", "drive": "goes", "sail": "goes", "mast": "holds", "platform": "holds", "outrigger": "holds", "suspension": "holds"}
 
 static func known(id: String) -> bool:
-	return Catalogue.has(id) or Catalogue.LASHINGS.has(id)
+	return id in Boats.NEW or Catalogue.has(id) or Catalogue.LASHINGS.has(id)
 
 static func is_lashing(id: String) -> bool:
 	return Catalogue.LASHINGS.has(id)
@@ -72,6 +79,8 @@ static func note(id: String) -> String:
 	return str((Catalogue.LASHINGS[id] if is_lashing(id) else Catalogue.part(id)).get("note", ""))
 
 static func groups_of(id: String) -> Array:
+	if id in Boats.NEW:
+		return ["boat"]
 	if is_lashing(id):
 		return ["ties"]
 	var spec := Catalogue.part(id)

@@ -90,8 +90,6 @@ func key(code: int) -> void:
 					c.award("vesper", 4)
 					c.note("Juniper steadied the reed while I freed Vesper. She circled us twice before flying home.")
 					world._save()
-			"launch":
-				c.flags.canal_hull = canals.boat
 		return
 	if world.state == "event":
 		if code == KEY_ESCAPE:
@@ -158,6 +156,9 @@ func start(practice: bool) -> void:
 	if practice and not Games.accepts(c, guests[guest]):
 		notice = guests[guest].capitalize() + " declined. Spend time together to reach 5 points."
 		return
+	if kind == 1 and not world.quest.seaworthy():
+		notice = "Fit a hull at Juniper’s bench first  ·  Boat tab (V)"
+		return
 	if kind == 0 and not world.quest.built:
 		notice = "Build your cart at Juniper’s bench first."
 		return
@@ -182,7 +183,7 @@ func start(practice: bool) -> void:
 		add_child(canals)
 		if "kit" in world.yard:
 			canals.river.kit.quality = world.yard.kit.quality
-		canals.setup(clampi((c.peak if practice else c.land)-3, 0, 2), clampi(int(c.flags.get("canal_hull", 2)),0,2), Games.FACTORS[c.difficulty], not c.flags.has("vesper") and not practice, rival)
+		canals.setup(clampi((c.peak if practice else c.land)-3, 0, 2), world.quest.boat, Games.FACTORS[c.difficulty], not c.flags.has("vesper") and not practice, rival)
 		world.state = "event"
 		world._play(&"race")
 		return

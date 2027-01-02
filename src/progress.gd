@@ -221,6 +221,8 @@ static func _clean_mission(saved: Dictionary) -> Dictionary:
 		saved.erase("design")
 		if saved.has("built"):
 			saved.built = false
+	if saved.has("boat"):
+		saved.boat = Finds.Boats.clean(saved.boat, owned, Finds.Build.Assembly.bill(saved.get("design",{})))
 	return saved
 
 static func _valid_plan(plan: Dictionary) -> bool:
