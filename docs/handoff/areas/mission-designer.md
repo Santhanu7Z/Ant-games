@@ -1,5 +1,26 @@
 # mission-designer
 
+## Paddy canal environment · astra/paddy-canals
+
+**Course.** The dock now looks upstream to a footbridge. A second crossing marks the run to the river. Rice and clover overhang sloped mud and moss banks. Roots, scattered pebbles and fallen leaves give way to denser reed clusters. Sap lamps mark the dock, timber gates, wheel and stepped falls. The first jump shares a distance with a fish event, so the terrace takes visual priority at that lip. The existing simulation handles the jump before checking animal hits.
+
+**Rendering.** `river.gd` streams the banks and tracks the hull. `landmarks.gd` handles the moving gates, water wheel, animal warnings and web. `craft.gd` builds branch ends, fibre lashings, lanterns, plant shapes and spray. The water shader mixes two moving normals with hull contact, churn and spillway foam. High quality adds 544 × 306 planar reflections, depth of field, ambient occlusion and antialiasing. Yard quality carries across from the Games board. The software Vulkan renderer is suitable for inspection only. Hardware performance hasn't been profiled.
+
+**Reproduce.** Use Godot 4.3 Forward+ at 1152 × 648 with `--script tests/dev/canal_review.gd -- out=/tmp/river`. Add `only=5775` for a custom downstream distance. The probe sets a distance, speed and rival offset, then renders the regular camera and HUD. The five default views cover Lotus Landing, the Reed Maze rescue, the gate approach, the wheel and the Long Drop. Keep captures outside the repository.
+
+**Blind environment review, per-frame PASS.** The owner allows two 7s and remaining scores of 8+. The judge applied that allowance separately to each view. There were ten 7s across the six views. No character evaluation. The judge chose 5,764 cm independently. Fine aliasing on silk, timber highlights and lily veins remains visible.
+
+| cm | Light | Colour | Materials | Form | Depth | Density | Clean | Wow | Identity | Craft |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 8 | 8 | 8 | 8 | 8 | 8 | 7 | 7 | 8 | 8 |
+| 1120 | 8 | 8 | 7 | 8 | 8 | 8 | 7 | 8 | 8 | 8 |
+| 2292 | 8 | 8 | 8 | 8 | 8 | 8 | 7 | 8 | 8 | 8 |
+| 3963 | 8 | 8 | 8 | 8 | 9 | 8 | 7 | 8 | 9 | 8 |
+| 4963 | 8 | 8 | 8 | 7 | 8 | 8 | 7 | 8 | 8 | 8 |
+| 5764 | 8 | 8 | 8 | 7 | 9 | 8 | 7 | — | 8 | 8 |
+
+**Verification.** Godot 4.3 canals and games suites passed 73 checks with no script errors. Headless dummy renderer null-mesh diagnostics remain. Forward+ captures rendered without errors. Scale checked 307 registered models with no violations or missing entries.
+
 ## Beyond the Fence · astra/paddy-canals · based on 3886223
 
 **Done.** Act I closes with Thistle’s neutral-water announcement. At 3–5 holdings the L marker at Oak Commons opens the root passage once the celebration ends and Pip has no active job. The Games board also opens the trip. The canal scene uses a separate 3D world. Yard rendering stops for the crossing and resumes on exit. No backyard geometry changes. Choose a shell, leaf or cap, test it to 1,120 cm, then cut Vesper free for +4 friendship. Her save flag prevents repeat awards. Competitive wins claim Reed bank, Mill bank and River bank. Friends use the furthest unlocked route with no land or rescue reward.

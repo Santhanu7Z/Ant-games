@@ -87,6 +87,16 @@ func tick(dt: float, steer: float, power: bool, brake: bool) -> int:
 func label_at(p: Vector2, s: String, n := 19, c := PAPER) -> void:
 	draw_string(title_font if n > 25 else body_font, p, s, HORIZONTAL_ALIGNMENT_LEFT,-1,n,c)
 
+func card(rect: Rect2) -> void:
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("122820ed")
+	panel.set_corner_radius_all(14)
+	panel.set_border_width_all(2)
+	panel.border_color = Color("dcb065cc")
+	panel.shadow_color = Color("25150257")
+	panel.shadow_size = 5
+	draw_style_box(panel,rect)
+
 func _draw() -> void:
 	if run == null:
 		return
@@ -95,25 +105,26 @@ func _draw() -> void:
 	if page != "race":
 		_panel()
 		return
-	draw_rect(Rect2(26,26,303,100),Color("102422dd"))
+	card(Rect2(26,26,303,100))
 	label_at(Vector2(45,65),Current.REACHES[Current.stretch(run.distance)],28)
 	label_at(Vector2(45,98),"%d / %d cm   ·   %.1f cm/s" % [run.distance,run.end,run.speed],19,GOLD)
-	draw_rect(Rect2(26,121,303*run.distance/run.end,5),GOLD)
-	draw_rect(Rect2(935,26,318,54),Color("102422dd"))
+	draw_rect(Rect2(39,116,275*run.distance/run.end,5),GOLD)
+	card(Rect2(935,26,318,54))
 	label_at(Vector2(955,61),"%d:%02d    " % [int(run.clock/60),int(run.clock)%60]+("Find Vesper" if lesson else "%s  %+.0f cm" % [rival.capitalize(),run.rival-run.distance]),21)
-	draw_rect(Rect2(305,657,670,45),Color("102422dd"))
-	label_at(Vector2(334,687),"Steer   A/D or stick      Paddle   W/A      Brake   S/B      Pause   Esc/Start",19)
+	if run.clock<14:
+		card(Rect2(305,657,670,45))
+		label_at(Vector2(334,687),"Steer   A/D or stick      Paddle   W/A      Brake   S/B      Pause   Esc/Start",19)
 	var cue := river.cue
 	if run.ttl>0:
 		cue = run.notice
 	if run.waiting:
 		cue = "Gate shut · steer wide"
 	if cue != "":
-		draw_rect(Rect2(484,65,312,45),INK)
-		label_at(Vector2(504,95),cue,21,GOLD)
+		card(Rect2(484,22,312,45))
+		label_at(Vector2(504,52),cue,21,GOLD)
 
 func _panel() -> void:
-	draw_rect(Rect2(30,35,435,310),INK)
+	card(Rect2(30,35,435,310))
 	var title := "Through the roots"
 	var body := ["Juniper   ·   Remember our leaf boats?", "Past the fence, the stream never stops.", "Build one and test it in the reeds.", "Fast middle. Quiet banks. Dodge rings."]
 	var action := "Enter / A    Build & launch"
@@ -140,7 +151,7 @@ func _panel() -> void:
 	label_at(Vector2(56,282),action,21,GOLD)
 	label_at(Vector2(56,316),"Esc / B    Return to the Oak",16)
 	if page=="dock":
-		draw_rect(Rect2(30,547,442,124),INK)
+		card(Rect2(30,547,442,124))
 		label_at(Vector2(350,593),"A / D",16)
 		label_at(Vector2(54,595),"‹    "+Current.HULLS[boat]+"    ›",29,GOLD)
 		label_at(Vector2(54,638),["Tough shell, wide turns","Quick turns, delicate seams","Steady through the bends"][boat],19)

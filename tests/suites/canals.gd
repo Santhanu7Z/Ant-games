@@ -76,11 +76,16 @@ func run(t, _tree) -> void:
 	map.tick(.02,0,false,false)
 	t.check(river.hulls[1].visible and not river.hulls[0].visible,"dock selection swaps the actual boat")
 	map.key(KEY_ENTER)
-	for d in [960,2310,C.WHEEL,4970,6480]:
+	for d in [960,2310,C.WHEEL,4970,5805,6480]:
 		map.run.distance = d-5
 		river.sync(map.run,map.page,map.boat,.016)
 		t.check(river.chunks.size()==5 and river.props.has(d),"3D landmark streamed at %d cm" % d)
+		if d==4970:
+			t.check(river.props[d].get_child(0) is CPUParticles3D,"coincident fish cannot erase the terrace waterfall")
+		if d==2310:
+			t.check(is_equal_approx(river.props[d].get_child(0).position.y,.56+map.run.gap(d)*4),"sluice leaf follows the live opening")
 	t.check(river.at(4980).y<river.at(4969).y,"drop lowers the downstream water surface")
+	t.check(river.bed(2400,11.25)<0 and river.bed(2400,-19)>1,"both banks rise from a submerged edge")
 	map.queue_free()
 	await _tree.process_frame
 	t.check(not _tree.root.disable_3d,"yard rendering restored after canal unload")

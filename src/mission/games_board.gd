@@ -180,6 +180,8 @@ func start(practice: bool) -> void:
 		canals = load("res://src/canals/landing.tscn").instantiate()
 		sheet.hide()
 		add_child(canals)
+		if "kit" in world.yard:
+			canals.river.kit.quality = world.yard.kit.quality
 		canals.setup(clampi((c.peak if practice else c.land)-3, 0, 2), clampi(int(c.flags.get("canal_hull", 2)),0,2), Games.FACTORS[c.difficulty], not c.flags.has("vesper") and not practice, rival)
 		world.state = "event"
 		world._play(&"race")

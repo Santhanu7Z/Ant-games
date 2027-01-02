@@ -1,26 +1,21 @@
-extends Node3D
+extends "res://src/canals/landmarks.gd"
 ## The simulation measures distance downstream. One world unit is one centimetre.
-const C = preload("res://src/canals/current.gd")
-const Ant = preload("res://src/ant_model.gd")
-var kit := preload("res://src/environment/kit.gd").new()
+
+const WATER_LAYER := 1 << 18
+var mirror: Camera3D
 var cam := Camera3D.new()
 var water := ShaderMaterial.new()
-var mats := {}
+
 var chunks := {}
-var props := {}
+
 var boats := []
 var paddles := []
 var stroke := 0.0
 var hulls := []
-var rice: Mesh
-var cue := ""
-var time := 0.0
-var cube := BoxMesh.new()
-var sphere := SphereMesh.new()
 
 func build(guest: String) -> void:
-	sphere.radial_segments = 16
-	sphere.rings = 8
+	sphere.radial_segments = 24
+	sphere.rings = 14
 	for id in ["bark","wood","leaf","dirt","moss","thread"]:
 		var m := StandardMaterial3D.new()
 		m.albedo_texture = load("res://assets/textures/%s.png"%id)
@@ -30,8 +25,24 @@ func build(guest: String) -> void:
 			m.albedo_texture = load("res://assets/models/vehicles/%s.png"%grain)
 			m.normal_enabled = true
 			m.normal_texture = load("res://assets/models/vehicles/%s_n.png"%grain)
+		if id=="thread":
+			m.albedo_color = Color("ebb36d")
+			m.uv1_scale = Vector3(7,1,1)
 		m.roughness = 0.84
 		mats[id] = m
+	for id in ["wood","bark"]:
+		var timber := ShaderMaterial.new()
+		timber.shader = preload("res://src/canals/timber.gdshader")
+		timber.set_shader_parameter("timber",mats[id].albedo_texture)
+		timber.set_shader_parameter("relief",mats[id].normal_texture)
+		mats["cut_"+id] = timber
+	var loam := ShaderMaterial.new()
+	loam.shader = preload("res://src/canals/loam.gdshader")
+	for id in ["dirt","moss"]:
+		loam.set_shader_parameter(id,mats[id].albedo_texture)
+	loam.set_shader_parameter("noise_tex",load("res://assets/textures/noise.png"))
+	loam.set_shader_parameter("relief",load("res://assets/textures/dirt_n.png"))
+	mats.dirt = loam
 	rice = rice_clump()
 	water.shader = preload("res://src/canals/flow.gdshader")
 	water.set_shader_parameter("ripples",load("res://assets/textures/ripple_n.png"))
@@ -40,24 +51,58 @@ func build(guest: String) -> void:
 	env.sky = Sky.new()
 	env.sky.sky_material = ProceduralSkyMaterial.new()
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("e6f4ff")
-	env.ambient_light_energy = 0.48
+	env.ambient_light_color = Color("b0d4ff")
+	env.ambient_light_energy = 0.32
 	env.fog_enabled = true
-	env.fog_light_color = Color("adc8be")
-	env.fog_density = 0.006
+	env.fog_light_color = Color("a6bec8")
+	env.fog_density = 0.0058
+	env.fog_light_energy = .49
+	env.fog_sun_scatter = .22
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.14
+	env.adjustment_saturation = 1.07
+	env.ssao_enabled = kit.quality>0
+	env.ssao_radius = 1.12
+	env.ssao_intensity = 2.6
+	env.glow_enabled = kit.quality>0
+	env.glow_intensity = .26
+	env.glow_bloom = .08
+	env.glow_hdr_threshold = 1.22
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.91
 	cam.environment = env
 	cam.near = 0.08
-	cam.far = 135
+	cam.far = 155
 	add_child(cam)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42,-38,0)
+	sun.rotation_degrees = Vector3(-34,149,0)
 	sun.light_color = Color("ffe6be")
-	sun.light_energy = 1.18
+	sun.light_energy = 1.47
+	sun.shadow_blur = 2.4
+	sun.shadow_opacity = .94
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 46
 	add_child(sun)
+	if kit.quality==2 and DisplayServer.get_name()!="headless":
+		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+		var focus := CameraAttributesPractical.new()
+		focus.dof_blur_far_enabled = true
+		focus.dof_blur_far_distance = 37
+		focus.dof_blur_far_transition = 59
+		focus.dof_blur_amount = .052
+		cam.attributes = focus
+		var reflection := SubViewport.new()
+		reflection.size = Vector2i(544,306)
+		reflection.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(reflection)
+		mirror = Camera3D.new()
+		mirror.environment = env.duplicate()
+		mirror.environment.ssao_enabled = false
+		mirror.environment.glow_enabled = false
+		mirror.cull_mask = 1
+		reflection.add_child(mirror)
+		water.set_shader_parameter("planar",reflection.get_texture())
+		water.set_shader_parameter("reflecting",true)
 	for role in ["pip",guest]:
 		var boat := group(self,Vector3.ZERO)
 		boats.append(boat)
@@ -67,52 +112,18 @@ func build(guest: String) -> void:
 		rider.position.y = 0.31
 		rider.play_action(&"drive")
 		rider.set_prop_visible(false)
-		block(boat,Vector3(0,.23,0),Vector3(1.68,.15,.6),"wood")
+		for plank in [-1,1]:
+			branch(boat,Vector3(-.88,.18,plank*.145),Vector3(.88,.18,plank*.145),.145,"wood")
 		var oar := group(boat,Vector3(0,.48,-.61))
 		paddles.append(oar)
-		rod(oar,Vector3(-1.75,0,0),Vector3(1.75,0,0),.07,"wood")
+		branch(oar,Vector3(-1.75,0,0),Vector3(1.75,0,0),.052,"bark")
 		for side in [-1,1]:
-			block(oar,Vector3(side*1.83,0,0),Vector3(.65,.31,.07),"wood")
+			block(oar,Vector3(side*1.83,0,0),Vector3(.84,.36,.096),"wood",true)
 		if role=="pip":
 			for kind in 3:
 				hulls.append(hull(boat,kind))
 		else:
 			hull(boat,1)
-
-func group(parent: Node, p: Vector3) -> Node3D:
-	var n := Node3D.new()
-	parent.add_child(n)
-	n.position = p
-	return n
-
-func put(parent: Node, mesh: Mesh, p: Vector3, mat := "") -> MeshInstance3D:
-	var n := MeshInstance3D.new()
-	n.mesh = mesh
-	n.position = p
-	if mat!="":
-		if not mats.has(mat):
-			var m := StandardMaterial3D.new()
-			m.albedo_color = Color(mat)
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-			mats[mat] = m
-		n.material_override = mats[mat]
-	parent.add_child(n)
-	return n
-
-func block(parent: Node,p: Vector3,dims: Vector3,mat: String,round_shape := false) -> Node3D:
-	var n := put(parent,sphere if round_shape else cube,p,mat)
-	n.scale = dims # scale-ok: procedural dimensions in cm
-	return n
-
-func rod(parent: Node,a: Vector3,b: Vector3,w: float,mat: String) -> Node3D:
-	var n := block(parent,(a+b)*.5,Vector3(w,w,a.distance_to(b)),mat)
-	n.basis = Basis.looking_at(b-a,Vector3.RIGHT if absf((b-a).normalized().y)>.98 else Vector3.UP) * Basis.from_scale(n.scale) # scale-ok: align rod along its measured endpoints
-	return n
-
-func quad(st: SurfaceTool, points: Array, uv: Array) -> void:
-	for i in [0,1,2,0,2,3]:
-		st.set_uv(uv[i])
-		st.add_vertex(points[i])
 
 func hull(parent: Node,kind: int) -> Node3D:
 	var root := group(parent,Vector3.ZERO)
@@ -129,7 +140,8 @@ func hull(parent: Node,kind: int) -> Node3D:
 		elif kind==2:
 			edge = Vector3(x,.38,z)*(1.31+.06*cos(a*32))
 		var foot := Vector3(edge.x,-.24,edge.z)
-		var ring := [Vector3(0,-.28,0),foot*(.96 if kind==2 else .55),edge,edge*.94,foot*.5,Vector3(0,-.17,0)]
+		var deck := Vector3(edge.x*.78,.163,edge.z*.74)
+		var ring := [Vector3(0,-.28,0),foot*(.96 if kind==2 else .55),edge,edge*.94,deck,Vector3(0,.136,0)]
 		if i>0:
 			for j in 5:
 				var u := i/16.0
@@ -141,15 +153,6 @@ func hull(parent: Node,kind: int) -> Node3D:
 	st.generate_normals()
 	put(root,st.commit(),Vector3.ZERO,["bark","leaf","ba4225"][kind])
 	return root
-
-func meander(d: float) -> float:
-	return 15*sin(.024*d)+9*sin(.011*d)
-
-func level(d: float) -> float:
-	var y := 0.0
-	for lip in C.DROPS:
-		y -= 2.6*smoothstep(lip,lip+2.,d)
-	return y
 
 func rice_clump() -> Mesh:
 	# Curved blades and drooping heads of grain. Shared by the rows on both banks.
@@ -181,9 +184,6 @@ func rice_clump() -> Mesh:
 	st.set_material(m)
 	return st.commit()
 
-func at(d: float,x := 0.0,h := 0.0) -> Vector3:
-	return Vector3(C.bend(d)+x+meander(d),level(d)+h,-d)
-
 func terrain(index: int) -> void:
 	var root := group(self,Vector3.ZERO)
 	chunks[index] = root
@@ -191,7 +191,7 @@ func terrain(index: int) -> void:
 	for band in [0,-1,1]:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var xs := [-13,13] if band==0 else [11.5,13,15,20,70]
+		var xs := [-15,15] if band==0 else [11.25,12,13,14,15,16,17,18,20,23,26,30,35,40,50,70]
 		var last := []
 		for i in 41:
 			var d := start+i
@@ -200,8 +200,8 @@ func terrain(index: int) -> void:
 				var x: float = xs[j]
 				var y := 0.0
 				if band!=0:
-					x = band*(x+.42*sin(d*.9))
-					y = [-.52,.39,1.1,.43,.42][j]+.18*sin(d*.54+j)
+					x = band*x
+					y = bed(d,x)
 				row.append(at(d,x,y))
 				if i>0 and j>0:
 					var u: float = xs[j-1]
@@ -212,40 +212,112 @@ func terrain(index: int) -> void:
 		var mesh := put(root,st.commit(),Vector3.ZERO,"" if band==0 else "dirt")
 		if band==0:
 			mesh.material_override = water
+			mesh.layers = WATER_LAYER
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var rng := RandomNumberGenerator.new()
 	rng.seed = index+99
 	var batches := {}
+	var bark := SurfaceTool.new()
+	bark.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var leaves := SurfaceTool.new()
+	leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1,1]:
+		for cluster in 5:
+			var d := start+cluster*8+rng.randf()*5.
+			var start_at := at(d,side*15.,bed(d,side*15.)-.25)
+			for finger in 4:
+				var spread := rng.randf_range(-2.6,2.6)
+				var tip := at(d+spread,side*rng.randf_range(11.62,13.3),-.17)
+				root_arc(bark,start_at,tip,.17+.19*rng.randf(),spread)
+			if cluster%2==0:
+				var stem := at(d,side*rng.randf_range(13.5,15.5),rng.randf_range(6.2,13.4))
+				root_arc(bark,start_at,stem,.32,side*.44)
+				for j in 6:
+					var a := (j+.17*rng.randf())*TAU/6
+					canopy(leaves,stem,Vector3(cos(a),rng.randf_range(-.22,.28),sin(a)),rng.randf_range(4.2,8.4))
+	bark.generate_normals()
+	put(root,bark.commit(),Vector3.ZERO,"bark")
+	leaves.generate_normals()
+	put(root,leaves.commit(),Vector3.ZERO,"leaf")
 	for side in [-1,1]:
 		for i in 40:
 			var d := start+i
-			for x in [15,21,28,36,45,56]:
-				if i%3!=0 and x>15:
+			if i%2==0:
+				var bed: String = ["moss_mat_a","mound_a","mound_c","grass_a","broad_b","grass_c"][rng.randi()%6]
+				bucket(batches,bed).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),at(d,side*rng.randf_range(13.6,16.3),1.28)))
+			for j in 4:
+				var bx: float = side*rng.randf_range(14.3,23)
+				var z := d+rng.randf()
+				var grass: String = ["tall_a","tall_c","turf_a","turf_b","plume","buttercup"][rng.randi()%6]
+				bucket(batches,grass).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),at(z,bx,bed(z,bx)-.26)))
+			if i%7==1:
+				var shrub: String = "bloom_red" if rng.randf()<.23 else "brush"
+				bucket(batches,shrub).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),at(d,side*rng.randf_range(19.5,26),.61)))
+			var patch := sin(d*.22+side*6.63)+.6*cos(d*.54+side)
+			for x in [17,24,32,43,54]:
+				if rng.randf()>.34:
 					continue
-				var key := "rice"
-				if x==15 and d<2120:
-					key = "reed_a" if rng.randf()<.5 else "reed_b"
-				if x==15:
-					var flower := "daisy_b" if i%11==0 else "clover_mid_a"
-					bucket(batches,flower).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),at(d,13.4*side,.52)))
-				var p := at(d,side*x+rng.randf_range(-1,1),.25)
+				var p := at(d+rng.randf(),side*x+rng.randf_range(-2,2),.25)
+				var stalk := Basis(Vector3.UP,rng.randf()*TAU).rotated(Vector3.BACK,rng.randf_range(-.37,.37))
+				stalk = stalk.scaled(Vector3(1,.91+.21*sin(d*.18+side*1.54),1)) # scale-ok: variation in growing rice heights
+				bucket(batches,"rice").append(Transform3D(stalk,p))
+			var flora := ["clover_low_b","clover_mid_a","moss_a","moss_b","grass_c","broad_a","clover_c"]
+			if patch>.32:
+				flora = ["fern","reed_b","reed_a","broad_b","plum_a","clover_giant_a"] if d<2120 else ["fern","plum_b","grass_b","broad_b","clover_giant_c"]
+			if rng.randf()<.97:
+				var key: String = flora[rng.randi()%flora.size()]
+				var p := at(d,side*rng.randf_range(13.4,15.8),.48)
 				bucket(batches,key).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),p))
-			if i%3==0:
-				var key := "stone_a" if i%2 else "stone_b"
-				var p := at(d,side*12.6,-.13)
-				bucket(batches,key).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),p))
-			if d<840 and i%7==0:
-				var key := "lily_flower" if i%3==0 else "lily"
-				bucket(batches,key).append(Transform3D(Basis.IDENTITY,at(d,side*10.6,.08)))
+			if patch>.78 and rng.randf()<.6:
+				var flowers := ["daisy_a","dandelion","violet","shrooms_a","dandelion_puff"]
+				var key: String = flowers[posmod(floori(d/26)+side,flowers.size())]
+				bucket(batches,key).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),at(d,side*14.2,.88)))
+			if i%2==0:
+				for j in 3:
+					var scatter: String = ["crumbs_a","moss_b","crumbs_c","leaf_dry_a","twig_a","moss_a"][rng.randi()%6]
+					var lateral := rng.randf_range(12.4,14.2)
+					var offset := d+rng.randf_range(-1.5,1.5)
+					var dirt := lerpf(-.55,.53,clampf((lateral-11.5)/1.5,0,1)) + maxf(0.,lateral-13.)*.47
+					bucket(batches,scatter).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),at(offset,side*lateral,dirt)))
+			if patch<-.8 and rng.randf()<.17:
+				var key: String = ["stone_a","stone_b","stone_c","stone_d","grit_a","twig_b"][rng.randi()%6]
+				bucket(batches,key).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),at(d,side*rng.randf_range(12.3,13.9),rng.randf_range(-.49,-.12))))
+			if rng.randf()<(.19 if d<840 else .075):
+				var key := "lily_flower" if rng.randf()<.29 and d<2120 else "lily"
+				bucket(batches,key).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),at(d,side*rng.randf_range(10.45,12.5),.05)))
+			if rng.randf()<.32:
+				var key := "leaf_dry_b" if d<4760 and rng.randf()<.135 else ("grit_b" if patch<-.9 else "moss_b")
+				bucket(batches,key).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU),at(d,side*rng.randf_range(11.9,13.8),.04)))
 	for key in batches:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = rice if key=="rice" else kit.mesh(&"rocks" if key.begins_with("stone") else &"foliage",key)
+		var bank := &"foliage"
+		if key in ["brush","bloom_red","tall_a","tall_c","turf_a","turf_b","plume","buttercup"]:
+			bank = &"meadow"
+		elif key.get_slice("_",0) in ["stone","grit","twig","leaf","crumbs"]:
+			bank = &"rocks"
+		mm.mesh = rice if key=="rice" else kit.mesh(bank,key)
 		mm.instance_count = batches[key].size()
 		for j in mm.instance_count:
-			mm.set_instance_transform(j,batches[key][j])
+			var transform_at: Transform3D = batches[key][j]
+			var z := -transform_at.origin.z
+			var x := transform_at.origin.x-at(z).x
+			if absf(x)>11.5 and not key.begins_with("lily"):
+				var bury := .44 if key.get_slice("_",0) in ["stone","rice","grit"] else (.018 if key.begins_with("crumbs") else .15)
+				transform_at.origin.y = level(z)+bed(z,x)-bury
+			mm.set_instance_transform(j,transform_at)
 		var batch := MultiMeshInstance3D.new()
 		batch.multimesh = mm
+		if key in ["rice","tall_a","tall_c","turf_a","turf_b"]:
+			batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(batch)
+
+func bed(d: float,x: float) -> float:
+	var u := absf(x)
+	var side := signf(x)
+	var shelf := smoothstep(11.3,17.,u)
+	var lumps := sin(d*.37+side*7.1)+.55*cos(x*1.75+d*.8)+.3*sin(x*5.+d*1.6)
+	return -.42+3.54*shelf+(.21+.79*shelf)*lumps+smoothstep(17.,33.,u)*2.2
 
 func bucket(batches: Dictionary,key: String) -> Array:
 	if not batches.has(key):
@@ -266,194 +338,63 @@ func sync(r: C,page: String,boat: int,dt: float) -> void:
 	for i in 3:
 		hulls[i].visible = i==boat
 	var jump := sin(PI*r.air/.91)
-	var p := at(d,r.lane,.03*sin(time*4)+jump*1.45)
+	var p := at(d,r.lane+(.97 if page=="dock" else 0.),-.08+.03*sin(time*4)+jump*1.45)
 	boats[0].position = p
 	boats[0].rotation = Vector3(.09*sin(2*PI*r.air),-r.vx*.013,-r.vx*.009+.029*sin(time*3))
 	boats[0].get_child(0).set_airflow(r.speed*.05)
 	boats[1].visible = not r.trial and r.rival-d<88 and r.rival-d> -5
 	boats[1].position = at(r.rival,3.3+sin(r.clock)*1.7)
+	paddles[0].position.x = 0
 	stroke += dt*r.speed*.48
 	for i in 2:
 		paddles[i].rotation = Vector3(0,.42*sin(stroke+i),.32*cos(stroke+i))
 
+	for id in ["cut_wood","cut_bark"]:
+		mats[id].set_shader_parameter("water_y",level(d))
 	water.set_shader_parameter("clock",time)
 	water.set_shader_parameter("wake",Vector2(p.x,p.z))
-	cam.fov = 59+minf(r.speed*.24,7)
+	cam.fov = 54+minf(r.speed*.24,7)
 	var anchor := p
 	anchor.y = (level(d-5)+level(d)+level(d+5))/3.+jump*.42
-	var behind := at(d-7)
+	var behind := at(d-6.4)
 	var offset := clampf(p.x-behind.x,-9.0,9.0)
-	cam.position = Vector3(behind.x+offset,anchor.y+4.15,behind.z)
-	var aim := anchor+Vector3(clampf(at(d+15).x-p.x,-5,5)*.44,.52,-4.2)
+	cam.position = Vector3(behind.x+offset,anchor.y+3.55,behind.z)
+	var aim := anchor+Vector3(clampf(at(d+13).x-p.x,-9,9)*.46,.48,-3.75)
+	for lip in C.DROPS:
+		var rise := 1.-smoothstep(3.,22.,absf(d-lip))
+		cam.position.y += rise*2.45
+		aim.y -= rise*.86
 	if page=="dock":
 		boats[1].visible = false
-		cam.position = p+Vector3(4.2,2.15,-4.5)
-		aim = p+Vector3(1.06,.72,.94)
+		cam.position = p+Vector3(4.9,2.32,-4.25)
+		aim = p+Vector3(.88,.72,.87)
 	elif page=="web":
-		boats[0].position.x = at(d).x
-		cam.position = p+Vector3(3.4,2.1,5)
-		aim = at(d,-1.65,1.16)+Vector3(0,0,-1)
+		p = at(d,-.6)
+		boats[0].position.x = p.x
+		paddles[0].rotation = Vector3(0,-1.42,0)
+		paddles[0].position.x = -.72
+		cam.position = p+Vector3(3.4,2.1,5.65)
+		aim = at(d,-1.72,1.46)+Vector3(0,0,-1)
+	var big_wheel := 1.-smoothstep(12.,43.,absf(C.WHEEL-14-d))
+	if big_wheel>0:
+		aim.y += big_wheel*1.16
+		aim.x += big_wheel*.68
+		cam.fov += big_wheel*11.
+		cam.position.y += big_wheel*.83
 	cam.look_at(aim)
-	scenery(r)
-
-func scenery(r: C) -> void:
-	cue = ""
-	var marks := {0:"Dock"}
-	for g in C.GATES:
-		marks[g] = "Gate"
-	for f in C.FORKS:
-		marks[f] = "Island"
+	water.set_shader_parameter("second",Vector2(boats[1].position.x,boats[1].position.z) if boats[1].visible else Vector2(100,100))
+	water.set_shader_parameter("speed",r.speed)
+	var fall := 99999.
 	for lip in C.DROPS:
-		marks[lip] = "Fall"
-	marks[C.WHEEL] = "Wheel"
-	marks[int(r.end)] = "Monarch" if r.trial else "Finish"
-	for key in props.keys():
-		if absf(key-r.distance)>96 or key-r.distance < -8 or (key==C.WEB and not r.trial):
-			props[key].queue_free()
-			props.erase(key)
-	for e in r.events:
-		if e.at>r.distance+75:
-			break
-		if e.at>=r.distance-4:
-			marks[e.at] = e.kind
-	for d in marks:
-		var ahead: float = d-r.distance
-		if ahead < -5 or ahead>80 or d>r.end:
-			continue
-		var kind: String = marks[d]
-		if not props.has(d):
-			var node := group(self,at(d))
-			props[d] = node
-			make_mark(node,kind,d,r)
-		var prop: Node3D = props[d]
-		match kind:
-			"Gate":
-				var open := r.gap(d)
-				for i in 2:
-					prop.get_child(i).position.y = .56+open*4
-				prop.visible = ahead> -1.2
-				if ahead>0 and ahead<34:
-					cue = "Open · ride the surge" if open>=.72 else "Closed · use the banks"
-			"Wheel":
-				prop.get_child(0).rotation.x = r.clock*TAU/2.4
-				if ahead>0 and ahead<38:
-					cue = "Catch the right paddle" if r.wheel_ready() else "Keep left or brake"
-			"Island":
-				if ahead>0 and ahead<32:
-					cue = "Fast fork · right" if C.fork_side(d)>0 else "Fast fork · left"
-			"Monarch","Finish","Fall","Dock":
-				pass
-			_:
-				var strike := 1.-smoothstep(0.,9.,absf(ahead))
-				prop.get_child(0).position.y = .06
-				prop.get_child(0).rotation.y = time*2
-				prop.visible = ahead> -1.5
-				if kind!="Silk":
-					prop.get_child(1).position.y = lerpf(5.,0.,strike) if kind=="Heron" else .12+strike*.65
-				if ahead>0 and ahead<25:
-					cue = kind+" · avoid the ring"
+		if absf(lip-d)<absf(fall-d):
+			fall = lip
+	water.set_shader_parameter("fall",fall)
+	water.set_shader_parameter("wheel",at(C.WHEEL,9.).x)
+	if mirror:
+		var pose := cam.global_transform
+		pose.origin.y = 2*level(d)-pose.origin.y
+		pose.basis = Basis(pose.basis.x.bounce(Vector3.UP),-pose.basis.y.bounce(Vector3.UP),pose.basis.z.bounce(Vector3.UP))
+		mirror.global_transform = pose
+		mirror.set_perspective(cam.fov,cam.near,cam.far)
 
-func make_mark(n: Node3D,kind: String,d: int,r: C) -> void:
-	match kind:
-		"Dock":
-			for i in 16:
-				block(n,Vector3(-8,.32,(i-8)*.61),Vector3(10,.26,.59),"wood")
-			for i in [-4,0,4]:
-				block(n,Vector3(-3.25,.38,i),Vector3(.45,2,.45),"bark")
-			var june := Ant.new()
-			june.role = "juniper"
-			n.add_child(june)
-			june.position = Vector3(-3.84,.46,-1.6)
-			june.rotation.y = -1.2
-		"Gate":
-			for side in [-1,1]:
-				var leaf := group(n,Vector3(side*4.2,0,0))
-				for j in 4:
-					block(leaf,Vector3(0,j*.52-.8,0),Vector3(8.4,.51,.44),"wood")
-				rod(leaf,Vector3(-4,-.8,.29),Vector3(4,.8,.29),.24,"bark")
-			for side in [-1,1]:
-				block(n,Vector3(side*8.44,3,0),Vector3(.6,7,.8),"bark")
-				block(n,Vector3(side*7,4,0),Vector3(.12,4,.12),"thread")
-			block(n,Vector3(0,6,0),Vector3(18,.62,.75),"wood")
-
-		"Island":
-			block(n,Vector3(0,-.4,0),Vector3(3.6,2,9),"moss",true)
-			for i in range(-3,4):
-				put(n,kit.mesh(&"foliage","reed_a"),Vector3(sin(i),0,i))
-		"Fall":
-			for i in range(-12,13):
-				block(n,Vector3(i,0,.14*sin(i)),Vector3(1.6,.24,.65),"dcf8e8",true)
-		"Wheel":
-			var wheel := group(n,Vector3(9,5,0))
-			for i in 12:
-				var spoke := group(wheel,Vector3.ZERO)
-				spoke.rotation.x = i*TAU/12
-				block(spoke,Vector3(0,5.45,0),Vector3(5.5,1.3,.23),"wood")
-				for side in [-1,1]:
-					block(spoke,Vector3(side*2.5,2.65,0),Vector3(.27,5.3,.31),"bark")
-					block(spoke,Vector3(side*2.5,5.05,0),Vector3(.35,.38,2.82),"wood")
-			block(n,Vector3(11,5,0),Vector3(11,.8,.8),"bark")
-			block(n,Vector3(14,2.6,0),Vector3(.86,6,.86),"wood")
-		"Finish":
-			for side in [-1,1]:
-				block(n,Vector3(side*12,3,0),Vector3(.32,7,.32),"wood")
-			for i in range(-12,12):
-				block(n,Vector3(i+.5,5.6,0),Vector3(1,.85,.1),"ffcf50" if i%2 else "903122")
-		"Monarch":
-			n.position.z -= 2
-			web(n)
-			block(n,Vector3(0,1.7,0),Vector3(.22,1.65,.26),"281519",true)
-			for side in [-1,1]:
-				for j in 2:
-					var p := Vector3(side*(1.22-j*.33),2.24-j*1.32,.1)
-					var dims := Vector3(2.45-j*.6,1.56,.17)
-					for k in 2:
-						block(n,p+Vector3(0,0,.055*k),dims-Vector3(.32,.32,0)*k,"231b23" if k==0 else "f78919",true).rotation.z = side*.42
-					for l in 4:
-						rod(n,Vector3(0,1.65,.28),p+Vector3(side*.72,l*.24-.3,.18),.038,"211c15")
-				rod(n,Vector3(0,2.25,.1),Vector3(side*.44,3.13,.1),.036,"251711")
-		_:
-			for e in r.events:
-				if e.at==d:
-					n.position.x += e.x
-					animal(n,kind,e.radius)
-					break
-
-func web(n: Node3D) -> void:
-	for side in [-1,1]:
-		put(n,kit.mesh(&"foliage","reed_b"),Vector3(side*3,0,0))
-	var center := Vector3(0,1.8,0)
-	for i in 10:
-		var a := Vector3.RIGHT.rotated(Vector3.BACK,i*TAU/10)
-		var b := Vector3.RIGHT.rotated(Vector3.BACK,(i+1)*TAU/10)
-		rod(n,center,center+a*3,.02,"ffffff")
-		for j in 4:
-			rod(n,center+a*(j+1)*.65,center+b*(j+1)*.65,.015,"ffffff")
-
-func animal(n: Node3D,kind: String,radius: float) -> void:
-	var ring := group(n,Vector3.ZERO)
-	for i in 16:
-		var seg := group(ring,Vector3.ZERO)
-		seg.rotation.y = i*TAU/16
-		block(seg,Vector3(radius,0,0),Vector3(.1,.07,.57),"ffca59")
-	var body := group(n,Vector3.ZERO)
-	if kind=="Silk":
-		web(body)
-		return
-	if kind=="Heron":
-		rod(body,Vector3(13,11,0),Vector3(3,3,0),1.6,"bac6c3")
-		block(body,Vector3(3,3,0),Vector3(4,2,2),"d2d7ca",true)
-		rod(body,Vector3(2,3,0),Vector3(0,.2,0),.54,"e9a440")
-		block(body,Vector3(2.4,3.3,.9),Vector3.ONE*.41,"231a13",true)
-		return
-	var color := "7caa35" if kind=="Frog" else ("b55d24" if kind=="Fish" else "33251d")
-	block(body,Vector3.ZERO,Vector3(1.55,.95,2) if kind!="Strider" else Vector3(.41,.4,1.55),color,true)
-	for side in [-1,1]:
-		var p := Vector3(side*.47,.35,.56)
-		if kind=="Strider":
-			for j in range(-1,2):
-				rod(body,Vector3.ZERO,Vector3(side*1.77,-.13,j),.065,color)
-		else:
-			block(body,p,Vector3.ONE*.46,"eec467",true)
-			block(body,p+Vector3(0,0,.14),Vector3.ONE*.31,"150f0b",true)
-			block(body,Vector3(side*.81,0,-.44),Vector3(.61,.58,1.12),color,true).rotation.y = side*.6
+	scenery(r)
