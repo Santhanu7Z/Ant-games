@@ -8,16 +8,18 @@
 
 **Reproduce.** Use Godot 4.3 Forward+ at 1152 × 648 with `--script tests/dev/canal_review.gd -- out=/tmp/river`. Add `only=5775` for a custom downstream distance. The probe sets a distance, speed and rival offset, then renders the regular camera and HUD. The five default views cover Lotus Landing, the Reed Maze rescue, the gate approach, the wheel and the Long Drop. Keep captures outside the repository.
 
-**Blind environment review, per-frame PASS.** The owner allows two 7s and remaining scores of 8+. The judge applied that allowance separately to each view. There were ten 7s across the six views. No character evaluation. The judge chose 5,764 cm independently. Fine aliasing on silk, timber highlights and lily veins remains visible.
+**Final blind environment PASS.** Two 7s across all six frames, within the owner’s allowance. All other applicable scores are at least 8. The 3,184 cm closed gate was independently selected and rendered. Character criteria were outside scope. Wow applies to signature views. The remaining 7s are for fine web aliasing at the rescue and stretched grain on the closed gate.
 
 | cm | Light | Colour | Materials | Form | Depth | Density | Clean | Wow | Identity | Craft |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0 | 8 | 8 | 8 | 8 | 8 | 8 | 7 | 7 | 8 | 8 |
-| 1120 | 8 | 8 | 7 | 8 | 8 | 8 | 7 | 8 | 8 | 8 |
-| 2292 | 8 | 8 | 8 | 8 | 8 | 8 | 7 | 8 | 8 | 8 |
-| 3963 | 8 | 8 | 8 | 8 | 9 | 8 | 7 | 8 | 9 | 8 |
-| 4963 | 8 | 8 | 8 | 7 | 8 | 8 | 7 | 8 | 8 | 8 |
-| 5764 | 8 | 8 | 8 | 7 | 9 | 8 | 7 | — | 8 | 8 |
+| 0 | 9 | 9 | 8 | 8 | 9 | 8 | 8 | 8 | 9 | 9 |
+| 1120 | 8 | 9 | 8 | 8 | 8 | 9 | 7 | 8 | 8 | 8 |
+| 2292 | 8 | 8 | 8 | 8 | 9 | 8 | 8 | — | 8 | 8 |
+| 3184 | 8 | 8 | 7 | 8 | 8 | 8 | 8 | — | 8 | 8 |
+| 3963 | 8 | 8 | 8 | 8 | 9 | 9 | 8 | 8 | 9 | 8 |
+| 4963 | 8 | 8 | 8 | 8 | 9 | 8 | 8 | 8 | 8 | 8 |
+
+**Final polish.** Rolled lily pads use filtered vein lines. A continuous rounded strip follows each natural hull rim. Wet timber highlights are softer. The heron has a curved neck, eyes, crown and pointed bill. Keep the original FXAA configuration. The MSAA trial blurred the entire 3D image on software Vulkan.
 
 **Verification.** Godot 4.3 canals and games suites passed 73 checks with no script errors. Headless dummy renderer null-mesh diagnostics remain. Forward+ captures rendered without errors. Scale checked 307 registered models with no violations or missing entries.
 

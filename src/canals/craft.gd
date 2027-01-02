@@ -26,6 +26,9 @@ func put(parent: Node, mesh: Mesh, p: Vector3, mat := "") -> MeshInstance3D:
 				m.rim = .72
 				m.metallic_specular = .94
 				m.roughness = .16
+				if mat=="edffff":
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					m.albedo_color = Color(.7,.98,1.,.56)
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mats[mat] = m
 		n.material_override = mats[mat]
@@ -227,3 +230,49 @@ func lantern(parent: Node3D,p: Vector3) -> void:
 			rod(parent,center+axis*cos(a)*.438+Vector3.UP*sin(a)*.55,center+axis*cos(b)*.438+Vector3.UP*sin(b)*.55,.053,"bark")
 	for sign_y in [-1,1]:
 		block(parent,center+Vector3.UP*sign_y*.49,Vector3(.62,.24,.62),"wood",true)
+
+func water_lily() -> Mesh:
+	# Rolled circumference and open radial slit, with an underside below the water.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var prev := []
+	for i in 81:
+		var a := .14+(TAU-.28)*i/80.
+		var row := []
+		var coords := []
+		for j in 11:
+			var t: float = [0.,.22,.51,.74,.88,.95,.99,1.,.997,.94,.0][j]
+			var curl := .09+.071*cos(a*3.)+.047*sin(7*a)
+			var h := .012+.043*t+pow(t,6)*curl
+			if j>6:
+				h -= [.014,.058,.11,.18][j-7]
+			var r := t*(1.81+.062*cos(3*a)+.035*cos(11*a))
+			row.append(Vector3(r*cos(a),h,.9*r*sin(a)))
+			coords.append(Vector2(i/80.,t))
+			if i*j>0:
+				var du := Vector2(.0125,0)
+				quad(st,[prev[j-1],prev[j],row[j],row[j-1]],[coords[j-1]-du,coords[j]-du,coords[j],coords[j-1]])
+		prev = row
+	st.generate_normals()
+	var skin := ShaderMaterial.new()
+	skin.shader = preload("res://src/canals/pad.gdshader")
+	skin.set_shader_parameter("grain",load("res://assets/textures/noise.png"))
+	st.set_material(skin)
+	return st.commit()
+
+func rim(root: Node3D,outline: Array,mat: String) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var last := []
+	for i in outline.size():
+		var side: Vector3 = (outline[(i+1)%64]-outline[posmod(i-1,64)]).normalized().cross(Vector3.UP)
+		var row := []
+		for j in 9:
+			var angle := j*TAU/8
+			row.append(outline[i]+.034*(side*cos(angle)+Vector3.UP*sin(angle)))
+			if i*j>0:
+				var uv := Vector2(i*.0625,j*.125)
+				quad(st,[last[j-1],last[j],row[j],row[j-1]],[uv-Vector2(.0625,.125),uv-Vector2(.0625,0),uv,uv-Vector2(0,.125)])
+		last = row
+	st.generate_normals()
+	put(root,st.commit(),Vector3.ZERO,mat)

@@ -90,8 +90,8 @@ func make_mark(n: Node3D,kind: String,d: int,r: C) -> void:
 			for i in 31:
 				var pos := at(-31-i%7,i*1.23-18.,.71)
 				put(n,kit.mesh(&"foliage","reed_b" if i%3==0 else "broad_a"),pos).rotation.y = i*1.37
-			for i in 25:
-				put(n,rice,Vector3(10-i*1.45,0,37+i%4)).rotation.y = i*.91
+			for i in 39:
+				put(n,rice,Vector3(22-i*1.45,0,37+i%4)).rotation.y = i*.91
 			for x in [-8,8]:
 				lantern(n,at(-24)+Vector3(x,5.,2.4))
 			branch(n,Vector3(-4.62,.4,-3.45),Vector3(-4.75,4.06,-3.48),.14)
@@ -276,7 +276,9 @@ func web(n: Node3D) -> void:
 			silk(n,v,mid)
 			silk(n,mid,w)
 			if (i+j)%3==0:
-				block(n,mid,Vector3(.088,.119,.088),"edffff",true)
+				var bead := .051+.039*cos(i*j+1.)*.7
+				block(n,mid,Vector3(bead,bead*1.32,bead),"edffff",true)
+				block(n,mid+Vector3(-.2,.28,.3)*bead,Vector3.ONE*bead*.35,"ffffff",true)
 
 func animal(n: Node3D,kind: String,radius: float) -> void:
 	var ring := group(n,Vector3.ZERO)
@@ -304,10 +306,27 @@ func animal(n: Node3D,kind: String,radius: float) -> void:
 		block(body,Vector3(0,.5,-.29),Vector3(.12,.54,1.37),"eb751d",true)
 		return
 	if kind=="Heron":
-		rod(body,Vector3(13,11,0),Vector3(3,3,0),1.6,"bac6c3")
-		block(body,Vector3(3,3,0),Vector3(4,2,2),"d2d7ca",true)
-		rod(body,Vector3(2,3,0),Vector3(0,.2,0),.54,"e9a440")
-		block(body,Vector3(2.4,3.3,.9),Vector3.ONE*.41,"231a13",true)
+		# Long S-shaped neck, dark crown plumes and a split lance-like bill.
+		for j in 12:
+			var t := j/11.
+			var pos := Vector3(3.7+10.*t,3.+7.*t-1.56*sin(TAU*t),0)
+			block(body,pos,Vector3(2.7,2.+t*.55,1.8),"b5bfc4",true).rotation.z = .7
+		block(body,Vector3(3.1,3.,0),Vector3(4.12,2.68,2.1),"dedfce",true)
+		block(body,Vector3(3.2,3.83,0),Vector3(3.84,1.23,2.14),"26364a",true)
+		for side in [-1,1]:
+			var eye := Vector3(2.22,3.34,side*.97)
+			block(body,eye,Vector3.ONE*.62,"f39927",true)
+			block(body,eye+Vector3(-.09,-.04,.2*side),Vector3.ONE*.36,"142031",true)
+			block(body,eye+Vector3(-.17,.018,.34*side),Vector3.ONE*.11,"ffffff",true)
+			for j in 4:
+				block(body,Vector3(5.18,4.16-j*.14,side*.58),Vector3(3.6,.21,.31),"293b52",true).rotation.z = .27-j*.043
+		for j in 2:
+			var bill := CylinderMesh.new()
+			bill.top_radius = .48-j*.11
+			bill.bottom_radius = .022
+			bill.height = 3.6
+			var beak := put(body,bill,Vector3(.99,1.47+j*.2,0),"ed9122" if j else "ac5419")
+			beak.rotation.z = -.64+j*.068
 		return
 	var color := "7caa35" if kind=="Frog" else ("b55d24" if kind=="Fish" else "33251d")
 	block(body,Vector3.ZERO,Vector3(1.55,.95,2) if kind!="Strider" else Vector3(.41,.4,1.55),color,true)
@@ -326,5 +345,5 @@ func silk(n: Node3D,a: Vector3,b: Vector3) -> void:
 	for j in range(1,5):
 		var t := j*.25
 		var p := a.lerp(b,t)-Vector3.UP*sin(t*PI)*.041
-		rod(n,last,p,.014-.005*sin(t*PI),"c7e8f4")
+		rod(n,last,p,.019-.005*sin(t*PI),"c7e8f4")
 		last = p

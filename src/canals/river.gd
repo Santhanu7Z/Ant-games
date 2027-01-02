@@ -12,6 +12,7 @@ var boats := []
 var paddles := []
 var stroke := 0.0
 var hulls := []
+var pad: Mesh
 
 func build(guest: String) -> void:
 	sphere.radial_segments = 24
@@ -44,6 +45,7 @@ func build(guest: String) -> void:
 	loam.set_shader_parameter("relief",load("res://assets/textures/dirt_n.png"))
 	mats.dirt = loam
 	rice = rice_clump()
+	pad = water_lily()
 	water.shader = preload("res://src/canals/flow.gdshader")
 	water.set_shader_parameter("ripples",load("res://assets/textures/ripple_n.png"))
 	var env := Environment.new()
@@ -78,7 +80,7 @@ func build(guest: String) -> void:
 	sun.rotation_degrees = Vector3(-34,149,0)
 	sun.light_color = Color("ffe6be")
 	sun.light_energy = 1.47
-	sun.shadow_blur = 2.4
+	sun.shadow_blur = 3.3
 	sun.shadow_opacity = .94
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 46
@@ -130,6 +132,7 @@ func hull(parent: Node,kind: int) -> Node3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var previous := []
+	var outline := []
 	for i in 65:
 		var a := i*TAU/64
 		var x := cos(a)
@@ -147,9 +150,10 @@ func hull(parent: Node,kind: int) -> Node3D:
 				var u := i/16.0
 				var v := j*.3
 				quad(st,[previous[j],previous[j+1],ring[j+1],ring[j]],[Vector2(u-.0625,v),Vector2(u-.0625,v+.3),Vector2(u,v+.3),Vector2(u,v)])
-			if kind!=2:
-				rod(root,previous[2],edge,.063,"efd29c" if kind==0 else "c6cd53")
+		outline.append(edge)
 		previous = ring
+	if kind!=2:
+		rim(root,outline,"efd29c" if kind==0 else "c6cd53")
 	st.generate_normals()
 	put(root,st.commit(),Vector3.ZERO,["bark","leaf","ba4225"][kind])
 	return root
@@ -296,7 +300,7 @@ func terrain(index: int) -> void:
 			bank = &"meadow"
 		elif key.get_slice("_",0) in ["stone","grit","twig","leaf","crumbs"]:
 			bank = &"rocks"
-		mm.mesh = rice if key=="rice" else kit.mesh(bank,key)
+		mm.mesh = rice if key=="rice" else (pad if key=="lily" else kit.mesh(bank,key))
 		mm.instance_count = batches[key].size()
 		for j in mm.instance_count:
 			var transform_at: Transform3D = batches[key][j]

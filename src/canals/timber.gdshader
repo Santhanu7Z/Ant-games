@@ -20,10 +20,10 @@ void fragment(){
 	float split=step(.988,sin(UV.x*18.85+local.z*4.+variation*.6))*smoothstep(.28,.94,radial);
 	vec3 cut=vec3(.74,.39,.14)*(.72+.2*rings+.19*variation)*(1.-split*.77);
 	ALBEDO=mix(cut,wood*vec3(1.18,.89,.68),smoothstep(.151,.18,end))*(1.-wet*.42);
-	ROUGHNESS=mix(.57,.15,wet);
-	RIM=.48;
+	ROUGHNESS=mix(.71,.36,wet);
+	RIM=.3;
 	RIM_TINT=.65;
-	SPECULAR=.38+wet*.3;
+	SPECULAR=.24+wet*.13;
 	NORMAL_MAP=texture(relief,grain).xyz;
-	NORMAL_MAP_DEPTH=.76;
+	NORMAL_MAP_DEPTH=.38;
 }
