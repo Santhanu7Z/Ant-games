@@ -39,6 +39,9 @@ void fragment() {
 	vec3 to = world - CAMERA_POSITION_WORLD;
 	float far = length(to);
 	float air = 1.0 - exp(-far * thickness * 0.54 * (1.0 + 1.9 * exp(-max(world.y, 0.0) / 75.0)));
+	// Cool, humid air in the low hollow between the cutting table and the roots.
+	float hollow = (1.0 - smoothstep(14.0, 36.0, length(CAMERA_POSITION_WORLD - vec3(-210.0, 0.0, -204.0)))) * smoothstep(8.0, 40.0, far);
+	air = mix(air, 1.0, hollow * mix(0.27, 0.15, daylight));
 	float toward = pow(max(dot(normalize(to), normalize(sun_dir)), 0.0), 5.0);
 	vec3 n = normalize(ln);
 	vec3 w = pow(abs(n), vec3(4.0));
@@ -53,7 +56,7 @@ void fragment() {
 		vec3 g = mix(gr, gr * 0.45 + fine * 0.55, close);
 		vec3 b0 = map(grain_n, local * uv_scale, w) - 0.5;
 		vec3 b1 = map(grain_n, local.yzx * uv_scale * 5.3, w.yzx) - 0.5;
-		vec2 b = b0.xy + b1.xy * close;
+		vec2 b = (b0.xy + b1.xy * close) * (1.0 - 0.56 * hollow);
 		vec3 bump = (b.x * vec3(0.6, 0.0, 0.8) + b.y * vec3(0.0, 1.0, 0.0)) * 2.0 * normal_strength;
 		vec3 m = normalize(n - bump + n * dot(bump, n));
 		NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(m, 0.0)).xyz) * (FRONT_FACING ? 1.0 : -1.0);
@@ -82,6 +85,7 @@ void fragment() {
 	float below = 1.0 - smoothstep(145.0, 193.0, world.y);
 	base *= mix(0.42, 1.10, open);
 	base *= mix(vec3(1.0), mix(vec3(0.81, 0.78, 0.98), vec3(1.85, 1.40, 0.92), gap), below);
+	base *= mix(vec3(1.0), vec3(0.64,0.8,1.04), hollow * daylight);
 	ALBEDO = base * (1.0 - air);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25 * (1.0 - air);

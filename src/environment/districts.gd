@@ -17,8 +17,13 @@ func _ready() -> void:
 	for id in Plan.TOWNS:
 		var p := Plan.square(id)
 		var dye: Color = Plan.TOWNS[id].dye
-		_square(id, p, dye)
-		_counter(id, Plan.counter(id), dye)
+		if id == "leafcutter":
+			var market := preload("res://src/environment/oak_market.gd").new()
+			add_child(market)
+			market.build(kit, c)
+		else:
+			_square(id, p, dye)
+			_counter(id, Plan.counter(id), dye)
 		if Breath.due():
 			await Breath.next(self)
 	var farms := Farms.new()
@@ -36,14 +41,6 @@ func _square(id: String, p: Vector3, dye: Color) -> void:
 		var at := p + Vector3(cos(angle), 0, sin(angle)) * (13.5 if i % 2 else 11.0)
 		var b := Basis.looking_at(at - p, Vector3.UP)
 		match id:
-			"leafcutter":
-				# Shared fungus pots beneath overlapping leaf shingles.
-				_home("settlement", "hut_a" if i % 2 else "hut_b", at, b, 1.95, 3.1)
-				c.canopy(at + Vector3.UP * 4.9, 3.5, 7, Craft.LEAF)
-				var basket := at + b.z * 2.65
-				c.part("bell", basket + Vector3.UP * 0.35, Vector3(1.4, 0.7, 1.4), Craft.WOOD)
-				for j in 5:
-					c.part("fruit", basket + Vector3(0.27 * cos(j * 1.3), 0.69, 0.27 * sin(j * 1.3)), Vector3(0.5, 0.42, 0.5), Craft.BONE)
 			"fire":
 				# Flood marks climb up the posts. Each house has its own refuge platform.
 				_home("colonies", "fire_b", at + Vector3.UP * 1.6, b, 2.75, 4.1)
@@ -124,10 +121,6 @@ func _counter(id: String, at: Vector3, dye: Color) -> void:
 			c.block(leg + Vector3(0, 0.42, -0.67), Vector3(0.65, 0.84, 2.6), Craft.CUT)
 	var crown := at + Vector3(0, 4.0, -0.85)
 	match id:
-		"leafcutter":
-			c.part("pole", at + Vector3(0, 0.95, 0.2), Vector3(2.45, 0.19, 2.45), Craft.CUT)
-			Kit.pillar(self, at.x, at.z + 0.2, 1.18, 1.02)
-			c.canopy(crown, 3.8, 9, Craft.LEAF)
 		"weaver":
 			for j in 3:
 				var spool := at + Vector3(1.55, 1.26 + j * 0.47, 0)
@@ -150,6 +143,9 @@ func _counter(id: String, at: Vector3, dye: Color) -> void:
 			for j in 6:
 				c.part("beam", crown + Vector3(0, j * 0.11, j * 0.63 - 1.5), Vector3(7.2, 0.25, 0.61), Craft.CUT.darkened((j % 2) * 0.16))
 	c.part("beam", at + Vector3(0, 0.55, 0.37), Vector3(w * 1.8, 0.25, 0.06), dye)
+	_sign(id, at + Vector3(0, 3.13, 0.64))
+
+func _sign(id: String, centre: Vector3) -> void:
 	var sign := Label3D.new()
 	sign.text = Plan.TOWNS[id].shop
 	sign.font = preload("res://src/ui/look.gd").serif()
@@ -157,7 +153,7 @@ func _counter(id: String, at: Vector3, dye: Color) -> void:
 	sign.pixel_size = 0.006
 	sign.outline_size = 10
 	sign.modulate = Craft.BONE
-	sign.position = at + Vector3(0, 3.13, 0.64)
+	sign.position = centre
 	sign.visibility_range_end = 22
 	add_child(sign)
 	c.part("beam", sign.position + Vector3.FORWARD * 0.09, Vector3(4, 0.63, 0.12), Craft.DARK)

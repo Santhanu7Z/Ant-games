@@ -67,6 +67,17 @@ func _process(_delta: float) -> void:
 		focus.dof_blur_far_distance = lerpf(19.0, distance + lerpf(0.32, 1.04, smoothstep(3.5, 5.3, distance)), close)
 		focus.dof_blur_far_transition = lerpf(36.0, 2.9, close)
 		focus.dof_blur_amount = lerpf(0.085, 0.14, close) * low * maxf(close, maxf(macro, flowers))
+		# Rack focus across the market as the camera turns towards the counter.
+		# Keep the whole walkable approach sharp, including nearby passers-by.
+		const Markets = preload("res://src/environment/district_plan.gd")
+		var shop := Markets.counter("leafcutter") + Vector3(0.3, 1.35, -0.8) - cam.global_position
+		var range_cm := shop.length()
+		var market := low * (1.0 - smoothstep(25.0, 34.0, range_cm)) * smoothstep(0.64, 0.93, -cam.global_basis.z.dot(shop.normalized()))
+		if market > 0.01:
+			focus.dof_blur_far_enabled = true
+			focus.dof_blur_far_distance = maxf(3.8, range_cm + 0.38)
+			focus.dof_blur_far_transition = lerpf(3.6, 15.0, smoothstep(6.0, 22.0, range_cm))
+			focus.dof_blur_amount = 0.19 * market
 		# Compensate for open sky above the canopy. Authored camera attributes
 		# still take precedence over the world camera.
 		focus.exposure_multiplier = lerpf(0.64, 1.0, low)

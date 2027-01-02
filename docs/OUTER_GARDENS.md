@@ -6,7 +6,7 @@ Open the map and press Space for the whole yard. A coloured dot marks each count
 
 | Home | Square (x, z) in cm | Shop | How the community uses the place |
 |---|---|---|---|
-| Leafcutters, Oak Commons | −210, −204 | The Cutting Table | Beneath the Great Oak, carriers share a circular worktop. Leaf offcuts go to fungus baskets outside the huts. |
+| Leafcutters, Oak Commons | −210, −204 | The Cutting Table | Beneath the Great Oak, carriers bring bound leaves to Sorrel’s cutting bench. |
 | Weavers, High Hem | −500, −165 | The Selvedge | A grape trellis shelters the trade court. Hanging pods, spools and sagging cords put useful space overhead. |
 | Carpenters, Deckworks | 500, −165 | The Dovetail | Human decking provides timber and shelter. Plank seams cross a shared measuring floor, with exposed joinery on the shop. |
 | Fire ants, Highwater | −500, 205 | The Dry Store | Raised refuges beside the radish beds remember the flood. Old waterlines climb the posts. |
@@ -95,3 +95,17 @@ During rapid camera seeks the hidden burrow camera used to evict the exterior. R
 The Windows Godot 4.3 executable under Wine used Forward+ on llvmpipe at 160 × 90 with a local Vulkan layer advertising a 512 MiB heap and enforcing 4,096 simultaneous device-memory allocations. New Game loaded with yard quality 2. The harness sought to the midpoint of each of 41 shots, drew each, returned to exploration and moved Pip through the six squares. Peak 3,872 allocations, 224 spare. Peak requested bytes 1,250,514,814, using shared system memory. This run preceded the sparse-cell origin correction and the feather colour change.
 
 Treat the 5.5% allocation margin as narrow. This measures allocation pressure only. A separate run imposing a hard 512 MiB limit on all memory including shared memory failed during loading. This test cannot certify a physical AMD laptop, full-resolution frame rate or continuous playback.
+
+### Oak Commons · independent gameplay review, revision 26
+
+Supersedes the original Oak blockout scores above. The Cutting Table now sits on a winding lane beneath a raised oak root. Sorrel winds thread as a porter brings bound leaves past the lanterns. Godot 4.3 Forward+ High, 1280 × 720. The blind reviewer rechecked all five stills against approved Pip and the written style guide after revisions. External reference stills were unavailable. Cinematic impact and named-lead design were outside this gameplay review.
+
+| View | Light | Colour | Material | Form | Composition | Density | Clean | Appeal | Identity | Craft | Result |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Approach | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | PASS |
+| Counter | 8 | 8 | 8 | 8 | 9 | 8 | 8 | 8 | 9 | 9 | PASS |
+| Night | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | PASS |
+| Left | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | PASS |
+| Independent side | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 9 | 8 | PASS |
+
+Measured 1,423 draws on approach, 946 at the counter, 1,224 at night, 1,261 from the left. These counts do not update the earlier Vulkan allocation audit. Scale audit covers 310 entries with zero problems or omissions.

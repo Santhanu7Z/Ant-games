@@ -112,6 +112,18 @@ func run(t, tree) -> void:
 		t.check(TerritoryBounds.walkable(approach) and Districts.nearby(approach, 2.4) == id, "accessible shop " + id)
 		t.check(Districts.nearby(Districts.square(id), 2.4) == "", "open plaza " + id)
 		world.pip.position = approach
+		world.encounters.visit_market(id)
+		var tailor = world.encounters.actor("host_leafcutter")
+		if id == "leafcutter":
+			t.check(tailor != null and tailor.role == "sorrel" and tailor.has_clip(&"carry"), "Sorrel can work at the Cutting Table")
+			var hand = tailor.hand("l")
+			await tree.process_frame
+			var start: Vector3 = hand.global_position
+			for frame in 12:
+				await tree.process_frame
+			t.check(hand.global_position.is_finite() and hand.global_position.distance_to(start) > 0.00001, "Sorrel moves the bobbin during the working pose")
+		else:
+			t.check(tailor == null, "Sorrel leaves the active cast at " + id)
 		world._interact()
 		var talk = world.story.dialogue
 		t.check(talk.active and talk.scene_id == "market_" + id and talk.options.size() == 3, "market conversation " + id)

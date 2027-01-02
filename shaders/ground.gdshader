@@ -41,6 +41,14 @@ vec3 open_ground(vec2 p) {
 		if (i >= neutral_from) n = min(n, e);
 	}
 	for (int i = 0; i < clearing_count; i++) d = min(d, length(p - clearings[i].xy) - clearings[i].z);
+	// The cutters carry leaves from the meadow to the bench under the oak.
+	vec2 oak = p - vec2(-210.0, -204.0);
+	if (abs(oak.x) < 12.0 && abs(oak.y) < 24.0) {
+		float walk = abs(oak.x - 1.2 * sin(oak.y * 0.43));
+		d = min(d, max(walk - 1.8, max(-8.0 - oak.y, oak.y - 18.0)));
+		rut = min(rut, max(abs(walk - 0.91),max(5.8-oak.y,oak.y-17.2)));
+		d = min(d, length(oak + vec2(0.0, 3.0)) - 4.2);
+	}
 	return vec3(d, n, rut);
 }
 void vertex() {
@@ -149,6 +157,11 @@ void fragment() {
 	ROUGHNESS = mix(mix(mix(0.93, 0.72, damp), 0.62, soaked), 0.35, wet * 0.8);
 	ROUGHNESS = mix(ROUGHNESS, 0.96, apron * w.y);
 	SPECULAR = mix(0.2 - 0.17 * apron, 0.5, max(wet, soaked * 0.3));
+	// Blend out fine relief in the shadow of the oak beyond a few body lengths.
+	float market = (1.0 - smoothstep(12.0, 22.0, length(p - vec2(-210.0,-201.0)))) * smoothstep(2.0, 8.0, dist);
+	NORMAL_MAP_DEPTH *= 1.0 - market * 0.68;
+	SPECULAR *= 1.0 - market * 0.55;
+	ALBEDO = mix(ALBEDO, mix(vec3(0.155,0.094,0.054),vec3(0.072,0.092,0.032),w.y) * (0.62 + 0.8*broad.g), 0.38 * market);
 	float extension = smoothstep(378.0, 388.0, max(abs(p.x),p.y));
 	if (extension > 0.0) {
 		vec3 field = outer_garden(p,vec3(0.19,0.26,0.075));

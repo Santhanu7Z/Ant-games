@@ -59,6 +59,16 @@ func run(t, tree: SceneTree) -> void:
 			solid = solid and not _drop(space, Vector2(x, z)).is_empty()
 	t.check(solid, "ground is solid across the yard")
 	_check_outer_lawn(t, space, yard)
+	const Markets = preload("res://src/environment/district_plan.gd")
+	const Guide = preload("res://src/mission/guide.gd")
+	for id in Markets.TOWNS:
+		var stand := Markets.counter(id)
+		var visit := stand + Vector3.BACK * 1.9
+		var clear: bool = Markets.nearby(visit, Guide.REACH) == id
+		for step in 24:
+			var foot := Markets.square(id).lerp(visit, step / 23.0)
+			clear = clear and not _blocked(space, Vector2(foot.x, foot.z))
+		t.check(clear and _blocked(space, Vector2(stand.x, stand.z)), "Pip reaches a solid counter in " + id)
 	_check_tree(t, yard, space)
 	_check_props(t, tree, space)
 	_check_floor(t, yard, space)
